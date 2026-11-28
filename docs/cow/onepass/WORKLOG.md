@@ -3906,3 +3906,49 @@ The first version of this patch died on `py_compile` (`\\n` inside a source stri
 backslash-n), and the patcher's own revert restored conveyor.py from `build/` before anything could run. The
 second version passed. Patches to these files go through an asserted-anchor script with a backup and a revert
 path, never by hand, precisely so that a typo cannot leave a half-edited producer in the tree beside a live pass.
+
+## Correction: the fcomp "hard floor" I wrote today is wrong as stated (2026-11-29)
+
+Written after build/x87_census_report.md (a delegate census run because my own context was too deep to start it).
+
+I claimed above that fcomp's 12,643 B is unreachable because the frozen judge never compares the FPU status word.
+The premise is true and the conclusion is not. Verified: cowdiff.c mentions fstsw / g->c0..c3 / fpsw ZERO times -
+its Outcome (cowdiff.c ~2950) carries eax, edx, ebx, esi, edi, ebp, esp, top, st0, mm, xmm, faulted, df, fcw.
+But the recompiler renders `fnstsw ax` as `eax = (eax & 0xFFFF0000u) | fstsw_top(g, x87_top)`, and eax IS
+compared. So a lifted status-word read is judged, not vacuous. Across the 29 units that execute fcomp/fcom/
+fucom/fucom (45,061 B): JUDGED 5 fn / 14,892 B (the word survives live in eax, or is stored to tracked memory),
+BRANCH-ONLY 18 / 29,320 B, UNOBSERVED 6 / 849 B, VACUOUS 0.
+
+The real floor is elsewhere and it is not the judge: only 2 of 29 of Ghidra's bodies mention the status word at
+all, so the bits are absent from the decompilation. fcomp is rise work (read the guest's own f* instructions),
+not a judge change and not a slice widening. Retracting the "voids all ~21k verdicts" framing too: nobody needs
+to touch cowdiff.c to find this out.
+
+## The x87 model is priced and killed: 585 bytes
+
+build/x87_census_report.py family, production gate called four ways, second blockers measured by neutralising
+x87_shape in-process and running the real lifter plus its syntax gate:
+
+  - the reachable x87 family, where x87 is the FIRST blocker: 88 fn / 40,659 B;
+  - knobs are dead: max_depth=8 alone admits 0; allowing every form in X87_FORM alone admits 2 fn / 1,509 B -
+    the same fild pair that emits 0 (string_op, argcount);
+  - 113 fn / 57,776 B need machinery that does not exist (missing X87_FORM entries: fxch 64 fn/41,705 B,
+    fnstsw 38/45,605, fcomp 25/44,163, faddp 20/35,270, fcom 16/37,104, fdiv 12/26,476, fdivr 10/24,307, +13);
+  - SECOND BLOCKERS: 68 fn / 39,714 B = 97.7% of the family is worth zero whatever is done to the FP rules
+    (string_op 6/16,709, argcount 13/15,501, calls_unknown_symbol 29/4,825, does_not_compile 14/1,436,
+    local_address_escapes 2/1,182, cleanup 2/32, unresolved_register 2/29);
+  - FUNNEL to what is actually addressable: 88/40,659 -> emits 34/2,381 -> compiles 20/945 -> not held by a
+    park that holds today (production conveyor.park_holds) -> **3 functions / 585 B** (0x102cea40 450 B needs
+    fxch+faddp; 0x1031ff63 86 B; 0x10054860 49 B). 17 fn / 360 B lost to prompt-independent parks and
+    14 fn / 1,436 B at the compiler (13 of them C2065). Emitted is not gold, so even 585 B is an upper bound -
+    the precedents in this file are 2 admissible -> 0 emitted, and 2 admissible of 1,607.
+
+VERDICT: do not build the FP-stack model. Twenty new mnemonics plus a status-word model plus a control-word
+model plus a full re-lift of every non-gold function, for 585 bytes. If x87 is ever revisited, the only spike
+worth its cost is `fxch` + the popping arithmetic (faddp/fmulp/fsubp/fdivp): 64 units carry fxch and it is 77%
+of what is addressable - priced the way fild was, and stopped if C2065 attrition repeats.
+
+Also corrected from the same census: fdivr/fdiv is 2 fn / 515 B in production, not the 4 fn / 4,739 B quoted
+above (4,739 B is the widened arm - the bucket moves for 7 units when the knobs are opened). `fild` at
+6 fn / 7,429 B was missing from my sub-form list entirely. And the 14,011 B unit 0x1004a980 is not an FP
+model problem at all: it needs the size path and the line's big_size_max policy, not rise.
