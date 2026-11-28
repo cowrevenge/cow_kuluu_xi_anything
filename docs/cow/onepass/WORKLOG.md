@@ -3692,3 +3692,42 @@ input.
 * "`build/aim/dead` being empty means the dead-pin pruning is broken" - it meant the pass predated the commit.
   Reading commit times against the process start time is a two-second check that saves an hour spent debugging a
   mechanism that has never run.
+
+### unaff_EBP is 17,178 bytes: the biggest refusal class is one missing binding, not 47 bugs
+
+`build/nounit_bytes.py` priced every lifter refusal that keeps a function from ever becoming
+a unit - 243 functions, 58,887 bytes the model has never once been offered. The largest class
+was `unresolved_register_or_overlay`, 47 functions / 17,178 bytes. `build/overlay_shapes.py`
+now names the tokens those bodies actually contain (after it was caught reading the wrong
+field: the body in merged.jsonl is `c`, not `text`/`code`/`body`, and the first run's
+"no such token at all" was measuring empty strings):
+
+| shape | hits |
+| --- | --- |
+| `unaff_EBP` | 569 |
+| `unaff_EDI` | 75 |
+| `unaff_BL` | 58 |
+| `unaff_ESI` | 46 |
+| `in_ST0`/`in_ST1` | 46 |
+| `unaff_EBX` | 22 |
+| `in_EAX` | 17 |
+| `unaff_retaddr` | 16 |
+
+`unaff_` is Ghidra saying it could not tie a register to anything and is treating it as
+unaffected by the body. It is dominated by **EBP, the frame pointer** - a register whose
+meaning at entry is not a guess: it is the frame base, and the lifter already binds `ebp`.
+So this class is one binding rule in lift.py (what `unaff_EBP` means where Ghidra lost the
+frame), not 47 separate defects, and not model work at all.
+
+Adjacent classes the same census named, for whoever takes the next one: the x87 family is
+74 functions / 17,905 bytes (`x87_not_modelled_pops_caller_state` alone is 34 functions but
+only 1,575 bytes, so the bytes sit in `fcomp`/`fild`, 7 functions / 7,185 bytes - few and
+big); `no_ret_in_body` is 29 / 3,764; `argcount_mismatch` 16 / 3,509.
+
+`calls_unknown_symbol__strncpy` was already cleared the same night (98451c134): the CRT's
+underscore spelling of a function C_ALLOWLIST already allows. Measured after: that class is
+empty and refused entries went 243 -> 242, so one function lifts now and the other two sit
+behind a second blocker. The Win32 names the census produced (ImmGetContext, GetLastError,
+EnumSystemLocalesA) were deliberately NOT added - that list's contract is "the C library or
+something this tree already provides, so it compiles still means it links", and host APIs
+would break both the contract and the guest's semantics.
