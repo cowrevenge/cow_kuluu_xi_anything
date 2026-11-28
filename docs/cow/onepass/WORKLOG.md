@@ -3843,3 +3843,66 @@ happens on the next round without waiting for the age threshold.
 * "x87 depth 2 is worth shipping" — 2 units in 1,607.
 * "a report-only lifter run tells you what a widening emits" — it writes no files; ask for `--apply` in a
   scratch tree or you will report an artifact as a measurement (this one cost me a wrong line in a probe log).
+
+## The line was blind to 54% of the gap; `weak` is now admitted where a rewrite is the only lever (2026-11-29, later)
+
+Follow-up to the entry above, from the same session. PROVEN C unchanged while this ran: **19,665 / 2,990,278 B /
+95.209%**, gap 150,488 B.
+
+### What build/line_blind.py found
+
+`conveyor.pick()` builds its draft pool with `state_of(...) in ("none", "fail", "nocompile")` (conveyor.py:658,
+:705) while the attempt ceiling is keyed judge+**prompt** (:680). Two filters, two different keys, and functions
+fall through the crack: **106 functions / 81,566 B - 54% of the entire gold gap - are excluded by the state
+filter alone.** Not held by any park, under the attempt cap, sized fine, and **0 attempts under p4** each. What
+the pool can see today is 58 `none` (39,141 B) and 6 `fail` (2,389 B), which is why the line keeps reporting a
+thin queue while half the board is invisible to it.
+
+### The exclusion had a reason, and it was half right
+
+conveyor.py:712 has carried this sentence: *"silver / weak: the unit agrees wherever the judge looked;
+rewriting it cannot make the judge look further, so no model time is spent on it."* For `silver` that is correct,
+and for a `weak` unit with almost no clean states it is correct. It is not correct for the `weak` population that
+exists on this board. `build/weak_kind.py` split it on the evidence the judge itself leaves:
+
+* **UNIT DEFECT - 14 functions / 18,739 B.** clean 301-2,000 (the harness was running and comparing) yet
+  reaching only **8-67%** of the original's blocks. Coverage is measured on **both sides from the same pinned
+  states** (judge2.tier(): gold wants `cov[0] == cov[1]`, silver `cov[0] >= 0.70*cov[1]`), so plenty of
+  comparison plus far fewer blocks reached means the unit's *control flow* diverges - an early return, a missing
+  branch, a loop that ends too soon. aim cannot fix that: the states it adds already reach the original's blocks.
+  Only a rewrite does. Largest: `1004a980` 14,011 B at 2423/3678 with clean 1000.
+* **NOT A VERDICT - 7 functions / 3,000 B.** every `timeout` reads `blocks 0/0`. The judging never answered, so
+  there is no evidence about the unit either way. Those stay out, exactly as the comment said.
+
+So the change admits `weak` **only** in the shape where the judge looked and the unit fell short
+(`unit_defect_record`: `clean >= 30` and `cov[0]/cov[1] < 0.70`, reading both the ledger's `"a/t"` string and the
+harness's `[a,t]` pair - the string form is what bit an earlier probe that asked for `rec["cov"]` alone and
+called 12 real gold fake). `silver` and `timeout` are still refused, because redrafting them spends model time
+on the wrong cause.
+
+### The guard the admission makes necessary
+
+A `weak` function already has a file on disk, and the kept-unproven path promoted whatever came back. For these
+the wrong draft would have replaced the text that aim's site lists, shed memory, known-dead memory and stall
+memo are all keyed to - the line would have been paying to undo the states station. So `keep_draft_over_existing`
+now decides: **strictly higher tier, or equal tier reaching more block starts**, else the existing unit is left
+alone and the attempt is still counted against the cap. Equal-and-no-further is refused on purpose; it is a pure
+loss. A draft with no unit yet always keeps its first answer, and a rewrite of a gold unit is still dropped.
+The count is visible in the round log (`N dropped (not better than the unit there)`), not silent.
+
+Proved, not asserted: `pick(40)` returns 28 `none` / 8 `weak` / 4 `fail` where before the change the state
+`weak` could not appear at all - 8 weak units / 1,488 B in the batch, park book unchanged at 1,726 rows (the
+cap was not applied). `conveyor --selftest`: **118 passed, 0 failed** (13 new cases: the `1004a980` shape, the
+low-clean shape, `0/0`, full parity, `None`, the list spelling of cov, and the six rank-guard decisions).
+conveyor.py stays LF-only (3,624 lines, 0 CRLF). Commit **da7838af6**, pushed.
+
+`1004a980` is still not picked at 14,011 B: `big_size_max = 512` governs the big half of every batch, on
+build/gold_by_size.py's measurement that asks above 512 B came back with no gold at all. That policy stays -
+raising it for one function is how a measured rule gets broken for a hoped-for one.
+
+### Process note, because it is the part that keeps the numbers trustworthy
+
+The first version of this patch died on `py_compile` (`\\n` inside a source string emitted a literal
+backslash-n), and the patcher's own revert restored conveyor.py from `build/` before anything could run. The
+second version passed. Patches to these files go through an asserted-anchor script with a backup and a revert
+path, never by hand, precisely so that a typo cannot leave a half-edited producer in the tree beside a live pass.
