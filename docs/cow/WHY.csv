@@ -9,13 +9,12 @@ entry,bytes,state,reason,detail
 102aae00,2661,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 750/862, clean 693"
 101b5d10,2642,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 779/795, clean 1065"
 1000e250,2611,parked (no unit),rise: esp differs at X from X,refused: esp differs at 1000eaee (-8764 vs -9024) from 1000eae9
-102ca990,2141,weak,states reach 30-70% of its blocks; rise's own lift: weak,"blocks 416/617, clean 358"
+102ca990,2141,silver,states reach 70-99% of its blocks; rise's own lift: weak,"blocks 480/617, clean 358"
 102480e0,2110,parked (no unit),"lifts; the judge used up its budget on the lift (timeout): booked, and it will be asked again only when the lifter writes a different text",lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)
 1016e930,1967,parked (no unit),lifts; judge: memory,
 10247960,1920,parked (no unit),lifts; judge: hang,
 10153310,1762,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 534/543, clean 1204"
 10159ff0,1589,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 503/504, clean 636"
-1028e3d0,1484,silver,states reach all of its blocks; rise's own lift: silver,"blocks 456/456, clean 50"
 100575a0,1423,parked (no unit),"lifts; the judge used up its budget on the lift (timeout): booked, and it will be asked again only when the lifter writes a different text",lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)
 10303539,1309,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 461/467, clean 527"
 102f4c8d,1299,parked (no unit),rise: stack probe of a variable size,refused: stack probe of a variable size
@@ -37,7 +36,7 @@ entry,bytes,state,reason,detail
 10270b80,863,silver,states reach 70-99% of its blocks; rise's own lift: call args,"blocks 195/202, clean 501"
 1006c530,849,parked (no unit),lifts; judge: compile_blocked,
 10306a9d,824,fail,fail: crash,crash
-1031b860,809,weak,"states reach 30-70% of its blocks; rise's own lift has no verdict, and the queue did not answer for it","blocks 184/266, clean 944"
+1031b860,809,silver,"states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it","blocks 256/266, clean 935"
 1000dad0,803,parked (no unit),rise: stack probe of a variable size,refused: stack probe of a variable size
 1031bb89,777,silver,states reach 70-99% of its blocks; rise's own lift: call args,"blocks 221/276, clean 622"
 1000aea0,776,silver,"states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it","blocks 231/241, clean 376"
@@ -66,7 +65,6 @@ entry,bytes,state,reason,detail
 102668c0,520,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 166/181, clean 1699"
 1031e7e6,518,no unit yet,rise: fnstsw without a compare in the block,refused: fnstsw without a compare in the block
 1000d6e0,517,no unit yet,rise: stack probe of a variable size,refused: stack probe of a variable size
-10038520,507,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 161/164, clean 352"
 1000d400,504,weak,states reach under 30% of its blocks; rise refuses: verbatim instruction on esp: pushfd,"blocks 29/170, clean 1430 | refused: verbatim instruction on esp: pushfd"
 1019c5e0,490,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 147/153, clean 587"
 1023c560,483,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 143/147, clean 1114"

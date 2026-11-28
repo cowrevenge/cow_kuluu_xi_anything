@@ -276,6 +276,7 @@ L_102ca9e1: ;
             t19 = t18 >> (rd32(t17) & 0x1fu) | rd32(esi + rd32(sp1 - 0x80u) * 8u);
             wr32(sp1 - 0xbcu, t19);
             g->esp = sp1 - 0xb0u;
+            COW_RET(0x102cab7eu);
             cow_cdecl(g, COW_IMG(0x102cb1f0u), 3, t19, edi, t16);
     COW_AT(102cab7e)
             t20 = rd32(arg1 + 0xb58u);
@@ -290,6 +291,7 @@ L_102ca9e1: ;
             t25 = t24 >> (rd32(t22) & 0x1fu) | rd32(esi + rd32(sp1 - 0x78u) * 8u);
             wr32(sp1 - 0xc8u, t25);
             g->esp = sp1 - 0xbcu;
+            COW_RET(0x102cabc3u);
             cow_cdecl(g, COW_IMG(0x102cb1f0u), 3, t25, t21, t20);
             edi = t21;
     COW_AT(102cabc3)
@@ -305,6 +307,7 @@ L_102ca9e1: ;
             t31 = t30 >> (rd32(t28) & 0x1fu) | rd32(esi + rd32(sp1 - 0x70u) * 8u);
             wr32(sp1 - 0xd4u, t31);
             g->esp = sp1 - 0xc8u;
+            COW_RET(0x102cac08u);
             cow_cdecl(g, COW_IMG(0x102cb1f0u), 3, t31, t27, t26);
             edi = t27;
     COW_AT(102cac08)
@@ -320,6 +323,7 @@ L_102ca9e1: ;
             t37 = t36 >> (rd32(t34) & 0x1fu) | rd32(esi + rd32(sp1 - 0x68u) * 8u);
             wr32(sp1 - 0xe0u, t37);
             g->esp = sp1 - 0xd4u;
+            COW_RET(0x102cac4du);
             cow_cdecl(g, COW_IMG(0x102cb1f0u), 3, t37, t33, t32);
             edi = t33;
     COW_AT(102cac4d)
@@ -352,6 +356,7 @@ L_102ca9e1: ;
             t15 = rd32(esi + t11 * 8u) >> (t13 & 0x1fu) | t12 | rd32(esi + t10 * 8u) >> (rd32(esi + t8 * 8u + 4u) + rd32(esi + t9 * 8u + 4u) & 0x1fu);
             wr32(sp1 - 0xbcu, t15);
             g->esp = sp1 - 0xb0u;
+            COW_RET(0x102cab33u);
             cow_cdecl(g, COW_IMG(0x102cb220u), 3, t15, edi, t14);
     COW_AT(102cab33)
             edi = edi + rd32(sp1 - 0x9cu) + rd32(esi + rd32(sp1 - 0x94u) * 8u + 4u);
@@ -473,6 +478,7 @@ L_102cad87: ;
             t59 = rd32(esi + t54 * 8u) >> (t57 & 0x1fu) | rd32(esi + t50 * 8u) >> (t55 & 0x1fu) | rd32(esi + t46 * 0x20u + t48 * 8u) | rd32(esi + t53 * 8u) >> (t56 & 0x1fu);
             wr32(sp1 - 0xbcu, t59);
             g->esp = sp1 - 0xb0u;
+            COW_RET(0x102cae65u);
             cow_cdecl(g, COW_IMG(0x102cb220u), 3, t59, edi, t58);
     COW_AT(102cae65)
             t60 = rd32(sp1 - 0x54u) + rd32(sp1 - 0x58u) * 4u;
@@ -496,6 +502,7 @@ L_102cad87: ;
             t70 = rd32(esi + t62 * 8u) >> (t67 & 0x1fu) | rd32(esi + t60 * 8u) >> (t64 & 0x1fu) | rd32(esi + rd32(sp1 - 0x5cu) * 8u + rd32(sp1 - 0x60u) * 0x20u) | rd32(esi + t61 * 8u) >> (t66 & 0x1fu);
             wr32(sp1 - 0xc8u, t70);
             g->esp = sp1 - 0xbcu;
+            COW_RET(0x102caf06u);
             cow_cdecl(g, COW_IMG(0x102cb220u), 3, t70, t69, t68);
             edi = t69;
     COW_AT(102caf06)
@@ -604,6 +611,7 @@ L_102caf51: ;
     t79 = t76 >> (t78 & 0x1fu) | rd32(esi + t75 * 8u);
     wr32(sp1 - 0xbcu, t79);
     g->esp = sp1 - 0xb0u;
+    COW_RET(0x102cafc9u);
     cow_cdecl(g, COW_IMG(0x102cb1f0u), 3, t79, edi, t73);
     COW_AT(102cafc9)
     t80 = rd32(arg1 + 0xb58u);
@@ -616,6 +624,7 @@ L_102caf51: ;
     t84 = rd32(esi + rd32(sp1 - 0x74u) * 8u) >> (rd32(t82) & 0x1fu) | rd32(esi + rd32(sp1 - 0x78u) * 8u);
     wr32(sp1 - 0xc8u, t84);
     g->esp = sp1 - 0xbcu;
+    COW_RET(0x102cb006u);
     cow_cdecl(g, COW_IMG(0x102cb1f0u), 3, t84, t81, t80);
     edi = t81;
     COW_AT(102cb006)
@@ -629,6 +638,7 @@ L_102caf51: ;
     t89 = rd32(esi + rd32(sp1 - 0x6cu) * 8u) >> (rd32(t87) & 0x1fu) | rd32(esi + rd32(sp1 - 0x70u) * 8u);
     wr32(sp1 - 0xd4u, t89);
     g->esp = sp1 - 0xc8u;
+    COW_RET(0x102cb043u);
     cow_cdecl(g, COW_IMG(0x102cb1f0u), 3, t89, t86, t85);
     edi = t86;
     COW_AT(102cb043)
@@ -642,6 +652,7 @@ L_102caf51: ;
     t94 = rd32(esi + rd32(sp1 - 0x64u) * 8u) >> (rd32(t92) & 0x1fu) | rd32(esi + rd32(sp1 - 0x68u) * 8u);
     wr32(sp1 - 0xe0u, t94);
     g->esp = sp1 - 0xd4u;
+    COW_RET(0x102cb080u);
     cow_cdecl(g, COW_IMG(0x102cb1f0u), 3, t94, t91, t90);
     edi = t91;
     COW_AT(102cb080)
@@ -655,6 +666,7 @@ L_102caf51: ;
     t99 = rd32(esi + rd32(sp1 - 0x5cu) * 8u) >> (rd32(t97) & 0x1fu) | rd32(esi + rd32(sp1 - 0x60u) * 8u);
     wr32(sp1 - 0xecu, t99);
     g->esp = sp1 - 0xe0u;
+    COW_RET(0x102cb0c3u);
     cow_cdecl(g, COW_IMG(0x102cb1f0u), 3, t99, t96, t95);
     edi = t96;
     COW_AT(102cb0c3)
@@ -668,6 +680,7 @@ L_102caf51: ;
     t104 = rd32(esi + rd32(sp1 - 0x54u) * 8u) >> (rd32(t102) & 0x1fu) | rd32(esi + rd32(sp1 - 0x58u) * 8u);
     wr32(sp1 - 0xf8u, t104);
     g->esp = sp1 - 0xecu;
+    COW_RET(0x102cb109u);
     cow_cdecl(g, COW_IMG(0x102cb1f0u), 3, t104, t101, t100);
     edi = t101;
     COW_AT(102cb109)
@@ -681,6 +694,7 @@ L_102caf51: ;
     t109 = rd32(esi + rd32(sp1 - 0x4cu) * 8u) >> (rd32(t107) & 0x1fu) | rd32(esi + rd32(sp1 - 0x50u) * 8u);
     wr32(sp1 - 0xbcu, t109);
     g->esp = sp1 - 0xb0u;
+    COW_RET(0x102cb14cu);
     cow_cdecl(g, COW_IMG(0x102cb1f0u), 3, t109, t106, t105);
     edi = t106;
     COW_AT(102cb14c)
@@ -694,6 +708,7 @@ L_102caf51: ;
     t114 = rd32(esi + rd32(sp1 - 0x44u) * 8u) >> (rd32(t112) & 0x1fu) | rd32(esi + rd32(sp1 - 0x48u) * 8u);
     wr32(sp1 - 0xc8u, t114);
     g->esp = sp1 - 0xbcu;
+    COW_RET(0x102cb189u);
     cow_cdecl(g, COW_IMG(0x102cb1f0u), 3, t114, t111, t110);
     edi = t111;
     COW_AT(102cb189)
