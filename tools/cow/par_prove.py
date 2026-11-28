@@ -313,9 +313,15 @@ def fan_out(repo, todo, shas, jid, workers, chunk, name, src=None, budget=1):
             if os.path.join(repo, "tools", "cow") not in sys.path:
                 sys.path.insert(0, os.path.join(repo, "tools", "cow"))
             import judge2 as J                       # the repository's own budgets
-            env["COWDIFF_ROW_CPU_SECS"] = str(J.ROW_CPU_SECS * budget)
-            env["COWDIFF_ROW_WALL_SECS"] = str(J.ROW_WALL_SECS * budget)
-            wall = J.ROW_WALL_SECS * budget
+            env["COWDIFF_ROW_CPU_SECS"] = str(int(J.ROW_CPU_SECS * float(budget)))
+            env["COWDIFF_ROW_WALL_SECS"] = str(int(J.ROW_WALL_SECS * float(budget)))
+            wall = int(J.ROW_WALL_SECS * float(budget))
+            # INTEGERS, because the prover takes them with argparse `type=int`: a caller that passes a float
+            # budget (an env override, or arithmetic that stopped being int()) got
+            #     lift_proof.py: error: argument --idle-secs: invalid int value: '1950.0'
+            # and the prover died at the door - so the run came back with NO records at all and the caller
+            # read that as "these units time out", which is how a timeout remedy silently becomes a no-op.
+            # Measured 2026-11-28 in build/timeout_budget_ab.py, where budget=8.0 killed the whole arm.
             extra = ["--idle-secs", str(2 * wall + 30), "--solo-idle-secs", str(wall + 15),
                      "--requeue-idle-secs", str(wall + 15)]
         # one log per prover PER RUN: a later run reusing p1_w03.log is how the logs of CowV4's dead provers
