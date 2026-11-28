@@ -69,6 +69,17 @@ STALL_ROUNDS_NEAR = 3     # rounds such a unit is aimed before the filter sets i
                           # place to buy a repeat of a deterministic search.
 CENSUS_TRIES = 3        # censuses a unit is allowed to be judged in without getting a site
                         # list out of it; after that it is stalled like any other
+SITES_STALE_HOURS = 24  # hours a NEAR-PARITY unit's blocked-site list may go unrefreshed before it is
+                        # re-armed. A unit the round-top filter sets aside returns only when its memo key
+                        # changes, and the key is states_key + tools_sha + text_sha: none of them moves
+                        # while the unit sits, so the list it was searched with ages out of the world it
+                        # described. Measured 2026-11-29 (build/silver_worked.py): 30 silver units /
+                        # 10,645 B stranded on lists 45 to 95 hours old, several one or two block starts
+                        # from gold (0x1032157c 2 short at clean 768, 0x1022d290 1 short at clean 405).
+                        # Clearing the stall alone would not help - the census re-runs only when the list
+                        # header no longer matches - so the fossil is deleted as well and the sites are
+                        # re-derived. The shape this station already treats as special is the only one
+                        # touched: everything else still leaves after one round.
 
 
 _SINK = None          # a selftest sets this to keep a simulated round's chatter out of its own report
@@ -105,6 +116,23 @@ def _stall_rounds(e, rec):
             and int((rec or {}).get("clean") or 0) >= judge2.GOLD_CLEAN:
         return STALL_ROUNDS_NEAR
     return STALL_ROUNDS
+
+
+def _sites_stale(e, sites_dir=None):
+    """True when this unit's blocked-site list is older than SITES_STALE_HOURS, or is not on disk at all.
+
+    The list is the search target: seek spends its budget reaching the block starts named in it. Once they
+    have been reached the list is not merely old, it describes the past, and aiming on it repeats a
+    deterministic search that already failed - which is the very thing the stall memo then charges the unit
+    for. Age is the only honest signal available here: the memo key cannot tell a stale list from a fresh
+    one, because the states it hashes are the states the list was made FROM.
+    """
+    p = os.path.join(sites_dir or SITES, e + ".txt")
+    try:
+        age = (time.time() - os.path.getmtime(p)) / 3600.0
+    except OSError:
+        return True
+    return age > SITES_STALE_HOURS
 
 
 def _blocks(rec):
@@ -1924,9 +1952,25 @@ def run(workers, jid, hours=24.0, run_live=None, publish=None, rise_noclean=None
         outc = {}                             # what this round did with each unit (why_table reads it back)
         led = P.read_ledger(ROOT)
         todo = []
+        reared = []                       # near-parity units whose site list had fossilised
         for e in texts:
             m = memo.get(e) or {}
             lim = _stall_rounds(e, led.get(e))  # the near-parity units are not measured by the one-round rule
+            if (lim == STALL_ROUNDS_NEAR and m.get("key") == key(e)
+                    and int(m.get("stall", 0)) >= lim and _sites_stale(e)):
+                # one or two block starts from gold, and the list it was last searched with is a fossil.
+                # Re-arm it with a census instead of leaving it stranded until some future edit to
+                # aim/seek/rise happens to move its key. The file goes too: the census only re-runs when
+                # the header no longer matches what the states hash to, so an old list left in place
+                # would just be trusted again.
+                try:
+                    os.remove(os.path.join(SITES, e + ".txt"))
+                except OSError:
+                    pass                        # a missing list is a census, which is what we want anyway
+                memo[e] = {}
+                reared.append(e)
+                todo.append(e)
+                continue
             if m.get("key") == key(e) and int(m.get("stall", 0)) >= lim:
                 # what the round that stopped it found stays with it: this line used to overwrite it, and 712
                 # units then said only "stopped moving", with no word of what their try had done
@@ -2054,7 +2098,9 @@ def run(workers, jid, hours=24.0, run_live=None, publish=None, rise_noclean=None
             break
         rnd += 1
         round_end = min(t_end, time.time() + ROUND_MINUTES * 60)
-        _say("\naim round %d: %d units (%d left aside: stopped moving)" % (rnd, len(todo), len(texts) - len(todo)))
+        _say("\naim round %d: %d units (%d left aside: stopped moving%s)"
+             % (rnd, len(todo), len(texts) - len(todo),
+                "" if not reared else ", %d re-armed: their site lists had fossilised" % len(reared)))
         # A UNIT THAT CANNOT BE STARTED WHERE IT MISSES goes to rise's text of this cycle at once, not after a
         # round that could do nothing for it: its own text has no block entry at any block a missing site is
         # in (it was lifted before rise made a block of every return site), and rise's text has.
@@ -2878,6 +2924,7 @@ def selftest():
     bad += _framezero_selftest()
     bad += _sift_silent_selftest()
     bad += _deadpin_selftest()
+    bad += _stale_rearm_selftest()
     _say("aim selftest %s: %s, header %s, memo %s"
          % ("OK" if not bad else "FAILED (%d)" % bad, e,
             "matches states_key" if got_key == states_key(e) else "MISMATCH",
@@ -2911,6 +2958,66 @@ def _norow_selftest():
     if int(m4.get("stall", 0)):
         _say("no-row FAIL: a unit whose row ran in between must get its free try back: %r" % m4)
         bad += 1
+    return bad
+
+
+def _stale_rearm_selftest():
+    """A NEAR-PARITY UNIT STRANDED ON A FOSSILISED SITE LIST COMES BACK (SITES_STALE_HOURS, _sites_stale).
+
+    build/silver_worked.py found 30 silver units / 10,645 B set aside on lists 45-95 hours old, several one or
+    two block starts from gold: the memo key that keeps a unit aside cannot move while it sits, so the list
+    seek searched with kept naming block starts that had long since been reached. Two ways to break the fix are
+    worth asserting: a list that always reads stale would re-arm the whole board every round and pay for a
+    deterministic repeat, and a list that never reads stale leaves those units stranded forever. The branch is
+    also gated on _stall_rounds returning STALL_ROUNDS_NEAR, which is what keeps a unit 3,000 blocks short
+    leaving after one round exactly as before.
+    """
+    bad = 0
+    d = os.path.join(AIM, "selftest_stale")          # the house style: a selftest builds under build/aim
+    shutil.rmtree(d, ignore_errors=True)
+    os.makedirs(d)
+    try:
+        e = "0a0b0c0d"
+        p = os.path.join(d, e + ".txt")
+
+        with open(p, "w", encoding="utf-8") as fh:                 # a list written this minute
+            fh.write("# the key of the states\n10001234\n")
+        if _sites_stale(e, sites_dir=d):
+            _say("stale FAIL: a list refreshed this minute must not read stale, or every unit on the board"
+                 " is re-armed every round and pays for a search that is deterministic")
+            bad += 1
+
+        old_t = time.time() - (SITES_STALE_HOURS + 6) * 3600.0      # a list from before the last two passes
+        os.utime(p, (old_t, old_t))
+        if not _sites_stale(e, sites_dir=d):
+            _say("stale FAIL: a list %d hours old must read stale - that fossil is what stranded 30 silver"
+                 " units one or two blocks from gold" % SITES_STALE_HOURS)
+            bad += 1
+
+        os.remove(p)                                                # never censused at all
+        if not _sites_stale(e, sites_dir=d):
+            _say("stale FAIL: a unit with no site list has nothing to aim at; it must read stale so the"
+                 " census is forced to make one")
+            bad += 1
+
+        near = {"tier": "silver", "clean": judge2.GOLD_CLEAN + 40, "blocks": "%d/%d"
+                % (500, 500 + NEAR_PARITY_BLOCKS)}
+        far = {"tier": "silver", "clean": judge2.GOLD_CLEAN + 40, "blocks": "400/3400"}
+        short_clean = {"tier": "silver", "clean": judge2.GOLD_CLEAN - 1, "blocks": "499/500"}
+        if _stall_rounds(e, near) != STALL_ROUNDS_NEAR:
+            _say("stale FAIL: a unit past GOLD_CLEAN and within NEAR_PARITY_BLOCKS must be the one the"
+                 " re-arm can reach, got %s" % _stall_rounds(e, near))
+            bad += 1
+        for name, rec in (("far", far), ("under GOLD_CLEAN", short_clean)):
+            if _stall_rounds(e, rec) != STALL_ROUNDS:
+                _say("stale FAIL: a %s unit must still leave after %d round(s) - the re-arm is for the"
+                     " cheapest gold on the board, not for everything" % (name, STALL_ROUNDS))
+                bad += 1
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+    if not bad:
+        _say("aim selftest OK: the stale site list re-arms only the near-parity shape (fresh, fossilised,"
+             " missing, and the two records the branch must never touch)")
     return bad
 
 
