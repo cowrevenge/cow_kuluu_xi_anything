@@ -634,6 +634,76 @@ def callee_note(callee):
 
 # ------------------------------------------------------------------------------------ picking
 
+TIER_RANK = {"gold": 3, "silver": 2, "weak": 1, "fail": 0, "nocompile": 0}
+
+
+def _cov_pair(rec):
+    """(blocks the unit reached, blocks the original reached) from a STORED record.
+
+    The ledger keeps this as the STRING "1284/1292" and leaves `cov` None, so a reader that asks for
+    rec["cov"] alone gets None for a genuine verdict - the same shape that once made a probe call 12 real gold
+    fake. Both spellings are tried, and a pair that will not parse counts as no figure at all.
+    """
+    for k in ("cov", "blocks"):
+        v = (rec or {}).get(k)
+        if isinstance(v, (list, tuple)) and len(v) == 2:
+            try:
+                return int(v[0]), int(v[1])
+            except (TypeError, ValueError):
+                continue
+        if isinstance(v, str) and "/" in v:
+            try:
+                a, t = (int(x) for x in v.split("/"))
+                return a, t
+            except ValueError:
+                continue
+    return None
+
+
+def unit_defect_record(rec, silver_cov=0.70, min_clean=30):
+    """True when the judge LOOKED and the UNIT fell short: the `weak` shape a rewrite can fix.
+
+    `clean >= min_clean` says there were plenty of inputs on which both sides agreed, so the harness was
+    running and comparing. A coverage ratio under the silver bar on those SAME pinned states then says the
+    unit reaches far fewer blocks than the original, which is a control-flow difference in the unit - an early
+    return, a missing branch, a loop that stops too soon. Neither half alone is enough: low clean means the
+    judge barely looked (that is aim's constraint, and a redraft cannot move it), and a low ratio with no
+    clean states compared means nothing was compared at all.
+    """
+    pair = _cov_pair(rec)
+    if not pair:
+        return False
+    a, t = pair
+    if t <= 0:
+        return False                                   # 0/0: the judging never produced a verdict
+    try:
+        clean = int((rec or {}).get("clean") or 0)
+    except (TypeError, ValueError):
+        return False
+    return clean >= min_clean and (float(a) / float(t)) < silver_cov
+
+
+def keep_draft_over_existing(new_rec, old_rec):
+    """May this draft replace the unit already on disk? Only if it does not make the function worse.
+
+    Rank first (gold > silver > weak), then the block starts reached on the same states. Equal-and-no-further
+    is refused on purpose: the text on disk is what aim's site lists, shed memory, known-dead memory and stall
+    memo are all keyed to, so trading it for a draft that reached nothing more is a pure loss. No old record
+    means no unit yet, which always keeps its first draft; a gold unit's rewrite is dropped as it always was.
+    """
+    if not old_rec:
+        return True
+    if old_rec.get("tier") == "gold":
+        return False
+    nr, orr = TIER_RANK.get((new_rec or {}).get("tier"), 0), TIER_RANK.get(old_rec.get("tier"), 0)
+    if nr != orr:
+        return nr > orr
+    npair, opair = _cov_pair(new_rec), _cov_pair(old_rec)
+    if npair and opair:
+        return npair[0] > opair[0]
+    return False                                       # same rank, nothing measured to show it is better
+
+
 def pick(n, station=None, c=None, only=None):
     c = c or cfg()
     proof, jid = load_proof(), judge2.judge_id(ROOT)
@@ -702,15 +772,24 @@ def pick(n, station=None, c=None, only=None):
             park(e, "no clean state: the original completes on no generated input - beyond this judge, "
                     "whatever the unit", key)
             continue
-        if st in ("none", "fail", "nocompile"):
+        # `weak` joins the pool ONLY in the shape where the judge looked and the unit fell short: the
+        # states are identical on both sides, so a unit with plenty of clean states that reaches far
+        # fewer blocks than the original is diverging in control flow, and no station but this one
+        # fixes that. Measured 2026-11-29 (build/weak_kind.py): all 14 weak functions / 18,739 B are
+        # that shape (clean 301-2000, coverage 8-67%), every one of them with 0 attempts under the
+        # current prompt and no park holding it. A weak with too few clean states, and every timeout
+        # on the board (all seven read blocks 0/0 - no verdict at all), still stay out.
+        if st in ("none", "fail", "nocompile") or (st == "weak" and unit_defect_record(proof.get(e))):
             if len(draft) < n_draft and usable(e):
                 draft.append((e, "draft", f["size"], st))
         elif st == "gold":
             if len(clean) < n_clean and OWNER_MARK not in (unit_text(e) or OWNER_MARK) and usable(e):
                 clean.append((e, "clean", f["size"], st))
         # stale: the baseline run has not judged this file under this judge yet - not the conveyor's call
-        # silver / weak: the unit agrees wherever the judge looked; rewriting it cannot make the judge look
-        # further, so no model time is spent on it
+        # silver: the unit agrees wherever the judge looked; rewriting it cannot make the judge look
+        # further, so no model time is spent on it. `weak` used to hide in this sentence until
+        # build/weak_kind.py showed the whole population on the board is the OTHER shape - see the
+        # admission above, and keep the two together if the split is ever revisited.
         # noisy / hang / timeout: not the unit's fault, or not fixable by rewriting
         if len(draft) >= n_draft and len(clean) >= n_clean:
             break
@@ -1555,7 +1634,8 @@ def run_batch(items, c, tag, show=False, do_promote=True):
     pending = {it["entry"]: it for it in items}
     history = {e: [] for e in pending}
     stats = {"picked": len(items), "gold": 0, "unproven": 0, "attempts": 0, "bad_reply": 0, "parked": 0,
-             "cut_off": 0, "by_station": {}, "verdicts": 0, "sent": 0, "beyond": 0}
+             "cut_off": 0, "by_station": {}, "verdicts": 0, "sent": 0, "beyond": 0,
+             "draft_dropped": 0}   # drafts refused because they were not better than the unit on disk
     last = {}
     for rnd in range(int(c["rounds"])):
         if not pending or os.path.isfile(STOPFILE):
@@ -1664,9 +1744,19 @@ def run_batch(items, c, tag, show=False, do_promote=True):
                 # change - so no more model time is spent on it. A draft is KEPT, with its true tier (silver
                 # or weak, never `pass`): it counts for nothing today, and when the judge learns to reach
                 # further it is re-judged for free. A rewrite of an already-gold unit is simply dropped.
+                # ... BUT NOT AT THE PRICE OF THE UNIT ALREADY THERE. A function admitted from `weak`
+                # has a file on disk, and that text is what aim's site lists, shed memory, known-dead
+                # memory and stall memo are keyed to. So the kept draft must rank higher, or rank equal
+                # and reach more block starts; anything else leaves the existing unit alone. The attempt
+                # is still counted, which is what retires the function at the cap.
                 if pending[e]["station"] == "draft" and do_promote:
-                    promote(e, os.path.join(src, "cow_%s.c" % e), rec, "draft", changes)
-                    stats["unproven"] += 1
+                    _was = pending[e].get("state")
+                    prior = {} if _was in (None, "none") else (load_proof().get(e) or {})
+                    if keep_draft_over_existing(rec, prior):
+                        promote(e, os.path.join(src, "cow_%s.c" % e), rec, "draft", changes)
+                        stats["unproven"] += 1
+                    else:
+                        stats["draft_dropped"] += 1
                 del pending[e]
             elif tier == "noisy":
                 if do_promote:
@@ -1690,8 +1780,10 @@ def run_batch(items, c, tag, show=False, do_promote=True):
                 del pending[e]          # the machinery did not answer; not an attempt against the unit
         if changes:
             ledger_update(changes)     # only our entries: a baseline may be writing the others
-        log("%s round %d: gold so far %d, kept unproven %d, still pending %d"
-            % (tag, rnd + 1, stats["gold"], stats["unproven"], len(pending)))
+        log("%s round %d: gold so far %d, kept unproven %d, still pending %d%s"
+            % (tag, rnd + 1, stats["gold"], stats["unproven"], len(pending),
+               "" if not stats["draft_dropped"] else ", %d dropped (not better than the unit there)"
+               % stats["draft_dropped"]))
     if do_promote and not os.path.isfile(STOPFILE):
         for e in list(pending):
             r = last.get(e, {})
@@ -3038,6 +3130,39 @@ def _selftest():
     check(line == "/* COW_CONTRACT ret=strict stack_args=0 */" and "ALL of eax and edx" in text,
           "a function with no retuse row is judged in full: %r" % line)
     check(judge2.parse_contract(line) == {"ret": "strict", "stack_args": 0}, "the given line parses")
+    # the pool admits a `weak` unit only when the judge looked and the unit fell short
+    check(unit_defect_record({"tier": "weak", "clean": 1000, "blocks": "2423/3678"}),
+          "0x1004a980's shape - 1000 clean states, 66%% of the original's blocks on the SAME pinned states -"
+          " is the unit diverging, which only a rewrite can fix")
+    check(not unit_defect_record({"tier": "weak", "clean": 4, "blocks": "10/300"}),
+          "a weak unit with almost no clean states is the judge not looking: aim's job, not a redraft's")
+    check(not unit_defect_record({"tier": "weak", "clean": 500, "blocks": "0/0"}),
+          "blocks 0/0 is no verdict at all - every timeout on the board today reads like this")
+    check(not unit_defect_record({"tier": "weak", "clean": 500, "blocks": "200/200"}),
+          "full coverage parity is not a coverage defect; that unit is short of clean states, again aim's")
+    check(not unit_defect_record(None), "no record admits nothing")
+    check(unit_defect_record({"tier": "weak", "clean": 664, "cov": [119, 328]}),
+          "the list spelling of cov is read too (the ledger writes the string, the harness the pair)")
+    # and a kept draft must never make the function worse than the unit aim is working
+    check(keep_draft_over_existing({"tier": "weak", "blocks": "50/100"}, {}),
+          "a function with no unit yet always keeps its first draft")
+    check(keep_draft_over_existing({"tier": "silver", "blocks": "80/100"},
+                                   {"tier": "weak", "blocks": "50/100"}),
+          "a higher tier may replace the unit on disk")
+    check(keep_draft_over_existing({"tier": "weak", "blocks": "70/100"},
+                                   {"tier": "weak", "blocks": "50/100"}),
+          "same tier reaching more block starts is progress and may replace it")
+    check(not keep_draft_over_existing({"tier": "weak", "blocks": "40/100"},
+                                       {"tier": "weak", "blocks": "50/100"}),
+          "a WORSE draft must not destroy the text aim's states and memories are keyed to")
+    check(not keep_draft_over_existing({"tier": "weak", "blocks": "50/100"},
+                                       {"tier": "weak", "blocks": "50/100"}),
+          "equal and no further is a pure loss: the existing unit stays")
+    check(not keep_draft_over_existing({"tier": "silver", "blocks": "90/100"},
+                                       {"tier": "gold", "blocks": "100/100"}),
+          "a rewrite of a gold unit is still dropped")
+    check(keep_draft_over_existing({"tier": "weak", "blocks": "50/100"}, {"tier": "nocompile"}),
+          "a file that does not compile has no rank to lose")
     _selftest_21(check)
     print("conveyor selftest: %d passed, %d failed" % (ok[0], ok[1]))
     return 1 if ok[1] else 0
