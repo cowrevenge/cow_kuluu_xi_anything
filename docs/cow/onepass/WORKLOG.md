@@ -3731,3 +3731,115 @@ behind a second blocker. The Win32 names the census produced (ImmGetContext, Get
 EnumSystemLocalesA) were deliberately NOT added - that list's contract is "the C library or
 something this tree already provides, so it compiles still means it links", and host APIs
 would break both the contract and the guest's semantics.
+
+## The last 4.79% is one wall, and the unaff_EBP claim I made yesterday was wrong (2026-11-29)
+
+PROVEN C at the start of this session: 19,660 functions / 2,985,407 B / 95.053%.
+Now: **19,665 / 2,990,278 B / 95.209%** (pass 14720 +5 gold, the line +1). Gap: **150,488 B**.
+
+### I have to correct my own entry above
+
+The `unaff_EBP is 17,178 bytes` entry priced a token count as if it were a gold opportunity. It is not, and the
+mechanism to fix it was already written: `_bind_unaffected_regs` (lift.py ~1928) has been sitting behind
+`COW_LIFT_UNAFF_REG` (lift.py ~2016, gated by `_unaff_all_gpr`) unmeasured the whole time. Measured now, twice
+(build/ebp_ab.py, build/ebp_prove.py — the second one because the first ran without `--apply`, and a report-only
+lift writes no files at all, so my "FLAG BUYS 0 functions" line was an artifact of my own probe and not a
+measurement):
+
+  * over the 63 no-unit register-family refusals (19,121 B) the flag converts **3 functions / 483 B**;
+  * over the whole 392-function not-gold population it is the same 3 (`emitted` rose 43→48, `lifted` 39→42);
+  * and the frozen judge (401ff8958bf8) says all three are **nocompile, C4013**. The flag is worth **zero gold**.
+    It stays off, and the 17,178 B number should be read as "569 token occurrences", which is what it always was.
+
+The same probe split the family by what actually blocks it, and it was never EBP alone:
+`in_ST0` 19 fn, `unaff_retaddr` 6 fn / 4,349 B, `unaff_EBP` 11 fn / 3,361 B, `in_FPUControlWord` 3 fn — and
+`unaff_retaddr` is the return address, which the all-GPR gate refuses on purpose, because binding it to `g->ebp`
+reproduces the off-by-one-frame bug the frame work keeps meeting.
+
+### Two more lifter knobs priced, both dead
+
+**`fild` into `X87_SLICE_PUSH`** — `lift_fild_diag.py` says 91 of 600 sampled refused-on-f* units become
+admissible, which looks like the biggest principled widening left. Priced on the population the scoreboard can
+actually move (build/fild_reach.py): **2 functions / 1,509 B = 1.00% of the gap**. Then build/fild_emit.py —
+which patches the one module constant in-process and applies into a scratch tree, the same discipline
+`x87_shape(..., allow=)` exists to enforce — shows the lifter emits **neither** of them: 0x102f4c8d dies on
+`string_op_not_modelled_operand_stack_frame` and 0x1005e890 on `argcount_mismatch_10074790_ghidra1_push2`.
+Admissible is not liftable. **0 bytes.**
+
+**`too_large`** — the classifier ends with `if len(c) > 60000` and its own docstring calls the check a cheap
+pre-filter "before the expensive model read", i.e. a cost guard, not a statement about the guest. Exactly four
+functions in the corpus sit over the line, and **three of them (1004e8d0, 10057fb0, 1029d730) are already gold**,
+so the family is one function: 0x1004a980, 14,011 B, tier `weak` — 9.3% of the whole gap behind a constant.
+build/big_price.py exec's a copy of lift.py with the constant raised to 200,000 and runs it over that address:
+it is refused **`x87_not_modelled_pops_caller_state`**. The threshold was never what was holding it. One run,
+and the biggest single item in the gap stops being a candidate for a knob.
+
+**x87 depth-2** — `lift_x87depth.py` asks what `max_depth=2` admits, using the production gate. Of 1,607
+x87-refused units sampled: **2 newly admissible**. The contract's reasoning (the ST-register clause is what
+makes depth 2 honest) was right; the payoff is nothing. Not shipped.
+
+### What the gap actually is, by mechanism (build/gap_map.py)
+
+392 not-gold non-hand functions, **144,091 of the 150,488 B — 96% of the gap is inside this set.**
+
+| state | fn | bytes |
+|---|---|---|
+| silver (passes; needs clean≥100 + block parity) | 85 | 59,827 |
+| parked by the line | 220 | 53,428 |
+| weak | 14 | 18,739 |
+| fail | 53 | 4,608 |
+| no unit yet | 13 | 4,489 |
+| timeout | 7 | 3,000 |
+
+The parks split cleanly, and the split is the honest answer to "run more rounds":
+**142 functions / 14,075 B are prompt-INDEPENDENT** — `no clean state` (135 fn / 12,476 B) says the ORIGINAL
+completes on no generated input, which is a fact about the original and the judge, not about the unit; no prompt
+version and no number of rounds reaches it. **0 bytes** sit behind parks made under an earlier prompt, so the p4
+prompt bump is not leaving anything on the table. The rest (78 fn / 39,353 B) is `fail` 50 fn / 18,513 B and
+`nocompile` 14 fn / 14,143 B — answer quality, which is the line's business.
+
+And the wall behind nearly everything refused is x87, priced on the reachable set:
+`push_beyond_one` 16 fn / 18,638 B, `pops_caller_state` 43 fn / 15,928 B, `op_not_in_slice:fcomp` 13 fn /
+12,643 B, `string_op` 19 fn / 13,101 B, `indirect_call` 14 fn / 8,846 B, `fdivr` 2 fn / 3,439 B,
+`st_register_operand` 14 fn / 1,316 B, `fnstcw` 7 fn / 1,061 B.
+`fcomp` has a specific, verified reason it cannot be reached by widening the slice: the FROZEN judge compares
+`st(0)`, its `top`, the GPRs, `esp`, every heap byte, and the direction flag and **fcw** (cowdiff.c:17, :2955) —
+but **not the FPU status word**, which is the only thing an `fcomp` observably changes. Lifting it would "agree by
+construction and prove nothing", exactly the failure the contract's own comment refuses to accept, and changing
+cowdiff.c would void all ~21k verdicts. `push_beyond_one`/`pops_caller_state`/`st_register_operand` need the same
+thing: a real 80-bit FP-stack model reading the guest's own `f*` instructions — which is rise's job, and is the
+esp-as-a-value redesign still awaiting sign-off, not a knob.
+
+### What shipped: the stranded silver, at the mechanism
+
+build/silver_worked.py went looking for whether the 85 silver units (39.8% of the gap, and the bucket where
+"keep grinding" could honestly mean something) were actually being worked. 55 are — live site lists, 4-7 h old.
+**30 are not: no seed and a blocked-site list 45 to 95 hours old, 10,645 B, several within one or two block
+starts of gold** (0x1032157c 2 short at clean 768, 0x1022d290 1 short at clean 405, 0x102abee0 2 short at clean
+494, 0x10319a0f 4 short at clean 752).
+
+Cause, at the mechanism and not per unit: the round-top filter retires a unit while
+`memo["key"] == states_key(e) + tools_sha() + text_sha`, and none of those three moves while a unit sits. So the
+list `seek` spends its budget on keeps naming block starts that were reached long ago; re-aiming repeats a
+deterministic search that already failed, the memo charges another stall, and the unit is stranded until someone
+edits aim/seek/rise by accident. `STALL_ROUNDS_NEAR = 3` was the right instinct and the wrong half-measure —
+three rounds against a fossil is still a dead end.
+
+Fix (1d5deebcd, pushed): `SITES_STALE_HOURS = 24`, `_sites_stale(e)`, and a branch in the round-top filter that
+re-arms a unit the station **already** treats as near-parity when its list is older than that — the fossil is
+deleted so the census is forced to re-derive the sites (clearing the stall alone would leave the stale list
+trusted again, because the census only re-runs when the header stops matching). A unit 3,000 blocks short still
+leaves after one round; a near-parity unit with a fresh list keeps the three-round rule exactly as it was.
+`_stale_rearm_selftest()` pins all five cases (fresh, fossilised, missing, and the two records the branch must
+never touch), and the round line now says `N re-armed: their site lists had fossilised` so the log can be
+audited against the claim. Editing aim.py moves `tools_sha()`, which resets every stall count — so the release
+happens on the next round without waiting for the age threshold.
+
+### Killed, so nobody re-chases it this time
+
+* "`COW_LIFT_UNAFF_REG` is worth 17 KB" — it is worth 3 functions that do not compile. My own claim, corrected.
+* "`fild` is the biggest principled widening" — 2 admissible, 0 emitted, 0 bytes.
+* "`too_large` holds the 14 KB function" — it holds nothing; that function is `pops_caller_state`.
+* "x87 depth 2 is worth shipping" — 2 units in 1,607.
+* "a report-only lifter run tells you what a widening emits" — it writes no files; ask for `--apply` in a
+  scratch tree or you will report an artifact as a measurement (this one cost me a wrong line in a probe log).
