@@ -6,7 +6,6 @@ entry,bytes,state,reason,detail
 1026be74,3548,parked (no unit),"lifts; the judge used up its budget on the lift (timeout): booked, and it will be asked again only when the lifter writes a different text",lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)
 102b9520,3375,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 882/916, clean 695"
 101c4d80,2689,parked (no unit),"lifts; the judge used up its budget on the lift (timeout, wall timeout): booked, and it will be asked again only when the lifter writes a different text",lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)
-102aae00,2661,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 765/862, clean 725"
 101b5d10,2642,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 779/795, clean 1065"
 1000e250,2611,parked (no unit),rise: esp differs at X from X,refused: esp differs at 1000eaee (-8764 vs -9024) from 1000eae9
 102ca990,2141,silver,states reach 70-99% of its blocks; rise's own lift: weak,"blocks 480/617, clean 358"
@@ -183,7 +182,6 @@ entry,bytes,state,reason,detail
 1003de80,142,no unit yet,lifts; judge: st0,
 102f46fe,142,no unit yet,rise: x87 stack differs at X,refused: x87 stack differs at 102f4728 (0 vs 4)
 1025552b,141,parked (no unit),rise: esp set to a non-frame value,refused: esp set to a non-frame value
-10307f43,141,silver,"states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it","blocks 54/59, clean 182"
 102bc97e,140,parked (no unit),lifts; judge: no clean state,
 1031afb7,140,parked (no unit),rise: x87 d9 e5,refused: x87 d9 e5
 100160c0,138,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 44/47, clean 1977"

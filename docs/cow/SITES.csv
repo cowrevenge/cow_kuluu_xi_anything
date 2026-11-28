@@ -8,7 +8,6 @@ entry,reason,sites,addresses
 102bcc5f,"not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools",134,102bcc81-102bce2c
 1017de20,"not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools",118,1017e2dd-1017e338 1017e3f1-1017e447 1017e4fd-1017e556 1017e60e-1017e64f 1017e9bb-1017ea2b
 1032104e,"not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools",111,1032106e 1032108b-103211d0 103211fc
-102aae00,aimed states ranked no higher: the original faults in every new state : nothing new was judged,97,102aaee3 102ab2c7-102ab2f7 102ab316-102ab439
 1006cce0,"not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools",85,1006cd1d-1006ce2a
 1009ee60,"not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools",78,1009eefa-1009ef1a 1009f00a-1009f038 1009f108-1009f10c 1009f153-1009f18c 1009f1be-1009f1e7 1009f1fc-1009f22a 1009f24f-1009f269
 102bd511,"aimed states ranked no higher: the try ranks no higher: silver, 251/313 reached",62,102bd673-102bd674 102bd6e0-102bd6e1 102bd710-102bd711 102bd77a-102bd77b 102bd7aa-102bd7ab 102bd80c-102bd87c 102bd8a0-102bd8b0 102bd8d5-102bd8e8 102bd917
@@ -100,4 +99,3 @@ entry,reason,sites,addresses
 102a3f10,every site reached; too few clean states (the grind's),0,
 102acc50,every site reached; too few clean states (the grind's),0,
 102af650,every site reached; too few clean states (the grind's),0,
-10307f43,no site list yet (judged before the aim),0,

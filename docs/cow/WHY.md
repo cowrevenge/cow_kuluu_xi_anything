@@ -2,14 +2,14 @@
 
 <!-- written by tools/cow/why_table.py (cycle step 8) - do not edit -->
 
-Judge `401ff8958bf8`. Every function on the scoreboard that is not proven, by reason; 401 functions, 4.68% of the code bytes. One row per function: [WHY.csv](WHY.csv).
+Judge `401ff8958bf8`. Every function on the scoreboard that is not proven, by reason; 399 functions, 4.59% of the code bytes. One row per function: [WHY.csv](WHY.csv).
 
 | state | reason | functions | % of code bytes |
 | --- | --- | ---: | ---: |
-| silver | states reach 70-99% of its blocks; rise's own lift: silver | 46 | 1.45% |
+| silver | states reach 70-99% of its blocks; rise's own lift: silver | 45 | 1.37% |
 | weak | states reach 30-70% of its blocks; rise's own lift: weak | 4 | 0.46% |
 | parked (no unit) | lifts; the judge used up its budget on the lift (timeout): booked, and it will be asked again only when the lifter writes a different text | 12 | 0.33% |
-| silver | states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 10 | 0.24% |
+| silver | states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 9 | 0.24% |
 | parked (no unit) | lifts; judge: memory | 16 | 0.24% |
 | parked (no unit) | rise: ret with esp off the return address at X | 46 | 0.14% |
 | parked (no unit) | lifts; judge: no clean state | 40 | 0.13% |
@@ -85,7 +85,6 @@ Every instruction site a weak or silver unit never reached in a clean state, gro
 | aimed states FAILed at state 578: st0 | 1255 | 1 |
 | seek gave no states: seek gave no states | 298 | 24 |
 | aimed states FAILed at state 10: st0 (8 state(s) shed first) | 159 | 1 |
-| aimed states ranked no higher: the original faults in every new state : nothing new was judged | 97 | 1 |
 | seek made a state for it; the judge's run went elsewhere | 92 | 11 |
 | aimed states ranked no higher: the try ranks no higher: silver, 251/313 reached | 62 | 1 |
 | aimed states FAILed at state 185: fault | 60 | 1 |
@@ -129,4 +128,3 @@ Every instruction site a weak or silver unit never reached in a clean state, gro
 | aimed states ranked no higher: the try ranks no higher: silver, 40/41 reached | 1 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 37/38 reached | 1 | 1 |
 | every site reached; too few clean states (the grind's) | 0 | 7 |
-| no site list yet (judged before the aim) | 0 | 1 |
