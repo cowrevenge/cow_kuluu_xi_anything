@@ -105,6 +105,12 @@ MULTI_STAR_RE = re.compile(r"(\*+)\s*\(\s*([^()]+?)\s*(\*+)\s*\)\s*")
 C_ALLOWLIST = frozenset("""
     abs labs llabs fabs sqrt fabsf sqrtf floor ceil floorf ceilf round roundf trunc truncf
     memcpy memset memmove memcmp strcmp strncmp strlen strcpy strncpy strcat strncat
+    # `_strncpy` is the CRT's underscore spelling of `strncpy` immediately above - the same
+    # function in the same header, so allowing it keeps "it compiles" meaning "it links".
+    # Measured: 3 functions, 1,051 bytes, refused only because the disassembly names the
+    # underscore form (build/nounit_bytes.py). Win32 entries (ImmGetContext, GetLastError,
+    # EnumSystemLocalesA) are deliberately NOT added: they are host APIs, not this contract.
+    _strncpy
     malloc free calloc realloc powf pow exp log sin cos tan atan atan2 fmod
 """.split())
 
