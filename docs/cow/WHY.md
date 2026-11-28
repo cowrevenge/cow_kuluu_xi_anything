@@ -2,7 +2,7 @@
 
 <!-- written by tools/cow/why_table.py (cycle step 8) - do not edit -->
 
-Judge `401ff8958bf8`. Every function on the scoreboard that is not proven, by reason; 399 functions, 4.59% of the code bytes. One row per function: [WHY.csv](WHY.csv).
+Judge `401ff8958bf8`. Every function on the scoreboard that is not proven, by reason; 398 functions, 4.59% of the code bytes. One row per function: [WHY.csv](WHY.csv).
 
 | state | reason | functions | % of code bytes |
 | --- | --- | ---: | ---: |
@@ -12,8 +12,8 @@ Judge `401ff8958bf8`. Every function on the scoreboard that is not proven, by re
 | silver | states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 9 | 0.24% |
 | parked (no unit) | lifts; judge: memory | 16 | 0.24% |
 | parked (no unit) | rise: ret with esp off the return address at X | 46 | 0.14% |
-| parked (no unit) | lifts; judge: no clean state | 40 | 0.13% |
-| parked (no unit) | rise: tail jump with esp off the return address at X | 27 | 0.12% |
+| parked (no unit) | lifts; judge: no clean state | 41 | 0.13% |
+| parked (no unit) | rise: tail jump with esp off the return address at X | 26 | 0.12% |
 | parked (no unit) | rise: esp differs at X from X | 2 | 0.12% |
 | parked (no unit) | lifts; judge: hang | 4 | 0.10% |
 | timeout | timeout: timeout | 7 | 0.10% |
@@ -36,9 +36,9 @@ Judge `401ff8958bf8`. Every function on the scoreboard that is not proven, by re
 | weak | states reach under 30% of its blocks; rise refuses: verbatim instruction on esp: pushfd | 2 | 0.03% |
 | parked (no unit) | lifts; judge: fault | 2 | 0.03% |
 | no unit yet | lifts; judge: memory | 2 | 0.02% |
+| parked (no unit) | lifts; judge: compile:X | 2 | 0.02% |
 | no unit yet | lifts; judge: compile_blocked | 1 | 0.02% |
 | silver | states reach all of its blocks; rise's own lift: call args | 3 | 0.02% |
-| parked (no unit) | lifts; judge: compile:X | 1 | 0.02% |
 | no unit yet | rise: fnstsw without a compare in the block | 2 | 0.02% |
 | no unit yet | lifts; judge: callee-saved register | 1 | 0.02% |
 | parked (no unit) | rise: fnstsw without a compare in the block | 6 | 0.02% |
@@ -67,8 +67,6 @@ Judge `401ff8958bf8`. Every function on the scoreboard that is not proven, by re
 | no unit yet | rise: x87 d9 e5 | 1 | 0.00% |
 | silver | states reach 70-99% of its blocks; rise refuses: tail jump with esp off the return address at X | 2 | 0.00% |
 | parked (no unit) | lifts; judge: not judged | 1 | 0.00% |
-| no unit yet | lifts; judge: no clean state | 1 | 0.00% |
-| no unit yet | lifts; judge: compile:X | 1 | 0.00% |
 | silver | states reach 70-99% of its blocks; rise refuses: verbatim instruction on esp: pushal | 1 | 0.00% |
 | parked (no unit) | lifts; judge: st0 | 1 | 0.00% |
 | silver | states reach 70-99% of its blocks; rise refuses: verbatim instruction on esp: pushfd | 1 | 0.00% |
@@ -81,25 +79,26 @@ Every instruction site a weak or silver unit never reached in a clean state, gro
 
 | why | sites | units |
 | --- | ---: | ---: |
-| not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools | 1336 | 10 |
-| aimed states FAILed at state 578: st0 | 1255 | 1 |
-| seek gave no states: seek gave no states | 298 | 24 |
-| aimed states FAILed at state 10: st0 (8 state(s) shed first) | 159 | 1 |
-| seek made a state for it; the judge's run went elsewhere | 92 | 11 |
-| aimed states ranked no higher: the try ranks no higher: silver, 251/313 reached | 62 | 1 |
-| aimed states FAILed at state 185: fault | 60 | 1 |
-| aimed states ranked no higher: the try ranks no higher: silver, 879/916 reached | 37 | 1 |
-| aimed states FAILed at state 178: fault | 35 | 1 |
-| not aimed: the census judged it 4 time(s) and never gave it a site list | 29 | 1 |
+| aimed states FAILed at state 1478: st0 (1 state(s) shed first) | 1255 | 1 |
+| seek gave no states: seek gave no states | 1056 | 30 |
+| seek made a state for it; the judge's run went elsewhere | 393 | 13 |
+| aimed states FAILed at state 1967: fault (1 state(s) shed first) | 159 | 1 |
+| aimed states ranked no higher: the try ranks no higher: silver, 480/617 reached | 137 | 1 |
+| aimed states ranked no higher: the try ranks no higher: silver, 2925/3483 reached | 118 | 1 |
+| aimed states FAILed at state 197: fault | 60 | 1 |
+| not aimed: the census judged it 9 time(s) and never gave it a site list | 37 | 3 |
+| aimed states FAILed at state 184: fault | 35 | 1 |
+| aimed states ranked no higher: the try ranks no higher: silver, 882/916 reached | 34 | 1 |
+| aimed states ranked no higher: the try ranks no higher: silver, 951/1080 reached | 32 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 158/188 reached | 29 | 1 |
-| not aimed: no site list for these states yet: the census will make one | 23 | 2 |
-| aimed states FAILed at state 36: fault | 18 | 1 |
+| aimed states FAILed at state 239: fault | 18 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 199/265 reached | 16 | 1 |
+| not aimed: the census judged it 6 time(s) and never gave it a site list | 15 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 91/107 reached | 14 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 41/55 reached | 14 | 1 |
 | aimed states ranked no higher: the try ranks no higher: weak, 44/241 reached | 10 | 1 |
-| not aimed: the census judged it 7 time(s) and never gave it a site list | 8 | 2 |
-| aimed states ranked no higher: the try ranks no higher: silver, 154/188 reached | 8 | 1 |
+| aimed states ranked no higher: the original faults in every new state : nothing new was judged | 8 | 1 |
+| not aimed: the census judged it 8 time(s) and never gave it a site list | 8 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 192/206 reached | 6 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 241/248 reached | 6 | 1 |
 | aimed states ranked no higher: the try ranks no higher: weak, 73/153 reached | 6 | 1 |
@@ -109,7 +108,7 @@ Every instruction site a weak or silver unit never reached in a clean state, gro
 | aimed states ranked no higher: the try ranks no higher: weak, 8/12 reached | 4 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 83/87 reached | 4 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 137/141 reached | 4 | 1 |
-| aimed states ranked no higher: the try ranks no higher: silver, 136/154 reached | 4 | 1 |
+| aimed states ranked no higher: the try ranks no higher: silver, 109/154 reached | 4 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 109/113 reached | 4 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 102/106 reached | 4 | 1 |
 | seek: reached, but the run does not finish: a read or write in the null page | 4 | 1 |
@@ -120,7 +119,7 @@ Every instruction site a weak or silver unit never reached in a clean state, gro
 | aimed states ranked no higher: the try ranks no higher: silver, 53/54 reached | 2 | 2 |
 | aimed states ranked no higher: the try ranks no higher: silver, 18/20 reached | 2 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 54/57 reached | 2 | 2 |
-| aimed states ranked no higher: the try ranks no higher: silver, 67/72 reached | 2 | 1 |
+| aimed states ranked no higher: the try ranks no higher: silver, 70/72 reached | 2 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 52/53 reached | 1 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 32/33 reached | 1 | 1 |
 | seek: reached, but the run does not finish: too many steps (a loop it cannot leave) | 1 | 1 |
