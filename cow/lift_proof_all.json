@@ -291908,18 +291908,18 @@
   "why": ""
  },
  "102b5460": {
-  "afault": 126,
+  "afault": 77,
   "asym": 0,
   "blocks": "100/100",
-  "clean": 86,
+  "clean": 100,
   "contract": "strict",
   "grade": "contract",
   "judge": "401ff8958bf8",
   "note": "no direct caller to witness the return contract",
-  "pass": false,
+  "pass": true,
   "src": "a884fd3c33d0dfa2c041efacfb2de514276dc54e",
-  "states": 213,
-  "tier": "silver",
+  "states": 177,
+  "tier": "gold",
   "verdict": "pass",
   "why": ""
  },
