@@ -2,14 +2,14 @@
 
 <!-- written by tools/cow/why_table.py (cycle step 8) - do not edit -->
 
-Judge `401ff8958bf8`. Every function on the scoreboard that is not proven, by reason; 404 functions, 4.77% of the code bytes. One row per function: [WHY.csv](WHY.csv).
+Judge `401ff8958bf8`. Every function on the scoreboard that is not proven, by reason; 403 functions, 4.75% of the code bytes. One row per function: [WHY.csv](WHY.csv).
 
 | state | reason | functions | % of code bytes |
 | --- | --- | ---: | ---: |
 | silver | states reach 70-99% of its blocks; rise's own lift: silver | 47 | 1.51% |
 | weak | states reach 30-70% of its blocks; rise's own lift: weak | 4 | 0.46% |
 | parked (no unit) | lifts; the judge used up its budget on the lift (timeout): booked, and it will be asked again only when the lifter writes a different text | 12 | 0.33% |
-| silver | states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 12 | 0.28% |
+| silver | states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 11 | 0.25% |
 | parked (no unit) | lifts; judge: memory | 16 | 0.24% |
 | parked (no unit) | rise: ret with esp off the return address at X | 46 | 0.14% |
 | parked (no unit) | lifts; judge: no clean state | 40 | 0.13% |
@@ -83,32 +83,33 @@ Every instruction site a weak or silver unit never reached in a clean state, gro
 | --- | ---: | ---: |
 | not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools | 2739 | 13 |
 | seek gave no states: seek gave no states | 314 | 26 |
-| seek: reached, but the run does not finish: cannot send the branch that way | 201 | 1 |
-| seek made a state for it; the judge's run went elsewhere | 123 | 11 |
-| aimed states FAILed at state 197: fault | 60 | 1 |
-| aimed states FAILed at state 2: call args | 55 | 1 |
-| aimed states FAILed at state 184: fault | 35 | 1 |
-| aimed states ranked no higher: the try ranks no higher: weak, 399/916 reached | 34 | 1 |
-| aimed states FAILed at state 0: no clean state (6 state(s) shed first) | 29 | 1 |
+| aimed states ranked no higher: the try ranks no higher: weak, 353/617 reached | 137 | 1 |
+| aimed states FAILed at state 185: fault | 60 | 1 |
+| aimed states ranked no higher: the try ranks no higher: hang, None reached | 55 | 1 |
+| seek made a state for it; the judge's run went elsewhere | 41 | 10 |
+| aimed states FAILed at state 178: fault | 35 | 1 |
+| aimed states ranked no higher: the try ranks no higher: silver, 882/916 reached | 34 | 1 |
+| aimed states FAILed at state 0: no clean state | 29 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 158/188 reached | 29 | 1 |
-| aimed states FAILed at state 239: fault | 18 | 1 |
+| aimed states FAILed at state 36: fault | 18 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 199/265 reached | 16 | 1 |
-| aimed states ranked no higher: the try ranks no higher: silver, 142/181 reached | 15 | 1 |
+| new states never ran: row budget | 15 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 91/107 reached | 14 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 41/55 reached | 14 | 1 |
-| aimed states ranked no higher: the original faults in every new state : nothing new was judged | 12 | 2 |
+| aimed states ranked no higher: the try ranks no higher: silver, 302/313 reached | 11 | 1 |
 | aimed states ranked no higher: the try ranks no higher: weak, 44/241 reached | 10 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 154/188 reached | 8 | 1 |
+| aimed states ranked no higher: the try ranks no higher: silver, 138/146 reached | 8 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 192/206 reached | 6 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 241/248 reached | 6 | 1 |
 | aimed states ranked no higher: the try ranks no higher: weak, 73/153 reached | 6 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 429/467 reached | 6 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 57/62 reached | 5 | 1 |
-| aimed states ranked no higher: the try ranks no higher: silver, 131/182 reached | 5 | 1 |
+| aimed states ranked no higher: the try ranks no higher: silver, 177/182 reached | 5 | 1 |
 | aimed states ranked no higher: the try ranks no higher: weak, 8/12 reached | 4 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 83/87 reached | 4 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 137/141 reached | 4 | 1 |
-| aimed states ranked no higher: the try ranks no higher: silver, 136/154 reached | 4 | 1 |
+| aimed states ranked no higher: the try ranks no higher: silver, 109/154 reached | 4 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 109/113 reached | 4 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 102/106 reached | 4 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 44/47 reached | 3 | 1 |
@@ -125,6 +126,7 @@ Every instruction site a weak or silver unit never reached in a clean state, gro
 | seek: reached, but the run does not finish: too many steps (a loop it cannot leave) | 1 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 182/183 reached | 1 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 40/41 reached | 1 | 1 |
+| aimed states ranked no higher: the try ranks no higher: silver, 136/137 reached | 1 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 37/38 reached | 1 | 1 |
 | every site reached; too few clean states (the grind's) | 0 | 7 |
-| no site list yet (judged before the aim) | 0 | 2 |
+| no site list yet (judged before the aim) | 0 | 1 |
