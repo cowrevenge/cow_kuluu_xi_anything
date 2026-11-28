@@ -127,6 +127,24 @@ def _body(st):
     return json.dumps({k: v for k, v in st.items() if k != "note"}, sort_keys=True)
 
 
+def _row_content_sha(path):
+    '''What a row will actually run: its bodies, canonical and sorted. A row's file is not a row - the
+    try/mend files are wiped and rewritten every round, and _write_doc is order-sensitive (measured
+    build/hang_key_determinism.py: one real 8-state row, written in reverse order, hashes differently),
+    so keying a hung row on the file's sha let a re-merge that reordered the states hand the same hang a
+    new key and the pass paid for it again in every later round. Content is what the judge sees.'''
+    try:
+        with open(path, encoding="utf-8") as fh:
+            d = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    states = d.get("states") if isinstance(d, dict) else d
+    if not isinstance(states, list):
+        return None
+    bodies = sorted(_body(s) for s in states if isinstance(s, dict))
+    return hashlib.sha1(("\n".join(bodies)).encode("utf-8")).hexdigest()
+
+
 def _parses(st):
     """a state the harness can read: one bad --pin-args value drops every pinned state of the row"""
     for a in st.get("args") or []:
@@ -1618,7 +1636,12 @@ def _judge(ents, shas, jid, workers, tree, seeds_dir, sites_dir, name, states=No
     try:
         def _hang_key(e_):              # what is being judged, not who is asking
             try:
-                fs_ = P.file_sha(os.path.join(seeds_dir, e_ + ".json"))
+                fs_ = _row_content_sha(os.path.join(seeds_dir, e_ + ".json"))   # the CONTENT, not the file:
+                if fs_ is None:                       # a row the reader cannot parse is still ONE row: fall
+                    fs_ = P.file_sha(os.path.join(seeds_dir, e_ + ".json"))   # back to the file's sha, as the
+                                                      # booking did before, and let the asking go on. (An
+                                                      # earlier version returned None here and the aim
+                                                      # stopped asking: the selftest said so immediately.)
             except OSError:
                 fs_ = "-"
             return (e_, shas.get(e_), fs_, states)
