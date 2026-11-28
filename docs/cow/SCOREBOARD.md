@@ -6,8 +6,8 @@ Judge `401ff8958bf8`. Universe: 21038 functions, 3140766 bytes of original code 
 
 | line | functions | % | code bytes | % |
 | --- | ---: | ---: | ---: | ---: |
-| **PROVEN C** (gold under judge v2) | 19664 | 93.47% | 2990255 | **95.21%** |
-| of which CLEAN C (model-written, no machine residue) | 12633 | 60.05% | 2728581 | 86.88% |
+| **PROVEN C** (gold under judge v2) | 19665 | 93.47% | 2990278 | **95.21%** |
+| of which CLEAN C (model-written, no machine residue) | 12634 | 60.05% | 2728604 | 86.88% |
 | hand units and table rows (the earlier exact proofs) | 975 | 4.63% | 6213 | 0.20% |
 
 Everything else, by what the judge last said:
@@ -19,8 +19,8 @@ Everything else, by what the judge last said:
 | fail | 53 | 4608 | a real mismatch |
 | timeout | 7 | 3000 | ran out of its time budget |
 | hand unit in progress | 6 | 184 | a hand unit that is not finished; the conveyor leaves it alone |
-| parked (no unit) | 219 | 53312 | three attempts failed; waiting for a better prompt or judge |
-| no unit yet | 15 | 4628 | nothing written yet |
+| parked (no unit) | 220 | 53428 | three attempts failed; waiting for a better prompt or judge |
+| no unit yet | 13 | 4489 | nothing written yet |
 
 ## Day by day
 
@@ -43,11 +43,11 @@ Everything else, by what the judge last said:
 | 2026-11-26 | 19508 | 2906790 | 92.550% | +0.531 | 401ff8958bf8 |
 | 2026-11-27 | 19627 | 2973855 | 94.686% | +2.136 | 401ff8958bf8 |
 | 2026-11-28 | 19660 | 2985407 | 95.053% | +0.367 | 401ff8958bf8 |
-| 2026-11-29 | 19664 | 2990255 | 95.208% | +0.155 | 401ff8958bf8 |
+| 2026-11-29 | 19665 | 2990278 | 95.209% | +0.156 | 401ff8958bf8 |
 
 ## Is the judge still a judge
 
-Checked 2026-11-28 08:38:38 (a sample of gold re-proven; gold units broken on purpose - docs/cow/SYSTEM2.md, 8.4):
+Checked 2026-11-29 02:38:05 (a sample of gold re-proven; gold units broken on purpose - docs/cow/SYSTEM2.md, 8.4):
 
-- RECHECK OK: 0 of 200 re-proven gold unit(s) changed verdict (0.0%)
-- AUDIT OK: must-kill 30 of 30 died at once; logic 23 killed; 1 missed at the standard depth; 2 unresolved; logic kill rate 95.8% of 24 resolved; 30 unit(s) sampled
+- RECHECK OK: 0 of 200 re-proven gold unit(s) changed verdict (0.0%); 1 gold alone but not in a batch
+- AUDIT OK: must-kill 30 of 30 died at once; logic 21 killed; 0 missed at the standard depth; 8 unresolved; logic kill rate 100.0% of 21 resolved; 30 unit(s) sampled

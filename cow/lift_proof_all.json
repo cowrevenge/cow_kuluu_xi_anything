@@ -320311,6 +320311,25 @@
   "verdict": "pass",
   "why": ""
  },
+ "1031b120": {
+  "afault": 3,
+  "asym": 0,
+  "blocks": "10/10",
+  "clean": 100,
+  "contract": "strict",
+  "grade": "contract",
+  "judge": "401ff8958bf8",
+  "note": "a direct caller reads edx after the call; the unit claims a wider result (strict) than the signature (f64)",
+  "owner": "conveyor",
+  "pass": true,
+  "src": "0ba680dd122d370acf6caaeb1cd37260bfcdd2d6",
+  "states": 103,
+  "station": "draft",
+  "tier": "gold",
+  "verdict": "pass",
+  "when": "2026-11-29",
+  "why": ""
+ },
  "1031b137": {
   "afault": 1,
   "asym": 0,
