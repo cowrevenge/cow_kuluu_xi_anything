@@ -40,10 +40,16 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 
+# A run with no console of its own would otherwise get a black window on the desktop for every
+# prover it starts. CREATE_NO_WINDOW keeps it off screen; CREATE_NEW_PROCESS_GROUP keeps a Ctrl-C
+# in the parent from landing on the children.
+NO_WINDOW = {"creationflags": 0x08000000 | 0x00000200} if os.name == "nt" else {}
+
+
 def run(argv, cwd, timeout=3600):
     try:
         p = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                           timeout=timeout)
+                           timeout=timeout, **NO_WINDOW)
         return p.returncode, ((p.stdout or "") + (p.stderr or "")).splitlines()
     except (OSError, subprocess.TimeoutExpired) as exc:
         return 99, ["%s: %s" % (type(exc).__name__, exc)]

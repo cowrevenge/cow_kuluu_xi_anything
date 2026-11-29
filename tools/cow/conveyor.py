@@ -1573,7 +1573,7 @@ def _prove_once(entries, src_dir, out_json, logfile, extra=None):
     with open(logfile, "a", encoding="utf-8") as lf:
         lf.write("\n== %s  %s\n" % (now(), " ".join(cmd)))
         lf.flush()
-        p = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=lf, stderr=subprocess.STDOUT)
+        p = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=lf, stderr=subprocess.STDOUT, **NO_WINDOW)
         while True:
             beat("proving", entries=len(entries))
             try:
@@ -2592,6 +2592,12 @@ def pid_alive(pid):
         return True
     except OSError:
         return False
+
+
+# A run with no console of its own would otherwise get a black window on the desktop for every
+# prover it starts. CREATE_NO_WINDOW keeps it off screen; CREATE_NEW_PROCESS_GROUP keeps a Ctrl-C
+# in the parent from landing on the children.
+NO_WINDOW = {"creationflags": 0x08000000 | 0x00000200} if os.name == "nt" else {}
 
 
 def spawn_detached(argv, out_path):

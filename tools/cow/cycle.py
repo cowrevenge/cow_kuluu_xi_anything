@@ -126,12 +126,18 @@ def step(title):
 FAILED = []
 
 
+# A run with no console of its own would otherwise get a black window on the desktop for every
+# prover it starts. CREATE_NO_WINDOW keeps it off screen; CREATE_NEW_PROCESS_GROUP keeps a Ctrl-C
+# in the parent from landing on the children.
+NO_WINDOW = {"creationflags": 0x08000000 | 0x00000200} if os.name == "nt" else {}
+
+
 def run_live(argv, cwd, timeout, prefix="   "):
     """A long step's own lines, printed as they come: P.run holds a step's output until it ends, which is
     hours of nothing to read. Returns (exit code, the lines)."""
     try:
         p = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                             encoding="utf-8", errors="replace", bufsize=1)
+                             encoding="utf-8", errors="replace", bufsize=1, **NO_WINDOW)
     except OSError as exc:
         return 99, ["%s: %s" % (type(exc).__name__, exc)]
     lines = []
