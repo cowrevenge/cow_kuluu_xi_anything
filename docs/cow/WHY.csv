@@ -34,7 +34,6 @@ entry,bytes,state,reason,detail
 1006c530,849,parked (no unit),lifts; judge: compile_blocked,
 10306a9d,824,fail,fail: crash,crash
 1000dad0,803,parked (no unit),rise: stack probe of a variable size,refused: stack probe of a variable size
-1031bb89,777,silver,states reach 70-99% of its blocks; rise's own lift: call args,"blocks 264/276, clean 643"
 1000aea0,776,silver,"states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it","blocks 231/241, clean 376"
 10046070,775,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 200/206, clean 548"
 1031ad51,764,no unit yet,lifts; judge: st0,
