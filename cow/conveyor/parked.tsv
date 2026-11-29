@@ -41,7 +41,7 @@
 1000dad0	fail: call args	2026-11-28	401ff8958bf8/p3
 1000e250	fail: fault	2026-11-28	401ff8958bf8/p3
 1000ed20	noisy: the harness disagrees with itself on this function (memory)	2026-11-17	30d6aadf17fd/p1
-1000fa80	fail: call count	2026-11-28	401ff8958bf8/p3
+1000fa80	fail: call args	2026-11-29	401ff8958bf8/p4
 1000ff70	fail: eax	2026-11-17	30d6aadf17fd/p1
 10014ce0	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-12	7f9969cd916e/p1
 10014d50	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-12	7f9969cd916e/p1
@@ -124,7 +124,7 @@
 1002c890	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-14	dbb9909beca8/p1
 1002c8c0	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-17	30d6aadf17fd/p1
 1002c8f0	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-17	30d6aadf17fd/p1
-1002cb80	timeout: timeout	2026-11-28	401ff8958bf8/p3
+1002cb80	timeout: timeout	2026-11-29	401ff8958bf8/p4
 1002d640	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-13	7f9969cd916e/p1
 10030ea0	noisy: the harness disagrees with itself on this function (memory)	2026-11-17	30d6aadf17fd/p1
 10030f30	fail: memory	2026-11-17	30d6aadf17fd/p1
@@ -145,6 +145,8 @@
 1003d630	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-14	dbb9909beca8/p1
 1003db50	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
 1003ddf0	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
+1003de80	fail: st0	2026-11-29	401ff8958bf8/p4
+1003df10	badreply: the reply has no `void cow_adapter_1003df10(Guest* g)`	2026-11-29	401ff8958bf8/p4
 1003eb00	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
 1003eb10	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
 1003eb20	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
@@ -191,6 +193,7 @@
 100467d0	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
 100472d0	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
 100473e0	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
+10047bb0	fail: st0	2026-11-29	401ff8958bf8/p4
 10047fe0	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-14	dbb9909beca8/p1
 1004e3f0	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-13	7f9969cd916e/p1
 100527e0	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-14	dbb9909beca8/p1
@@ -295,6 +298,7 @@
 1006cc70	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-17	6318f4f96b8d/p1
 1006cc80	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-17	6318f4f96b8d/p1
 1006cc90	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-17	6318f4f96b8d/p1
+1006cce0	nocompile: compile:C4013	2026-11-29	401ff8958bf8/p4
 1006f790	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-14	dbb9909beca8/p1
 1006f7b0	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-14	dbb9909beca8/p1
 10070020	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-14	dbb9909beca8/p1
@@ -337,7 +341,7 @@
 10078720	fail: edx	2026-11-25	401ff8958bf8/p1
 1007b900	fail: edx	2026-11-25	401ff8958bf8/p1
 1007ca40	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-17	30d6aadf17fd/p1
-1007cba0	timeout: timeout	2026-11-28	401ff8958bf8/p3
+1007cba0	timeout: timeout	2026-11-29	401ff8958bf8/p4
 1007d220	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-13	7f9969cd916e/p1
 1007e2c0	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-14	dbb9909beca8/p1
 1007e2e0	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-14	dbb9909beca8/p1
@@ -577,8 +581,8 @@
 101117c0	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-14	dbb9909beca8/p1
 10111b10	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-16	c798359c3170/p1
 10111b20	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-14	dbb9909beca8/p1
-10112900	timeout: timeout	2026-11-28	401ff8958bf8/p3
-10112a30	fail: fault	2026-11-28	401ff8958bf8/p3
+10112900	timeout: timeout	2026-11-29	401ff8958bf8/p4
+10112a30	timeout: timeout	2026-11-29	401ff8958bf8/p4
 10113250	noisy: the harness disagrees with itself on this function (out-of-region write)	2026-11-17	30d6aadf17fd/p1
 10114df0	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-17	30d6aadf17fd/p1
 101152f0	fail: fault	2026-11-20	15c934038e44/p1
@@ -631,7 +635,8 @@
 1013fa50	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-13	7f9969cd916e/p1
 1013fb10	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-13	7f9969cd916e/p1
 1013fb70	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-13	7f9969cd916e/p1
-1013fd30	fail: memory	2026-11-28	401ff8958bf8/p3
+1013fd30	nocompile: compile:C2039	2026-11-29	401ff8958bf8/p4
+1013fe70	fail: memory	2026-11-29	401ff8958bf8/p4
 10140050	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-14	dbb9909beca8/p1
 10140070	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-14	dbb9909beca8/p1
 10140830	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-13	7f9969cd916e/p1
@@ -666,12 +671,12 @@
 1014f830	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-17	30d6aadf17fd/p1
 10151380	fail: edx	2026-11-17	30d6aadf17fd/p1
 101515c0	timeout: timeout	2026-11-14	dbb9909beca8/p1
-101518b0	fail: edx	2026-11-28	401ff8958bf8/p3
-10151a50	fail: memory	2026-11-25	401ff8958bf8/p1
+101518b0	fail: edx	2026-11-29	401ff8958bf8/p4
+10151a50	fail: memory	2026-11-29	401ff8958bf8/p4
 10151cb0	fail: memory	2026-11-29	401ff8958bf8/p4
 10151e40	fail: memory	2026-11-26	401ff8958bf8/p1
 10152100	fail: memory	2026-11-25	401ff8958bf8/p1
-10152150	fail: memory	2026-11-25	401ff8958bf8/p1
+10152150	fail: memory	2026-11-29	401ff8958bf8/p4
 10152490	fail: memory	2026-11-29	401ff8958bf8/p4
 10152580	fail: memory	2026-11-25	401ff8958bf8/p1
 10153ed0	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-17	30d6aadf17fd/p1
@@ -791,7 +796,7 @@
 101bc9e0	noisy: the harness disagrees with itself on this function (out-of-region overflow)	2026-11-17	30d6aadf17fd/p1
 101bcca0	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-13	7f9969cd916e/p1
 101c2030	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-14	dbb9909beca8/p1
-101c2e70	fail: fault	2026-11-25	401ff8958bf8/p1
+101c2e70	fail: callee-saved register	2026-11-29	401ff8958bf8/p4
 101c2ef9	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
 101c3e40	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-17	30d6aadf17fd/p1
 101c46f0	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-12	7f9969cd916e/p1
@@ -1238,8 +1243,8 @@
 1027b630	fail: call args	2026-11-17	30d6aadf17fd/p1
 1027cb40	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-17	30d6aadf17fd/p1
 1027dd90	noisy: the harness disagrees with itself on this function (memory)	2026-11-17	30d6aadf17fd/p1
-10281700	hang: hang	2026-11-26	401ff8958bf8/p1
-10281850	hang: hang	2026-11-28	401ff8958bf8/p3
+10281700	hang: hang	2026-11-29	401ff8958bf8/p4
+10281850	hang: hang	2026-11-29	401ff8958bf8/p4
 10281c10	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
 10281d20	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-13	7f9969cd916e/p1
 10282030	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-17	30d6aadf17fd/p1
@@ -1268,7 +1273,7 @@
 1028ffa0	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
 10291200	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-13	7f9969cd916e/p1
 10294320	fail: call args	2026-11-20	15c934038e44/p1
-10295c50	fail: call args	2026-11-25	401ff8958bf8/p1
+10295c50	fail: call args	2026-11-29	401ff8958bf8/p4
 10295cc7	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
 102960a0	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-28	401ff8958bf8/p3
 102960c0	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-13	7f9969cd916e/p1
@@ -1351,7 +1356,7 @@
 102d94a4	fail: esp	2026-11-14	dbb9909beca8/p1
 102d94ef	fail: fault	2026-11-13	7f9969cd916e/p1
 102da847	fail: call args	2026-11-29	401ff8958bf8/p4
-102dad00	fail: callee-saved register	2026-11-25	401ff8958bf8/p1
+102dad00	fail: eax	2026-11-29	401ff8958bf8/p4
 102daf30	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-17	30d6aadf17fd/p1
 102daf63	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
 102dbb3e	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
@@ -1377,6 +1382,7 @@
 102f3ff0	nocompile: compile:C4013	2026-11-20	15c934038e44/p1
 102f4551	fail: st0	2026-11-29	401ff8958bf8/p4
 102f461b	nocompile: compile:C2198	2026-11-29	401ff8958bf8/p4
+102f46fe	fail: memory	2026-11-29	401ff8958bf8/p4
 102f4c8d	nocompile: compile:C2181	2026-11-28	401ff8958bf8/p3
 102f550d	noisy: the harness disagrees with itself on this function (out-of-region write)	2026-11-17	30d6aadf17fd/p1
 102f5540	noisy: the harness disagrees with itself on this function (eax)	2026-11-17	30d6aadf17fd/p1
@@ -1393,6 +1399,7 @@
 102f7a00	hang: hang	2026-11-22	15c934038e44/p1
 102f838c	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-17	30d6aadf17fd/p1
 102f8787	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-17	30d6aadf17fd/p1
+102fa570	nocompile: compile:C2065	2026-11-29	401ff8958bf8/p4
 102fb770	nocompile: compile:C2065	2026-11-29	401ff8958bf8/p4
 102fb8c0	badreply: the reply has no `void cow_adapter_102fb8c0(Guest* g)`	2026-11-28	401ff8958bf8/p3
 103028cb	noisy: the harness disagrees with itself on this function (out-of-region overflow)	2026-11-17	6318f4f96b8d/p1
@@ -1406,7 +1413,7 @@
 10307387	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
 103077fe	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-17	30d6aadf17fd/p1
 10307b10	nocompile: compile:C2018	2026-11-14	dbb9909beca8/p1
-10307b3c	timeout: timeout	2026-11-28	401ff8958bf8/p3
+10307b3c	timeout: timeout	2026-11-29	401ff8958bf8/p4
 1030843f	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-17	30d6aadf17fd/p1
 10308d6d	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-17	30d6aadf17fd/p1
 1030a420	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-17	d261a4705f30/p1
@@ -1568,7 +1575,7 @@
 10315084	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
 10315136	fail: crash	2026-11-29	401ff8958bf8/p4
 10315141	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
-10315542	fail: memory	2026-11-28	401ff8958bf8/p3
+10315542	fail: call args	2026-11-29	401ff8958bf8/p4
 103158ff	fail: crash	2026-11-17	30d6aadf17fd/p1
 10315aae	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
 10315ce7	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
@@ -1596,6 +1603,7 @@
 10319fc8	noisy: the harness disagrees with itself on this function (memory)	2026-11-25	401ff8958bf8/p1
 1031ae50	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-28	401ff8958bf8/p3
 1031ae9e	fail: eax	2026-11-29	401ff8958bf8/p4
+1031af50	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-29	401ff8958bf8/p4
 1031afb7	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-28	401ff8958bf8/p3
 1031b120	fail: fault	2026-11-28	401ff8958bf8/p3
 1031b21e	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-28	401ff8958bf8/p3
@@ -1609,7 +1617,7 @@
 1031ddae	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-28	401ff8958bf8/p3
 1031ddeb	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-29	401ff8958bf8/p4
 1031de33	fail: fpu control word	2026-11-16	c798359c3170/p1
-1031de3a	fail: callee-saved register	2026-11-28	401ff8958bf8/p3
+1031de3a	fail: fault	2026-11-29	401ff8958bf8/p4
 1031df6b	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-28	401ff8958bf8/p3
 1031e104	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-28	401ff8958bf8/p3
 1031e10a	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-28	401ff8958bf8/p3
@@ -1659,21 +1667,22 @@
 1031e556	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-28	401ff8958bf8/p3
 1031e56a	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-28	401ff8958bf8/p3
 1031e582	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-28	401ff8958bf8/p3
-1031edea	fail: edx	2026-11-26	401ff8958bf8/p1
+1031edea	fail: edx	2026-11-29	401ff8958bf8/p4
 1031eefe	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
-1031efb2	fail: eax	2026-11-25	401ff8958bf8/p1
+1031efb2	fail: esp	2026-11-29	401ff8958bf8/p4
 1031ff23	fail: eax	2026-11-29	401ff8958bf8/p4
 1031ff31	fail: eax	2026-11-29	401ff8958bf8/p4
+1031ff63	fail: eax	2026-11-29	401ff8958bf8/p4
 10320813	badreply: the reply has no `void cow_adapter_10320813(Guest* g)`	2026-11-29	401ff8958bf8/p4
 10320910	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
 10320a3b	noisy: the harness disagrees with itself on this function (eax)	2026-11-28	401ff8958bf8/p3
 10320f99	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
-10321308	fail: fault	2026-11-25	401ff8958bf8/p1
+10321308	fail: fault	2026-11-29	401ff8958bf8/p4
 10321379	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
 103213bc	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
 103214e6	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
 10321738	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-28	401ff8958bf8/p3
-10321740	fail: fault	2026-11-25	401ff8958bf8/p1
+10321740	fail: fault	2026-11-29	401ff8958bf8/p4
 1032179f	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-28	401ff8958bf8/p3
 103217d0	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
 1032181c	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
@@ -1692,7 +1701,7 @@
 103246d8	fail: fault	2026-11-28	401ff8958bf8/p3
 10324742	fail: callee-saved register	2026-11-26	401ff8958bf8/p1
 103249c0	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
-10325a60	fail: call args	2026-11-28	401ff8958bf8/p3
+10325a60	fail: callee-saved register	2026-11-29	401ff8958bf8/p4
 10325b9e	fail: eax	2026-11-17	30d6aadf17fd/p1
 103266a5	fail: memory	2026-11-29	401ff8958bf8/p4
 10326762	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
