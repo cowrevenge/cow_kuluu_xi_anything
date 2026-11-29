@@ -51435,17 +51435,17 @@
   "why": ""
  },
  "1007ad70": {
-  "afault": 1103,
+  "afault": 1,
   "asym": 0,
-  "blocks": "182/197",
-  "clean": 1008,
+  "blocks": "197/197",
+  "clean": 114,
   "contract": "u32",
   "grade": "contract",
   "judge": "401ff8958bf8",
-  "pass": false,
+  "pass": true,
   "src": "a71662bb7bce0386b39400770a38b994b45fb82b",
-  "states": 2111,
-  "tier": "silver",
+  "states": 115,
+  "tier": "gold",
   "verdict": "pass",
   "why": ""
  },
