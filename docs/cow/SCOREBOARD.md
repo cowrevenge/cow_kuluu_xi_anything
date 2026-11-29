@@ -15,12 +15,11 @@ Everything else, by what the judge last said:
 | state | functions | code bytes | meaning |
 | --- | ---: | ---: | --- |
 | silver | 86 | 59057 | passes; not enough clean states or coverage to call it proven |
-| weak | 14 | 18739 | passes where it ran; it barely ran |
+| weak | 16 | 20560 | passes where it ran; it barely ran |
 | fail | 53 | 4608 | a real mismatch |
 | timeout | 7 | 3000 | ran out of its time budget |
 | hand unit in progress | 6 | 184 | a hand unit that is not finished; the conveyor leaves it alone |
-| parked (no unit) | 225 | 53740 | three attempts failed; waiting for a better prompt or judge |
-| no unit yet | 5 | 3133 | nothing written yet |
+| parked (no unit) | 228 | 55052 | three attempts failed; waiting for a better prompt or judge |
 
 ## Day by day
 

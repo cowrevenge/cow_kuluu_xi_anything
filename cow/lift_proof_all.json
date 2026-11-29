@@ -4523,6 +4523,24 @@
   "verdict": "pass",
   "why": ""
  },
+ "1000dad0": {
+  "afault": 1062,
+  "asym": 0,
+  "blocks": "54/288",
+  "clean": 938,
+  "contract": "u32",
+  "grade": "contract",
+  "judge": "401ff8958bf8",
+  "owner": "conveyor",
+  "pass": false,
+  "src": "1359b10fd4d700726079f043a1f2d1f006b82e5b",
+  "states": 2000,
+  "station": "draft",
+  "tier": "weak",
+  "verdict": "pass",
+  "when": "2026-11-29",
+  "why": ""
+ },
  "1000de00": {
   "afault": 89,
   "asym": 0,
@@ -302239,6 +302257,25 @@
   "states": 240,
   "tier": "gold",
   "verdict": "pass",
+  "why": ""
+ },
+ "102e1c0b": {
+  "afault": 1515,
+  "asym": 0,
+  "blocks": "195/310",
+  "clean": 484,
+  "contract": "strict",
+  "grade": "contract",
+  "judge": "401ff8958bf8",
+  "note": "no direct caller to witness the return contract",
+  "owner": "conveyor",
+  "pass": false,
+  "src": "8fa48c069c62731ac37858c7e832fafe41700294",
+  "states": 2000,
+  "station": "draft",
+  "tier": "weak",
+  "verdict": "pass",
+  "when": "2026-11-29",
   "why": ""
  },
  "102e2005": {
