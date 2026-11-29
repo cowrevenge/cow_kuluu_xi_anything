@@ -320567,9 +320567,9 @@
   "why": ""
  },
  "1031bb89": {
-  "afault": 1393,
+  "afault": 1411,
   "asym": 0,
-  "blocks": "236/276",
+  "blocks": "264/276",
   "clean": 643,
   "contract": "strict",
   "grade": "contract",
@@ -320577,7 +320577,7 @@
   "note": "a direct caller reads edx after the call",
   "pass": false,
   "src": "7e7853db9894a76ed033a6096f579dc7591addac",
-  "states": 2036,
+  "states": 2054,
   "tier": "silver",
   "verdict": "pass",
   "why": ""
