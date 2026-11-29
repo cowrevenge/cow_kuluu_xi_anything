@@ -4,15 +4,15 @@
  "kinds": {
   "bump-constant": {
    "blind": 0,
-   "killed": 7,
+   "killed": 10,
    "missed": 0,
-   "unresolved": 6
+   "unresolved": 1
   },
   "bump-return": {
    "blind": 0,
-   "killed": 8,
+   "killed": 7,
    "missed": 0,
-   "unresolved": 0
+   "unresolved": 1
   },
   "drop-store": {
    "blind": 0,
@@ -22,13 +22,13 @@
   },
   "flip-compare": {
    "blind": 0,
-   "killed": 4,
+   "killed": 7,
    "missed": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "pop-more": {
    "blind": 0,
-   "killed": 8,
+   "killed": 9,
    "missed": 0,
    "unresolved": 0
   },
@@ -40,86 +40,41 @@
   },
   "stray-store": {
    "blind": 0,
-   "killed": 15,
+   "killed": 14,
    "missed": 0,
    "unresolved": 0
   }
  },
- "line": "AUDIT OK: must-kill 30 of 30 died at once; logic 21 killed; 0 missed at the standard depth; 8 unresolved; logic kill rate 100.0% of 21 resolved; 30 unit(s) sampled",
+ "line": "AUDIT OK: must-kill 30 of 30 died at once; logic 26 killed; 0 missed at the standard depth; 3 unresolved; logic kill rate 100.0% of 26 resolved; 30 unit(s) sampled",
  "logic": {
-  "killed": 21,
+  "killed": 26,
   "made": 29,
   "missed": [],
   "unresolved": [
    {
-    "blocks": "3/3",
-    "contract": "u8",
-    "entry": "1005e290",
-    "kind": "bump-constant",
-    "line": "g->eax = (CowU32)((g->eax & 0xffffff01u) | ((CowU32)(rd8((uint32_t)(param_1 + 1))) & 0xffu)); return;",
-    "tier": "gold",
-    "why": ""
-   },
-   {
-    "blocks": "178/178",
-    "contract": "strict",
-    "entry": "100d4560",
-    "kind": "flip-compare",
-    "line": "if (eax == 0u) goto L_100d4716;",
-    "tier": "gold",
-    "why": ""
-   },
-   {
-    "blocks": "19/19",
-    "contract": "strict",
-    "entry": "100f7430",
-    "kind": "bump-constant",
-    "line": "if (rd32(COW_IMG(0x104df909u)) != 0u)",
-    "tier": "gold",
-    "why": ""
-   },
-   {
-    "blocks": "3/3",
-    "contract": "strict",
-    "entry": "10142670",
-    "kind": "bump-constant",
-    "line": "g->eax = (CowU32)((g->eax & 0xffffff01u) | ((CowU32)(0) & 0xffu)); return;",
-    "tier": "gold",
-    "why": ""
-   },
-   {
-    "blocks": "3/3",
-    "contract": "strict",
-    "entry": "101c7fa0",
-    "kind": "bump-constant",
-    "line": "g->eax = (CowU32)((g->eax & 0xffffff01u) | ((CowU32)(1) & 0xffu)); return;",
-    "tier": "gold",
-    "why": ""
-   },
-   {
-    "blocks": "94/94",
-    "contract": "u32",
-    "entry": "10222960",
+    "blocks": "29/29",
+    "contract": "void",
+    "entry": "100c3e70",
     "kind": "drop-store",
     "line": "(void)0;   /* AUDIT MUTANT: a store removed */",
     "tier": "gold",
     "why": ""
    },
    {
-    "blocks": "49/49",
+    "blocks": "17/17",
     "contract": "strict",
-    "entry": "10261070",
-    "kind": "bump-constant",
-    "line": "COW_AT(0x9c924f)",
+    "entry": "10264810",
+    "kind": "bump-return",
+    "line": "return (uint32_t)(cow_tailcall(g, COW_IMG(0x10263240u), t1, self, t2)) + 1u;",
     "tier": "gold",
     "why": ""
    },
    {
-    "blocks": "110/110",
+    "blocks": "38/38",
     "contract": "void",
-    "entry": "10293720",
+    "entry": "10313922",
     "kind": "bump-constant",
-    "line": "COW_AT(0x9d11d9)",
+    "line": "if ((int32_t)rd32(COW_IMG(0x103d023du)) <= 1)",
     "tier": "gold",
     "why": ""
    }
@@ -133,5 +88,5 @@
  "reading": "blind: wrong on every input and it passed twice - the judge is not comparing. missed: passed the standard depth, failed with every state run - a real bug the judge let through. unresolved: passed both - no difference a caller can see, or none these inputs reach; `line` is the changed line.",
  "result": "OK",
  "units": 30,
- "when": "2026-11-29 02:38:05"
+ "when": "2026-11-30 02:06:21"
 }

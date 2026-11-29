@@ -1,8 +1,8 @@
 {
- "audit": "AUDIT OK: must-kill 30 of 30 died at once; logic 21 killed; 0 missed at the standard depth; 8 unresolved; logic kill rate 100.0% of 21 resolved; 30 unit(s) sampled",
+ "audit": "AUDIT OK: must-kill 30 of 30 died at once; logic 26 killed; 0 missed at the standard depth; 3 unresolved; logic kill rate 100.0% of 26 resolved; 30 unit(s) sampled",
  "code": 0,
- "date": "2026-11-29",
+ "date": "2026-11-30",
  "judge": "401ff8958bf8",
- "recheck": "RECHECK OK: 0 of 200 re-proven gold unit(s) changed verdict (0.0%); 1 gold alone but not in a batch",
- "when": "2026-11-29 02:38:05"
+ "recheck": "RECHECK OK: 0 of 200 re-proven gold unit(s) changed verdict (0.0%)",
+ "when": "2026-11-30 02:06:21"
 }

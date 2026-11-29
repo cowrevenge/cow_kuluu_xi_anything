@@ -3,9 +3,9 @@
 <!-- COW-STATUS:BEGIN -->
 ## 95.27% of FFXiMain is proven C
 
-**2,992,092 of 3,140,766 code bytes** (19,667 of 21,038 functions) are C that the judge has shown to be equal to the original. Today: **+0.21%**, goal +1.00% a day (not yet). At the goal pace the rest takes 5 days.
+**2,992,092 of 3,140,766 code bytes** (19,667 of 21,038 functions) are C that the judge has shown to be equal to the original. Today: **+0.00%**, goal +1.00% a day (not yet). At the goal pace the rest takes 5 days.
 
-**Line: running, last batches +0 +0 +0 gold.** Judge check: recheck ok, audit ok (2026-11-29). Updated 2026-11-29 23:56 UTC+9; this block is rewritten with every push, about every 30 minutes while the line runs. <!-- now -->
+**Line: running, last batches +0 +0 +0 +0 +0 gold.** Judge check: recheck ok, audit ok (2026-11-30). Updated 2026-11-30 03:00 UTC+9; this block is rewritten with every push, about every 30 minutes while the line runs. <!-- now -->
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/cow/progress-dark.svg">
@@ -24,7 +24,8 @@
 
 | day | proven C | change | goal +1.00% |
 | :-- | --: | --: | :-- |
-| 2026-11-29 | 95.27% | +0.21% | not yet |
+| 2026-11-30 | 95.27% | +0.00% | not yet |
+| 2026-11-29 | 95.27% | +0.21% | missed |
 | 2026-11-28 | 95.05% | +0.37% | missed |
 | 2026-11-27 | 94.69% | +2.14% | met |
 | 2026-11-26 | 92.55% | +0.53% | missed |
@@ -40,7 +41,7 @@
 - **trivial (awaiting a row): 915** more entries the meta calls <=8 bytes, still `todo`: same kind of shape, not yet classified by `tools/cow/mktable.py`. Kept out of the 19,190 so the denominator is only functions with logic; listed here so they stay visible.
 - Our own C: 5,128,338 lines in 21,281 files under `src/` and `layout/`; machine lift: 21,229 units written, 21,061 proven.
 - Names: 144 confirmed, 464 guess, 78 placeholder.
-- This block: commit `0cf37f390`, cow: conveyor +0 gold (19667 gold in all, 95.266% of code bytes)
+- This block: commit `2fc0d23eb`, cow: conveyor +0 gold (19667 gold in all, 95.266% of code bytes)
 - [STATUS](docs/cow/STATUS.md) · [MAP](docs/cow/map.svg) · [NAMES_TODO](docs/cow/NAMES_TODO.md) · [LOOP](docs/cow/LOOP.md) · [STYLE](docs/cow/STYLE.md) · [MACHINERY](docs/cow/MACHINERY.md) · [SETUP](docs/cow/SETUP_REPORT.md)
 
 </details>
