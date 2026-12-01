@@ -28096,6 +28096,1151 @@
      "bytes": "ffffffff"
     }
    ]
+  },
+  {
+   "note": "seek: starts at 10006a85 (ends early)",
+   "entry": "0x10006a85",
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "regs": {
+    "eax": "0x0",
+    "ecx": "0x0",
+    "edx": "0x0",
+    "ebx": "0x0",
+    "ebp": "heap+0x4040",
+    "esi": "0x0",
+    "edi": "0x0"
+   },
+   "stubs": [
+    {
+     "target": "0x10123700",
+     "eax": "0x0",
+     "pop": "0x0",
+     "nargs": 0
+    }
+   ],
+   "mem": [
+    {
+     "where": "0x104e1d44",
+     "off": "0",
+     "bytes": "&heap+0x40"
+    },
+    {
+     "where": "heap",
+     "off": "0x4040",
+     "bytes": "00000000"
+    }
+   ]
+  },
+  {
+   "note": "seek: drives to 10006b10 (ends early)",
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "regs": {
+    "ecx": "heap+0x40"
+   },
+   "stubs": [
+    {
+     "target": "0x10014cf0",
+     "eax": "0x0",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10311c6c",
+     "eax": "0x0",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10007ae0",
+     "eax": "0x0",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0xc0de0000",
+     "eax": "heap+0x10040",
+     "pop": "0xc",
+     "nargs": 3
+    },
+    {
+     "target": "0xc0de0010",
+     "eax": "0x0",
+     "pop": "0x14",
+     "nargs": 5
+    }
+   ],
+   "mem": [
+    {
+     "where": "0x10455c34",
+     "off": "0",
+     "bytes": "01"
+    },
+    {
+     "where": "0x10455c40",
+     "off": "0",
+     "bytes": "00"
+    },
+    {
+     "where": "0x10455c48",
+     "off": "0",
+     "bytes": "0000000000000000"
+    },
+    {
+     "where": "0x104e1d44",
+     "off": "0",
+     "bytes": "&heap+0x4040"
+    },
+    {
+     "where": "heap",
+     "off": "0xc8",
+     "bytes": "0000000000000000"
+    },
+    {
+     "where": "heap",
+     "off": "0xd0",
+     "bytes": "&heap+0x8040"
+    },
+    {
+     "where": "heap",
+     "off": "0xb94",
+     "bytes": "3000000080000000"
+    },
+    {
+     "where": "heap",
+     "off": "0xba8",
+     "bytes": "0000000000000000"
+    },
+    {
+     "where": "heap",
+     "off": "0xbbc",
+     "bytes": "0000000000000000"
+    },
+    {
+     "where": "heap",
+     "off": "0xbd0",
+     "bytes": "0000000000000000"
+    },
+    {
+     "where": "heap",
+     "off": "0xbe4",
+     "bytes": "0000000000000000"
+    },
+    {
+     "where": "heap",
+     "off": "0xbf8",
+     "bytes": "0000000000000000"
+    },
+    {
+     "where": "heap",
+     "off": "0xc0c",
+     "bytes": "0000000000000000"
+    },
+    {
+     "where": "heap",
+     "off": "0xc20",
+     "bytes": "0000000000000000"
+    },
+    {
+     "where": "heap",
+     "off": "0xc34",
+     "bytes": "0000000000000000"
+    },
+    {
+     "where": "heap",
+     "off": "0xc48",
+     "bytes": "0000000000000000"
+    },
+    {
+     "where": "heap",
+     "off": "0xc5c",
+     "bytes": "0000000000000000"
+    },
+    {
+     "where": "heap",
+     "off": "0xc70",
+     "bytes": "0000000000000000"
+    },
+    {
+     "where": "heap",
+     "off": "0xc84",
+     "bytes": "0000000000000000"
+    },
+    {
+     "where": "heap",
+     "off": "0xcd8",
+     "bytes": "00"
+    },
+    {
+     "where": "heap",
+     "off": "0x8040",
+     "bytes": "&heap+0xc040"
+    },
+    {
+     "where": "heap",
+     "off": "0xc064",
+     "bytes": "0000dec01000dec0"
+    }
+   ]
+  },
+  {
+   "note": "seek: starts at 10006bc1 (ends early)",
+   "entry": "0x10006bc1",
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "regs": {
+    "eax": "0x0",
+    "ecx": "0x0",
+    "edx": "0x0",
+    "ebx": "0x0",
+    "ebp": "heap+0x4040",
+    "esi": "0x0",
+    "edi": "0x0"
+   },
+   "stubs": [
+    {
+     "target": "0x10123700",
+     "eax": "0x0",
+     "pop": "0x0",
+     "nargs": 0
+    }
+   ],
+   "mem": [
+    {
+     "where": "0x104e1d44",
+     "off": "0",
+     "bytes": "&heap+0x40"
+    },
+    {
+     "where": "heap",
+     "off": "0x4040",
+     "bytes": "00000000"
+    }
+   ]
+  },
+  {
+   "note": "seek: starts at 10006a85 (mended)",
+   "entry": "0x10006a85",
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "regs": {
+    "eax": "0x0",
+    "ecx": "0x0",
+    "edx": "0x0",
+    "ebx": "0x0",
+    "ebp": "heap+0x4040",
+    "esi": "0x0",
+    "edi": "0x0"
+   },
+   "mem": [
+    {
+     "where": "heap",
+     "off": "0x4040",
+     "bytes": "00000000"
+    },
+    {
+     "where": "0x104e1d44",
+     "off": "0x0",
+     "bytes": "&heap+0x1dc040"
+    }
+   ]
+  },
+  {
+   "note": "seek: starts at 10006b10 (mended)",
+   "entry": "0x10006b10",
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "regs": {
+    "eax": "0x0",
+    "ecx": "0x0",
+    "edx": "0x0",
+    "ebx": "0x0",
+    "ebp": "heap+0x4040",
+    "esi": "0x0",
+    "edi": "0x0"
+   },
+   "mem": [
+    {
+     "where": "heap",
+     "off": "0x4040",
+     "bytes": "00000000"
+    },
+    {
+     "where": "0x104e1d44",
+     "off": "0x0",
+     "bytes": "&heap+0x1dc040"
+    },
+    {
+     "where": "0x10456a28",
+     "off": "0x0",
+     "bytes": "&heap+0x1d8040"
+    },
+    {
+     "where": "frame",
+     "off": "0xe94",
+     "bytes": "&heap+0x1d4040"
+    }
+   ],
+   "keep": "5c0422a1425b5421:0:1"
+  },
+  {
+   "note": "seek: starts at 10006bc1 (mended)",
+   "entry": "0x10006bc1",
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "regs": {
+    "eax": "0x0",
+    "ecx": "0x0",
+    "edx": "0x0",
+    "ebx": "0x0",
+    "ebp": "heap+0x4040",
+    "esi": "0x0",
+    "edi": "0x0"
+   },
+   "mem": [
+    {
+     "where": "heap",
+     "off": "0x4040",
+     "bytes": "00000000"
+    },
+    {
+     "where": "0x104e1d44",
+     "off": "0x0",
+     "bytes": "&heap+0x1dc040"
+    },
+    {
+     "where": "0x10456a28",
+     "off": "0x0",
+     "bytes": "&heap+0x1d8040"
+    },
+    {
+     "where": "frame",
+     "off": "0xe94",
+     "bytes": "&heap+0x1d4040"
+    }
+   ],
+   "keep": "5c0422a1e092cdd2:1:1"
+  },
+  {
+   "note": "aim: starts at block 10006bc1, objects in no register, arguments objects (mended)",
+   "args": [
+    "@heap+0x20040",
+    "@heap+0x24040",
+    "@heap+0x28040",
+    "@heap+0x2c040"
+   ],
+   "regs": {
+    "eax": "0x0",
+    "ecx": "0x0",
+    "edx": "0x0",
+    "ebx": "0x0",
+    "esi": "0x0",
+    "edi": "0x0"
+   },
+   "entry": "0x10006bc1",
+   "mem": [
+    {
+     "where": "0x104e1d44",
+     "off": "0x0",
+     "bytes": "&heap+0x1dc040"
+    },
+    {
+     "where": "0x10456a28",
+     "off": "0x0",
+     "bytes": "&heap+0x1d8040"
+    },
+    {
+     "where": "frame",
+     "off": "0xe94",
+     "bytes": "&heap+0x1d4040"
+    }
+   ],
+   "keep": "5c0422a595dfa7f8:7:1"
+  },
+  {
+   "note": "aim: starts at block 10006a85, objects in no register, arguments objects (mended)",
+   "args": [
+    "@heap+0x20040",
+    "@heap+0x24040",
+    "@heap+0x28040",
+    "@heap+0x2c040"
+   ],
+   "regs": {
+    "eax": "0x0",
+    "ecx": "0x0",
+    "edx": "0x0",
+    "ebx": "0x0",
+    "esi": "0x0",
+    "edi": "0x0",
+    "ebp": "heap+0x1d8040"
+   },
+   "entry": "0x10006a85",
+   "mem": [
+    {
+     "where": "0x104e1d44",
+     "off": "0x0",
+     "bytes": "&heap+0x1dc040"
+    },
+    {
+     "where": "0x10456a28",
+     "off": "0x0",
+     "bytes": "&heap+0x1d4040"
+    },
+    {
+     "where": "frame",
+     "off": "0xe94",
+     "bytes": "&heap+0x1d0040"
+    }
+   ],
+   "keep": "5c0422a31d01c134:3:1"
+  },
+  {
+   "note": "aim: starts at block 10006b10, objects in no register, arguments objects (mended)",
+   "args": [
+    "@heap+0x20040",
+    "@heap+0x24040",
+    "@heap+0x28040",
+    "@heap+0x2c040"
+   ],
+   "regs": {
+    "eax": "0x0",
+    "ecx": "0x0",
+    "edx": "0x0",
+    "ebx": "0x0",
+    "esi": "0x0",
+    "edi": "0x0",
+    "ebp": "heap+0x1d4040"
+   },
+   "entry": "0x10006b10",
+   "mem": [
+    {
+     "where": "0x104e1d44",
+     "off": "0x0",
+     "bytes": "&heap+0x1dc040"
+    },
+    {
+     "where": "0x10456a28",
+     "off": "0x0",
+     "bytes": "&heap+0x1d8040"
+    },
+    {
+     "where": "frame",
+     "off": "0xe94",
+     "bytes": "&heap+0x1d0040"
+    }
+   ],
+   "keep": "5c0422a3bb393ae5:4:1"
+  },
+  {
+   "note": "aim: starts at block 10006b10, objects in ecx, arguments 0 (mended)",
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "regs": {
+    "eax": "0x0",
+    "ecx": "heap+0x8040",
+    "edx": "0x0",
+    "ebx": "0x0",
+    "esi": "0x0",
+    "edi": "0x0",
+    "ebp": "heap+0x1d8040"
+   },
+   "entry": "0x10006b10",
+   "mem": [
+    {
+     "where": "0x104e1d44",
+     "off": "0x0",
+     "bytes": "&heap+0x1dc040"
+    },
+    {
+     "where": "0x10456a28",
+     "off": "0x0",
+     "bytes": "&heap+0x1d4040"
+    },
+    {
+     "where": "frame",
+     "off": "0xe94",
+     "bytes": "&heap+0x1d0040"
+    }
+   ],
+   "keep": "5c0422a595dfa7f8:7:1"
+  },
+  {
+   "note": "aim: starts at block 10006bc1, objects in ecx, arguments objects (mended)",
+   "args": [
+    "@heap+0x20040",
+    "@heap+0x24040",
+    "@heap+0x28040",
+    "@heap+0x2c040"
+   ],
+   "regs": {
+    "eax": "0x0",
+    "ecx": "heap+0x8040",
+    "edx": "0x0",
+    "ebx": "0x0",
+    "esi": "0x0",
+    "edi": "0x0",
+    "ebp": "heap+0x1d8040"
+   },
+   "entry": "0x10006bc1",
+   "mem": [
+    {
+     "where": "0x104e1d44",
+     "off": "0x0",
+     "bytes": "&heap+0x1dc040"
+    },
+    {
+     "where": "0x10456a28",
+     "off": "0x0",
+     "bytes": "&heap+0x1d4040"
+    },
+    {
+     "where": "frame",
+     "off": "0xe94",
+     "bytes": "&heap+0x1d0040"
+    }
+   ],
+   "keep": "5c0422a6341721a9:8:1"
+  },
+  {
+   "note": "aim: starts at block 10006b10, objects in ecx, arguments objects (mended)",
+   "args": [
+    "@heap+0x20040",
+    "@heap+0x24040",
+    "@heap+0x28040",
+    "@heap+0x2c040"
+   ],
+   "regs": {
+    "eax": "0x0",
+    "ecx": "heap+0x8040",
+    "edx": "0x0",
+    "ebx": "0x0",
+    "esi": "0x0",
+    "edi": "0x0",
+    "ebp": "heap+0x1d8040"
+   },
+   "entry": "0x10006b10",
+   "mem": [
+    {
+     "where": "0x104e1d44",
+     "off": "0x0",
+     "bytes": "&heap+0x1dc040"
+    },
+    {
+     "where": "0x10456a28",
+     "off": "0x0",
+     "bytes": "&heap+0x1d4040"
+    },
+    {
+     "where": "frame",
+     "off": "0xe94",
+     "bytes": "&heap+0x1d0040"
+    }
+   ],
+   "keep": "5c0422a77086150b:10:1"
+  },
+  {
+   "note": "aim: starts at block 10006b10, objects in edx, arguments 0 (mended)",
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "regs": {
+    "eax": "0x0",
+    "ecx": "0x0",
+    "edx": "heap+0xc040",
+    "ebx": "0x0",
+    "esi": "0x0",
+    "edi": "0x0",
+    "ebp": "heap+0x1d8040"
+   },
+   "entry": "0x10006b10",
+   "mem": [
+    {
+     "where": "0x104e1d44",
+     "off": "0x0",
+     "bytes": "&heap+0x1dc040"
+    },
+    {
+     "where": "0x10456a28",
+     "off": "0x0",
+     "bytes": "&heap+0x1d4040"
+    },
+    {
+     "where": "frame",
+     "off": "0xe94",
+     "bytes": "&heap+0x1d0040"
+    }
+   ],
+   "keep": "5c0422a94b2c821e:13:1"
+  },
+  {
+   "note": "aim: starts at block 10006a85, objects in ecx+edx, arguments 0 (mended)",
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "regs": {
+    "eax": "0x0",
+    "ecx": "heap+0x8040",
+    "edx": "heap+0xc040",
+    "ebx": "0x0",
+    "esi": "0x0",
+    "edi": "0x0",
+    "ebp": "heap+0x1d8040"
+   },
+   "entry": "0x10006a85",
+   "mem": [
+    {
+     "where": "0x104e1d44",
+     "off": "0x0",
+     "bytes": "&heap+0x1dc040"
+    },
+    {
+     "where": "0x10456a28",
+     "off": "0x0",
+     "bytes": "&heap+0x1d4040"
+    },
+    {
+     "where": "frame",
+     "off": "0xe94",
+     "bytes": "&heap+0x1d0040"
+    }
+   ],
+   "keep": "5c0422ac6241e293:18:1"
+  },
+  {
+   "note": "aim: starts at block 10006b10, objects in ecx+edx, arguments 0 (mended)",
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "regs": {
+    "eax": "0x0",
+    "ecx": "heap+0x8040",
+    "edx": "heap+0xc040",
+    "ebx": "0x0",
+    "esi": "0x0",
+    "edi": "0x0",
+    "ebp": "heap+0x1d4040"
+   },
+   "entry": "0x10006b10",
+   "mem": [
+    {
+     "where": "0x104e1d44",
+     "off": "0x0",
+     "bytes": "&heap+0x1dc040"
+    },
+    {
+     "where": "0x10456a28",
+     "off": "0x0",
+     "bytes": "&heap+0x1d8040"
+    },
+    {
+     "where": "frame",
+     "off": "0xe94",
+     "bytes": "&heap+0x1d0040"
+    }
+   ],
+   "keep": "5c0422ad00795c44:19:1"
+  },
+  {
+   "note": "aim: starts at block 10006bc1, objects in ecx+edx, arguments objects (mended)",
+   "args": [
+    "@heap+0x20040",
+    "@heap+0x24040",
+    "@heap+0x28040",
+    "@heap+0x2c040"
+   ],
+   "regs": {
+    "eax": "0x0",
+    "ecx": "heap+0x8040",
+    "edx": "heap+0xc040",
+    "ebx": "0x0",
+    "esi": "0x0",
+    "edi": "0x0",
+    "ebp": "heap+0x1d4040"
+   },
+   "entry": "0x10006bc1",
+   "mem": [
+    {
+     "where": "0x104e1d44",
+     "off": "0x0",
+     "bytes": "&heap+0x1dc040"
+    },
+    {
+     "where": "0x10456a28",
+     "off": "0x0",
+     "bytes": "&heap+0x1d8040"
+    },
+    {
+     "where": "frame",
+     "off": "0xe94",
+     "bytes": "&heap+0x1d0040"
+    }
+   ],
+   "keep": "5c0422ad9eb0d5f5:20:1"
+  },
+  {
+   "note": "aim: starts at block 10006b10, objects in ecx+edx, arguments objects (mended)",
+   "args": [
+    "@heap+0x20040",
+    "@heap+0x24040",
+    "@heap+0x28040",
+    "@heap+0x2c040"
+   ],
+   "regs": {
+    "eax": "0x0",
+    "ecx": "heap+0x8040",
+    "edx": "heap+0xc040",
+    "ebx": "0x0",
+    "esi": "0x0",
+    "edi": "0x0",
+    "ebp": "heap+0x1d8040"
+   },
+   "entry": "0x10006b10",
+   "mem": [
+    {
+     "where": "0x104e1d44",
+     "off": "0x0",
+     "bytes": "&heap+0x1dc040"
+    },
+    {
+     "where": "0x10456a28",
+     "off": "0x0",
+     "bytes": "&heap+0x1d4040"
+    },
+    {
+     "where": "frame",
+     "off": "0xe94",
+     "bytes": "&heap+0x1d0040"
+    }
+   ],
+   "keep": "5c0422aedb1fc957:22:1"
+  },
+  {
+   "note": "aim: starts at block 10006bc1, objects in ecx, arguments 0 (mended)",
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "regs": {
+    "eax": "0x0",
+    "ecx": "heap+0x8040",
+    "edx": "0x0",
+    "ebx": "0x0",
+    "esi": "0x0",
+    "edi": "0x0",
+    "ebp": "heap+0x1d4040"
+   },
+   "entry": "0x10006bc1",
+   "mem": [
+    {
+     "where": "0x104e1d44",
+     "off": "0x0",
+     "bytes": "&heap+0x1dc040"
+    },
+    {
+     "where": "heap",
+     "off": "0x1dc264",
+     "bytes": "&heap+0x1d8040"
+    },
+    {
+     "where": "0x10456a28",
+     "off": "0x0",
+     "bytes": "&heap+0x1d0040"
+    },
+    {
+     "where": "frame",
+     "off": "0xe94",
+     "bytes": "&heap+0x1cc040"
+    }
+   ],
+   "keep": "5c0422a45970b496:5:1"
+  },
+  {
+   "note": "aim: starts at block 10006bc1, objects in edx, arguments 0 (mended)",
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "regs": {
+    "eax": "0x0",
+    "ecx": "0x0",
+    "edx": "heap+0xc040",
+    "ebx": "0x0",
+    "esi": "0x0",
+    "edi": "0x0",
+    "ebp": "heap+0x1d4040"
+   },
+   "entry": "0x10006bc1",
+   "mem": [
+    {
+     "where": "0x104e1d44",
+     "off": "0x0",
+     "bytes": "&heap+0x1dc040"
+    },
+    {
+     "where": "heap",
+     "off": "0x1dc264",
+     "bytes": "&heap+0x1d8040"
+    },
+    {
+     "where": "0x10456a28",
+     "off": "0x0",
+     "bytes": "&heap+0x1d0040"
+    },
+    {
+     "where": "frame",
+     "off": "0xe94",
+     "bytes": "&heap+0x1cc040"
+    }
+   ],
+   "keep": "5c0422a595dfa7f8:7:1"
+  },
+  {
+   "note": "aim: starts at block 10006a85, objects in ecx, arguments 0 (mended)",
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "regs": {
+    "eax": "0x0",
+    "ecx": "heap+0x8040",
+    "edx": "0x0",
+    "ebx": "0x0",
+    "esi": "0x0",
+    "edi": "0x0",
+    "ebp": "heap+0x1cc040"
+   },
+   "entry": "0x10006a85",
+   "mem": [
+    {
+     "where": "0x104e1d44",
+     "off": "0x0",
+     "bytes": "&heap+0x1dc040"
+    },
+    {
+     "where": "heap",
+     "off": "0x1dc264",
+     "bytes": "&heap+0x1d8040"
+    },
+    {
+     "where": "heap",
+     "off": "0x1dc260",
+     "bytes": "&heap+0x1d4040"
+    },
+    {
+     "where": "0x10456a28",
+     "off": "0x0",
+     "bytes": "&heap+0x1d0040"
+    },
+    {
+     "where": "frame",
+     "off": "0xe94",
+     "bytes": "&heap+0x1c8040"
+    }
+   ],
+   "keep": "5c0422a31d01c134:3:1"
+  },
+  {
+   "note": "aim: starts at block 10006bc1, objects in edx, arguments objects (mended)",
+   "args": [
+    "@heap+0x20040",
+    "@heap+0x24040",
+    "@heap+0x28040",
+    "@heap+0x2c040"
+   ],
+   "regs": {
+    "eax": "0x0",
+    "ecx": "0x0",
+    "edx": "heap+0xc040",
+    "ebx": "0x0",
+    "esi": "0x0",
+    "edi": "0x0",
+    "ebp": "heap+0x1d0040"
+   },
+   "entry": "0x10006bc1",
+   "mem": [
+    {
+     "where": "0x104e1d44",
+     "off": "0x0",
+     "bytes": "&heap+0x1dc040"
+    },
+    {
+     "where": "heap",
+     "off": "0x1dc264",
+     "bytes": "&heap+0x1d8040"
+    },
+    {
+     "where": "0x1045604c",
+     "off": "0x0",
+     "bytes": "&heap+0x1d4040"
+    },
+    {
+     "where": "0x10456a28",
+     "off": "0x0",
+     "bytes": "&heap+0x1cc040"
+    },
+    {
+     "where": "frame",
+     "off": "0xe94",
+     "bytes": "&heap+0x1c8040"
+    }
+   ],
+   "keep": "5c0422a45970b496:5:1"
+  },
+  {
+   "note": "aim: starts at block 10006a85, objects in edx, arguments objects (mended)",
+   "args": [
+    "@heap+0x20040",
+    "@heap+0x24040",
+    "@heap+0x28040",
+    "@heap+0x2c040"
+   ],
+   "regs": {
+    "eax": "0x0",
+    "ecx": "0x0",
+    "edx": "heap+0xc040",
+    "ebx": "0x0",
+    "esi": "0x0",
+    "edi": "0x0"
+   },
+   "entry": "0x10006a85",
+   "mem": [
+    {
+     "where": "0x104e1d44",
+     "off": "0x0",
+     "bytes": "&heap+0x1dc040"
+    },
+    {
+     "where": "heap",
+     "off": "0x1dc264",
+     "bytes": "&heap+0x1d8040"
+    },
+    {
+     "where": "heap",
+     "off": "0x1dc260",
+     "bytes": "&heap+0x1d4040"
+    },
+    {
+     "where": "heap",
+     "off": "0x1dc27c",
+     "bytes": "&heap+0x1d0040"
+    },
+    {
+     "where": "0x1045604c",
+     "off": "0x0",
+     "bytes": "&heap+0x1cc040"
+    },
+    {
+     "where": "0x10456a28",
+     "off": "0x0",
+     "bytes": "&heap+0x1c8040"
+    }
+   ],
+   "keep": "5c0422a6341721a9:8:1"
+  },
+  {
+   "note": "aim: starts at block 10006a85, objects in ecx, arguments objects (mended)",
+   "args": [
+    "@heap+0x20040",
+    "@heap+0x24040",
+    "@heap+0x28040",
+    "@heap+0x2c040"
+   ],
+   "regs": {
+    "eax": "0x0",
+    "ecx": "heap+0x8040",
+    "edx": "0x0",
+    "ebx": "0x0",
+    "esi": "0x0",
+    "edi": "0x0",
+    "ebp": "heap+0x1cc040"
+   },
+   "entry": "0x10006a85",
+   "mem": [
+    {
+     "where": "0x104e1d44",
+     "off": "0x0",
+     "bytes": "&heap+0x1dc040"
+    },
+    {
+     "where": "heap",
+     "off": "0x1dc264",
+     "bytes": "&heap+0x1d8040"
+    },
+    {
+     "where": "heap",
+     "off": "0x1dc260",
+     "bytes": "&heap+0x1d4040"
+    },
+    {
+     "where": "heap",
+     "off": "0x1dc27c",
+     "bytes": "&heap+0x1d0040"
+    },
+    {
+     "where": "0x10456a28",
+     "off": "0x0",
+     "bytes": "&heap+0x1c8040"
+    },
+    {
+     "where": "frame",
+     "off": "0xe94",
+     "bytes": "&heap+0x1c4040"
+    }
+   ],
+   "keep": "5c0422a31d01c134:3:1"
+  },
+  {
+   "note": "aim: starts at block 10006b10, objects in edx, arguments objects (mended)",
+   "args": [
+    "@heap+0x20040",
+    "@heap+0x24040",
+    "@heap+0x28040",
+    "@heap+0x2c040"
+   ],
+   "regs": {
+    "eax": "0x0",
+    "ecx": "0x0",
+    "edx": "heap+0xc040",
+    "ebx": "0x0",
+    "esi": "0x0",
+    "edi": "0x0",
+    "ebp": "heap+0x1cc040"
+   },
+   "entry": "0x10006b10",
+   "mem": [
+    {
+     "where": "0x104e1d44",
+     "off": "0x0",
+     "bytes": "&heap+0x1dc040"
+    },
+    {
+     "where": "heap",
+     "off": "0x1dc264",
+     "bytes": "&heap+0x1d8040"
+    },
+    {
+     "where": "heap",
+     "off": "0x1dc260",
+     "bytes": "&heap+0x1d4040"
+    },
+    {
+     "where": "heap",
+     "off": "0x1dc27c",
+     "bytes": "&heap+0x1d0040"
+    },
+    {
+     "where": "0x10456a28",
+     "off": "0x0",
+     "bytes": "&heap+0x1c8040"
+    },
+    {
+     "where": "frame",
+     "off": "0xe94",
+     "bytes": "&heap+0x1c4040"
+    }
+   ],
+   "keep": "5c0422a3bb393ae5:4:1"
+  },
+  {
+   "note": "aim: starts at block 10006a85, objects in ecx+edx, arguments objects (mended)",
+   "args": [
+    "@heap+0x20040",
+    "@heap+0x24040",
+    "@heap+0x28040",
+    "@heap+0x2c040"
+   ],
+   "regs": {
+    "eax": "0x0",
+    "ecx": "heap+0x8040",
+    "edx": "heap+0xc040",
+    "ebx": "0x0",
+    "esi": "0x0",
+    "edi": "0x0",
+    "ebp": "heap+0x1c8040"
+   },
+   "entry": "0x10006a85",
+   "mem": [
+    {
+     "where": "0x104e1d44",
+     "off": "0x0",
+     "bytes": "&heap+0x1dc040"
+    },
+    {
+     "where": "heap",
+     "off": "0x1dc264",
+     "bytes": "&heap+0x1d8040"
+    },
+    {
+     "where": "heap",
+     "off": "0x1dc260",
+     "bytes": "&heap+0x1d4040"
+    },
+    {
+     "where": "heap",
+     "off": "0x1dc27c",
+     "bytes": "&heap+0x1d0040"
+    },
+    {
+     "where": "0x1045604c",
+     "off": "0x0",
+     "bytes": "&heap+0x1cc040"
+    },
+    {
+     "where": "0x10456a28",
+     "off": "0x0",
+     "bytes": "&heap+0x1c4040"
+    },
+    {
+     "where": "frame",
+     "off": "0xe94",
+     "bytes": "&heap+0x1c0040"
+    }
+   ],
+   "keep": "5c0422a31d01c134:3:1"
   }
  ],
  "unit": "004ee5690ddce994fc95b49475ca30127b3fbe34"

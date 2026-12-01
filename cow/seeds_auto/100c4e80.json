@@ -396,6 +396,37 @@
      "nargs": 0
     }
    ]
+  },
+  {
+   "entry": "0x100c5046",
+   "args": [
+    "@heap+0x40",
+    "@heap+0x4040",
+    "0",
+    "0"
+   ],
+   "stubs": [
+    {
+     "target": "0x10026e90",
+     "eax": "0x0",
+     "pop": "0x0",
+     "nargs": 2
+    }
+   ],
+   "mem": [
+    {
+     "where": "heap",
+     "off": "0x40",
+     "bytes": "002474c9002474c9"
+    },
+    {
+     "where": "heap",
+     "off": "0x4040",
+     "bytes": "002474c9"
+    }
+   ],
+   "keep": "5c042421a501c134:3:1;0,frame+0xf38,-1,0,3e7bcd3aea81bef9",
+   "note": "judge: a state its own search found"
   }
  ],
  "unit": "b964b5de70383b8c3bf67a97c479e96ff968f052"

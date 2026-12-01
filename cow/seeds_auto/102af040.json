@@ -1346,6 +1346,26 @@
      "bytes": "00000000000000000000000000000000"
     }
    ]
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "keep": "323e5ea6896a8c:0:0",
+   "note": "judge: a state its own search found"
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "keep": "323e688a01059c:16:0",
+   "note": "judge: a state its own search found"
   }
  ],
  "unit": "bd32d3b1bbec9c6431e37c421811298274c6d822"

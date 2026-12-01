@@ -11,18 +11,20 @@
 uint32_t cow_fn_1029c280(Guest* g)
 {
     double d1;
-    double d13;
     double d14;
-    double d18;
+    double d15;
     double d19;
     double d2;
-    double d23;
-    double d27;
+    double d20;
+    double d24;
+    double d28;
     double d3;
     double d7;
     uint32_t eax;
+    uint32_t ebp;
     uint32_t ebx;
     uint32_t ecx;
+    uint32_t edi;
     uint32_t edx;
     uint32_t esi;
     uint32_t loc_408;
@@ -35,24 +37,25 @@ uint32_t cow_fn_1029c280(Guest* g)
     uint32_t loc_420;
     uint32_t loc_424;
     uint32_t loc_428;
-    int64_t q29;
+    int64_t q30;
     uint32_t t10;
     uint32_t t11;
     uint32_t t12;
-    uint32_t t15;
+    uint32_t t13;
     uint32_t t16;
     uint32_t t17;
-    uint32_t t20;
+    uint32_t t18;
     uint32_t t21;
     uint32_t t22;
-    uint32_t t24;
+    uint32_t t23;
     uint32_t t25;
     uint32_t t26;
-    uint32_t t28;
-    uint32_t t30;
+    uint32_t t27;
+    uint32_t t29;
     uint32_t t31;
     uint32_t t32;
     uint32_t t33;
+    uint32_t t34;
     uint32_t t4;
     uint32_t t5;
     uint32_t t6;
@@ -69,42 +72,40 @@ uint32_t cow_fn_1029c280(Guest* g)
     uint32_t in_esi = g->esi;
     uint32_t in_edi = g->edi;
     uint32_t in_ebp = g->ebp;
-    const uint32_t arg5 = rd32(sp0 + 0x14u);
-    const uint32_t arg1 = rd32(sp0 + 0x4u);
     cow_frame(g, sp0, 1076u);
 #ifdef COW_BLOCK_ENTRY
     switch (cow_entry_at)
     {
-    case 0x1029c2a5u: eax = g->eax; ecx = g->ecx; edx = g->edx; in_ebx = g->ebx; esi = g->esi; in_edi = g->edi; loc_420 = rd32(sp0 - 0x420u); loc_41c = rd32(sp0 - 0x41cu); loc_418_f = rdf32(sp0 - 0x418u); loc_414 = rd32(sp0 - 0x414u); goto E_1029c2a5;
-    case 0x1029c2b8u: eax = g->eax; ecx = g->ecx; edx = g->edx; in_ebx = g->ebx; esi = g->esi; in_edi = g->edi; x0 = ST(0); g->top = (g->top + 1u) & 7u; goto E_1029c2b8;
-    case 0x1029c2c9u: eax = g->eax; ecx = g->ecx; edx = g->edx; in_ebx = g->ebx; esi = g->esi; in_edi = g->edi; loc_414 = rd32(sp0 - 0x414u); goto E_1029c2c9;
-    case 0x1029c2f5u: eax = g->eax; ecx = g->ecx; edx = g->edx; in_ebx = g->ebx; esi = g->esi; in_edi = g->edi; loc_428 = rd32(sp0 - 0x428u); loc_424 = rd32(sp0 - 0x424u); goto E_1029c2f5;
-    case 0x1029c306u: eax = g->eax; ecx = g->ecx; edx = g->edx; in_ebx = g->ebx; esi = g->esi; in_edi = g->edi; loc_428 = rd32(sp0 - 0x428u); loc_424 = rd32(sp0 - 0x424u); loc_408 = rd32(sp0 - 0x408u); goto E_1029c306;
-    case 0x1029c336u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; loc_428 = rd32(sp0 - 0x428u); loc_424 = rd32(sp0 - 0x424u); loc_418 = rd32(sp0 - 0x418u); loc_410 = rd32(sp0 - 0x410u); loc_40c = rd32(sp0 - 0x40cu); loc_408 = rd32(sp0 - 0x408u); x0 = ST(0); g->top = (g->top + 1u) & 7u; goto E_1029c336;
-    case 0x1029c342u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; loc_428 = rd32(sp0 - 0x428u); loc_424 = rd32(sp0 - 0x424u); loc_418 = rd32(sp0 - 0x418u); loc_410 = rd32(sp0 - 0x410u); loc_40c = rd32(sp0 - 0x40cu); loc_408 = rd32(sp0 - 0x408u); x1 = ST(0); x0 = ST(1); g->top = (g->top + 2u) & 7u; goto E_1029c342;
-    case 0x1029c351u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; loc_428 = rd32(sp0 - 0x428u); loc_424 = rd32(sp0 - 0x424u); loc_418 = rd32(sp0 - 0x418u); loc_410 = rd32(sp0 - 0x410u); loc_40c = rd32(sp0 - 0x40cu); loc_408 = rd32(sp0 - 0x408u); x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c351;
-    case 0x1029c353u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; loc_428 = rd32(sp0 - 0x428u); loc_424 = rd32(sp0 - 0x424u); loc_418 = rd32(sp0 - 0x418u); loc_410 = rd32(sp0 - 0x410u); loc_40c = rd32(sp0 - 0x40cu); loc_408 = rd32(sp0 - 0x408u); x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c353;
-    case 0x1029c362u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; loc_428 = rd32(sp0 - 0x428u); loc_424 = rd32(sp0 - 0x424u); loc_418 = rd32(sp0 - 0x418u); loc_410 = rd32(sp0 - 0x410u); loc_40c = rd32(sp0 - 0x40cu); loc_408 = rd32(sp0 - 0x408u); x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c362;
-    case 0x1029c36au: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; loc_428 = rd32(sp0 - 0x428u); loc_424 = rd32(sp0 - 0x424u); loc_418 = rd32(sp0 - 0x418u); loc_410 = rd32(sp0 - 0x410u); loc_40c = rd32(sp0 - 0x40cu); loc_408 = rd32(sp0 - 0x408u); x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c36a;
-    case 0x1029c37du: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c37d;
-    case 0x1029c3a4u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c3a4;
-    case 0x1029c3abu: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c3ab;
-    case 0x1029c3b2u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c3b2;
-    case 0x1029c3b6u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c3b6;
-    case 0x1029c3b8u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c3b8;
-    case 0x1029c3cbu: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c3cb;
-    case 0x1029c3d2u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c3d2;
-    case 0x1029c3d9u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c3d9;
-    case 0x1029c3ddu: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c3dd;
-    case 0x1029c3dfu: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c3df;
-    case 0x1029c3f0u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; x1 = ST(0); x0 = ST(1); g->top = (g->top + 2u) & 7u; goto E_1029c3f0;
-    case 0x1029c3f7u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; x1 = ST(0); x0 = ST(1); g->top = (g->top + 2u) & 7u; goto E_1029c3f7;
-    case 0x1029c3feu: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; x1 = ST(0); x0 = ST(1); g->top = (g->top + 2u) & 7u; goto E_1029c3fe;
-    case 0x1029c402u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; x1 = ST(0); x0 = ST(1); g->top = (g->top + 2u) & 7u; goto E_1029c402;
-    case 0x1029c404u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; x1 = ST(0); x0 = ST(1); g->top = (g->top + 2u) & 7u; goto E_1029c404;
-    case 0x1029c433u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; x1 = ST(0); x0 = ST(1); g->top = (g->top + 2u) & 7u; goto E_1029c433;
-    case 0x1029c45eu: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; loc_418 = rd32(sp0 - 0x418u); loc_410 = rd32(sp0 - 0x410u); loc_40c = rd32(sp0 - 0x40cu); x0 = ST(0); g->top = (g->top + 1u) & 7u; goto E_1029c45e;
-    case 0x1029c46fu: eax = g->eax; ecx = g->ecx; edx = g->edx; in_ebx = g->ebx; esi = g->esi; in_edi = g->edi; loc_428 = rd32(sp0 - 0x428u); loc_424 = rd32(sp0 - 0x424u); loc_408 = rd32(sp0 - 0x408u); goto E_1029c46f;
+    case 0x1029c2a5u: eax = g->eax; ecx = g->ecx; edx = g->edx; in_ebx = g->ebx; ebp = g->ebp; esi = g->esi; in_edi = g->edi; loc_420 = rd32(sp0 - 0x420u); loc_41c = rd32(sp0 - 0x41cu); loc_418_f = rdf32(sp0 - 0x418u); loc_414 = rd32(sp0 - 0x414u); goto E_1029c2a5;
+    case 0x1029c2b8u: eax = g->eax; ecx = g->ecx; edx = g->edx; in_ebx = g->ebx; ebp = g->ebp; esi = g->esi; in_edi = g->edi; x0 = ST(0); g->top = (g->top + 1u) & 7u; goto E_1029c2b8;
+    case 0x1029c2c9u: eax = g->eax; ecx = g->ecx; edx = g->edx; in_ebx = g->ebx; ebp = g->ebp; esi = g->esi; in_edi = g->edi; loc_414 = rd32(sp0 - 0x414u); goto E_1029c2c9;
+    case 0x1029c2f5u: eax = g->eax; ecx = g->ecx; edx = g->edx; in_ebx = g->ebx; ebp = g->ebp; esi = g->esi; in_edi = g->edi; goto E_1029c2f5;
+    case 0x1029c306u: eax = g->eax; ecx = g->ecx; edx = g->edx; in_ebx = g->ebx; ebp = g->ebp; esi = g->esi; in_edi = g->edi; loc_408 = rd32(sp0 - 0x408u); goto E_1029c306;
+    case 0x1029c336u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; ebp = g->ebp; esi = g->esi; edi = g->edi; loc_428 = rd32(sp0 - 0x428u); loc_424 = rd32(sp0 - 0x424u); loc_418 = rd32(sp0 - 0x418u); loc_410 = rd32(sp0 - 0x410u); loc_40c = rd32(sp0 - 0x40cu); loc_408 = rd32(sp0 - 0x408u); x0 = ST(0); g->top = (g->top + 1u) & 7u; goto E_1029c336;
+    case 0x1029c342u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; ebp = g->ebp; esi = g->esi; edi = g->edi; loc_428 = rd32(sp0 - 0x428u); loc_424 = rd32(sp0 - 0x424u); loc_418 = rd32(sp0 - 0x418u); loc_410 = rd32(sp0 - 0x410u); loc_40c = rd32(sp0 - 0x40cu); loc_408 = rd32(sp0 - 0x408u); x1 = ST(0); x0 = ST(1); g->top = (g->top + 2u) & 7u; goto E_1029c342;
+    case 0x1029c351u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; ebp = g->ebp; esi = g->esi; edi = g->edi; loc_428 = rd32(sp0 - 0x428u); loc_424 = rd32(sp0 - 0x424u); loc_418 = rd32(sp0 - 0x418u); loc_410 = rd32(sp0 - 0x410u); loc_40c = rd32(sp0 - 0x40cu); loc_408 = rd32(sp0 - 0x408u); x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c351;
+    case 0x1029c353u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; ebp = g->ebp; esi = g->esi; edi = g->edi; loc_428 = rd32(sp0 - 0x428u); loc_424 = rd32(sp0 - 0x424u); loc_418 = rd32(sp0 - 0x418u); loc_410 = rd32(sp0 - 0x410u); loc_40c = rd32(sp0 - 0x40cu); loc_408 = rd32(sp0 - 0x408u); x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c353;
+    case 0x1029c362u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; ebp = g->ebp; esi = g->esi; edi = g->edi; loc_428 = rd32(sp0 - 0x428u); loc_424 = rd32(sp0 - 0x424u); loc_418 = rd32(sp0 - 0x418u); loc_410 = rd32(sp0 - 0x410u); loc_40c = rd32(sp0 - 0x40cu); loc_408 = rd32(sp0 - 0x408u); x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c362;
+    case 0x1029c36au: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; ebp = g->ebp; esi = g->esi; edi = g->edi; loc_428 = rd32(sp0 - 0x428u); loc_424 = rd32(sp0 - 0x424u); loc_418 = rd32(sp0 - 0x418u); loc_410 = rd32(sp0 - 0x410u); loc_40c = rd32(sp0 - 0x40cu); loc_408 = rd32(sp0 - 0x408u); x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c36a;
+    case 0x1029c37du: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; ebp = g->ebp; esi = g->esi; edi = g->edi; x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c37d;
+    case 0x1029c3a4u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; ebp = g->ebp; esi = g->esi; edi = g->edi; x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c3a4;
+    case 0x1029c3abu: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; ebp = g->ebp; esi = g->esi; edi = g->edi; x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c3ab;
+    case 0x1029c3b2u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; ebp = g->ebp; esi = g->esi; edi = g->edi; x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c3b2;
+    case 0x1029c3b6u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; ebp = g->ebp; esi = g->esi; edi = g->edi; x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c3b6;
+    case 0x1029c3b8u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; ebp = g->ebp; esi = g->esi; edi = g->edi; x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c3b8;
+    case 0x1029c3cbu: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; ebp = g->ebp; esi = g->esi; edi = g->edi; x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c3cb;
+    case 0x1029c3d2u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; ebp = g->ebp; esi = g->esi; edi = g->edi; x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c3d2;
+    case 0x1029c3d9u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; ebp = g->ebp; esi = g->esi; edi = g->edi; x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c3d9;
+    case 0x1029c3ddu: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; ebp = g->ebp; esi = g->esi; edi = g->edi; x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c3dd;
+    case 0x1029c3dfu: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; ebp = g->ebp; esi = g->esi; edi = g->edi; x2 = ST(0); x1 = ST(1); x0 = ST(2); g->top = (g->top + 3u) & 7u; goto E_1029c3df;
+    case 0x1029c3f0u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; ebp = g->ebp; esi = g->esi; edi = g->edi; x1 = ST(0); x0 = ST(1); g->top = (g->top + 2u) & 7u; goto E_1029c3f0;
+    case 0x1029c3f7u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; ebp = g->ebp; esi = g->esi; edi = g->edi; x1 = ST(0); x0 = ST(1); g->top = (g->top + 2u) & 7u; goto E_1029c3f7;
+    case 0x1029c3feu: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; ebp = g->ebp; esi = g->esi; edi = g->edi; x1 = ST(0); x0 = ST(1); g->top = (g->top + 2u) & 7u; goto E_1029c3fe;
+    case 0x1029c402u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; ebp = g->ebp; esi = g->esi; edi = g->edi; x1 = ST(0); x0 = ST(1); g->top = (g->top + 2u) & 7u; goto E_1029c402;
+    case 0x1029c404u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; ebp = g->ebp; esi = g->esi; edi = g->edi; x1 = ST(0); x0 = ST(1); g->top = (g->top + 2u) & 7u; goto E_1029c404;
+    case 0x1029c433u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; ebp = g->ebp; esi = g->esi; edi = g->edi; x1 = ST(0); x0 = ST(1); g->top = (g->top + 2u) & 7u; goto E_1029c433;
+    case 0x1029c45eu: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; ebp = g->ebp; esi = g->esi; edi = g->edi; loc_418 = rd32(sp0 - 0x418u); loc_410 = rd32(sp0 - 0x410u); loc_40c = rd32(sp0 - 0x40cu); x0 = ST(0); g->top = (g->top + 1u) & 7u; goto E_1029c45e;
+    case 0x1029c46fu: eax = g->eax; ecx = g->ecx; edx = g->edx; in_ebx = g->ebx; ebp = g->ebp; esi = g->esi; in_edi = g->edi; loc_408 = rd32(sp0 - 0x408u); goto E_1029c46f;
     default: break;
     }
 #endif
@@ -132,8 +133,9 @@ L_1029c2a5: ;
     d3 = fr(g, (double)(int32_t)loc_414 * (double)rdf32(COW_IMG(0x10329e94u)));
     fpush(g, d3);
     fpush(g, loc_418_f);
-    g->esp = sp0 - 0x404u;
-    t4 = cow_cdecl(g, COW_IMG(0x10312cd0u), 7, loc_420, loc_41c, cow_f2bits(loc_418_f), loc_414, rd32(sp0 - 0x410u), rd32(sp0 - 0x40cu), rd32(sp0 - 0x408u));
+    g->esp = sp0 - 0x420u;
+    COW_RET(0x1029c2b8u);
+    t4 = cow_stdcall(g, COW_IMG(0x10312cd0u), 0);
     t5 = g->ecx;
     t6 = g->edx;
     d7 = cow_take_float(g);
@@ -153,22 +155,24 @@ L_1029c2a5: ;
         loc_418_f = (double)rdf32(sp0 - 0x418u);
         goto L_1029c2a5;
     }
-    loc_414 = esi + 1u;
     COW_AT(1029c2c9)
+    t8 = rd32(sp0 + 4u);
     wr32(sp0 - 0x424u, 0x49u);
     wr32(sp0 - 0x428u, COW_IMG(0x103bc778u));
-    t8 = arg1 * arg1 * 4u;
-    wr32(sp0 - 0x42cu, t8);
+    t9 = t8 * t8 * 4u;
+    wr32(sp0 - 0x42cu, t9);
     wr32(sp0 - 0x430u, 1u);
-    t9 = rd32(sp0 - 8u);
-    wr32(sp0 - 4u, t9);
-    g->eax = t9;
-    g->esp = sp0 - 0x40cu;
-    t10 = cow_cdecl(g, COW_IMG(0x10275da0u), 9, 1u, t8, COW_IMG(0x103bc778u), 0x49u, rd32(sp0 - 0x420u), rd32(sp0 - 0x41cu), rd32(sp0 - 0x418u), loc_414, rd32(sp0 - 0x410u));
-    eax = t10;
+    t10 = rd32(sp0 - 8u);
+    wr32(sp0 - 4u, t10);
+    g->eax = t10;
+    g->esp = sp0 - 0x420u;
+    COW_RET(0x1029c2f5u);
+    t11 = cow_cdecl(g, COW_IMG(0x10275da0u), 4, 1u, t9, COW_IMG(0x103bc778u), 0x49u);
+    eax = t11;
+    ebp = t8;
     COW_AT(1029c2f5)
     wr32(sp0 - 0x408u, eax);
-    if ((int32_t)arg1 <= 0)
+    if ((int32_t)ebp <= 0)
     {
         ecx = eax;
         goto L_1029c46f;
@@ -178,24 +182,25 @@ L_1029c2a5: ;
     COW_AT(1029c306)
     wr32(sp0 - 0x424u, in_ebx);
     wr32(sp0 - 0x428u, in_edi);
-    t11 = (uint32_t)((int32_t)(arg1 - (uint32_t)((int32_t)arg1 >> 0x1fu)) >> 1u);
-    wr32(sp0 - 0x418u, t11);
-    t12 = -(uint32_t)((int32_t)(arg1 - (uint32_t)((int32_t)arg1 >> 0x1fu)) >> 1u);
-    wr32(sp0 - 0x40cu, t12);
+    t12 = (uint32_t)((int32_t)(ebp - (uint32_t)((int32_t)ebp >> 0x1fu)) >> 1u);
+    wr32(sp0 - 0x418u, t12);
+    t13 = -(uint32_t)((int32_t)(ebp - (uint32_t)((int32_t)ebp >> 0x1fu)) >> 1u);
+    wr32(sp0 - 0x40cu, t13);
     wr32(sp0 - 0x410u, ecx + 2u);
-    wr32(sp0 - 0x418u, arg1);
-    eax = t12;
-    edx = (uint32_t)((int32_t)arg1 >> 0x1fu);
+    wr32(sp0 - 0x418u, ebp);
+    eax = t13;
+    edx = (uint32_t)((int32_t)ebp >> 0x1fu);
+    edi = rd32(sp0 + 0x14u);
     loc_424 = in_ebx;
     loc_428 = in_edi;
-    loc_418 = arg1;
-    loc_40c = t12;
+    loc_418 = ebp;
+    loc_40c = t13;
     loc_410 = ecx + 2u;
     ecx = ecx + 2u;
-    x0 = (double)(int32_t)t11;
+    x0 = (double)(int32_t)t12;
 L_1029c336: ;
     COW_AT(1029c336)
-    ebx = arg1;
+    ebx = ebp;
     esi = loc_410;
     x1 = fr(g, (double)(int32_t)loc_40c / x0);
 L_1029c342: ;
@@ -226,32 +231,38 @@ L_1029c342: ;
     COW_AT(1029c36a)
     g->ecx = ecx;
     g->edx = edx;
-    d13 = fr(g, (double)rdf32(COW_IMG(0x10329a20u)) * fr(g, (double)rdf32(COW_IMG(0x1032961cu)) - x2));
-    d14 = fr(g, (double)rdf32(COW_IMG(0x1032961cu)) - x2);
-    fpush(g, d13);
+    d14 = fr(g, (double)rdf32(COW_IMG(0x10329a20u)) * fr(g, (double)rdf32(COW_IMG(0x1032961cu)) - x2));
+    d15 = fr(g, (double)rdf32(COW_IMG(0x1032961cu)) - x2);
+    g->top = (g->top - 3u) & 7u;
+    fpush(g, d14);
     g->esp = sp0 - 0x428u;
-    t15 = cow_call_regs(g, COW_IMG(0x10311c6cu), eax, g->ecx, g->edx, 1, 0);
-    t16 = g->ecx;
-    t17 = g->edx;
-    eax = t15;
-    ecx = t16;
-    edx = t17;
-    x2 = d14;
+    COW_RET(0x1029c37du);
+    t16 = cow_call_regs(g, COW_IMG(0x10311c6cu), eax, g->ecx, g->edx, 1, 0);
+    t17 = g->ecx;
+    t18 = g->edx;
+    g->top = (g->top + 3u) & 7u;
+    eax = t16;
+    ecx = t17;
+    edx = t18;
+    x2 = d15;
     COW_AT(1029c37d)
     wr32(sp0 - 0x414u, eax);
-    d18 = fr(g, fr(g, fr(g, x2 - fr(g, (double)(int32_t)eax * (double)rdf32(COW_IMG(0x10329e94u)))) * (double)rdf32(eax * 4u + sp0 - 0x400u)) + (double)rdf32(eax * 4u + sp0 - 0x404u));
+    d19 = fr(g, fr(g, fr(g, x2 - fr(g, (double)(int32_t)eax * (double)rdf32(COW_IMG(0x10329e94u)))) * (double)rdf32(eax * 4u + sp0 - 0x400u)) + (double)rdf32(eax * 4u + sp0 - 0x404u));
     g->ecx = ecx;
     g->edx = edx;
-    d19 = fr(g, fr(g, d18 * (double)rdf32(arg5)) * (double)rdf32(COW_IMG(0x1032ae60u)));
-    fpush(g, d19);
+    d20 = fr(g, fr(g, d19 * (double)rdf32(edi)) * (double)rdf32(COW_IMG(0x1032ae60u)));
+    g->top = (g->top - 3u) & 7u;
+    fpush(g, d20);
     g->esp = sp0 - 0x428u;
-    t20 = cow_call_regs(g, COW_IMG(0x10311c6cu), eax, g->ecx, g->edx, 1, 0);
-    t21 = g->ecx;
-    t22 = g->edx;
-    eax = t20;
-    ecx = t21;
-    edx = t22;
-    x2 = d18;
+    COW_RET(0x1029c3a4u);
+    t21 = cow_call_regs(g, COW_IMG(0x10311c6cu), eax, g->ecx, g->edx, 1, 0);
+    t22 = g->ecx;
+    t23 = g->edx;
+    g->top = (g->top + 3u) & 7u;
+    eax = t21;
+    ecx = t22;
+    edx = t23;
+    x2 = d19;
     COW_AT(1029c3a4)
     if ((int32_t)eax <= 255)
     {
@@ -271,15 +282,18 @@ L_1029c342: ;
     wr8(esi - 2u, (uint8_t)eax);
     g->ecx = ecx;
     g->edx = edx;
-    d23 = fr(g, fr(g, x2 * (double)rdf32(arg5 + 4u)) * (double)rdf32(COW_IMG(0x1032ae60u)));
-    fpush(g, d23);
+    d24 = fr(g, fr(g, x2 * (double)rdf32(edi + 4u)) * (double)rdf32(COW_IMG(0x1032ae60u)));
+    g->top = (g->top - 3u) & 7u;
+    fpush(g, d24);
     g->esp = sp0 - 0x428u;
-    t24 = cow_call_regs(g, COW_IMG(0x10311c6cu), eax, g->ecx, g->edx, 1, 0);
-    t25 = g->ecx;
-    t26 = g->edx;
-    eax = t24;
-    ecx = t25;
-    edx = t26;
+    COW_RET(0x1029c3cbu);
+    t25 = cow_call_regs(g, COW_IMG(0x10311c6cu), eax, g->ecx, g->edx, 1, 0);
+    t26 = g->ecx;
+    t27 = g->edx;
+    g->top = (g->top + 3u) & 7u;
+    eax = t25;
+    ecx = t26;
+    edx = t27;
     COW_AT(1029c3cb)
     if ((int32_t)eax <= 255)
     {
@@ -297,11 +311,14 @@ L_1029c342: ;
     }
     COW_AT(1029c3df)
     wr8(esi - 1u, (uint8_t)eax);
-    d27 = fr(g, fr(g, x2 * (double)rdf32(arg5 + 8u)) * (double)rdf32(COW_IMG(0x1032ae60u)));
-    fpush(g, d27);
+    d28 = fr(g, fr(g, x2 * (double)rdf32(edi + 8u)) * (double)rdf32(COW_IMG(0x1032ae60u)));
+    g->top = (g->top - 2u) & 7u;
+    fpush(g, d28);
     g->esp = sp0 - 0x428u;
-    t28 = cow_call_regs(g, COW_IMG(0x10311c6cu), eax, g->ecx, g->edx, 1, 0);
-    eax = t28;
+    COW_RET(0x1029c3f0u);
+    t29 = cow_call_regs(g, COW_IMG(0x10311c6cu), eax, g->ecx, g->edx, 1, 0);
+    g->top = (g->top + 2u) & 7u;
+    eax = t29;
     COW_AT(1029c3f0)
     if ((int32_t)eax <= 255)
     {
@@ -319,42 +336,42 @@ L_1029c342: ;
     }
     COW_AT(1029c404)
     wr8(esi, (uint8_t)eax);
-    q29 = (int64_t)cow_muls(0x55555556u, rd8(esi) + rd8(esi - 1u) + rd8(esi - 2u));
-    wr8(esi + 1u, (uint8_t)(cow_qhi(q29) + (cow_qhi(q29) >> 0x1fu)));
+    q30 = (int64_t)cow_muls(0x55555556u, rd8(esi) + rd8(esi - 1u) + rd8(esi - 2u));
+    wr8(esi + 1u, (uint8_t)(cow_qhi(q30) + (cow_qhi(q30) >> 0x1fu)));
     if (ebx != 1u)
     {
-        eax = (uint32_t)(q29);
-        ecx = cow_qhi(q29) >> 0x1fu;
-        edx = cow_qhi(q29) + (cow_qhi(q29) >> 0x1fu);
+        eax = (uint32_t)(q30);
+        ecx = cow_qhi(q30) >> 0x1fu;
+        edx = cow_qhi(q30) + (cow_qhi(q30) >> 0x1fu);
         ebx = ebx - 1u;
         esi = esi + 4u;
+        loc_408 = rd32(sp0 - 0x408u);
         loc_424 = rd32(sp0 - 0x424u);
         loc_428 = rd32(sp0 - 0x428u);
-        loc_408 = rd32(sp0 - 0x408u);
         loc_418 = rd32(sp0 - 0x418u);
         loc_40c = rd32(sp0 - 0x40cu);
         loc_410 = rd32(sp0 - 0x410u);
         goto L_1029c342;
     }
     COW_AT(1029c433)
-    t30 = rd32(sp0 - 0x40cu) + 1u;
-    wr32(sp0 - 0x40cu, t30);
-    t31 = arg1 * 4u + rd32(sp0 - 0x410u);
-    wr32(sp0 - 0x410u, t31);
-    t32 = rd32(sp0 - 0x418u) - 1u;
-    t33 = rd32(sp0 - 0x418u);
-    wr32(sp0 - 0x418u, t32);
-    if (t33 != 1u)
+    t31 = rd32(sp0 - 0x40cu) + 1u;
+    wr32(sp0 - 0x40cu, t31);
+    t32 = ebp * 4u + rd32(sp0 - 0x410u);
+    wr32(sp0 - 0x410u, t32);
+    t33 = rd32(sp0 - 0x418u) - 1u;
+    t34 = rd32(sp0 - 0x418u);
+    wr32(sp0 - 0x418u, t33);
+    if (t34 != 1u)
     {
-        eax = t32;
-        ecx = t31;
-        edx = t30;
+        eax = t33;
+        ecx = t32;
+        edx = t31;
+        loc_408 = rd32(sp0 - 0x408u);
         loc_424 = rd32(sp0 - 0x424u);
         loc_428 = rd32(sp0 - 0x428u);
-        loc_408 = rd32(sp0 - 0x408u);
-        loc_418 = t32;
-        loc_40c = t30;
-        loc_410 = t31;
+        loc_418 = t33;
+        loc_40c = t31;
+        loc_410 = t32;
         goto L_1029c336;
     }
     COW_AT(1029c45e)
@@ -383,6 +400,7 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
     case 0x1029c2a5u:
     {
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ecx;
         uint32_t edx;
         uint32_t esi;
@@ -396,6 +414,7 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         in_ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
         in_edi = g->edi;
         loc_420 = rd32(sp0 - 0x420u);
@@ -409,6 +428,7 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
     case 0x1029c2b8u:
     {
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ecx;
         uint32_t edx;
         uint32_t esi;
@@ -419,6 +439,7 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         in_ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
         in_edi = g->edi;
         x0 = ST(0);
@@ -430,6 +451,7 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
     case 0x1029c2c9u:
     {
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ecx;
         uint32_t edx;
         uint32_t esi;
@@ -440,6 +462,7 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         in_ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
         in_edi = g->edi;
         loc_414 = rd32(sp0 - 0x414u);
@@ -449,61 +472,53 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
     }
     case 0x1029c2f5u:
     {
-        const uint32_t arg1 = rd32(sp0 + 0x4u);
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ecx;
         uint32_t edx;
         uint32_t esi;
         uint32_t in_ebx;
         uint32_t in_edi;
-        uint32_t loc_424;
-        uint32_t loc_428;
         eax = g->eax;
         ecx = g->ecx;
         edx = g->edx;
         in_ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
         in_edi = g->edi;
-        loc_428 = rd32(sp0 - 0x428u);
-        loc_424 = rd32(sp0 - 0x424u);
         g->esp = sp0 - 0x430u;
-        g->ebp = arg1;
         (void)sp0;
         return 1;
     }
     case 0x1029c306u:
     {
-        const uint32_t arg1 = rd32(sp0 + 0x4u);
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ecx;
         uint32_t edx;
         uint32_t esi;
         uint32_t in_ebx;
         uint32_t in_edi;
         uint32_t loc_408;
-        uint32_t loc_424;
-        uint32_t loc_428;
         eax = g->eax;
         ecx = g->ecx;
         edx = g->edx;
         in_ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
         in_edi = g->edi;
-        loc_428 = rd32(sp0 - 0x428u);
-        loc_424 = rd32(sp0 - 0x424u);
         loc_408 = rd32(sp0 - 0x408u);
         g->esp = sp0 - 0x420u;
-        g->ebp = arg1;
         (void)sp0;
         return 1;
     }
     case 0x1029c336u:
     {
-        const uint32_t arg5 = rd32(sp0 + 0x14u);
-        const uint32_t arg1 = rd32(sp0 + 0x4u);
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ebx;
         uint32_t ecx;
+        uint32_t edi;
         uint32_t edx;
         uint32_t esi;
         uint32_t loc_408;
@@ -517,7 +532,9 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
+        edi = g->edi;
         loc_428 = rd32(sp0 - 0x428u);
         loc_424 = rd32(sp0 - 0x424u);
         loc_418 = rd32(sp0 - 0x418u);
@@ -527,18 +544,16 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         x0 = ST(0);
         g->top = (g->top + 1u) & 7u;
         g->esp = sp0 - 0x428u;
-        g->ebp = arg1;
-        g->edi = arg5;
         (void)sp0;
         return 1;
     }
     case 0x1029c342u:
     {
-        const uint32_t arg5 = rd32(sp0 + 0x14u);
-        const uint32_t arg1 = rd32(sp0 + 0x4u);
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ebx;
         uint32_t ecx;
+        uint32_t edi;
         uint32_t edx;
         uint32_t esi;
         uint32_t loc_408;
@@ -553,7 +568,9 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
+        edi = g->edi;
         loc_428 = rd32(sp0 - 0x428u);
         loc_424 = rd32(sp0 - 0x424u);
         loc_418 = rd32(sp0 - 0x418u);
@@ -564,18 +581,16 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         x0 = ST(1);
         g->top = (g->top + 2u) & 7u;
         g->esp = sp0 - 0x428u;
-        g->ebp = arg1;
-        g->edi = arg5;
         (void)sp0;
         return 1;
     }
     case 0x1029c351u:
     {
-        const uint32_t arg5 = rd32(sp0 + 0x14u);
-        const uint32_t arg1 = rd32(sp0 + 0x4u);
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ebx;
         uint32_t ecx;
+        uint32_t edi;
         uint32_t edx;
         uint32_t esi;
         uint32_t loc_408;
@@ -591,7 +606,9 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
+        edi = g->edi;
         loc_428 = rd32(sp0 - 0x428u);
         loc_424 = rd32(sp0 - 0x424u);
         loc_418 = rd32(sp0 - 0x418u);
@@ -603,18 +620,16 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         x0 = ST(2);
         g->top = (g->top + 3u) & 7u;
         g->esp = sp0 - 0x428u;
-        g->ebp = arg1;
-        g->edi = arg5;
         (void)sp0;
         return 1;
     }
     case 0x1029c353u:
     {
-        const uint32_t arg5 = rd32(sp0 + 0x14u);
-        const uint32_t arg1 = rd32(sp0 + 0x4u);
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ebx;
         uint32_t ecx;
+        uint32_t edi;
         uint32_t edx;
         uint32_t esi;
         uint32_t loc_408;
@@ -630,7 +645,9 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
+        edi = g->edi;
         loc_428 = rd32(sp0 - 0x428u);
         loc_424 = rd32(sp0 - 0x424u);
         loc_418 = rd32(sp0 - 0x418u);
@@ -642,18 +659,16 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         x0 = ST(2);
         g->top = (g->top + 3u) & 7u;
         g->esp = sp0 - 0x428u;
-        g->ebp = arg1;
-        g->edi = arg5;
         (void)sp0;
         return 1;
     }
     case 0x1029c362u:
     {
-        const uint32_t arg5 = rd32(sp0 + 0x14u);
-        const uint32_t arg1 = rd32(sp0 + 0x4u);
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ebx;
         uint32_t ecx;
+        uint32_t edi;
         uint32_t edx;
         uint32_t esi;
         uint32_t loc_408;
@@ -669,7 +684,9 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
+        edi = g->edi;
         loc_428 = rd32(sp0 - 0x428u);
         loc_424 = rd32(sp0 - 0x424u);
         loc_418 = rd32(sp0 - 0x418u);
@@ -681,18 +698,16 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         x0 = ST(2);
         g->top = (g->top + 3u) & 7u;
         g->esp = sp0 - 0x428u;
-        g->ebp = arg1;
-        g->edi = arg5;
         (void)sp0;
         return 1;
     }
     case 0x1029c36au:
     {
-        const uint32_t arg5 = rd32(sp0 + 0x14u);
-        const uint32_t arg1 = rd32(sp0 + 0x4u);
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ebx;
         uint32_t ecx;
+        uint32_t edi;
         uint32_t edx;
         uint32_t esi;
         uint32_t loc_408;
@@ -708,7 +723,9 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
+        edi = g->edi;
         loc_428 = rd32(sp0 - 0x428u);
         loc_424 = rd32(sp0 - 0x424u);
         loc_418 = rd32(sp0 - 0x418u);
@@ -720,18 +737,16 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         x0 = ST(2);
         g->top = (g->top + 3u) & 7u;
         g->esp = sp0 - 0x428u;
-        g->ebp = arg1;
-        g->edi = arg5;
         (void)sp0;
         return 1;
     }
     case 0x1029c37du:
     {
-        const uint32_t arg5 = rd32(sp0 + 0x14u);
-        const uint32_t arg1 = rd32(sp0 + 0x4u);
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ebx;
         uint32_t ecx;
+        uint32_t edi;
         uint32_t edx;
         uint32_t esi;
         double x0;
@@ -741,24 +756,24 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
+        edi = g->edi;
         x2 = ST(0);
         x1 = ST(1);
         x0 = ST(2);
         g->top = (g->top + 3u) & 7u;
         g->esp = sp0 - 0x428u;
-        g->ebp = arg1;
-        g->edi = arg5;
         (void)sp0;
         return 1;
     }
     case 0x1029c3a4u:
     {
-        const uint32_t arg5 = rd32(sp0 + 0x14u);
-        const uint32_t arg1 = rd32(sp0 + 0x4u);
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ebx;
         uint32_t ecx;
+        uint32_t edi;
         uint32_t edx;
         uint32_t esi;
         double x0;
@@ -768,24 +783,24 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
+        edi = g->edi;
         x2 = ST(0);
         x1 = ST(1);
         x0 = ST(2);
         g->top = (g->top + 3u) & 7u;
         g->esp = sp0 - 0x428u;
-        g->ebp = arg1;
-        g->edi = arg5;
         (void)sp0;
         return 1;
     }
     case 0x1029c3abu:
     {
-        const uint32_t arg5 = rd32(sp0 + 0x14u);
-        const uint32_t arg1 = rd32(sp0 + 0x4u);
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ebx;
         uint32_t ecx;
+        uint32_t edi;
         uint32_t edx;
         uint32_t esi;
         double x0;
@@ -795,24 +810,24 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
+        edi = g->edi;
         x2 = ST(0);
         x1 = ST(1);
         x0 = ST(2);
         g->top = (g->top + 3u) & 7u;
         g->esp = sp0 - 0x428u;
-        g->ebp = arg1;
-        g->edi = arg5;
         (void)sp0;
         return 1;
     }
     case 0x1029c3b2u:
     {
-        const uint32_t arg5 = rd32(sp0 + 0x14u);
-        const uint32_t arg1 = rd32(sp0 + 0x4u);
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ebx;
         uint32_t ecx;
+        uint32_t edi;
         uint32_t edx;
         uint32_t esi;
         double x0;
@@ -822,24 +837,24 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
+        edi = g->edi;
         x2 = ST(0);
         x1 = ST(1);
         x0 = ST(2);
         g->top = (g->top + 3u) & 7u;
         g->esp = sp0 - 0x428u;
-        g->ebp = arg1;
-        g->edi = arg5;
         (void)sp0;
         return 1;
     }
     case 0x1029c3b6u:
     {
-        const uint32_t arg5 = rd32(sp0 + 0x14u);
-        const uint32_t arg1 = rd32(sp0 + 0x4u);
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ebx;
         uint32_t ecx;
+        uint32_t edi;
         uint32_t edx;
         uint32_t esi;
         double x0;
@@ -849,24 +864,24 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
+        edi = g->edi;
         x2 = ST(0);
         x1 = ST(1);
         x0 = ST(2);
         g->top = (g->top + 3u) & 7u;
         g->esp = sp0 - 0x428u;
-        g->ebp = arg1;
-        g->edi = arg5;
         (void)sp0;
         return 1;
     }
     case 0x1029c3b8u:
     {
-        const uint32_t arg5 = rd32(sp0 + 0x14u);
-        const uint32_t arg1 = rd32(sp0 + 0x4u);
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ebx;
         uint32_t ecx;
+        uint32_t edi;
         uint32_t edx;
         uint32_t esi;
         double x0;
@@ -876,24 +891,24 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
+        edi = g->edi;
         x2 = ST(0);
         x1 = ST(1);
         x0 = ST(2);
         g->top = (g->top + 3u) & 7u;
         g->esp = sp0 - 0x428u;
-        g->ebp = arg1;
-        g->edi = arg5;
         (void)sp0;
         return 1;
     }
     case 0x1029c3cbu:
     {
-        const uint32_t arg5 = rd32(sp0 + 0x14u);
-        const uint32_t arg1 = rd32(sp0 + 0x4u);
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ebx;
         uint32_t ecx;
+        uint32_t edi;
         uint32_t edx;
         uint32_t esi;
         double x0;
@@ -903,24 +918,24 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
+        edi = g->edi;
         x2 = ST(0);
         x1 = ST(1);
         x0 = ST(2);
         g->top = (g->top + 3u) & 7u;
         g->esp = sp0 - 0x428u;
-        g->ebp = arg1;
-        g->edi = arg5;
         (void)sp0;
         return 1;
     }
     case 0x1029c3d2u:
     {
-        const uint32_t arg5 = rd32(sp0 + 0x14u);
-        const uint32_t arg1 = rd32(sp0 + 0x4u);
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ebx;
         uint32_t ecx;
+        uint32_t edi;
         uint32_t edx;
         uint32_t esi;
         double x0;
@@ -930,24 +945,24 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
+        edi = g->edi;
         x2 = ST(0);
         x1 = ST(1);
         x0 = ST(2);
         g->top = (g->top + 3u) & 7u;
         g->esp = sp0 - 0x428u;
-        g->ebp = arg1;
-        g->edi = arg5;
         (void)sp0;
         return 1;
     }
     case 0x1029c3d9u:
     {
-        const uint32_t arg5 = rd32(sp0 + 0x14u);
-        const uint32_t arg1 = rd32(sp0 + 0x4u);
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ebx;
         uint32_t ecx;
+        uint32_t edi;
         uint32_t edx;
         uint32_t esi;
         double x0;
@@ -957,24 +972,24 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
+        edi = g->edi;
         x2 = ST(0);
         x1 = ST(1);
         x0 = ST(2);
         g->top = (g->top + 3u) & 7u;
         g->esp = sp0 - 0x428u;
-        g->ebp = arg1;
-        g->edi = arg5;
         (void)sp0;
         return 1;
     }
     case 0x1029c3ddu:
     {
-        const uint32_t arg5 = rd32(sp0 + 0x14u);
-        const uint32_t arg1 = rd32(sp0 + 0x4u);
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ebx;
         uint32_t ecx;
+        uint32_t edi;
         uint32_t edx;
         uint32_t esi;
         double x0;
@@ -984,24 +999,24 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
+        edi = g->edi;
         x2 = ST(0);
         x1 = ST(1);
         x0 = ST(2);
         g->top = (g->top + 3u) & 7u;
         g->esp = sp0 - 0x428u;
-        g->ebp = arg1;
-        g->edi = arg5;
         (void)sp0;
         return 1;
     }
     case 0x1029c3dfu:
     {
-        const uint32_t arg5 = rd32(sp0 + 0x14u);
-        const uint32_t arg1 = rd32(sp0 + 0x4u);
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ebx;
         uint32_t ecx;
+        uint32_t edi;
         uint32_t edx;
         uint32_t esi;
         double x0;
@@ -1011,24 +1026,24 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
+        edi = g->edi;
         x2 = ST(0);
         x1 = ST(1);
         x0 = ST(2);
         g->top = (g->top + 3u) & 7u;
         g->esp = sp0 - 0x428u;
-        g->ebp = arg1;
-        g->edi = arg5;
         (void)sp0;
         return 1;
     }
     case 0x1029c3f0u:
     {
-        const uint32_t arg5 = rd32(sp0 + 0x14u);
-        const uint32_t arg1 = rd32(sp0 + 0x4u);
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ebx;
         uint32_t ecx;
+        uint32_t edi;
         uint32_t edx;
         uint32_t esi;
         double x0;
@@ -1037,23 +1052,23 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
+        edi = g->edi;
         x1 = ST(0);
         x0 = ST(1);
         g->top = (g->top + 2u) & 7u;
         g->esp = sp0 - 0x428u;
-        g->ebp = arg1;
-        g->edi = arg5;
         (void)sp0;
         return 1;
     }
     case 0x1029c3f7u:
     {
-        const uint32_t arg5 = rd32(sp0 + 0x14u);
-        const uint32_t arg1 = rd32(sp0 + 0x4u);
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ebx;
         uint32_t ecx;
+        uint32_t edi;
         uint32_t edx;
         uint32_t esi;
         double x0;
@@ -1062,23 +1077,23 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
+        edi = g->edi;
         x1 = ST(0);
         x0 = ST(1);
         g->top = (g->top + 2u) & 7u;
         g->esp = sp0 - 0x428u;
-        g->ebp = arg1;
-        g->edi = arg5;
         (void)sp0;
         return 1;
     }
     case 0x1029c3feu:
     {
-        const uint32_t arg5 = rd32(sp0 + 0x14u);
-        const uint32_t arg1 = rd32(sp0 + 0x4u);
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ebx;
         uint32_t ecx;
+        uint32_t edi;
         uint32_t edx;
         uint32_t esi;
         double x0;
@@ -1087,23 +1102,23 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
+        edi = g->edi;
         x1 = ST(0);
         x0 = ST(1);
         g->top = (g->top + 2u) & 7u;
         g->esp = sp0 - 0x428u;
-        g->ebp = arg1;
-        g->edi = arg5;
         (void)sp0;
         return 1;
     }
     case 0x1029c402u:
     {
-        const uint32_t arg5 = rd32(sp0 + 0x14u);
-        const uint32_t arg1 = rd32(sp0 + 0x4u);
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ebx;
         uint32_t ecx;
+        uint32_t edi;
         uint32_t edx;
         uint32_t esi;
         double x0;
@@ -1112,23 +1127,23 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
+        edi = g->edi;
         x1 = ST(0);
         x0 = ST(1);
         g->top = (g->top + 2u) & 7u;
         g->esp = sp0 - 0x428u;
-        g->ebp = arg1;
-        g->edi = arg5;
         (void)sp0;
         return 1;
     }
     case 0x1029c404u:
     {
-        const uint32_t arg5 = rd32(sp0 + 0x14u);
-        const uint32_t arg1 = rd32(sp0 + 0x4u);
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ebx;
         uint32_t ecx;
+        uint32_t edi;
         uint32_t edx;
         uint32_t esi;
         double x0;
@@ -1137,23 +1152,23 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
+        edi = g->edi;
         x1 = ST(0);
         x0 = ST(1);
         g->top = (g->top + 2u) & 7u;
         g->esp = sp0 - 0x428u;
-        g->ebp = arg1;
-        g->edi = arg5;
         (void)sp0;
         return 1;
     }
     case 0x1029c433u:
     {
-        const uint32_t arg5 = rd32(sp0 + 0x14u);
-        const uint32_t arg1 = rd32(sp0 + 0x4u);
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ebx;
         uint32_t ecx;
+        uint32_t edi;
         uint32_t edx;
         uint32_t esi;
         double x0;
@@ -1162,21 +1177,23 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
+        edi = g->edi;
         x1 = ST(0);
         x0 = ST(1);
         g->top = (g->top + 2u) & 7u;
         g->esp = sp0 - 0x428u;
-        g->ebp = arg1;
-        g->edi = arg5;
         (void)sp0;
         return 1;
     }
     case 0x1029c45eu:
     {
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ebx;
         uint32_t ecx;
+        uint32_t edi;
         uint32_t edx;
         uint32_t esi;
         uint32_t loc_40c;
@@ -1187,7 +1204,9 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
         ecx = g->ecx;
         edx = g->edx;
         ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
+        edi = g->edi;
         loc_418 = rd32(sp0 - 0x418u);
         loc_410 = rd32(sp0 - 0x410u);
         loc_40c = rd32(sp0 - 0x40cu);
@@ -1200,22 +1219,20 @@ int cow_entry_fix_1029c280(Guest* g, uint32_t at)
     case 0x1029c46fu:
     {
         uint32_t eax;
+        uint32_t ebp;
         uint32_t ecx;
         uint32_t edx;
         uint32_t esi;
         uint32_t in_ebx;
         uint32_t in_edi;
         uint32_t loc_408;
-        uint32_t loc_424;
-        uint32_t loc_428;
         eax = g->eax;
         ecx = g->ecx;
         edx = g->edx;
         in_ebx = g->ebx;
+        ebp = g->ebp;
         esi = g->esi;
         in_edi = g->edi;
-        loc_428 = rd32(sp0 - 0x428u);
-        loc_424 = rd32(sp0 - 0x424u);
         loc_408 = rd32(sp0 - 0x408u);
         g->esp = sp0 - 0x420u;
         (void)sp0;

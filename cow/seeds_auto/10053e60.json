@@ -1191,6 +1191,70 @@
     "edi": "heap+0x18040"
    },
    "entry": "0x10054186"
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "regs": {
+    "ecx": "heap+0x40"
+   },
+   "stubs": [
+    {
+     "target": "0x1003be10",
+     "eax": "0x0",
+     "pop": "0xc",
+     "nargs": 3
+    },
+    {
+     "target": "0x1003b6d0",
+     "eax": "heap+0xc040",
+     "pop": "0x0",
+     "nargs": 0
+    }
+   ],
+   "mem": [
+    {
+     "where": "heap",
+     "off": "0x40",
+     "bytes": "&heap+0x8040"
+    },
+    {
+     "where": "heap",
+     "off": "0x74",
+     "bytes": "01000004"
+    },
+    {
+     "where": "heap",
+     "off": "0xb4",
+     "bytes": "0000803f"
+    },
+    {
+     "where": "heap",
+     "off": "0xd8",
+     "bytes": "&heap+0x4040"
+    },
+    {
+     "where": "heap",
+     "off": "0x8068",
+     "bytes": "a0350010"
+    },
+    {
+     "where": "heap",
+     "off": "0xc040",
+     "bytes": "&heap+0x10040"
+    },
+    {
+     "where": "heap",
+     "off": "0x100d8",
+     "bytes": "a0350010a0350010"
+    }
+   ],
+   "keep": "5c0423403f393ae5:4:1;0,heap+0x74,-1,0,3e7bd92763538159",
+   "note": "judge: a state its own search found"
   }
  ],
  "unit": "452c53f7074f3665713d6068cb07978663c6b685"

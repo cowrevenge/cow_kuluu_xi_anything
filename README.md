@@ -1,11 +1,11 @@
 <a href="https://discord.gg/4vUKPgyvEp"><img src="screenshots/discord_banner.webp" alt="XI on Anything: join the community on Discord"></a>
 
 <!-- COW-STATUS:BEGIN -->
-## 1.32% of FFXiMain is proven C
+## 89.11% of FFXiMain is proven C
 
-**41,442 of 3,140,766 code bytes** (121 of 21,038 functions) are C that the judge has shown to be equal to the original. Today: **+1.32%**, goal +1.00% a day (met). At the goal pace the rest takes 99 days.
+**2,798,851 of 3,140,766 code bytes** (19,440 of 21,038 functions) are C that the judge has shown to be equal to the original. Today: **+89.11%**, goal +1.00% a day (met). At the goal pace the rest takes 11 days.
 
-**Line: finished its queue.** Judge check: recheck ok, audit ok (2026-11-30). Updated 2026-12-01 11:08 UTC+9; this block is rewritten with every push, about every 30 minutes while the line runs. <!-- now -->
+**Line: finished its queue.** Judge check: recheck ok, audit ok (2026-11-30). Updated 2026-12-01 14:49 UTC+9; this block is rewritten with every push, about every 30 minutes while the line runs. <!-- now -->
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/cow/progress-dark.svg">
@@ -14,17 +14,17 @@
 
 | | functions | code bytes | share of the code |
 | :-- | --: | --: | --: |
-| **Proven C**: the judge found it equal to the original | 121 | 41,442 | **1.32%** |
-| &nbsp;&nbsp;&nbsp;of which rewritten as clean C by the model | 121 | 41,442 | 1.32% |
-| Hand-written units and table rows, proven earlier | 975 | 6,213 | 0.20% |
-| Written, not proven: the judge found a difference or could not finish | 11 | 2,472 | 0.08% |
-| Written, waiting for the judge | 19,790 | 3,043,941 | 96.92% |
-| Not written yet | 141 | 46,698 | 1.49% |
+| **Proven C**: the judge found it equal to the original | 19,440 | 2,798,851 | **89.11%** |
+| &nbsp;&nbsp;&nbsp;of which rewritten as clean C by the model | 11,822 | 2,544,473 | 81.01% |
+| Hand-written units and table rows, proven earlier | 29 | 1,255 | 0.04% |
+| Written, not proven: the judge found a difference or could not finish | 96 | 57,608 | 1.83% |
+| Written, waiting for the judge | 1,340 | 227,564 | 7.25% |
+| Not written yet | 133 | 55,488 | 1.77% |
 | All of FFXiMain | 21,038 | 3,140,766 | 100% |
 
 | day | proven C | change | goal +1.00% |
 | :-- | --: | --: | :-- |
-| 2026-12-01 | 1.32% | +1.32% | met |
+| 2026-12-01 | 89.11% | +89.11% | met |
 
 <details>
 <summary>What these numbers mean, and the other counters</summary>
@@ -34,9 +34,9 @@
 - Last hand conversions: `0x103165a8` cow_seh_unwind_to_frame; `0x103162e8` cow_seh_unwind_and_clear_record; `0x102e7f5a` cow_orient_from_axes; `0x102da2b2` cow_reflection_matrix_from_plane; `0x102da1d8` cow_matrix_from_plane_and_vector
 - **trivial (tabled): 943 row(s)** in `src/tables/` - entries whose whole body is one or two instructions (a bare `ret`, a getter, a constant). One shared runner, one row each, 943 proven by cowdiff in `cow/table_proof.json`. Not counted as converted, the way thunks are not.
 - **trivial (awaiting a row): 915** more entries the meta calls <=8 bytes, still `todo`: same kind of shape, not yet classified by `tools/cow/mktable.py`. Kept out of the 19,190 so the denominator is only functions with logic; listed here so they stay visible.
-- Our own C: 5,152,839 lines in 21,368 files under `src/` and `layout/`; machine lift: 21,316 units written, 21,182 proven.
+- Our own C: 5,176,068 lines in 21,358 files under `src/` and `layout/`; machine lift: 21,306 units written, 21,174 proven.
 - Names: 144 confirmed, 464 guess, 78 placeholder.
-- This block: commit `7d162c76c`, cow: scoreboard - 121 gold in all, 1.319% of code bytes
+- This block: commit `4b2c9ad64`, cow: scoreboard - 19440 gold in all, 89.114% of code bytes
 - [STATUS](docs/cow/STATUS.md) · [MAP](docs/cow/map.svg) · [NAMES_TODO](docs/cow/NAMES_TODO.md) · [LOOP](docs/cow/LOOP.md) · [STYLE](docs/cow/STYLE.md) · [MACHINERY](docs/cow/MACHINERY.md) · [SETUP](docs/cow/SETUP_REPORT.md)
 
 </details>

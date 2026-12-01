@@ -52,6 +52,7 @@ void cow_fn_102064f0(Guest* g)
     COW_AT(102064fb)
         t1 = rd32(self + 0x38u);
         g->esp = sp0 - 4u;
+        COW_RET(0x10206505u);
         t2 = cow_call_regs(g, COW_IMG(0x101c5e50u), eax, t1, g->edx, 0, 1, 0u);
         t3 = g->ecx;
         eax = t2;
@@ -81,6 +82,7 @@ L_10206508: ;
         g->edx = edx;
         t5 = rd32(ecx);
         g->esp = sp0 - 4u;
+        COW_RET(0x10206520u);
         t6 = cow_thiscall(g, rd32(t5 + 0xcu), ecx, 1, 1u);
         t7 = g->edx;
         eax = t6;

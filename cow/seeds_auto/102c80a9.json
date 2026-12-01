@@ -4129,6 +4129,26 @@
    },
    "entry": "0x102c8203",
    "nargs": 6
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "keep": "323f2c724534c8:252:0",
+   "note": "judge: a state its own search found"
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "keep": "323f755fd74c5e:370:0",
+   "note": "judge: a state its own search found"
   }
  ],
  "unit": "7fcad0fbd147d05dd10d600dc24053f8bee326c2"

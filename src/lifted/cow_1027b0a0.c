@@ -11,60 +11,67 @@
 void cow_fn_1027b0a0(Guest* g)
 {
     double d10;
-    double d3;
+    double d11;
+    double d12;
+    double d13;
     double d4;
     double d5;
-    double d6;
     double d7;
     double d8;
     double d9;
     uint32_t eax;
     uint32_t edx;
+    uint32_t esi;
     uint32_t t1;
     uint32_t t2;
+    uint32_t t3;
+    uint32_t t6;
     uint32_t sp0 = COW_ENTRY_SP0(g);
     uint32_t in_edx = g->edx;
     uint32_t in_esi = g->esi;
-    const uint32_t arg1 = rd32(sp0 + 0x4u);
-    const uint32_t arg2 = rd32(sp0 + 0x8u);
-    const uint32_t arg3 = rd32(sp0 + 0xcu);
     cow_frame(g, sp0, 36u);
 #ifdef COW_BLOCK_ENTRY
     switch (cow_entry_at)
     {
-    case 0x1027b0b3u: eax = g->eax; edx = g->edx; in_esi = rd32(sp0 - 0x14u); g->esi = rd32(sp0 - 0x14u); goto E_1027b0b3;
-    case 0x1027b0bdu: eax = g->eax; edx = g->edx; goto E_1027b0bd;
+    case 0x1027b0b3u: eax = g->eax; edx = g->edx; esi = g->esi; in_esi = rd32(sp0 - 0x14u); g->esi = rd32(sp0 - 0x14u); goto E_1027b0b3;
+    case 0x1027b0bdu: eax = g->eax; edx = g->edx; esi = g->esi; goto E_1027b0bd;
     default: break;
     }
 #endif
 
     COW_AT(1027b0a0)
     wr32(sp0 - 0x14u, in_esi);
-    wr32(sp0 - 0x18u, arg2);
+    t1 = rd32(sp0 + 8u);
+    wr32(sp0 - 0x18u, t1);
     wr32(sp0 - 0x1cu, sp0 - 0x10u);
     g->eax = sp0 - 0x10u;
     g->edx = in_edx;
     g->esp = sp0 - 0x14u;
-    t1 = cow_cdecl(g, COW_IMG(0x1027a720u), 2, sp0 - 0x10u, arg2);
-    t2 = g->edx;
-    eax = t1;
-    edx = t2;
+    COW_RET(0x1027b0b3u);
+    t2 = cow_cdecl(g, COW_IMG(0x1027a720u), 2, sp0 - 0x10u, t1);
+    t3 = g->edx;
+    eax = t2;
+    edx = t3;
+    esi = t1;
     COW_AT(1027b0b3)
     wr32(sp0 - 0x20u, sp0 - 0x10u);
     g->esp = sp0 - 0x1cu;
+    COW_RET(0x1027b0bdu);
     cow_cdecl(g, COW_IMG(0x1027b080u), 1, sp0 - 0x10u);
     COW_AT(1027b0bd)
-    d3 = fr(g, fr(g, (double)rdf32(sp0 - 0x10u) * fr(g, fr(g, -fr(g, (double)rdf32(arg2) * (double)rdf32(arg3)) - fr(g, (double)rdf32(arg3 + 4u) * (double)rdf32(arg2 + 4u))) - fr(g, (double)rdf32(arg2 + 8u) * (double)rdf32(arg3 + 8u)))) + fr(g, (double)rdf32(sp0 - 8u) * fr(g, fr(g, fr(g, (double)rdf32(arg2 + 8u) * (double)rdf32(arg3)) + fr(g, (double)rdf32(arg2 + 0xcu) * (double)rdf32(arg3 + 4u))) - fr(g, (double)rdf32(arg3 + 8u) * (double)rdf32(arg2)))));
-    d4 = fr(g, fr(g, d3 + fr(g, (double)rdf32(sp0 - 4u) * fr(g, fr(g, fr(g, (double)rdf32(arg3 + 8u) * (double)rdf32(arg2 + 4u)) + fr(g, (double)rdf32(arg2 + 0xcu) * (double)rdf32(arg3))) - fr(g, (double)rdf32(arg3 + 4u) * (double)rdf32(arg2 + 8u))))) - fr(g, (double)rdf32(sp0 - 0xcu) * fr(g, fr(g, fr(g, (double)rdf32(arg2 + 0xcu) * (double)rdf32(arg3 + 8u)) + fr(g, (double)rdf32(arg3 + 4u) * (double)rdf32(arg2))) - fr(g, (double)rdf32(arg3) * (double)rdf32(arg2 + 4u)))));
-    d5 = fr(g, fr(g, -fr(g, (double)rdf32(arg2) * (double)rdf32(arg3)) - fr(g, (double)rdf32(arg3 + 4u) * (double)rdf32(arg2 + 4u))) - fr(g, (double)rdf32(arg2 + 8u) * (double)rdf32(arg3 + 8u)));
-    d6 = fr(g, fr(g, fr(g, (double)rdf32(arg2 + 0xcu) * (double)rdf32(arg3 + 8u)) + fr(g, (double)rdf32(arg3 + 4u) * (double)rdf32(arg2))) - fr(g, (double)rdf32(arg3) * (double)rdf32(arg2 + 4u)));
-    d7 = fr(g, fr(g, fr(g, (double)rdf32(arg2 + 8u) * (double)rdf32(arg3)) + fr(g, (double)rdf32(arg2 + 0xcu) * (double)rdf32(arg3 + 4u))) - fr(g, (double)rdf32(arg3 + 8u) * (double)rdf32(arg2)));
-    d8 = fr(g, fr(g, fr(g, (double)rdf32(arg3 + 8u) * (double)rdf32(arg2 + 4u)) + fr(g, (double)rdf32(arg2 + 0xcu) * (double)rdf32(arg3))) - fr(g, (double)rdf32(arg3 + 4u) * (double)rdf32(arg2 + 8u)));
-    wrf32(arg1, (float)d4);
-    d9 = fr(g, fr(g, fr(g, fr(g, (double)rdf32(sp0 - 0xcu) * d5) + fr(g, (double)rdf32(sp0 - 0x10u) * d6)) + fr(g, (double)rdf32(sp0 - 4u) * d7)) - fr(g, (double)rdf32(sp0 - 8u) * d8));
-    wrf32(arg1 + 4u, (float)d9);
-    d10 = fr(g, fr(g, fr(g, fr(g, (double)rdf32(sp0 - 8u) * d5) + fr(g, (double)rdf32(sp0 - 4u) * d6)) + fr(g, (double)rdf32(sp0 - 0xcu) * d8)) - fr(g, (double)rdf32(sp0 - 0x10u) * d7));
-    wrf32(arg1 + 8u, (float)d10);
+    d4 = fr(g, cow_faddp(fr(g, (double)rdf32(sp0 - 0x10u) * fr(g, fr(g, -fr(g, (double)rdf32(esi) * (double)rdf32(rd32(sp0 + 0xcu))) - fr(g, (double)rdf32(rd32(sp0 + 0xcu) + 4u) * (double)rdf32(esi + 4u))) - fr(g, (double)rdf32(esi + 8u) * (double)rdf32(rd32(sp0 + 0xcu) + 8u)))), fr(g, (double)rdf32(sp0 - 8u) * fr(g, fr(g, cow_faddp(fr(g, (double)rdf32(esi + 8u) * (double)rdf32(rd32(sp0 + 0xcu))), fr(g, (double)rdf32(esi + 0xcu) * (double)rdf32(rd32(sp0 + 0xcu) + 4u)))) - fr(g, (double)rdf32(rd32(sp0 + 0xcu) + 8u) * (double)rdf32(esi))))));
+    d5 = fr(g, cow_faddp(d4, fr(g, (double)rdf32(sp0 - 4u) * fr(g, fr(g, cow_faddp(fr(g, (double)rdf32(rd32(sp0 + 0xcu) + 8u) * (double)rdf32(esi + 4u)), fr(g, (double)rdf32(esi + 0xcu) * (double)rdf32(rd32(sp0 + 0xcu))))) - fr(g, (double)rdf32(rd32(sp0 + 0xcu) + 4u) * (double)rdf32(esi + 8u))))));
+    t6 = rd32(sp0 + 4u);
+    d7 = fr(g, d5 - fr(g, (double)rdf32(sp0 - 0xcu) * fr(g, fr(g, cow_faddp(fr(g, (double)rdf32(esi + 0xcu) * (double)rdf32(rd32(sp0 + 0xcu) + 8u)), fr(g, (double)rdf32(rd32(sp0 + 0xcu) + 4u) * (double)rdf32(esi)))) - fr(g, (double)rdf32(rd32(sp0 + 0xcu)) * (double)rdf32(esi + 4u)))));
+    d8 = fr(g, fr(g, -fr(g, (double)rdf32(esi) * (double)rdf32(rd32(sp0 + 0xcu))) - fr(g, (double)rdf32(rd32(sp0 + 0xcu) + 4u) * (double)rdf32(esi + 4u))) - fr(g, (double)rdf32(esi + 8u) * (double)rdf32(rd32(sp0 + 0xcu) + 8u)));
+    d9 = fr(g, fr(g, cow_faddp(fr(g, (double)rdf32(esi + 0xcu) * (double)rdf32(rd32(sp0 + 0xcu) + 8u)), fr(g, (double)rdf32(rd32(sp0 + 0xcu) + 4u) * (double)rdf32(esi)))) - fr(g, (double)rdf32(rd32(sp0 + 0xcu)) * (double)rdf32(esi + 4u)));
+    d10 = fr(g, fr(g, cow_faddp(fr(g, (double)rdf32(esi + 8u) * (double)rdf32(rd32(sp0 + 0xcu))), fr(g, (double)rdf32(esi + 0xcu) * (double)rdf32(rd32(sp0 + 0xcu) + 4u)))) - fr(g, (double)rdf32(rd32(sp0 + 0xcu) + 8u) * (double)rdf32(esi)));
+    d11 = fr(g, fr(g, cow_faddp(fr(g, (double)rdf32(rd32(sp0 + 0xcu) + 8u) * (double)rdf32(esi + 4u)), fr(g, (double)rdf32(esi + 0xcu) * (double)rdf32(rd32(sp0 + 0xcu))))) - fr(g, (double)rdf32(rd32(sp0 + 0xcu) + 4u) * (double)rdf32(esi + 8u)));
+    wrf32(t6, (float)d7);
+    d12 = fr(g, fr(g, cow_faddp(fr(g, cow_faddp(fr(g, (double)rdf32(sp0 - 0xcu) * d8), fr(g, (double)rdf32(sp0 - 0x10u) * d9))), fr(g, (double)rdf32(sp0 - 4u) * d10))) - fr(g, (double)rdf32(sp0 - 8u) * d11));
+    wrf32(t6 + 4u, (float)d12);
+    d13 = fr(g, fr(g, cow_faddp(fr(g, cow_faddp(fr(g, (double)rdf32(sp0 - 8u) * d8), fr(g, (double)rdf32(sp0 - 4u) * d9))), fr(g, (double)rdf32(sp0 - 0xcu) * d11))) - fr(g, (double)rdf32(sp0 - 0x10u) * d10));
+    wrf32(t6 + 8u, (float)d13);
     g->esi = rd32(sp0 - 0x14u);
     return;
 }
@@ -79,28 +86,28 @@ int cow_entry_fix_1027b0a0(Guest* g, uint32_t at)
     {
     case 0x1027b0b3u:
     {
-        const uint32_t arg2 = rd32(sp0 + 0x8u);
         uint32_t eax;
         uint32_t edx;
+        uint32_t esi;
         uint32_t in_esi;
         eax = g->eax;
         edx = g->edx;
+        esi = g->esi;
         in_esi = rd32(sp0 - 0x14u);
         g->esp = sp0 - 0x1cu;
-        g->esi = arg2;
         wr32(sp0 - 0x1cu, sp0 - 0x10u);
         (void)sp0;
         return 1;
     }
     case 0x1027b0bdu:
     {
-        const uint32_t arg2 = rd32(sp0 + 0x8u);
         uint32_t eax;
         uint32_t edx;
+        uint32_t esi;
         eax = g->eax;
         edx = g->edx;
+        esi = g->esi;
         g->esp = sp0 - 0x20u;
-        g->esi = arg2;
         wr32(sp0 - 0x20u, sp0 - 0x10u);
         wr32(sp0 - 0x1cu, sp0 - 0x10u);
         (void)sp0;

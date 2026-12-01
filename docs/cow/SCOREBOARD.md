@@ -6,19 +6,21 @@ Judge `c7dd3964c3ff`. Universe: 21038 functions, 3140766 bytes of original code 
 
 | line | functions | % | code bytes | % |
 | --- | ---: | ---: | ---: | ---: |
-| **PROVEN C** (gold under judge v2) | 121 | 0.58% | 41442 | **1.32%** |
-| of which CLEAN C (model-written, no machine residue) | 121 | 0.58% | 41442 | 1.32% |
-| hand units and table rows not gold under this judge | 975 | 4.63% | 6213 | 0.20% |
+| **PROVEN C** (gold under judge v2) | 19440 | 92.40% | 2798851 | **89.11%** |
+| of which CLEAN C (model-written, no machine residue) | 11822 | 56.19% | 2544473 | 81.01% |
+| hand units and table rows not gold under this judge | 29 | 0.14% | 1255 | 0.04% |
 
 Everything else, by what the judge last said:
 
 | state | functions | code bytes | meaning |
 | --- | ---: | ---: | --- |
-| silver | 3 | 490 | passes; not enough clean states or coverage to call it proven |
-| weak | 2 | 1798 | passes where it ran; it barely ran |
-| stale | 19790 | 3043941 | has a unit, not yet judged by THIS judge (run the baseline) |
-| hand unit in progress | 6 | 184 | a hand unit that is not finished; the conveyor leaves it alone |
-| parked (no unit) | 141 | 46698 | three attempts failed; waiting for a better prompt or judge |
+| silver | 29 | 25738 | passes; not enough clean states or coverage to call it proven |
+| weak | 12 | 20594 | passes where it ran; it barely ran |
+| fail | 41 | 3008 | a real mismatch |
+| timeout | 14 | 8268 | ran out of its time budget |
+| stale | 1340 | 227564 | has a unit, not yet judged by THIS judge (run the baseline) |
+| parked (no unit) | 121 | 39607 | three attempts failed; waiting for a better prompt or judge |
+| no unit yet | 12 | 15881 | nothing written yet |
 
 ## Day by day
 
@@ -43,7 +45,7 @@ Everything else, by what the judge last said:
 | 2026-11-28 | 19660 | 2985407 | 95.053% | +0.367 | 401ff8958bf8 |
 | 2026-11-29 | 19667 | 2992092 | 95.266% | +0.213 | 401ff8958bf8 |
 | 2026-11-30 | 19667 | 2992092 | 95.266% | +0.000 | 401ff8958bf8 |
-| 2026-12-01 | 121 | 41442 | 1.319% | +1.319 | c7dd3964c3ff |
+| 2026-12-01 | 19440 | 2798851 | 89.114% | +89.114 | c7dd3964c3ff |
 
 ## Is the judge still a judge
 

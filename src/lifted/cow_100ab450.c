@@ -55,6 +55,7 @@ uint32_t cow_fn_100ab450(Guest* g)
     g->edx = in_edx;
     t1 = rd32(self);
     g->esp = sp0 - 4u;
+    COW_RET(0x100ab465u);
     t2 = cow_thiscall(g, rd32(t1 + 0x1e4u), self, 0);
     t3 = g->edx;
     eax = t2;
@@ -65,6 +66,7 @@ uint32_t cow_fn_100ab450(Guest* g)
     g->eax = eax;
     g->edx = edx;
     g->esp = sp0 - 4u;
+    COW_RET(0x100ab474u);
     t4 = cow_stdcall(g, COW_IMG(0x101d5fe0u), 0);
     t5 = g->edx;
     eax = t4;
@@ -73,6 +75,7 @@ uint32_t cow_fn_100ab450(Guest* g)
     if ((uint8_t)eax == 0u) goto L_100ab490;
     COW_AT(100ab47a)
     g->esp = sp0 - 4u;
+    COW_RET(0x100ab481u);
     t6 = cow_call_regs(g, COW_IMG(0x100859d0u), eax, self, edx, 0, 1, 1u);
     t7 = g->edx;
     eax = t6;
@@ -89,6 +92,7 @@ L_100ab490: ;
     g->edx = rd32(self);
     t8 = rd32(self);
     g->esp = sp0 - 4u;
+    COW_RET(0x100ab4a0u);
     t9 = cow_thiscall(g, rd32(t8 + 0x298u), self, 3, 0x74696e69u, self, 0u);
     t10 = g->edx;
     eax = t9;

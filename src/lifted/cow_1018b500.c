@@ -72,6 +72,7 @@ uint32_t cow_fn_1018b500(Guest* g)
     g->eax = t1;
     g->edx = in_edx;
     g->esp = sp0 - 4u;
+    COW_RET(0x1018b522u);
     t3 = cow_stdcall(g, COW_IMG(0x100fc160u), 0);
     t4 = g->edx;
     eax = t3;
@@ -101,8 +102,10 @@ L_1018b55b: ;
     if (ecx != 0u)
     {
     COW_AT(1018b55f)
+        g->edx = edx;
         g->esp = sp0 - 4u;
-        cow_fastcall(g, COW_IMG(0x1018b620u), ecx, edx, 0);
+        COW_RET(0x1018b564u);
+        cow_thiscall(g, COW_IMG(0x1018b620u), ecx, 0);
         t5 = g->edx;
         edx = t5;
     }
@@ -123,6 +126,7 @@ L_1018b55b: ;
     g->eax = eax;
     g->edx = edx;
     g->esp = sp0 - 4u;
+    COW_RET(0x1018b587u);
     t7 = cow_thiscall(g, COW_IMG(0x10178df0u), t6, 1, arg1);
     t8 = g->edx;
     eax = t7;
@@ -130,6 +134,7 @@ L_1018b55b: ;
     COW_AT(1018b587)
     t9 = rd32(COW_IMG(0x1065cb04u));
     g->esp = sp0 - 4u;
+    COW_RET(0x1018b593u);
     cow_fastcall(g, COW_IMG(0x1018b6a0u), t9, edx, 1, eax);
     t10 = g->ecx;
     t11 = g->edx;
@@ -151,6 +156,7 @@ L_1018b55b: ;
     g->eax = eax;
     g->edx = edx;
     g->esp = sp0;
+    COW_RET(0x1018b5b0u);
     t12 = cow_stdcall(g, COW_IMG(0x10015250u), 0);
     t13 = g->edx;
     eax = t12;
@@ -159,6 +165,7 @@ L_1018b55b: ;
     g->eax = eax;
     g->edx = edx;
     g->esp = sp0;
+    COW_RET(0x1018b5b7u);
     t14 = cow_thiscall(g, COW_IMG(0x1001e4f0u), eax, 0);
     t15 = g->edx;
     eax = t14;
@@ -167,6 +174,7 @@ L_1018b55b: ;
     g->eax = eax;
     g->edx = edx;
     g->esp = sp0;
+    COW_RET(0x1018b5c4u);
     t16 = cow_thiscall(g, COW_IMG(0x1018b8c0u), rd32(COW_IMG(0x1065cb04u)), 1, 0u);
     t17 = g->edx;
     eax = t16;
@@ -176,6 +184,7 @@ L_1018b55b: ;
     g->edx = edx;
     t18 = rd32(COW_IMG(0x1065cb04u));
     g->esp = sp0;
+    COW_RET(0x1018b5d0u);
     t19 = cow_thiscall(g, COW_IMG(0x1018b8d0u), t18, 1, t18);
     t20 = g->ecx;
     t21 = g->edx;

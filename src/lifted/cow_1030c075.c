@@ -59,13 +59,25 @@ void cow_fn_1030c075(Guest* g)
     uint32_t t7;
     uint32_t t8;
     uint32_t t9;
-    const uint32_t arg4 = rd32(g->esp + 0x10u);
-    const uint32_t arg5 = rd32(g->esp + 0x14u);
-    const uint32_t arg6 = rd32(g->esp + 0x18u);
-    const uint32_t arg1 = rd32(g->esp + 0x4u);
-    const uint32_t arg2 = rd32(g->esp + 0x8u);
-    const uint32_t arg3 = rd32(g->esp + 0xcu);
+    uint32_t sp0 = COW_ENTRY_SP0(g);
+    const uint32_t arg4 = rd32(sp0 + 0x10u);
+    const uint32_t arg5 = rd32(sp0 + 0x14u);
+    const uint32_t arg6 = rd32(sp0 + 0x18u);
+    const uint32_t arg1 = rd32(sp0 + 0x4u);
+    const uint32_t arg2 = rd32(sp0 + 0x8u);
+    const uint32_t arg3 = rd32(sp0 + 0xcu);
+#ifdef COW_BLOCK_ENTRY
+    switch (cow_entry_at)
+    {
+    case 0x1030c0adu: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; loc_48 = rd32(sp0 - 0x48u); loc_44 = rd32(sp0 - 0x44u); loc_40 = rd32(sp0 - 0x40u); loc_3c = rd32(sp0 - 0x3cu); g->ebp = rd32(sp0 - 4u); g->ebx = rd32(sp0 - 0x4cu); g->edi = rd32(sp0 - 0x54u); g->esi = rd32(sp0 - 0x50u); goto E_1030c0ad;
+    case 0x1030c2cfu: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; loc_48 = rd32(sp0 - 0x48u); loc_44 = rd32(sp0 - 0x44u); loc_40 = rd32(sp0 - 0x40u); loc_3c = rd32(sp0 - 0x3cu); g->ebp = rd32(sp0 - 4u); g->ebx = rd32(sp0 - 0x4cu); g->edi = rd32(sp0 - 0x54u); g->esi = rd32(sp0 - 0x50u); goto E_1030c2cf;
+    case 0x1030c2e3u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; loc_48 = rd32(sp0 - 0x48u); loc_44 = rd32(sp0 - 0x44u); loc_40 = rd32(sp0 - 0x40u); loc_3c = rd32(sp0 - 0x3cu); loc_8 = rd32(sp0 - 8u); g->ebp = rd32(sp0 - 4u); g->ebx = rd32(sp0 - 0x4cu); g->edi = rd32(sp0 - 0x54u); g->esi = rd32(sp0 - 0x50u); goto E_1030c2e3;
+    case 0x1030c4d2u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; loc_48 = rd32(sp0 - 0x48u); loc_44 = rd32(sp0 - 0x44u); loc_40 = rd32(sp0 - 0x40u); loc_3c = rd32(sp0 - 0x3cu); loc_8 = rd32(sp0 - 8u); g->ebp = rd32(sp0 - 4u); g->ebx = rd32(sp0 - 0x4cu); g->edi = rd32(sp0 - 0x54u); g->esi = rd32(sp0 - 0x50u); goto E_1030c4d2;
+    default: break;
+    }
+#endif
 
+    COW_AT(1030c075)
     eax = rd32(arg2);
     ecx = rd32(arg2 + 0x40u);
     edx = rd32(arg2 + 0x60u);
@@ -75,6 +87,7 @@ void cow_fn_1030c075(Guest* g)
     loc_40 = arg3;
     loc_3c = 8u;
 L_1030c0ad: ;
+    COW_AT(1030c0ad)
     t1 = (uint32_t)((int32_t)(((eax & 0xffff0000u) | rd16(loc_48 + 0x20u)) << 0x10u) >> 0x10u) * (uint32_t)((int32_t)(((ebx & 0xffff0000u) | rd16(loc_44 + 0x20u)) << 0x10u) >> 0x10u);
     t2 = -((uint32_t)((int32_t)(((ecx & 0xffff0000u) | rd16(loc_48 + 0x60u)) << 0x10u) >> 0x10u) * (uint32_t)((int32_t)(((edx & 0xffff0000u) | rd16(loc_44 + 0x60u)) << 0x10u) >> 0x10u) * 0x3b21u) + t1 * 0x1151u + (uint32_t)((int32_t)(((ecx & 0xffff0000u) | rd16(loc_48 + 0x60u)) << 0x10u) >> 0x10u) * (uint32_t)((int32_t)(((edx & 0xffff0000u) | rd16(loc_44 + 0x60u)) << 0x10u) >> 0x10u) * 0x1151u;
     t3 = t1 * 0x29cfu + (uint32_t)((int32_t)(((ecx & 0xffff0000u) | rd16(loc_48 + 0x60u)) << 0x10u) >> 0x10u) * (uint32_t)((int32_t)(((edx & 0xffff0000u) | rd16(loc_44 + 0x60u)) << 0x10u) >> 0x10u) * 0x1151u;
@@ -114,10 +127,12 @@ L_1030c0ad: ;
         loc_3c = loc_3c - 1u;
         goto L_1030c0ad;
     }
+    COW_AT(1030c2cf)
     loc_40 = arg3;
     loc_3c = 8u;
     loc_8 = 0u;
 L_1030c2e3: ;
+    COW_AT(1030c2e3)
     t20 = rd32(loc_40 + 8u);
     t21 = t20 * 0x1151u - rd32(loc_40 + 0x18u) * 0x29d0u;
     t22 = t20 * 0x29cfu + rd32(loc_40 + 0x18u) * 0x1151u;
@@ -148,13 +163,123 @@ L_1030c2e3: ;
         loc_8 = loc_8 + 4u;
         goto L_1030c2e3;
     }
+    COW_AT(1030c4d2)
     return;
 }
+
+#ifdef COW_BLOCK_ENTRY
+/* BLOCK ENTRY (judge 14): the guest made to agree with what the unit assumes at a block, before both
+   sides start there (tools/cow/cowdiff.c, --pin-entry). 0: not a block the unit can start at. */
+int cow_entry_fix_1030c075(Guest* g, uint32_t at)
+{
+    const uint32_t sp0 = g->esp;
+    switch (at)
+    {
+    case 0x1030c0adu:
+    {
+        uint32_t eax;
+        uint32_t ebx;
+        uint32_t ecx;
+        uint32_t edx;
+        uint32_t loc_3c;
+        uint32_t loc_40;
+        uint32_t loc_44;
+        uint32_t loc_48;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        ebx = g->ebx;
+        loc_48 = rd32(sp0 - 0x48u);
+        loc_44 = rd32(sp0 - 0x44u);
+        loc_40 = rd32(sp0 - 0x40u);
+        loc_3c = rd32(sp0 - 0x3cu);
+        g->esp = sp0 - 0x54u;
+        g->ebp = sp0 - 4u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x1030c2cfu:
+    {
+        uint32_t eax;
+        uint32_t ebx;
+        uint32_t ecx;
+        uint32_t edx;
+        uint32_t loc_3c;
+        uint32_t loc_40;
+        uint32_t loc_44;
+        uint32_t loc_48;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        ebx = g->ebx;
+        loc_48 = rd32(sp0 - 0x48u);
+        loc_44 = rd32(sp0 - 0x44u);
+        loc_40 = rd32(sp0 - 0x40u);
+        loc_3c = rd32(sp0 - 0x3cu);
+        g->esp = sp0 - 0x54u;
+        g->ebp = sp0 - 4u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x1030c2e3u:
+    {
+        uint32_t eax;
+        uint32_t ebx;
+        uint32_t ecx;
+        uint32_t edx;
+        uint32_t loc_3c;
+        uint32_t loc_40;
+        uint32_t loc_44;
+        uint32_t loc_48;
+        uint32_t loc_8;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        ebx = g->ebx;
+        loc_48 = rd32(sp0 - 0x48u);
+        loc_44 = rd32(sp0 - 0x44u);
+        loc_40 = rd32(sp0 - 0x40u);
+        loc_3c = rd32(sp0 - 0x3cu);
+        loc_8 = rd32(sp0 - 8u);
+        g->esp = sp0 - 0x54u;
+        g->ebp = sp0 - 4u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x1030c4d2u:
+    {
+        uint32_t eax;
+        uint32_t ebx;
+        uint32_t ecx;
+        uint32_t edx;
+        uint32_t loc_3c;
+        uint32_t loc_40;
+        uint32_t loc_44;
+        uint32_t loc_48;
+        uint32_t loc_8;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        ebx = g->ebx;
+        loc_48 = rd32(sp0 - 0x48u);
+        loc_44 = rd32(sp0 - 0x44u);
+        loc_40 = rd32(sp0 - 0x40u);
+        loc_3c = rd32(sp0 - 0x3cu);
+        loc_8 = rd32(sp0 - 8u);
+        g->esp = sp0 - 0x54u;
+        g->ebp = sp0 - 4u;
+        (void)sp0;
+        return 1;
+    }
+    }
+    return 0;
+}
+#endif
 
 /* COW_ADAPTER BEGIN */
 void cow_adapter_1030c075(Guest* g)
 {
-    const uint32_t sp0 = g->esp;
+    const uint32_t sp0 = COW_ENTRY_SP0(g);
     cow_fn_1030c075(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);

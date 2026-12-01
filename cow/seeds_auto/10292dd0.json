@@ -1147,6 +1147,46 @@
     "edi": "heap+0x18040"
    },
    "entry": "0x10292e0d"
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "keep": "323edacfd03870:292:0",
+   "note": "judge: a state its own search found"
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "keep": "323edacfd03870:292:0;1,stack+0x39d8,-1,4,9f8022bfd148e755",
+   "note": "judge: a state its own search found"
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "keep": "323edacfd03870:292:0;1,stack+0x39d8,-1,4,9f8022bfd148e755;1,stack+0x39dc,-1,43,9f80234d0e7e7cf8;1,arena+0xefb8,-1,4,9f802312323ba378",
+   "note": "judge: a state its own search found"
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "keep": "324429401f0e26:2490:0;1,stack+0x37d4,-1,28,9f80584c5e87d103;1,arena+0xefc8,-1,a,9f805812a33cb3d0;1,arena+0xefc4,-1,4,9f8058a3c7f99a50",
+   "note": "judge: a state its own search found"
   }
  ],
  "unit": "30ebeacd42cca9261167bc345313b1e22e5fb970"

@@ -304,6 +304,16 @@
    },
    "entry": "0x10274657",
    "keep": "5c042813145d6a11:240:1"
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "keep": "323ded19d644b2:6:0",
+   "note": "judge: a state its own search found"
   }
  ],
  "unit": "e5dde3dd04df9c59f5ca720b1e9bbf8f7adadb2e"

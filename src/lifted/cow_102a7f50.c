@@ -25,6 +25,7 @@ uint32_t cow_fn_102a7f50(Guest* g)
     uint32_t t6;
     uint32_t t7;
     uint32_t t8;
+    uint32_t t9;
     uint32_t sp0 = COW_ENTRY_SP0(g);
     uint32_t self = g->ecx;
     uint32_t in_ebx = g->ebx;
@@ -80,6 +81,7 @@ L_102a7f6c: ;
         t3 = rd32(sp0 + 0xcu) - ((uint32_t)(int8_t)ecx + 1u);
         wr32(sp0 + 0xcu, t3);
         t4 = (uint32_t)(int8_t)ecx + 1u;
+        t5 = ecx;
         esi = ebp;
         edi = edx;
         ecx = t4 >> 2u;
@@ -110,29 +112,29 @@ L_102a7fa1: ;
     COW_AT(102a7fa6)
     if ((int8_t)ecx > -1) goto L_102a7fef;
     COW_AT(102a7fab)
-    t5 = rd32(sp0 + 0xcu) - (1u - (uint32_t)(int8_t)ecx);
-    t6 = rd8(ebp);
-    wr32(sp0 + 0xcu, t5);
+    t6 = rd32(sp0 + 0xcu) - (1u - (uint32_t)(int8_t)ecx);
+    t7 = rd8(ebp);
+    wr32(sp0 + 0xcu, t6);
     if (1u == (uint32_t)(int8_t)ecx)
     {
         ecx = (uint32_t)(int8_t)ecx;
         ebp = ebp + 1u;
         goto L_102a7fef;
     }
-    eax = (eax & 0xffffff00u) | t6;
+    eax = (eax & 0xffffff00u) | t7;
     ebp = ebp + 1u;
     esi = 1u - (uint32_t)(int8_t)ecx;
     COW_AT(102a7fc7)
-    t7 = (((ebx & 0xffffff00u) | (uint8_t)eax) & 0xffff00ffu) | (uint32_t)(uint8_t)eax << 8u;
+    t8 = (((ebx & 0xffffff00u) | (uint8_t)eax) & 0xffff00ffu) | (uint32_t)(uint8_t)eax << 8u;
     edi = edx;
-    eax = t7 << 0x10u | (uint16_t)t7;
+    eax = t8 << 0x10u | (uint16_t)t8;
     ecx = esi >> 2u;
     while (ecx) { wr32(edi, (uint32_t)eax); edi += (g->df ? (uint32_t)-4 : 4u); ecx--; }
-    t8 = rd32(sp0 + 4u);
+    t9 = rd32(sp0 + 4u);
     ecx = esi & 3u;
     while (ecx) { wr8(edi, (uint8_t)(uint8_t)eax); edi += (g->df ? (uint32_t)-1 : 1u); ecx--; }
-    edx = esi + t8;
-    ebx = t7;
+    edx = esi + t9;
+    ebx = t8;
     goto L_102a7feb;
 }
 
