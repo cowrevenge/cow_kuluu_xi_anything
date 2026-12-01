@@ -2181,6 +2181,430 @@
      "bytes": "0000000000000000000000000000000000000000"
     }
    ]
+  },
+  {
+   "entry": "0x1027da77",
+   "note": "frame as objects 0 at 1027da77, calls answer 0x0",
+   "args": [
+    "@heap+0x12c040",
+    "@heap+0x130040",
+    "@heap+0x134040",
+    "@heap+0x138040"
+   ],
+   "regs": {
+    "eax": "heap+0x114040",
+    "ecx": "heap+0x118040",
+    "edx": "0x0",
+    "ebx": "heap+0x120040",
+    "esi": "heap+0x124040",
+    "edi": "heap+0x128040",
+    "ebp": "heap+0x20040"
+   },
+   "mem": [
+    {
+     "where": "0x1099d1f8",
+     "off": "0x0",
+     "bytes": "&heap+0x1a0040"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "&heap+0x100040"
+    },
+    {
+     "where": "frame",
+     "off": "0xff0",
+     "bytes": "&heap+0x104040"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "&heap+0x108040"
+    },
+    {
+     "where": "frame",
+     "off": "0xff8",
+     "bytes": "&heap+0x10c040"
+    },
+    {
+     "where": "frame",
+     "off": "0xffc",
+     "bytes": "&heap+0x110040"
+    },
+    {
+     "where": "heap",
+     "off": "0x12406c",
+     "bytes": "&heap+0x28040"
+    },
+    {
+     "where": "heap",
+     "off": "0x12c040",
+     "bytes": "&heap+0x2c040"
+    }
+   ],
+   "stubs": []
+  },
+  {
+   "entry": "0x1027da77",
+   "note": "frame as objects 0 at 1027da77, calls answer 0x0, globals as DllMain left them",
+   "args": [
+    "@heap+0x12c040",
+    "@heap+0x130040",
+    "@heap+0x134040",
+    "@heap+0x138040"
+   ],
+   "regs": {
+    "eax": "heap+0x114040",
+    "ecx": "heap+0x118040",
+    "edx": "0x0",
+    "ebx": "heap+0x120040",
+    "esi": "heap+0x124040",
+    "edi": "heap+0x128040",
+    "ebp": "heap+0x20040"
+   },
+   "mem": [
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "&heap+0x100040"
+    },
+    {
+     "where": "frame",
+     "off": "0xff0",
+     "bytes": "&heap+0x104040"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "&heap+0x108040"
+    },
+    {
+     "where": "frame",
+     "off": "0xff8",
+     "bytes": "&heap+0x10c040"
+    },
+    {
+     "where": "frame",
+     "off": "0xffc",
+     "bytes": "&heap+0x110040"
+    },
+    {
+     "where": "heap",
+     "off": "0x12406c",
+     "bytes": "&heap+0x28040"
+    },
+    {
+     "where": "heap",
+     "off": "0x12c040",
+     "bytes": "&heap+0x2c040"
+    }
+   ],
+   "stubs": []
+  },
+  {
+   "entry": "0x1027da77",
+   "note": "frame as objects 1 at 1027da77, calls answer 0x0",
+   "args": [
+    "@heap+0x154040",
+    "@heap+0x158040",
+    "@heap+0x15c040",
+    "@heap+0x160040"
+   ],
+   "regs": {
+    "eax": "heap+0x13c040",
+    "ecx": "heap+0x140040",
+    "edx": "0x0",
+    "ebx": "heap+0x148040",
+    "esi": "heap+0x14c040",
+    "edi": "heap+0x150040",
+    "ebp": "heap+0x20040"
+   },
+   "mem": [
+    {
+     "where": "0x1099d1f8",
+     "off": "0x0",
+     "bytes": "&heap+0x1a0040"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xffc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "heap",
+     "off": "0x14c06c",
+     "bytes": "&heap+0x28040"
+    },
+    {
+     "where": "heap",
+     "off": "0x154040",
+     "bytes": "&heap+0x2c040"
+    }
+   ],
+   "stubs": []
+  },
+  {
+   "entry": "0x1027da77",
+   "note": "frame as objects 2 at 1027da77, calls answer 0x0",
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "regs": {
+    "eax": "0x0",
+    "ecx": "0x0",
+    "edx": "0x0",
+    "ebx": "0x0",
+    "esi": "0x0",
+    "edi": "0x0",
+    "ebp": "heap+0xa0040"
+   },
+   "mem": [
+    {
+     "where": "0x1099d1f8",
+     "off": "0x0",
+     "bytes": "&heap+0x1a0040"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xffc",
+     "bytes": "00000000"
+    }
+   ],
+   "stubs": []
+  },
+  {
+   "entry": "0x1027da77",
+   "note": "frame as objects 3 at 1027da77, calls answer 0x0",
+   "args": [
+    "@heap+0x178040",
+    "@heap+0x17c040",
+    "@heap+0x180040",
+    "@heap+0x184040"
+   ],
+   "regs": {
+    "eax": "heap+0x38040",
+    "ecx": "heap+0x3c040",
+    "edx": "0x0",
+    "ebx": "0x0",
+    "esi": "heap+0x20040",
+    "edi": "0x0"
+   },
+   "mem": [
+    {
+     "where": "0x1099d1f8",
+     "off": "0x0",
+     "bytes": "&heap+0x1a0040"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "&heap+0x164040"
+    },
+    {
+     "where": "frame",
+     "off": "0xff0",
+     "bytes": "&heap+0x168040"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "&heap+0x16c040"
+    },
+    {
+     "where": "frame",
+     "off": "0xff8",
+     "bytes": "&heap+0x170040"
+    },
+    {
+     "where": "frame",
+     "off": "0xffc",
+     "bytes": "&heap+0x174040"
+    },
+    {
+     "where": "heap",
+     "off": "0x2006c",
+     "bytes": "&heap+0x24040"
+    },
+    {
+     "where": "heap",
+     "off": "0x178040",
+     "bytes": "&heap+0x28040"
+    },
+    {
+     "where": "heap",
+     "off": "0x28064",
+     "bytes": "&heap+0x30040"
+    },
+    {
+     "where": "heap",
+     "off": "0x30040",
+     "bytes": "&heap+0x1f0040"
+    },
+    {
+     "where": "heap",
+     "off": "0x28060",
+     "bytes": "&heap+0x34040"
+    },
+    {
+     "where": "heap",
+     "off": "0x34040",
+     "bytes": "&heap+0x1f0040"
+    },
+    {
+     "where": "heap",
+     "off": "0x38040",
+     "bytes": "&heap+0x1f0040"
+    },
+    {
+     "where": "heap",
+     "off": "0x3c040",
+     "bytes": "&heap+0x1f0040"
+    }
+   ],
+   "stubs": [
+    {
+     "target": "0x10294990",
+     "eax": "0x0",
+     "pop": "0x0",
+     "nargs": 0
+    }
+   ]
+  },
+  {
+   "entry": "0x1027da77",
+   "note": "frame as objects 3 at 1027da77, calls answer 0x0, globals as DllMain left them",
+   "args": [
+    "@heap+0x178040",
+    "@heap+0x17c040",
+    "@heap+0x180040",
+    "@heap+0x184040"
+   ],
+   "regs": {
+    "eax": "heap+0x38040",
+    "ecx": "heap+0x3c040",
+    "edx": "0x0",
+    "ebx": "0x0",
+    "esi": "heap+0x20040",
+    "edi": "0x0"
+   },
+   "mem": [
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "&heap+0x164040"
+    },
+    {
+     "where": "frame",
+     "off": "0xff0",
+     "bytes": "&heap+0x168040"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "&heap+0x16c040"
+    },
+    {
+     "where": "frame",
+     "off": "0xff8",
+     "bytes": "&heap+0x170040"
+    },
+    {
+     "where": "frame",
+     "off": "0xffc",
+     "bytes": "&heap+0x174040"
+    },
+    {
+     "where": "heap",
+     "off": "0x2006c",
+     "bytes": "&heap+0x24040"
+    },
+    {
+     "where": "heap",
+     "off": "0x178040",
+     "bytes": "&heap+0x28040"
+    },
+    {
+     "where": "heap",
+     "off": "0x28064",
+     "bytes": "&heap+0x30040"
+    },
+    {
+     "where": "heap",
+     "off": "0x30040",
+     "bytes": "&heap+0x1f0040"
+    },
+    {
+     "where": "heap",
+     "off": "0x28060",
+     "bytes": "&heap+0x34040"
+    },
+    {
+     "where": "heap",
+     "off": "0x34040",
+     "bytes": "&heap+0x1f0040"
+    },
+    {
+     "where": "heap",
+     "off": "0x38040",
+     "bytes": "&heap+0x1f0040"
+    },
+    {
+     "where": "heap",
+     "off": "0x3c040",
+     "bytes": "&heap+0x1f0040"
+    }
+   ],
+   "stubs": [
+    {
+     "target": "0x10294990",
+     "eax": "0x0",
+     "pop": "0x0",
+     "nargs": 0
+    }
+   ]
   }
  ],
  "unit": "e668c5045b40a57c5c7dbe8aa34b39e35e9f78cc"

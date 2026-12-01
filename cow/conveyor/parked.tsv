@@ -197,6 +197,7 @@
 100473e0	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
 10047bb0	fail: st0	2026-11-29	401ff8958bf8/p4
 10047fe0	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-14	dbb9909beca8/p1
+1004a980	cut off every time: the model cannot fit this unit into one reply	2026-11-30	401ff8958bf8/p4
 1004e3f0	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-13	7f9969cd916e/p1
 100527e0	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-14	dbb9909beca8/p1
 10052a60	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-14	dbb9909beca8/p1
@@ -459,6 +460,7 @@
 100df6a0	noisy: the harness disagrees with itself on this function (out-of-region write)	2026-11-17	30d6aadf17fd/p1
 100df930	noisy: the harness disagrees with itself on this function (out-of-region write)	2026-11-13	7f9969cd916e/p1
 100e4120	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-14	dbb9909beca8/p1
+100e5fc0	attempt cap: 6 attempts under this judge and prompt without a gold	2026-11-30	401ff8958bf8/p4
 100e61a0	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-13	7f9969cd916e/p1
 100e62c0	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-17	30d6aadf17fd/p1
 100e62f0	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-13	7f9969cd916e/p1
@@ -592,6 +594,7 @@
 10116fa0	noisy: the harness disagrees with itself on this function (out-of-region overflow)	2026-11-17	30d6aadf17fd/p1
 10117210	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-17	30d6aadf17fd/p1
 10118db0	attempt cap: 6 attempts under this judge and prompt without a gold	2026-11-30	401ff8958bf8/p4
+10118e90	attempt cap: 6 attempts under this judge and prompt without a gold	2026-11-30	401ff8958bf8/p4
 1011aac0	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-14	dbb9909beca8/p1
 1011bdc0	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-17	30d6aadf17fd/p1
 101201f0	timeout: timeout	2026-11-14	dbb9909beca8/p1
@@ -1372,6 +1375,9 @@
 102e1439	hang: hang	2026-11-12	7f9969cd916e/p1
 102e1c0b	fail: eax	2026-11-30	401ff8958bf8/p4
 102e678d	timeout: timeout	2026-11-14	dbb9909beca8/p1
+102e70d7	attempt cap: 6 attempts under this judge and prompt without a gold	2026-11-30	401ff8958bf8/p4
+102e71e7	attempt cap: 7 attempts under this judge and prompt without a gold	2026-11-30	401ff8958bf8/p4
+102e7446	attempt cap: 6 attempts under this judge and prompt without a gold	2026-11-30	401ff8958bf8/p4
 102e7517	fail: fault	2026-11-29	401ff8958bf8/p4
 102e755d	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
 102e7b06	noisy: the harness disagrees with itself on this function (eax)	2026-11-13	7f9969cd916e/p1
@@ -1607,6 +1613,7 @@
 103177cf	fail: callee-saved register	2026-11-29	401ff8958bf8/p4
 10317815	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
 10317e25	noisy: the harness disagrees with itself on this function (out-of-region write)	2026-11-17	30d6aadf17fd/p1
+10319eb8	attempt cap: 6 attempts under this judge and prompt without a gold	2026-11-30	401ff8958bf8/p4
 10319fc8	noisy: the harness disagrees with itself on this function (memory)	2026-11-25	401ff8958bf8/p1
 1031ad51	fail: st0	2026-11-29	401ff8958bf8/p4
 1031ae50	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-28	401ff8958bf8/p3
@@ -1686,6 +1693,7 @@
 10320910	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
 10320a3b	noisy: the harness disagrees with itself on this function (eax)	2026-11-28	401ff8958bf8/p3
 10320f99	no clean state: the original completes on no generated input - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
+1032104e	attempt cap: 6 attempts under this judge and prompt without a gold	2026-11-30	401ff8958bf8/p4
 10321308	fail: fault	2026-11-29	401ff8958bf8/p4
 10321379	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1
 103213bc	no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit	2026-11-25	401ff8958bf8/p1

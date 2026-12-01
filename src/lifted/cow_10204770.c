@@ -1,133 +1,122 @@
-/* f_0x10204770 - CONVEYOR UNIT. COW_OWNER: conveyor   station: draft   attempt: 3
+/* f_0x10204770 - RISE UNIT. COW_OWNER: conveyor   station: rise
 
-   If the menu-raid status byte is 0x0F, calls the menu handler; otherwise walks the raid table, * updates each record and finally posts the completion notice.
-
-   Written by the local model from the original's instructions and kept ONLY because judge v2
-   proved it (tools/cow/conveyor.py, docs/cow/SYSTEM2.md). This is not a reading with evidence: the
-   summary above and every name below are the model's guess. Naming and structs come later.
+   Lifted from the instructions by tools/cow/rise/rise.py and kept ONLY because the judge proved it.
+   Names are the machine's (registers, stack offsets); naming and structs come later.
 */
 #include "cow.h"
 #include "cow_call.h"
+#include "cow_rise.h"
 
-/* COW_CONTRACT ret=strict stack_args=0 */
-uint32_t cow_fn_10204770(Guest* g, uint32_t self, uint32_t sp0)
+/* COW_CONTRACT ret=void stack_args=0 */
+uint32_t cow_fn_10204770(Guest* g)
 {
-    const uint32_t saved_edi = g->edi;
-    const uint32_t saved_ebx = g->ebx;
-    const uint32_t saved_esi = g->esi;
-    const uint32_t saved_ebp = g->ebp;
-
-    /* 10204770: mov al, byte ptr [0x106643a2] */
-    g->eax = (g->eax & 0xFFFFFF00u) | (uint32_t)rd8(COW_IMG(0x106643A2u));
-
-    /* 10204775: sub esp, 8 */
-    g->esp = sp0 - 8u;
-
-    /* 10204778: cmp al, 0xf */
-    if (((uint8_t)g->eax) == 0x0Fu)
+    uint32_t eax;
+    uint32_t edx;
+    uint32_t t1;
+    uint32_t t2;
+    uint32_t sp0 = COW_ENTRY_SP0(g);
+    uint32_t in_eax = g->eax;
+    uint32_t self = g->ecx;
+    uint32_t in_edx = g->edx;
+    uint32_t in_edi = g->edi;
+#ifdef COW_BLOCK_ENTRY
+    switch (cow_entry_at)
     {
-        /* 1020477a: push edi */
-        g->esp -= 4u;
-        wr32(g->esp, saved_edi);
-
-        /* 1020477b: mov edi, ecx */
-        g->edi = self;
-
-        /*
-         * 1020477d: jne 0x10204793 -- not taken.
-         *
-         * 1020477f: push 0x10385424
-         * 10204784: mov ecx, 0x10621838
-         * 10204789: call 0x1015e910
-         *
-         * Keep the stack exactly where the original is when the call is made.
-         */
-        cow_thiscall(g, COW_IMG(0x1015E910u), COW_IMG(0x10621838u), 1u,
-                     COW_IMG(0x10385424u));
-
-        /* 1020478e: pop edi */
-        g->edi = rd32(g->esp);
-        g->esp += 4u;
-
-        /* 1020478f: add esp, 8 */
-        g->esp = sp0;
-
-        g->ebx = saved_ebx;
-        g->esi = saved_esi;
-        g->ebp = saved_ebp;
-
-        /* 10204792: ret */
-        return g->eax;
+    case 0x1020477fu: eax = g->eax; in_edx = g->edx; in_edi = rd32(sp0 - 0xcu); g->edi = rd32(sp0 - 0xcu); goto E_1020477f;
+    case 0x1020478eu: eax = g->eax; edx = g->edx; in_edi = rd32(sp0 - 0xcu); g->edi = rd32(sp0 - 0xcu); goto E_1020478e;
+    case 0x10010204793u: eax = g->eax; self = g->ecx; in_edx = g->edx; in_edi = rd32(sp0 - 0xcu); g->edi = rd32(sp0 - 0xcu); goto E_10010204793;
+    default: break;
     }
+#endif
 
-    /* 1020477d: jne 0x10204793 */
+    COW_AT(10204770)
+    if (rd8(COW_IMG(0x106643a2u)) != 0xfu)
+    {
+        eax = (in_eax & 0xffffff00u) | rd8(COW_IMG(0x106643a2u));
+        goto L_10010204793;
+    }
+    eax = (in_eax & 0xffffff00u) | rd8(COW_IMG(0x106643a2u));
+    COW_AT(1020477f)
+    g->eax = eax;
+    g->edx = in_edx;
+    g->esp = sp0 - 0xcu;
+    COW_RET(0x1020478eu);
+    t1 = cow_thiscall(g, COW_IMG(0x1015e910u), COW_IMG(0x10621838u), 1, COW_IMG(0x10385424u));
+    t2 = g->edx;
+    eax = t1;
+    edx = t2;
+    COW_AT(1020478e)
+    g->edi = in_edi;
+    g->edx = edx;
+    return eax;
+L_10010204793: ;
+    COW_AT(10010204793)
+    wr32(sp0 - 0xcu, in_edi);
+    g->esp = sp0 - 0xcu;
     g->edi = self;
-
-    uint32_t counter = 1u;
-    uint32_t record = COW_IMG(0x106640A8u);
-
-    while ((int32_t)record < (int32_t)COW_IMG(0x10664315u))
-    {
-        if (rd8(record + 0x7Au) == 0u)
-        {
-            /* The original leaves esp at the function-local frame here. */
-            g->esp = sp0 - 12u;
-            g->ecx = self;
-            cow_thiscall(g, COW_IMG(0x10201F80u), self, 1u, counter);
-        }
-        else
-        {
-            /*
-             * The original local buffer is [ebp - 8], i.e. below the caller's
-             * return address.  cow_frame gives it the same guest address range.
-             */
-            const uint32_t buf = cow_frame(g, sp0, 8u);
-
-            wr32(buf, 0u);
-            wr32(buf + 4u, 0u);
-
-            g->esp = sp0 - 12u;
-            cow_cdecl(g, COW_IMG(0x10118900u), 4u, buf, counter, 1u, 1u);
-
-            const uint32_t v0 = rd32(buf);
-            const uint32_t v2 = rd32(buf + 2u);
-
-            g->esp = sp0 - 12u;
-            g->ecx = self;
-            cow_thiscall(g, COW_IMG(0x10202720u), self, 4u,
-                         2u, v0, v2, record);
-
-            g->esp = sp0 - 12u;
-            g->ecx = self;
-            cow_thiscall(g, COW_IMG(0x10201F50u), self, 1u, counter);
-        }
-
-        record += 0x7Cu;
-        counter += 1u;
-    }
-
-    g->esp = sp0 - 12u;
-    g->ecx = self;
-    cow_thiscall(g, COW_IMG(0x10202110u), self, 3u,
-                 2u, 0xFFFFFFFFu, 0xFFFFFFFFu);
-
-    g->edi = saved_edi;
-    g->ebx = saved_ebx;
-    g->esi = saved_esi;
-    g->ebp = saved_ebp;
-
-    return g->eax;
+    return cow_tailcall(g, COW_IMG(0x10204793u), eax, self, in_edx);
 }
+
+#ifdef COW_BLOCK_ENTRY
+/* BLOCK ENTRY (judge 14): the guest made to agree with what the unit assumes at a block, before both
+   sides start there (tools/cow/cowdiff.c, --pin-entry). 0: not a block the unit can start at. */
+int cow_entry_fix_10204770(Guest* g, uint32_t at)
+{
+    const uint32_t sp0 = g->esp;
+    switch (at)
+    {
+    case 0x1020477fu:
+    {
+        uint32_t eax;
+        uint32_t in_edi;
+        uint32_t in_edx;
+        eax = g->eax;
+        in_edx = g->edx;
+        in_edi = rd32(sp0 - 0xcu);
+        g->esp = sp0 - 0xcu;
+        (void)sp0;
+        return 1;
+    }
+    case 0x1020478eu:
+    {
+        uint32_t eax;
+        uint32_t edx;
+        uint32_t in_edi;
+        eax = g->eax;
+        edx = g->edx;
+        in_edi = rd32(sp0 - 0xcu);
+        g->esp = sp0 - 0xcu;
+        (void)sp0;
+        return 1;
+    }
+    case 0x10010204793u:
+    {
+        uint32_t eax;
+        uint32_t self;
+        uint32_t in_edi;
+        uint32_t in_edx;
+        eax = g->eax;
+        self = g->ecx;
+        in_edx = g->edx;
+        in_edi = rd32(sp0 - 0xcu);
+        g->esp = sp0 - 0xcu;
+        g->edi = self;
+        (void)sp0;
+        return 1;
+    }
+    }
+    return 0;
+}
+#endif
 
 /* COW_ADAPTER BEGIN */
 void cow_adapter_10204770(Guest* g)
 {
-    const uint32_t sp0 = g->esp;
-    const uint32_t self = g->ecx;
-
-    const uint32_t result = cow_fn_10204770(g, self, sp0);
-
+    const uint32_t sp0 = COW_ENTRY_SP0(g);
+    const uint32_t r = cow_fn_10204770(g);
+    if (g->esp > sp0)
+        return; /* left through a tail call: the callee returned for us */
     g->esp = sp0;
-    rt_return(g, result, 0u);
+    rt_return(g, r, 0u);
 }
 /* COW_ADAPTER END */

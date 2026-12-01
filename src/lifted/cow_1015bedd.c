@@ -1,35 +1,35 @@
-/* f_0x1015bedd - CONVEYOR UNIT. COW_OWNER: conveyor   station: draft   attempt: 3
+/* f_0x1015bedd - RISE UNIT. COW_OWNER: conveyor   station: rise
 
-   stores ESI at [EDI+0x14CC], then pops EDI, ESI, EBP, EBX, and ECX from the stack and returns.
-
-   Written by the local model from the original's instructions and kept ONLY because judge v2
-   proved it (tools/cow/conveyor.py, docs/cow/SYSTEM2.md). This is not a reading with evidence: the
-   summary above and every name below are the model's guess. Naming and structs come later.
+   Lifted from the instructions by tools/cow/rise/rise.py and kept ONLY because the judge proved it.
+   Names are the machine's (registers, stack offsets); naming and structs come later.
 */
 #include "cow.h"
 #include "cow_call.h"
+#include "cow_rise.h"
 
-/* COW_CONTRACT ret=strict stack_args=0 */
+/* COW_CONTRACT ret=void stack_args=0 */
 uint32_t cow_fn_1015bedd(Guest* g)
 {
-    wr32(g->edi + 0x14ccu, g->esi);
-    return g->eax;
+    const uint32_t sp0 = COW_ENTRY_SP0(g) + 0x14u;
+    const uint32_t in_eax = g->eax;
+    const uint32_t in_esi = g->esi;
+    const uint32_t in_edi = g->edi;
+
+    COW_AT(1015bedd)
+    wr32(in_edi + 0x14ccu, in_esi);
+    g->ebx = rd32(sp0 - 8u);
+    g->esi = rd32(sp0 - 0x10u);
+    g->edi = rd32(sp0 - 0x14u);
+    g->ebp = rd32(sp0 - 0xcu);
+    return in_eax;
 }
 
 /* COW_ADAPTER BEGIN */
 void cow_adapter_1015bedd(Guest* g)
 {
-    const uint32_t sp0 = g->esp;
-
-    const uint32_t result = cow_fn_1015bedd(g);
-
-    g->edi = rd32(sp0 + 0u);
-    g->esi = rd32(sp0 + 4u);
-    g->ebp = rd32(sp0 + 8u);
-    g->ebx = rd32(sp0 + 12u);
-    g->ecx = rd32(sp0 + 16u);
-
-    g->esp = sp0 + 20u;
-    rt_return(g, result, 0u);
+    const uint32_t sp0 = COW_ENTRY_SP0(g) + 0x14u;
+    const uint32_t r = cow_fn_1015bedd(g);
+    g->esp = sp0;
+    rt_return(g, r, 0u);
 }
 /* COW_ADAPTER END */

@@ -87,6 +87,27 @@ static inline uint16_t cow_fsw(Guest* g, double a, double b, unsigned depth)
     return (uint16_t)((c3 << 14) | (((g->top - depth) & 7u) << 11) | (c2 << 10) | (c0 << 8));
 }
 
+/* FNSTSW with no compare of its own block behind it: the guest's C0-C3 as this function's compares, fprem and
+   fxam left them (they keep them as the original does) and TOP with `depth` values pushed since entry */
+static inline uint16_t cow_fsw_g(Guest* g, unsigned depth)
+{
+    return (uint16_t)((g->c3 << 14) | (((g->top - depth) & 7u) << 11) | (g->c2 << 10) | (g->c1 << 9) | (g->c0 << 8));
+}
+
+/* FXAM on a value this function holds: C0-C3 as the runtime's fxam() sets them */
+static inline void cow_fxam(Guest* g, double x)
+{
+    g->c1 = signbit(x) ? 1 : 0;
+    switch (fpclassify(x))
+    {
+    case FP_NAN: g->c3 = 0; g->c2 = 0; g->c0 = 1; break;
+    case FP_INFINITE: g->c3 = 0; g->c2 = 1; g->c0 = 1; break;
+    case FP_ZERO: g->c3 = 1; g->c2 = 0; g->c0 = 0; break;
+    case FP_SUBNORMAL: g->c3 = 1; g->c2 = 1; g->c0 = 0; break;
+    default: g->c3 = 0; g->c2 = 1; g->c0 = 0; break;
+    }
+}
+
 /* `jmp target` out of the function: the target runs on the caller's return address and arguments and
    returns for us. esp is left where the callee's ret put it (above the entry esp), which is how the
    adapter knows the return has already happened. */
@@ -99,6 +120,18 @@ static inline uint32_t cow_tailcall(Guest* g, uint32_t target, uint32_t eax, uin
     (void)sp;
     rt_call_indirect(g, target);
     return g->eax;
+}
+
+/* A jump on with esp put where the code chose (`mov esp, [saved]; jmp [saved + 4]`: longjmp, an __except
+   continuation, the end of an _alloca'd frame): the code jumped to returns, or not, on that stack, so the
+   adapter cannot tell from esp whether the return happened. This says it did; the adapter reads and clears
+   it right after the function comes back (rise.py). One a translation unit, as each unit is one. */
+static int cow_away;
+static inline uint32_t cow_tailcall_away(Guest* g, uint32_t target, uint32_t eax, uint32_t ecx, uint32_t edx)
+{
+    const uint32_t r = cow_tailcall(g, target, eax, ecx, edx);
+    cow_away = 1;
+    return r;
 }
 
 /* FSCALE */
