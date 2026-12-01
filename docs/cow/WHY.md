@@ -53,24 +53,18 @@ Every instruction site a weak or silver unit never reached in a clean state, gro
 
 | why | sites | units |
 | --- | ---: | ---: |
-| not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools | 1593 | 6 |
-| aimed states FAILed at state 2380: fault (1 state(s) shed first) | 159 | 1 |
+| not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools | 1595 | 7 |
+| aimed states FAILed at state 696: fault (2 state(s) shed first) | 159 | 1 |
+| seek made a state for it; the judge's run went elsewhere | 116 | 3 |
 | aimed states FAILed at state 197: fault | 60 | 1 |
-| seek made a state for it; the judge's run went elsewhere | 57 | 3 |
-| seek gave no states: seek gave no states | 56 | 8 |
-| aimed states ranked no higher: the try ranks no higher: silver, 879/916 reached | 37 | 1 |
+| not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools | 58 | 8 |
+| aimed states ranked no higher: the original faults in every new state : nothing new was judged | 53 | 3 |
+| seek gave no states: seek gave no states | 38 | 4 |
 | aimed states ranked no higher: the try ranks no higher: silver, 88/124 reached | 36 | 1 |
 | aimed states FAILed at state 146: fault | 35 | 1 |
-| aimed states ranked no higher: the try ranks no higher: weak, 8/36 reached | 28 | 1 |
 | aimed states FAILed at state 239: fault | 18 | 1 |
-| aimed states ranked no higher: the try ranks no higher: silver, 199/265 reached | 16 | 1 |
-| aimed states ranked no higher: the try ranks no higher: silver, 142/181 reached | 15 | 1 |
+| aimed states ranked no higher: the try ranks no higher: silver, 166/181 reached | 15 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 41/55 reached | 14 | 1 |
-| aimed states ranked no higher: the try ranks no higher: silver, 122/126 reached | 4 | 1 |
-| aimed states ranked no higher: the try ranks no higher: silver, 31/35 reached | 4 | 1 |
-| aimed states ranked no higher: the try ranks no higher: weak, 8/12 reached | 4 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 44/47 reached | 3 | 1 |
-| aimed states ranked no higher: the try ranks no higher: silver, 76/79 reached | 3 | 1 |
-| aimed states ranked no higher: the try ranks no higher: weak, 43/45 reached | 2 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 273/275 reached | 2 | 1 |
 | every site reached; too few clean states (the grind's) | 0 | 3 |
