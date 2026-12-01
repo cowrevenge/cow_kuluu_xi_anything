@@ -19,7 +19,6 @@ void cow_fn_1031e9ec(Guest* g)
     double d9;
     uint32_t eax;
     uint32_t edx;
-    double loc_1c_t;
     double loc_34_t;
     uint32_t t3;
     uint32_t t6;
@@ -53,10 +52,13 @@ void cow_fn_1031e9ec(Guest* g)
     if ((rd32(sp0 - 0x2eu) & 0x7fff0000u) == 0u) goto L_1031ea0e;
     eax = rd32(sp0 - 0x2eu);
     COW_AT(1031ea04)
-    g->esp = sp0 - 0x14u;
-    cow_call_regs(g, COW_IMG(0x1031e7e6u), eax, self, 0u, 1, 8, rd32(sp0 - 0x34u), rd32(sp0 - 0x30u), rd32(sp0 - 0x2cu), rd32(sp0 - 0x28u), rd32(sp0 - 0x24u), rd32(sp0 - 0x20u), rd32(sp0 - 0x1cu), rd32(sp0 - 0x18u));
+    g->top = (g->top + 2u) & 7u;
+    g->esp = sp0 - 0x28u;
+    COW_RET(0x1031ea09u);
+    cow_call_regs(g, COW_IMG(0x1031e7e6u), eax, self, 0u, 1, 3, rd32(sp0 - 0x34u), rd32(sp0 - 0x30u), rd32(sp0 - 0x2cu));
     d1 = cow_take_float(g);
     d2 = cow_take_float(g);
+    g->top = (g->top - 2u) & 7u;
     x1 = d1;
     x0 = d2;
     COW_AT(1031ea09)
@@ -84,7 +86,6 @@ L_1031ea0e: ;
         wrf80(sp0 - 0x34u, d7);
         eax = t6;
         edx = 2u;
-        loc_1c_t = xin0;
         loc_34_t = d7;
     }
     else
@@ -96,15 +97,17 @@ L_1031ea0e: ;
         d5 = fr(g, xin1 * rdf64(COW_IMG(0x103d2ae4u)));
         wrf80(sp0 - 0x34u, d5);
         edx = 3u;
-        loc_1c_t = d4;
         loc_34_t = d5;
     }
     COW_AT(1031ea89)
     g->fcw = rd16(sp0 - 0x10u);
-    g->esp = sp0 - 0x14u;
-    cow_call_regs(g, COW_IMG(0x1031e7e6u), eax, self, edx, 1, 8, rd32(sp0 - 0x34u), rd32(sp0 - 0x30u), rd32(sp0 - 0x2cu), rd32(sp0 - 0x28u), rd32(sp0 - 0x24u), rd32(sp0 - 0x20u), rd32(sp0 - 0x1cu), rd32(sp0 - 0x18u));
+    g->top = (g->top + 2u) & 7u;
+    g->esp = sp0 - 0x28u;
+    COW_RET(0x1031ea92u);
+    cow_call_regs(g, COW_IMG(0x1031e7e6u), eax, self, edx, 1, 3, rd32(sp0 - 0x34u), rd32(sp0 - 0x30u), rd32(sp0 - 0x2cu));
     d8 = cow_take_float(g);
     d9 = cow_take_float(g);
+    g->top = (g->top - 2u) & 7u;
     x1 = d8;
     x0 = d9;
     COW_AT(1031ea92)
