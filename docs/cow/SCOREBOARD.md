@@ -6,16 +6,16 @@ Judge `c7dd3964c3ff`. Universe: 21038 functions, 3140766 bytes of original code 
 
 | line | functions | % | code bytes | % |
 | --- | ---: | ---: | ---: | ---: |
-| **PROVEN C** (gold under judge v2) | 19443 | 92.42% | 2814505 | **89.61%** |
-| of which CLEAN C (model-written, no machine residue) | 11825 | 56.21% | 2560127 | 81.51% |
+| **PROVEN C** (gold under judge v2) | 19444 | 92.42% | 2814974 | **89.63%** |
+| of which CLEAN C (model-written, no machine residue) | 11826 | 56.21% | 2560596 | 81.53% |
 | hand units and table rows not gold under this judge | 29 | 0.14% | 1255 | 0.04% |
 
 Everything else, by what the judge last said:
 
 | state | functions | code bytes | meaning |
 | --- | ---: | ---: | --- |
-| silver | 27 | 24095 | passes; not enough clean states or coverage to call it proven |
-| weak | 11 | 6583 | passes where it ran; it barely ran |
+| silver | 27 | 24373 | passes; not enough clean states or coverage to call it proven |
+| weak | 10 | 5836 | passes where it ran; it barely ran |
 | fail | 41 | 3008 | a real mismatch |
 | timeout | 14 | 8268 | ran out of its time budget |
 | stale | 1340 | 227564 | has a unit, not yet judged by THIS judge (run the baseline) |
@@ -45,7 +45,7 @@ Everything else, by what the judge last said:
 | 2026-11-28 | 19660 | 2985407 | 95.053% | +0.367 | 401ff8958bf8 |
 | 2026-11-29 | 19667 | 2992092 | 95.266% | +0.213 | 401ff8958bf8 |
 | 2026-11-30 | 19667 | 2992092 | 95.266% | +0.000 | 401ff8958bf8 |
-| 2026-12-01 | 19443 | 2814505 | 89.612% | +89.612 | c7dd3964c3ff |
+| 2026-12-01 | 19444 | 2814974 | 89.627% | +89.627 | c7dd3964c3ff |
 
 ## Is the judge still a judge
 

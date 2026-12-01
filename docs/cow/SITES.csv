@@ -1,39 +1,36 @@
 entry,reason,sites,addresses
-1000e250,"aimed states ranked no higher: the try ranks no higher: weak, 240/945 reached",705,1000e385-1000e678 1000e696-1000e761 1000e77d-1000ea0b 1000ea7f-1000eaaf 1000eb02-1000eb1e 1000eb4d-1000ec32 1000ec50-1000ec62
+1000e250,"not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools",705,1000e385-1000e678 1000e696-1000e761 1000e77d-1000ea0b 1000ea7f-1000eaaf 1000eb02-1000eb1e 1000eb4d-1000ec32 1000ec50-1000ec62
 102e0ad0,"not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools",291,102e0b10-102e0e5c
 1000dad0,"not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools",234,1000db59-1000ddf1
-10011a00,aimed states FAILed at state 696: fault (2 state(s) shed first),159,10011e43 10011e6b-10011eb5 10011f0b-10012088 100120a1-100120f2 10012104-10012127 1001214e-10012198 10012971-10012987
-102133c0,seek made a state for it; the judge's run went elsewhere,154,1021346d-1021348c 102134a1-102135e5 10213600-1021369d
+10011a00,aimed states FAILed at state 2380: fault (1 state(s) shed first),159,10011e43 10011e6b-10011eb5 10011f0b-10012088 100120a1-100120f2 10012104-10012127 1001214e-10012198 10012971-10012987
 1000d400,"not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools",141,1000d425-1000d5ee
 102ca990,"not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools",137,102cae14-102cae60 102cafa6-102cafc4 102cafe8-102cb001 102cb038-102cb03e 102cb075-102cb184
 1006cce0,"not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools",85,1006cd1d-1006ce2a
-1000ef30,seek: time budget,74,1000f1b6-1000f266
-1008b460,seek made a state for it; the judge's run went elsewhere,65,1008b866-1008b891 1008b946-1008b9b3 1008c0a1-1008c0ea
 10118260,aimed states FAILed at state 197: fault,60,1011836b-10118390 101183b1-101183f4 1011840f-1011843c 10118479-1011849c
-102bd511,seek made a state for it; the judge's run went elsewhere,54,102bd5d5-102bd5e5 102bd615-102bd61c 102bd673-102bd674 102bd6b0-102bd6b7 102bd6d5-102bd6e1 102bd710-102bd719 102bd745-102bd74b 102bd77a-102bd788 102bd7aa-102bd7ab 102bd810-102bd825 102bd884-102bd897 102bd8b8-102bd8c9
-102b9520,aimed states ranked no higher: the original faults in every new state : nothing new was judged,37,102b959b 102b9dd7-102b9dda 102b9eb9-102b9ec7 102b9edd-102b9f00 102b9f21-102b9f3d 102b9fbb-102b9fda 102b9fff-102ba02f 102ba056-102ba06f
+102133c0,seek made a state for it; the judge's run went elsewhere,38,102134a1-102134d8 10213600-10213658
+102b9520,"aimed states ranked no higher: the try ranks no higher: silver, 879/916 reached",37,102b959b 102b9dd7-102b9dda 102b9eb9-102b9ec7 102b9edd-102b9f00 102b9f21-102b9f3d 102b9fbb-102b9fda 102b9fff-102ba02f 102ba056-102ba06f
 10325a60,"aimed states ranked no higher: the try ranks no higher: silver, 88/124 reached",36,10325aa7-10325ae7 10325af9-10325b04 10325b1d-10325b24
 10118db0,aimed states FAILed at state 146: fault,35,10118de9-10118df9 10118e0a-10118e4e 10118e6b-10118e7b
 1031efb2,"aimed states ranked no higher: the try ranks no higher: weak, 8/36 reached",28,1031efc4-1031f009
 10118e90,aimed states FAILed at state 239: fault,18,10118ec2-10118ed2 10118ee3-10118eff
-102140a0,aimed states ranked no higher: the original faults in every new state : nothing new was judged,16,1021425a-1021429c
-102668c0,new states never ran: row budget,15,10266a74-10266a9c
+102140a0,"aimed states ranked no higher: the try ranks no higher: silver, 199/265 reached",16,1021425a-1021429c
+102668c0,"aimed states ranked no higher: the try ranks no higher: silver, 142/181 reached",15,10266a74-10266a9c
+102bd511,seek made a state for it; the judge's run went elsewhere,15,102bd56c-102bd58e 102bd705-102bd70b 102bd884-102bd88e 102bd8b0-102bd8b6
 1031e9ec,"aimed states ranked no higher: the try ranks no higher: silver, 41/55 reached",14,1031ea1e-1031ea4f
 1031b269,seek gave no states: seek gave no states,13,1031b29d 1031b2e3-1031b302
 102e1c0b,seek gave no states: seek gave no states,12,102e1e12-102e1e32 102e1e9a-102e1e9d
-1000ef30,"seek: reached, but the run does not finish: cannot send the branch that way",9,1000f1a0-1000f1b1
+1000ef30,seek gave no states: seek gave no states,9,1000f1d3-1000f1e4 1000f250
 1000de80,seek gave no states: seek gave no states,7,1000df04-1000df12
-1000ef30,seek made a state for it; the judge's run went elsewhere,7,1000efa8-1000efa9 1000f0c6-1000f0d6
 102e74df,seek gave no states: seek gave no states,6,102e74f9-102e750b
 1000fa80,"aimed states ranked no higher: the try ranks no higher: silver, 122/126 reached",4,1000fbca-1000fbd4
 10030f30,"aimed states ranked no higher: the try ranks no higher: silver, 31/35 reached",4,10030f6e-10030f74
+1008b460,seek made a state for it; the judge's run went elsewhere,4,1008bb43-1008bb50
 100e5fc0,"aimed states ranked no higher: the try ranks no higher: weak, 8/12 reached",4,100e5fd1-100e5fe3
 1023c560,seek gave no states: seek gave no states,4,1023c5ec-1023c5f8
-102bcc5f,seek made a state for it; the judge's run went elsewhere,4,102bcde3-102bcdea 102bce27
 102f5979,seek gave no states: seek gave no states,4,102f5991-102f599e
-10314653,seek made a state for it; the judge's run went elsewhere,4,1031470c-10314717
 100160c0,"aimed states ranked no higher: the try ranks no higher: silver, 44/47 reached",3,1001612e-10016134
-10315084,"not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools",2,10315105-10315106
+10314653,"aimed states ranked no higher: the try ranks no higher: silver, 76/79 reached",3,10314710-10314717
+10315084,"aimed states ranked no higher: the try ranks no higher: weak, 43/45 reached",2,10315105-10315106
 103246d8,"aimed states ranked no higher: the try ranks no higher: silver, 273/275 reached",2,10324962-1032496e
 1022d290,seek gave no states: seek gave no states,1,1022d2fc
 10103ca0,every site reached; too few clean states (the grind's),0,
