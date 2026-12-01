@@ -16,6 +16,27 @@ WORK = os.path.join(ROOT, 'build', 'hunt')
 PY = sys.executable
 
 
+BIN = ('.exe', '.obj', '.pdb', '.ilk', '.exp', '.lib')
+
+
+def sweep(tag):
+    """remove built binaries: all of them under build/lift_par and build/hunt (tag None), or those of one finished
+    function's provers (a chunk name starts with its tag). Verdicts, logs, states and texts are not binaries."""
+    n = 0
+    for top in (os.path.join(ROOT, 'build', 'lift_par'), WORK):
+        for dp, _dn, fn in os.walk(top):
+            if tag is not None and tag not in dp.replace('\\', '/').lower():
+                continue
+            for f in fn:
+                if f.lower().endswith(BIN):
+                    p = os.path.join(dp, f)
+                    try:
+                        n += os.path.getsize(p); os.remove(p)
+                    except OSError:
+                        pass
+    return n
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--list', default=os.path.join(HERE, 'list.txt'))
@@ -24,6 +45,31 @@ def main():
     ap.add_argument('--no-keep', action='store_true')
     a = ap.parse_args()
     os.makedirs(os.path.join(WORK, 'B'), exist_ok=True)
+    # THE DISK. Every prover leaves its chunk's exe, objs and pdb behind (build/lift_par, build/hunt); a re-judge of
+    # 21,000 units filled D: with them and the first hunt died on `No space left on device` in its first minute.
+    # They are rebuilt whenever they are needed: below 30 GB free they go (nothing else does), and the hunt
+    # does not start on less than 8 GB.
+    free = shutil.disk_usage(ROOT).free
+    print('disk: %.1f GB free' % (free / 2**30), flush=True)
+    if free < 30 * 2**30:
+        print('disk: %.1f GB of built binaries removed (build/lift_par, build/hunt)' % (sweep(None) / 2**30), flush=True)
+        free = shutil.disk_usage(ROOT).free
+        print('disk: %.1f GB free' % (free / 2**30), flush=True)
+    if free < 8 * 2**30:
+        sizes = []
+        for d in os.listdir(os.path.join(ROOT, 'build')):
+            n = 0
+            for dp, _dn, fn in os.walk(os.path.join(ROOT, 'build', d)):
+                for f in fn:
+                    try:
+                        n += os.path.getsize(os.path.join(dp, f))
+                    except OSError:
+                        pass
+            sizes.append((n, d))
+        print('STOP: under 8 GB free on this drive. The biggest folders under build:', flush=True)
+        for n, d in sorted(sizes, reverse=True)[:12]:
+            print('   %7.1f GB  build\\%s' % (n / 2**30, d), flush=True)
+        return 1
     env = dict(os.environ, HUNT_ROOT=ROOT, HUNT_WORK=WORK, PYTHONIOENCODING='utf-8', PYTHONUTF8='1')
     todo = []
     for ln in open(a.list):
@@ -37,7 +83,7 @@ def main():
             r = json.load(open(os.path.join(WORK, 'B', e, 'result.json'), encoding='utf-8'))
         except (OSError, ValueError):
             return False
-        return r.get('tier') == 'gold' or r.get('ver') == 5
+        return r.get('tier') == 'gold' or (r.get('ver') == 6 and r.get('tier') is not None)
     left = [t for t in todo if not done(t[0])]
     print('hunt: %d functions, %d already done, %d at a time' % (len(todo), len(todo) - len(left), a.slots), flush=True)
     lock, t0, n = threading.Lock(), time.time(), [0, 0]
@@ -49,6 +95,9 @@ def main():
                     return
                 e, sz = left.pop(0)
             r = subprocess.run([PY, os.path.join(HERE, 'one.py'), e, sz, k], cwd=ROOT, env=env, capture_output=True, text=True)
+            for d in ('h_' + e, 'CV_' + e):
+                shutil.rmtree(os.path.join(WORK, d), ignore_errors=True)
+            sweep('/h%sa_' % k); sweep('jdbg_%s' % k); sweep('jdbg_c%s' % k)
             line = (r.stdout or '').strip().splitlines()[-1:] or ['%s %s ended with %s %s' % (e, sz, r.returncode, (r.stderr or '')[-200:].replace('\n', ' '))]
             with lock:
                 n[0] += 1

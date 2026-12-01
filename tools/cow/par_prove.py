@@ -277,7 +277,7 @@ def fan_out(repo, todo, shas, jid, workers, chunk, name, src=None, budget=1):
     # provers as there are units, up to `workers`, and the chunk shrinks to what each one has.
     n = max(1, min(workers, len(todo)))
     chunk = max(1, min(chunk, (len(todo) + n - 1) // n))
-    procs, outs, logs, journals = [], [], [], []
+    procs, outs, logs, journals, builds = [], [], [], [], []
     for w in range(n):
         mine = todo[w::n]                                   # dealt out, so the slow kinds are spread
         lst = os.path.join(work, "%s_w%02d.lst" % (name, w))
@@ -307,6 +307,7 @@ def fan_out(repo, todo, shas, jid, workers, chunk, name, src=None, budget=1):
         # Measured 2026-11-27: two cycles' provers (c1a_1127_2031xx and c1a_1127_2035xx) both on w00..w23, and
         # the census that ran under it reported 76 of 118 units FAIL for units the ledger holds silver.
         env["COW_LIFT_BUILD"] = os.path.join("build", "lift_par", "%s_%s_w%02d" % (name, RUN_STAMP, w))
+        builds.append(os.path.join(repo, env["COW_LIFT_BUILD"]))
         env["COW_LIFT_TAG"] = "p%02d" % w
         extra = []
         if budget > 1:
@@ -432,8 +433,38 @@ def fan_out(repo, todo, shas, jid, workers, chunk, name, src=None, budget=1):
         log.close()
     if journals:
         fold_journals(repo, journals, final=True)
+    # A PROVER'S BUILD DIRECTORY IS SCRATCH ONCE THE PASS IS OVER, AND IT WAS NEVER TAKEN AWAY. Each holds the
+    # chunks' exes, their objects and pdbs, the bridges' object and the generated C: one re-judge of 21,000
+    # units left 1.47 TB of them under build/lift_par and filled the drive (2026-12-01). The verdicts are in the
+    # journal and the result file, beside these directories, not in them. What a reader may still want is
+    # the logs: they stay.
+    for d in builds:
+        sweep_build(d)
     print("that pass took %.0f minutes" % ((time.time() - t0) / 60), flush=True)
     return read_outs(outs) if src else None
+
+
+KEEP_IN_BUILD = (".log", ".json", ".jsonl", ".txt")
+
+
+def sweep_build(d):
+    """Remove what a finished prover built in its own directory, keeping its logs. Returns the bytes freed."""
+    n = 0
+    for dp, _dn, fn in os.walk(d, topdown=False):
+        for f in fn:
+            if f.lower().endswith(KEEP_IN_BUILD):
+                continue
+            p = os.path.join(dp, f)
+            try:
+                n += os.path.getsize(p)
+                os.remove(p)
+            except OSError:
+                pass
+        try:
+            os.rmdir(dp)                # only when nothing is left in it
+        except OSError:
+            pass
+    return n
 
 
 def _crashed(path):
