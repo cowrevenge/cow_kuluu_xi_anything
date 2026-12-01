@@ -277,20 +277,24 @@ def render_chunk(entries, name):
         # judge 15: the entry's own `ret N`, so a state where the original comes back off its own frame is
         # known for what it is (cowdiff_batch.h ret_pop1; 0 when the body does not say one thing)
         ret_pop = judge2.callee_purge(index, entry) if JUDGE >= 2 else None
+        # judge 19: a fragment is entered with its parent's words below the return address
+        bias = judge2.frame_bias(index, entry) if JUDGE >= 2 else 0
+        # judge 20: an entry no path ever leaves (cowdiff_batch.h noret)
+        noret = 1 if JUDGE >= 2 and judge2.noreturn(index, entry) else 0
         # judge 15: what the answerable callees do to the x87 stack, done by the harness when it answers them
         x87 = judge2.x87_list(index, sorted(set(stubs) | set(rewrite))) if JUDGE >= 2 else []
         if x87:
             L.append('static const unsigned cow_x87_%s[%d] = { %s };'
                      % (entry, 2 * len(x87), ", ".join("0x%08xu, %du" % (t, 8 + d) for t, d in x87)))
         L.append('')
-        table.append('    { "%s", 0x%su, cow_a_%s, cow_adapter_%s, cow_cov_%s, %uu, cow_sites_%s, 1, 0x%08xu, %d, %uu, %s, %uu, %s, %uu, %s, %uu, %s, %uu, %s, %uu }'
+        table.append('    { "%s", 0x%su, cow_a_%s, cow_adapter_%s, cow_cov_%s, %uu, cow_sites_%s, 1, 0x%08xu, %d, %uu, %s, %uu, %s, %uu, %s, %uu, %s, %uu, %s, %uu, %uu, %uu }'
                      % (entry, entry, entry, entry, entry, n, entry, eax_dead, edx_dead, stack_args,
                         ("cow_world_%s" % entry) if world else "0", 2 * len(world),
                         ("cow_stubs_%s" % entry) if stubs else "0", 2 * len(stubs),
                         ("cow_pins_%s" % entry) if pins else "0", len(pins),
                         ("(const void*)cow_entry_fix_%s" % entry) if has_fix else "0",
                         0 if ret_pop is None else ret_pop + 1,
-                        ("cow_x87_%s" % entry) if x87 else "0", 2 * len(x87)))
+                        ("cow_x87_%s" % entry) if x87 else "0", 2 * len(x87), bias, noret))
     L.append('static const CowBatchRow g_rows[] = {')
     L.append(',\n'.join(table))
     L.append('};')

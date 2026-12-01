@@ -172,6 +172,8 @@ static uint32_t g_clean_target;
 static int g_self;
 static uint32_t g_eax_dead, g_stack_args;            /* the contract of the row being run */
 static uint32_t g_ret_pop1;                           /* judge 15: 1 + the entry's own ret N, 0 unknown */
+static uint32_t g_ret_bias;                           /* judge 19: a fragment's parent words, bytes */
+static uint32_t g_noret;                              /* judge 20: the entry never returns (cowdiff_batch.h) */
 static const unsigned* g_row_x87;                     /* judge 15: (callee, 8 + its x87 delta) pairs */
 static unsigned g_row_x87_count;
 static int g_edx_dead;
@@ -2850,6 +2852,17 @@ static void guest_fill(Guest* g, unsigned nargs, const Pin* pin)
     for (unsigned i = 0; i < nargs; ++i)
         wr32(sp + 4u + 4u * i,
              (pin && (int)i < pin->nargs) ? pin->arg[i] : fuzz_word());
+    if (g_ret_bias)
+    {
+        /* THE PARENT'S WORDS (judge 19). A fragment (judge2.frame_bias) is not called: its parent jumps into
+           it with words of its own frame still on the stack, and its `ret` takes them off before it returns.
+           It is entered here the same way: esp that many bytes below the return address, the words between
+           fuzzed like any stack the state did not lay down. g_sp0 stays the return address's slot, so the
+           frame a state lays down, judge 15's own-frame check and the unit's sp0 all mean the same word. */
+        g->esp = sp - g_ret_bias;
+        for (uint32_t o = 0; o < g_ret_bias; o += 4u)
+            wr32(sp - g_ret_bias + o, fuzz_word());
+    }
     g->eax = fuzz_word();
     g->ebx = fuzz_word();
     g->ecx = fuzz_word();
@@ -3087,6 +3100,7 @@ typedef struct
        for - 0 means the unit is also exact. */
     uint32_t clean, afault, asym, exact_mismatches;
     uint32_t crash;  /* SAME CRASH: afault states whose coverage counted (judge 14) */
+    uint32_t noret;  /* judge 20: a never-returning entry whose every state was a same crash */
     uint32_t inconcl; /* states too big to compare that agreed where they could be (judge 14) */
     uint32_t aframe;  /* afault states where the original came back with esp off its own frame (judge 15) */
     /* What the first failing state STARTED from: the registers and the four stack arguments. A verdict
@@ -4139,7 +4153,14 @@ static EntryRun run_entry(uint32_t seed, uint32_t states, uint32_t nargs, int qu
     /* FAIL-SAFE. Under the contract grade a row in which no state completed cleanly has verified nothing:
        every state was one the original did not finish. That must never print PASS, because a consumer that
        reads only PASS/FAIL would book it. It is reported as a failure with its own reason. */
-    if (g_grade_contract && !r.mismatches && r.clean == 0u)
+    /* judge 20: an entry that never returns completes in no state. Its every state stopped, and stopped
+       alike on both sides (SAME CRASH): that is the whole of what it does, compared, and it is not failed for
+       having no clean state. One state that is not a same crash (capped, asymmetric, another address) and
+       the fail-safe below stands. */
+    if (g_grade_contract && !r.mismatches && r.clean == 0u && g_noret && r.total_states
+        && r.crash == r.total_states && r.afault == r.total_states && !r.asym)
+        r.noret = 1;
+    else if (g_grade_contract && !r.mismatches && r.clean == 0u)
     {
         r.mismatches = 1;
         r.first_state = 0;
@@ -4631,6 +4652,8 @@ int main(int argc, char** argv)
             g_edx_dead = br->edx_dead;
             g_stack_args = br->stack_args;
             g_ret_pop1 = br->ret_pop1;
+            g_ret_bias = br->ret_bias;
+            g_noret = br->noret;
             g_row_x87 = br->x87;
             g_row_x87_count = br->x87_count;
             memset(br->cov, 0, sizeof(unsigned) * br->cov_count);
@@ -4727,6 +4750,8 @@ int main(int argc, char** argv)
                     printf(" samecrash=%u inconclusive=%u", run.crash, run.inconcl);
                 if (run.aframe)
                     printf(" brokeframe=%u", run.aframe);
+                if (run.noret)
+                    printf(" noret=1");
                 printf("\n");
             }
             /* COWDIFF_UNREACHED=1: the sites a row never reached, one line per row - what keeps a passing
@@ -4760,6 +4785,8 @@ int main(int argc, char** argv)
     g_edx_dead = g_arg_edx_dead;
     g_stack_args = g_arg_stack_args;
     g_ret_pop1 = 0u;
+    g_ret_bias = 0u;
+    g_noret = 0u;
     g_row_x87 = NULL;
     g_row_x87_count = 0u;
     EntryRun run = run_entry(seed, states, nargs, quiet);

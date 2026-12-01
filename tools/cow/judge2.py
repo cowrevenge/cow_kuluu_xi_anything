@@ -331,6 +331,76 @@ def _flow(index, entry):
     return out or None
 
 
+def frame_bias(index, entry):
+    """A FRAGMENT'S PARENT FRAME (judge 19). The function table split some functions at a jump target
+    (0x102495f0 at its `jne 0x10249615`): the code from there on is a function of its own in the translation,
+    entered by a jump with words of the first part's frame still on the stack, and its `ret` takes them off
+    first. Entered by a call it pops the caller's return address and arguments and returns into an argument
+    word: judge 15 then calls every state a broken frame and the fragment can never be judged. The bytes its
+    `ret` finds above the return address, the same on every path from the entry that reaches a `ret` with esp
+    known (push, pop, add/sub esp, a call that takes off what its own ret takes, a jump inside the body);
+    0 when that is not one number above 0. The harness enters such a row with that many words of fuzz below
+    the return address (THE PARENT'S WORDS, cowdiff.c), as its parent's jump enters it."""
+    ins = _flow(index, entry)
+    if not ins:
+        return 0
+    pos = {a: k for k, (a, _x) in enumerate(ins)}
+    e = int(entry, 16)
+    if e not in pos:
+        return 0
+    found, seen, work = set(), set(), [(pos[e], 0)]
+    while work and len(seen) < 20000:
+        k, d = work.pop()
+        while k < len(ins) and (k, d) not in seen:
+            seen.add((k, d))
+            a, x = ins[k]
+            m = re.match(r"^(push|pop) ", x)
+            if m:
+                if x == "pop esp":
+                    return 0
+                d += -4 if m.group(1) == "push" else 4
+            elif re.match(r"^(pushal|popal|pushfd|popfd)$", x):
+                d += {"pushal": -32, "popal": 32, "pushfd": -4, "popfd": 4}[x]
+            elif re.match(r"^(add|sub) esp, ", x):
+                n = re.match(r"^(add|sub) esp, (0x[0-9a-f]+|\d+)$", x)
+                if not n:
+                    return 0
+                d += int(n.group(2), 0) * (1 if n.group(1) == "add" else -1)
+            elif x.startswith("ret"):
+                n = re.match(r"^ret(?: (0x[0-9a-f]+|\d+))?$", x)
+                if not n:
+                    return 0
+                found.add(d)
+                break
+            elif x.startswith("call "):
+                t = re.match(r"^call (0x1[0-9a-f]{7})$", x)
+                if not t:
+                    return 0
+                if k and re.match(r"^mov eax, ", ins[k - 1][1]):
+                    return 0            # `mov eax, N; call __chkstk`: the stack probe moves esp by eax
+                pp = callee_purge(index, "%08x" % int(t.group(1), 16))
+                if pp is None or pp is _PURGE_CYCLE:
+                    return 0
+                d += pp
+            elif x.startswith("jmp "):
+                t = re.match(r"^jmp (0x1[0-9a-f]{7})$", x)
+                if not t or int(t.group(1), 16) not in pos:
+                    return 0
+                k = pos[int(t.group(1), 16)]
+                continue
+            elif re.match(r"^j[a-z]+ (0x1[0-9a-f]{7})$", x):
+                t = int(x.split()[1], 16)
+                if t in pos:
+                    work.append((pos[t], d))
+            elif re.match(r"^[a-z]+ esp(,|$)", x) or x.startswith(("leave", "enter")):
+                return 0                # esp written some other way: not read here
+            k += 1
+    if len(found) != 1:
+        return 0
+    b = found.pop()
+    return b if 0 < b <= 0x1000 and b % 4 == 0 else 0
+
+
 def _longjmp(ins):
     return any(re.match(r"^mov esp, dword ptr \[", x) for _a, x in ins) and \
         any(re.match(r"^jmp (e[a-z]{2}|dword ptr \[e[a-z]{2}( \+ 0x[0-9a-f]+)?\])$", x) for _a, x in ins)
@@ -354,6 +424,8 @@ def _walk(index, entry, depth):
             if x.startswith("ret"):
                 returns = True
                 break
+            if _unimpl(x):
+                break           # judge 20: a software interrupt is RT_UNIMPL in the translation: the path ends
             m = _W_CJMP.match(x)
             if m:
                 work.append(int(m.group(2), 16))
@@ -376,6 +448,13 @@ def _walk(index, entry, depth):
                 h = _W_HEX.match(x[5:].strip())
                 if h and noreturn(index, h.group(1), depth + 1):
                     break       # the path ends here
+            if nxt is None and re.match(r"^call dword ptr \[0x[0-9a-f]+\]$", x):
+                # THE LAST INSTRUCTION IS A CALL THROUGH AN IMPORT SLOT (judge 19). The CRT's _amsg_exit
+                # (0x1031680c) ends `push 0xff; call [0x103d0380]`: ExitProcess, and the compiler put nothing
+                # after it. A path that gets there does not come back; it is not a fragment cut off in the
+                # middle (that ends anywhere, not on the call the compiler knew was the end). 0x1031f1c8 and
+                # 0x103170f1 sat at silver for the `pop ecx` behind `call 0x1031680c`.
+                break
             if nxt is None:
                 # the body ends in the middle of a path: it runs on into the code after it (a fragment the
                 # disassembler cut off - 0x10312ce9 is two instructions of _CIpow), so nothing is known
@@ -402,6 +481,16 @@ def noreturn(index, entry, depth=0):
         out = w is not None and not w[1]
     _noret_cache[key] = out
     return out
+
+
+_W_UNIMPL = re.compile(r"^(int (0x[0-9a-f]+|[0-9]+)|push [ecsdfg]s|pop [ecsdfg]s)$")
+
+
+def _unimpl(x):
+    """an instruction the recompiler translates as RT_UNIMPL (judge 20): a software interrupt other than the
+    breakpoint (`int 6`, the CRT's x87 emulator entries), a segment register pushed or popped (`push es`, in
+    bytes the census took for code at 0x10069502). A state that gets there ends there, on both sides."""
+    return bool(_W_UNIMPL.match(x)) and x not in ("int 3", "int 0x3")
 
 
 def dead_sites(index, entry):
@@ -439,6 +528,8 @@ def dead_sites(index, entry):
                 prev = ins[k - 1][1] if k else ""
                 h = _W_HEX.match(prev[5:].strip()) if prev.startswith("call ") else None
                 keep = bool(h) and noreturn(index, h.group(1), 1)
+                if not keep and k and _unimpl(prev):
+                    keep = True         # judge 20: behind an instruction the translation traps at
                 if not keep and k and (prev.startswith("ret") or prev.startswith("jmp ")) and a not in named:
                     keep = True
             run.append(a)
@@ -452,7 +543,9 @@ def dead_sites(index, entry):
 
 
 _W_NULLED = re.compile(r"^xor (e[a-z]{2}), (e[a-z]{2})$")
-_W_NULLREAD = re.compile(r"\[(e[a-z]{2})(?: \+ 0x([0-9a-f]+))?\]")
+_W_NULLREAD = re.compile(r"\[(e[a-z]{2})(?: \+ (0x[0-9a-f]+|[0-9]+))?\]")
+# an access to a fixed address in the first page: `mov dword ptr [4], 0` (0x10089f31)
+_W_LOWABS = re.compile(r"\[(0x[0-9a-f]+|[0-9]+)\]")
 _W_LABEL = re.compile(r"^\s*L_([0-9a-f]{8}):")
 
 
@@ -481,7 +574,7 @@ def _after_null_read(index, entry, ins):
             y = ins[j][1]
             d = _W_NULLREAD.search(y)
             if (d and d.group(1) == r and not y.startswith(("lea ", "nop")) and y.count("[") == 1
-                    and int(d.group(2) or "0", 16) < 0x1000):
+                    and int(d.group(2) or "0", 0) < 0x1000):
                 j += 1
                 while j < len(ins) and ins[j][0] not in labels:
                     out.add(ins[j][0])
@@ -489,9 +582,47 @@ def _after_null_read(index, entry, ins):
                         break               # past it is another block, labelled or not
                     j += 1
                 break
-            if (y.startswith(("call", "j", "ret", "loop", "rep", "pop", "xchg", "cpuid", "mul", "imul", "div",
-                              "idiv", "cdq"))
-                    or any(re.search(r"\b%s\b" % q, y) for q in low)):
+            # judge 20: what stands between only has to leave the register as it was. `pop edi` (0x1005e956)
+            # and `mov dword ptr [esi], eax; push eax` (0x1025ec33) only read it; the judge stopped at the
+            # first instruction that named it at all, and the four sites behind each read were asked for.
+            dst = y.split(" ", 1)[1].split(",")[0].strip() if " " in y else ""
+            if (y.startswith(("call", "j", "ret", "loop", "rep", "xchg", "cpuid", "mul", "imul", "div",
+                              "idiv", "cdq", "les", "lds", "cmpxchg", "xadd"))
+                    or (y.startswith("pop ") and dst in low)
+                    or (not y.startswith(("push ", "cmp ", "test ")) and dst in low)):
+                break
+            j += 1
+    # and an access to a fixed address in the first page (judge 19): `mov dword ptr [4], 0; ret` is how
+    # 0x10089ee0 stops on purpose. It faults on every path; what follows it, up to the next label, runs in no
+    # state. (A small displacement is printed in decimal, `[esi + 8]`: the rule above reads it now too;
+    # `xor esi, esi; mov dword ptr [esi + 8], 4; jmp` at 0x1025a199 was missed for it.)
+    for k, (_a, x) in enumerate(ins):
+        d = _W_LOWABS.search(x)
+        if (not d or x.startswith(("lea ", "nop")) or int(d.group(1), 0) >= 0x1000
+                or x[:d.start()].endswith(":")):      # fs:[0] is the thread's SEH chain, not page 0
+            continue
+        j = k + 1
+        while j < len(ins) and ins[j][0] not in labels:
+            out.add(ins[j][0])
+            if ins[j][1].startswith(("jmp", "ret")):
+                break
+            j += 1
+    # and a jump to itself (judge 20): `jmp 0x1015a4c6` at 0x1015a4c6 is how 0x10159ff0 stops for good. A state
+    # that gets there runs until its budget is gone, in the original as in the unit: no state ever ends after
+    # it, and nothing it does can be compared. It is not asked for.
+    for a, x in ins:
+        if x == "jmp 0x%x" % a:
+            out.add(a)
+    # and a software interrupt other than the breakpoint (judge 20): `int 6` in the CRT's x87 emulator entries
+    # (0x1031e534, and thirteen like it) is RT_UNIMPL in the translation - the state ends there on both sides,
+    # on every path; what follows it, up to the next label, runs in no state
+    for k, (a, x) in enumerate(ins):
+        if not _unimpl(x):
+            continue
+        j = k + 1
+        while j < len(ins) and ins[j][0] not in labels:
+            out.add(ins[j][0])
+            if ins[j][1].startswith(("jmp", "ret")):
                 break
             j += 1
     return out
@@ -936,7 +1067,7 @@ def effective_contract(text, use, derive):
 
 _PASS_RE = re.compile(r"^COWDIFF PASS (\w+) states=(\d+) blocks=(\d+)/(\d+)(.*)$")
 _FAIL_RE = re.compile(r"^COWDIFF FAIL (\w+) (.*)$")
-_KV_RE = re.compile(r"\b(clean|afault|asym|judge)=(\d+)")
+_KV_RE = re.compile(r"\b(clean|afault|asym|judge|samecrash|noret)=(\d+)")
 _GRADE_RE = re.compile(r"\bgrade=(\w+)")
 _WHY_RE = re.compile(r"first at state\s+(\d+)\s*\(([^)]*)\)")
 
@@ -951,7 +1082,8 @@ def parse_line(line):
         return {"entry": m.group(1).lower(), "pass": True, "states": int(m.group(2)),
                 "cov": (int(m.group(3)), int(m.group(4))), "clean": kv.get("clean"),
                 "afault": kv.get("afault"), "asym": kv.get("asym"), "judge": kv.get("judge", 1),
-                "grade": g.group(1) if g else None, "why": "", "raw": line}
+                "grade": g.group(1) if g else None, "why": "", "raw": line,
+                "samecrash": kv.get("samecrash", 0), "noret": kv.get("noret", 0)}
     m = _FAIL_RE.match(line)
     if m:
         kv = {k: int(v) for k, v in _KV_RE.findall(m.group(2))}
@@ -974,6 +1106,11 @@ def tier(res):
     if res.get("judge") != 2 or clean is None or not cov or not cov[1]:
         return "weak"
     if clean >= GOLD_CLEAN and cov[0] == cov[1]:
+        return "gold"
+    # judge 20: an entry that never returns has no clean state to give; the harness passed it only because
+    # every one of its states stopped alike on both sides (cowdiff_batch.h noret), and those count here
+    if res.get("noret") and clean == 0 and cov[0] == cov[1] and (res.get("samecrash") or 0) >= GOLD_CLEAN \
+            and res.get("samecrash") == res.get("states"):
         return "gold"
     if clean >= SILVER_CLEAN and cov[0] >= SILVER_COV * cov[1]:
         return "silver"
@@ -1267,6 +1404,25 @@ def _selftest():
     check(dead_sites(idx, "10005000") == set(), "dead sites: a label between the xor and the read")
     check(dead_sites(idx, "10006000") == {0x1000600c, 0x1000600d}, "dead sites: a read through null in a switch")
     _noret_cache.clear()
+    # ---- judge 20: an entry every path of which ends in a software interrupt never returns, and its callers
+    # do not come back past the call
+    it = {"10007000": ["void f_10007000(Guest* g)", "    /* 10007000: add esp, 0x2c */", "    /* 10007003: int 6 */",
+                       "    /* 10007005: fxch st(7) */", "    /* 10007007: ret */"],
+          "10008000": ["void f_10008000(Guest* g)", "    /* 10008000: call 0x10007000 */",
+                       "        REGS_STORE; f_10007000(g); REGS_LOAD;", "    /* 10008005: ret */"],
+          "10009000": ["void f_10009000(Guest* g)", "    /* 10009000: int 3 */", "    /* 10009001: ret */"]}
+    check(noreturn(it, "10007000"), "noreturn: every path ends in int 6")
+    check(dead_sites(it, "10008000") == {0x10008005}, "noreturn: past a call to it is dead")
+    check(not noreturn(it, "10009000"), "noreturn: int 3 is not a stop")
+    _noret_cache.clear()
+    p = parse_line("COWDIFF PASS 1031e531 states=2000 blocks=3/3 clean=0 afault=2000 asym=0 grade=exact judge=2"
+                   " samecrash=2000 inconclusive=0 noret=1")
+    check(tier(p) == "gold", "judge 20: a never-returning entry whose every state stopped alike is gold")
+    p["samecrash"] = 1999
+    check(tier(p) != "gold", "judge 20: one state that did not stop alike and it is not")
+    p = parse_line("COWDIFF PASS 1031e531 states=2000 blocks=3/3 clean=0 afault=2000 asym=0 grade=exact judge=2"
+                   " samecrash=2000 inconclusive=0")
+    check(tier(p) != "gold", "judge 20: without the harness's noret it is not")
     print("judge2 selftest: %d passed, %d failed" % (ok[0], ok[1]))
     return 1 if ok[1] else 0
 

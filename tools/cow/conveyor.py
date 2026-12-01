@@ -1825,10 +1825,14 @@ def scoreboard(write=True):
     clean_n = clean_b = 0
     for f in funcs:
         e = f["entry"]
-        if f["hand"]:
+        st = state_of(e, proof, jid)
+        if f["hand"] and st != "gold":
             add("hand" if f["done"] else "hand unit in progress", f)
             continue
-        st = state_of(e, proof, jid)
+        # A HAND UNIT THE JUDGE CALLS GOLD IS PROVEN C. It was counted in the universe and never as proven:
+        # 972 hand units (6.2 KB, 0.198% of the code) had valid gold records under the judge on disk and sat
+        # in their own row. Who wrote the C does not change what the judge proved. The conveyor still never
+        # picks a hand unit (load_functions' `hand`); only the count changes.
         if st == "gold":
             add("gold", f)
             if OWNER_MARK in (unit_text(e) or ""):
@@ -1849,7 +1853,7 @@ def scoreboard(write=True):
          % (g[0], 100.0 * g[0] / max(1, total_n), g[1], 100.0 * g[1] / max(1, total_b)),
          "| of which CLEAN C (model-written, no machine residue) | %d | %.2f%% | %d | %.2f%% |"
          % (clean_n, 100.0 * clean_n / max(1, total_n), clean_b, 100.0 * clean_b / max(1, total_b)),
-         "| hand units and table rows (the earlier exact proofs) | %d | %.2f%% | %d | %.2f%% |"
+         "| hand units and table rows not gold under this judge | %d | %.2f%% | %d | %.2f%% |"
          % (h[0], 100.0 * h[0] / max(1, total_n), h[1], 100.0 * h[1] / max(1, total_b)), "",
          "Everything else, by what the judge last said:", "",
          "| state | functions | code bytes | meaning |", "| --- | ---: | ---: | --- |"]

@@ -64,7 +64,10 @@ void cow_mem_check(void);
 extern unsigned cow_mem_writes;
 void cow_mem_write(uint32_t a, unsigned n, uint32_t v);
 /* and every guest read's address: the harness keeps the words a clean state read so a later state can
-   change one of them (cowdiff.c, COVERAGE-GUIDED STATES) */
+   change one of them (cowdiff.c, COVERAGE-GUIDED STATES), and names the first address a faulting state
+   touched outside every region (the REPAIR's g_bad). Every read: the x87 and 64-bit loads too (rd64, rdf32,
+   rdf64). They went unseen, so a fault on `fld dword ptr [ecx + 0x60]` named no address and no repair, and
+   the aim stalled on every function that keeps a float in an object it was handed (judge 19). */
 void cow_mem_read(uint32_t a);
 #define COW_MEM_READ(a) cow_mem_read(a)
 #define COW_MEM_TICK()                                                                                     \
@@ -88,13 +91,13 @@ void cow_mem_read(uint32_t a);
 RT_INLINE uint8_t rd8(uint32_t a) { COW_MEM_TICK(); COW_MEM_READ(a); return *GUEST_PTR(a); }
 RT_INLINE uint16_t rd16(uint32_t a) { COW_MEM_TICK(); COW_MEM_READ(a); uint16_t v; memcpy(&v, GUEST_PTR(a), 2); return v; }
 RT_INLINE uint32_t rd32(uint32_t a) { COW_MEM_TICK(); COW_MEM_READ(a); uint32_t v; memcpy(&v, GUEST_PTR(a), 4); return v; }
-RT_INLINE uint64_t rd64(uint32_t a) { COW_MEM_TICK(); uint64_t v; memcpy(&v, GUEST_PTR(a), 8); return v; }
+RT_INLINE uint64_t rd64(uint32_t a) { COW_MEM_TICK(); COW_MEM_READ(a); uint64_t v; memcpy(&v, GUEST_PTR(a), 8); return v; }
 RT_INLINE void wr8(uint32_t a, uint8_t v) { COW_MEM_TICK(); COW_MEM_WRITE(a, 1, v); *GUEST_PTR(a) = v; }
 RT_INLINE void wr16(uint32_t a, uint16_t v) { COW_MEM_TICK(); COW_MEM_WRITE(a, 2, v); memcpy(GUEST_PTR(a), &v, 2); }
 RT_INLINE void wr32(uint32_t a, uint32_t v) { COW_MEM_TICK(); COW_MEM_WRITE(a, 4, v); memcpy(GUEST_PTR(a), &v, 4); }
 RT_INLINE void wr64(uint32_t a, uint64_t v) { COW_MEM_TICK(); COW_MEM_WRITE(a, 8, (uint32_t)v); memcpy(GUEST_PTR(a), &v, 8); }
-RT_INLINE float rdf32(uint32_t a) { COW_MEM_TICK(); float v; memcpy(&v, GUEST_PTR(a), 4); return v; }
-RT_INLINE double rdf64(uint32_t a) { COW_MEM_TICK(); double v; memcpy(&v, GUEST_PTR(a), 8); return v; }
+RT_INLINE float rdf32(uint32_t a) { COW_MEM_TICK(); COW_MEM_READ(a); float v; memcpy(&v, GUEST_PTR(a), 4); return v; }
+RT_INLINE double rdf64(uint32_t a) { COW_MEM_TICK(); COW_MEM_READ(a); double v; memcpy(&v, GUEST_PTR(a), 8); return v; }
 RT_INLINE void wrf32(uint32_t a, float v) { COW_MEM_TICK(); COW_MEM_WRITE(a, 4, *(uint32_t*)&v); memcpy(GUEST_PTR(a), &v, 4); }
 RT_INLINE void wrf64(uint32_t a, double v) { COW_MEM_TICK(); COW_MEM_WRITE(a, 8, *(uint32_t*)&v); memcpy(GUEST_PTR(a), &v, 8); }
 

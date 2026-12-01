@@ -248,6 +248,15 @@ class Image:
         b = self.prog.image[o:o + 4]
         return int.from_bytes(bytes(b), 'little')
 
+    def read(self, a, n):
+        """n bytes of the image at a. cintrin() called this and the Image had none: the AttributeError went to
+        its `except Exception` and every CRT x87 dispatcher (`mov edx, T; jmp _cintrindisp2`) read as no
+        dispatcher at all, its x87 operands never handed (0x1003df10's fmod got st0 and not st1: st0 FAIL)"""
+        o = a - self.base
+        if o < 0 or o + n > len(self.prog.image):
+            raise ValueError('outside the image: %x' % a)
+        return bytes(self.prog.image[o:o + n])
+
     def decode(self, entry):
         ft = self._decoded.pop(entry, None)
         if ft is None:
@@ -440,7 +449,7 @@ class Image:
         # the CRT's pow). With no `ret` and no jump of its own it was taken for a function that never returns,
         # and every unit that calls it had rt_fatal("no way on") behind the call, where the original goes on to
         # `fmul` (0x102beba8, 0x102c20d9: `fault` in the first state through). The next entry is its tail.
-        if ins and ins[-1].mnemonic not in ('ret', 'jmp', 'int3'):
+        if ins and ins[-1].mnemonic not in ('ret', 'jmp', 'int3', 'int'):
             nxt_ = ins[-1].address + ins[-1].size
             if nxt_ in self.entries and nxt_ != entry and nxt_ not in ft.addrs:
                 tails.append(nxt_)
@@ -609,6 +618,74 @@ def callee_va(ins, entry):
     return False
 
 
+# A FRAGMENT: an entry that is the rest of another function (the function table split 0x102495f0 at its `jne
+# 0x10249615`: the code from there on is a function of its own in the original's translation, entered by a
+# jump with 28 bytes of the first part's frame still on the stack, and its `ret` takes them off first).
+# entry -> the bytes of its parent's frame above esp when it is entered. The lift of a fragment counts esp
+# from where the return address is (sp0 = the entry's esp + those bytes): the parent's words are stack the
+# fragment did not write, read from the guest like any, and `ret` finds esp on the return address.
+BIAS = {}
+# functions that read the status word where no compare of their own block made it (fnstsw after fprem, fxam,
+# or a compare in an earlier block): lifted keeping the guest's C0-C3 as the original does (TRACK_SW)
+TRACK_SW = set()
+
+
+def ret_bias(img, entry):
+    """the bytes a function's `ret` finds above the return address, following its instructions from the entry
+    with esp tracked until a `ret` is met (a fragment: more than 0); None when no path gets there with esp
+    known"""
+    if entry in _RET_BIAS:
+        return _RET_BIAS[entry]
+    _RET_BIAS[entry] = None             # in progress (a callee's cleanup may ask for this function again)
+    ft = img.decode(entry)
+    by = {i.address: i for i in ft.insns}
+    order = [i.address for i in ft.insns]
+    nxt = {order[k]: order[k + 1] for k in range(len(order) - 1)}
+    work, seen, out = [(entry, 0)], set(), None
+    while work and out is None and len(seen) < 20000:
+        pc, d = work.pop()
+        while pc in by and pc not in seen:
+            seen.add(pc)
+            i = by[pc]
+            mn = i.mnemonic
+            if mn == 'push':
+                d -= 4
+            elif mn == 'pop':
+                if i.operands and i.operands[0].type == X.X86_OP_REG and i.reg_name(i.operands[0].reg) == 'esp':
+                    break
+                d += 4
+            elif mn in ('sub', 'add') and i.op_str.replace(' ', '').startswith('esp,'):
+                if i.operands[1].type != X.X86_OP_IMM:
+                    break
+                d += -i.operands[1].imm if mn == 'sub' else i.operands[1].imm
+            elif mn == 'ret':
+                out = d if 0 <= d <= 0x1000 and d % 4 == 0 else None
+                break
+            elif mn == 'call':
+                t = i.operands[0].imm & 0xFFFFFFFF if i.operands[0].type == X.X86_OP_IMM else None
+                info = img.info(t) if t is not None and t in img.functions else None
+                if info is None or info['pop'] is None or info['noreturn'] or info['helper'] or info['probe']:
+                    break
+                d += info['pop']
+            elif mn == 'jmp':
+                if i.operands[0].type == X.X86_OP_IMM and (i.operands[0].imm & 0xFFFFFFFF) in by:
+                    pc = i.operands[0].imm & 0xFFFFFFFF
+                    continue
+                break
+            elif mn == 'leave' or (i.operands and i.operands[0].type == X.X86_OP_REG and
+                                   i.reg_name(i.operands[0].reg) == 'esp'):
+                break
+            elif mn[0] == 'j' or mn.startswith('loop'):
+                if i.operands and i.operands[0].type == X.X86_OP_IMM:
+                    work.append((i.operands[0].imm & 0xFFFFFFFF, d))
+            pc = nxt.get(pc)
+    _RET_BIAS[entry] = out
+    return out
+
+
+_RET_BIAS = {}
+
+
 def frame_helper(ins):
     """the straight-line instructions of a function that works on its CALLER's frame (MSVC's __EH_prolog,
     __SEH_prolog/epilog: they push or pop around their own return address), else None"""
@@ -683,7 +760,95 @@ def callee_xtakes(img, entry):
             need = max(need, r + 1 - d)
         d += x87_delta(i)
         need = max(need, -d)
+    # ... and along the other paths up to the first call: 0x1031b1ac is `test eax, 0x80000; je L; mov eax,
+    # 7; ret; L: fadd qword ptr [..]` - its first path reads nothing, the other adds to the caller's st0
+    # (0x1031383d handed it nothing and kept its own st0 as it was: st0 FAIL)
+    at = {i.address: k for k, i in enumerate(ft.insns)}
+    seen = {}
+    work = [(0, 0)] if ft.insns else []
+    while work and len(seen) < 4000:
+        k, dd = work.pop()
+        while 0 <= k < len(ft.insns):
+            i = ft.insns[k]
+            if seen.get(i.address) is not None and seen[i.address] <= dd:
+                break
+            seen[i.address] = dd
+            m = i.mnemonic
+            if m in ('ret', 'call') or m.startswith('int'):
+                break
+            r = x87_reads(i)
+            if r >= 0:
+                need = max(need, r + 1 - dd)
+            dd += x87_delta(i)
+            need = max(need, -dd)
+            if m.startswith('j'):
+                ops = i.operands
+                t = ops[0].imm & 0xFFFFFFFF if ops and ops[0].type == X.X86_OP_IMM else None
+                if t is None or t not in at:
+                    break
+                if m == 'jmp':
+                    k = at[t]
+                    continue
+                work.append((at[t], dd))
+            k += 1
     return need
+
+
+def callee_arg_writes(img, entry):
+    """[(offset, size)] of the caller's argument words a function stores into along its first path, offset 0
+    being the word at the caller's esp at the call. The CRT's assembly does it: 0x1031b195 builds a control
+    word in the high half of its argument (`mov word ptr [esp + 6], dx; fldcw [esp + 6]`), and its caller
+    0x1031383d pushes that very word later as the one to restore."""
+    try:
+        ft = img.decode(entry)
+    except Exception:
+        return []
+    d, out = 0, []
+    for i in ft.insns:
+        m = i.mnemonic
+        if m == 'ret' or m.startswith('j') or m == 'call':
+            break
+        ops = i.operands
+        if ops and ops[0].type == X.X86_OP_MEM and ops[0].mem.base and i.reg_name(ops[0].mem.base) == 'esp' \
+                and not ops[0].mem.index and m not in ('cmp', 'test', 'push', 'fld', 'fild', 'fldcw', 'lea', 'nop') \
+                and not m.startswith(('fcom', 'ficom', 'fadd', 'fsub', 'fmul', 'fdiv', 'fiadd', 'fisub', 'fimul', 'fidiv')):
+            o = ops[0].mem.disp + d - 4
+            if o >= 0:
+                out.append((o, ops[0].size))
+        if m == 'push':
+            d -= 4
+        elif m == 'pop':
+            d += 4
+        elif m in ('sub', 'add') and ops and ops[0].type == X.X86_OP_REG and i.reg_name(ops[0].reg) == 'esp':
+            if len(ops) < 2 or ops[1].type != X.X86_OP_IMM:
+                break
+            d += -ops[1].imm if m == 'sub' else ops[1].imm
+        elif ops and ops[0].type == X.X86_OP_REG and i.reg_name(ops[0].reg) == 'esp':
+            break
+    return out
+
+
+def callee_frame_reads(img, entry):
+    """bytes past the caller's esp at the call that a function with an ebp frame reads from its caller (its
+    `[ebp + 8 + k]`), anywhere in its body; 0 when it keeps no such frame. The CRT's x87 exception tail
+    0x1031b137 reads [ebp+8] (the control word its caller 0x1031383d saved in the word it pushed) and
+    [ebp+0x10], [ebp+0x14] (that caller's own double argument), and is passed no words at all."""
+    try:
+        ins = img.decode(entry).insns
+    except Exception:
+        return 0
+    if len(ins) < 2 or ins[0].mnemonic != 'push' or ins[0].op_str != 'ebp' or \
+            ins[1].mnemonic != 'mov' or ins[1].op_str != 'ebp, esp':
+        return 0
+    ext = 0
+    for i in ins[2:]:
+        for o in i.operands:
+            if o.type == X.X86_OP_MEM and o.mem.base and i.reg_name(o.mem.base) == 'ebp' and not o.mem.index \
+                    and o.mem.disp >= 8 and i.mnemonic != 'lea':
+                ext = max(ext, o.mem.disp - 8 + o.size)
+        if i.mnemonic in ('leave',) or (i.mnemonic == 'pop' and i.op_str == 'ebp'):
+            pass
+    return ext
 
 
 CINTRIN_HEAD = bytes.fromhex('558bec81c430fdffff539bd9bd5cffffff')   # MSVC's _cintrindisp1/2 (judge2._cintrin)
@@ -1015,6 +1180,13 @@ def x87_op(ins):
 
 
 E_TAGS = frozenset(('v', 'c', 'raw', 'bin', 'un', 'zx', 'sx', 'ld', 'ldf', 'ite', 'fn', 'dbin', 'dcmp', 'dun', 'cvt'))
+def is_unimpl(i):
+    """an instruction the recompiler has no translation for (RT_UNIMPL): `push es` in bytes the census took for
+    code (0x10069502). A state that reaches it ends there, as at `int 6`."""
+    return i.mnemonic in ('push', 'pop') and bool(i.operands) and i.operands[0].type == X.X86_OP_REG \
+        and i.reg_name(i.operands[0].reg) in ('es', 'cs', 'ss', 'ds', 'fs', 'gs')
+
+
 TAIL_KEY = 1 << 40       # the block key of a synthetic tail-call block: TAIL_KEY + target
 
 
@@ -1078,7 +1250,7 @@ def build_cfg(img, entry):
                 tgts.extend(img.switches.get(i.address, ()))
             if k + 1 < len(ins):
                 leaders.add(ins[k + 1].address)
-        if mn == 'ret' or mn == 'int3':
+        if mn == 'ret' or mn in ('int3', 'int') or is_unimpl(i):
             if k + 1 < len(ins):
                 leaders.add(ins[k + 1].address)
         if mn == 'call' and k + 1 < len(ins):
@@ -1105,8 +1277,8 @@ def build_cfg(img, entry):
         fall = last.address + last.size
         if mn == 'ret':
             b.term = ('ret',)
-        elif mn == 'int3':
-            b.term = ('trap',)
+        elif mn in ('int3', 'int') or is_unimpl(last):
+            b.term = ('trap',)      # `int 6` too: the recompiler has RT_UNIMPL there, the state ends
         elif mn == 'jmp':
             op = last.operands[0]
             if op.type == X.X86_OP_IMM:
@@ -1123,15 +1295,25 @@ def build_cfg(img, entry):
                 if sw is not None:
                     b.term = ('switch', list(sw))
                     b.succ = [t for t in dict.fromkeys(sw) if t in blocks]
-                    if len(b.succ) != len(set(sw)):
+                    # a case in another entry's code (0x103246d8's table goes on into 0x10324742, the code
+                    # the census counts as a function of its own): that case leaves as a tail jump does
+                    if any(t not in blocks and t not in img.entries for t in sw):
                         raise Refuse('switch target outside')
                 else:
                     b.term = ('tailind',)
         elif mn in JCC or mn in ('jecxz', 'loop', 'loope', 'loopne'):
             t = last.operands[0].imm & 0xFFFFFFFF
+            if t not in blocks and t not in img.entries:
+                # A JUMP TO NO TRANSLATION (judge 20): 0x10069500 is bytes the census took for a function,
+                # `ja 0x10069496` into the middle of a call's offset; the recompiler has RT_BADJUMP there, and a
+                # state that takes it ends. A block of its own that ends the same way.
+                key = TAIL_KEY + t
+                if key not in blocks:
+                    tb = Block(key)
+                    tb.term = ('badjump', t)
+                    blocks[key] = tb
+                t = key
             if t not in blocks:
-                if t not in img.entries:
-                    raise Refuse('jump outside: %x' % t)
                 # a conditional jump into another function is a tail call on that branch: a block of its own
                 # with nothing in it but the tail call
                 key = TAIL_KEY + t
@@ -1141,7 +1323,16 @@ def build_cfg(img, entry):
                     blocks[key] = tb
                 t = key
             if fall not in blocks:
-                raise Refuse('falls off the end')
+                if fall not in img.entries:
+                    raise Refuse('falls off the end')
+                # the branch not taken runs on into another entry's code (0x103246d8 into 0x10324742): a tail
+                # call on that side, as a conditional jump into another function is
+                key = TAIL_KEY + fall
+                if key not in blocks:
+                    tb = Block(key)
+                    tb.term = ('tail', fall)
+                    blocks[key] = tb
+                fall = key
             b.term = ('cond', t, fall)
             b.succ = [t, fall] if t != fall else [t]
         else:
@@ -1355,6 +1546,8 @@ class Lifter:
         self.fixed_in = {}                       # block -> {key: expr} propagated at its entry
         self.exit_pops = set()
         self.has_tail = False
+        self.has_ret = False
+        self.has_away = False
         self.notes = []
         self.done_blocks = set()
         self.in_term = False
@@ -1387,7 +1580,7 @@ class Lifter:
         if a == self.entry:
             for r in GPR:
                 st.r[r] = V('in_' + r)
-            st.r['esp'] = SP
+            st.r['esp'] = frame_addr(-BIAS.get(self.entry, 0))
             for f in FLAGS:
                 st.f[f] = V('in_' + f)
             return st
@@ -1447,7 +1640,7 @@ class Lifter:
         self.out = []
         self.code[a] = self.out
         self.dead = False
-        self.gesp = (0 if not self.guest else None) if a == self.entry else None
+        self.gesp = (-BIAS.get(self.entry, 0) if not self.guest else None) if a == self.entry else None
         self.geax = V('in_eax') if a == self.entry else None
         for k, ins in enumerate(b.ins):
             self.ins = ins
@@ -1508,7 +1701,20 @@ class Lifter:
                 raise Refuse('partial esp write')
             off = frame_split(val)
             if off is None:
-                raise Refuse('esp set to a non-frame value')
+                # esp from memory: the __except block of a VC SEH frame restores it with `mov esp, [ebp -
+                # 0x18]`, the word its prologue saved (0x103249c0 and 40 more had no unit for it). In a guest
+                # frame that is a rebase like the one where paths meet: sp2 is the value, esp addresses from
+                # it; the epilogue's `leave` / `mov esp, ebp` takes esp back to the frame.
+                if not self.guest:
+                    raise Escape('esp from memory needs the frame in guest memory')
+                if not self.allow_rebase:
+                    raise Refuse('esp set to a non-frame value')
+                self.decls.setdefault('sp2', 'uint32_t')
+                self.freeze_sp2()
+                if self.mode == 'emit':
+                    self.out.append('sp2 = %s;' % self.pr.p(val))
+                self.st.r['esp'] = frame_addr(SP2BASE)
+                return
             self.st.r['esp'] = val
             if off < -(VBASE + VBASE2) // 2:
                 pass                    # below sp2: memory the guest stack already has
@@ -1889,6 +2095,33 @@ class Lifter:
             return ('ldf', size * 8, a)
         return ('fn', '(int64_t)rd64', 'q', (a,))
 
+    def spill_frame(self, lo):
+        """every word this function holds of its frame from `lo` up goes to the guest's stack: a fragment it
+        jumps into reads them there"""
+        for off in sorted(self.st.s):
+            if not (lo <= off < 0):
+                continue
+            sl = self.st.s[off]
+            for w in self.slot_words(off, sl.size):
+                self.use(key_s(w))
+            self.check_value(sl.e, 'frame address left in the frame for a fragment')
+            self.flush('M', also_val=sl.e)
+            val = self.rebound(sl.e)
+            if self.mode != 'emit':
+                continue
+            P = self.pr
+            a = frame_addr(off)
+            if sl.kind == 'u':
+                self.out.append('wr%d(%s, %s);' % (sl.size * 8, P.p(a), P.p(val)))
+            elif sl.kind == 'f':
+                self.out.append('wrf32(%s, (float)%s);' % (P.p(a), P.p(val, 11)))
+            elif sl.kind == 'd':
+                self.out.append('wrf64(%s, %s);' % (P.p(a), P.p(val)))
+            elif sl.kind == 't':
+                self.out.append('wrf80(%s, %s);' % (P.p(a), P.p(val)))
+            else:
+                self.out.append('wr64(%s, (uint64_t)%s);' % (P.p(a), P.p(val, 11)))
+
     def arg_writes(self):
         return getattr(self, '_argw', set())
 
@@ -2240,6 +2473,9 @@ class Lifter:
             if prefix == 'lock':
                 prefix = None
         ops = ins.operands
+        if is_unimpl(ins):
+            self.stmt('rt_fatal(g, COW_IMG(0x%xu), "unimplemented: %s");' % (ins.address, (mn + ' ' + ins.op_str).strip()))
+            return
         xo = x87_op(ins)
         if xo is not None:
             return self.x87(ins, xo)
@@ -2409,8 +2645,8 @@ class Lifter:
             return self.call(ins)
         if mn == 'ret':
             return self.ret(ins)
-        if mn == 'int3':
-            self.stmt('rt_fatal(g, COW_IMG(0x%xu), "int3 reached");' % ins.address)
+        if mn in ('int3', 'int'):
+            self.stmt('rt_fatal(g, COW_IMG(0x%xu), "%s reached");' % (ins.address, (mn + ' ' + ins.op_str).strip()))
             return
         return self.verbatim(ins)
 
@@ -2820,7 +3056,20 @@ class Lifter:
         return self.flag_expr(v[2], f) if v[0] == 'lazy' else v
 
     # ------------------------------------------------------------------ x87
+    def own_xtakes(self):
+        """the x87 values this function reads from its caller's stack: callee_xtakes on itself (its first
+        path), or more when its own code reads deeper on another path (0x1031383d reads its st0 only past a
+        `je`, then hands what it made of it to 0x1031ae9e's sibling 0x1031b137, which starts `fstp`)"""
+        if not hasattr(self, '_own_xtakes'):
+            try:
+                self._own_xtakes = callee_xtakes(self.img, self.entry) or 0
+            except Exception:
+                self._own_xtakes = 0
+        return max(self._own_xtakes, getattr(self, 'xin_own', -1) + 1)
+
     def st_get(self, i):
+        if i >= len(self.st.x) and getattr(self, '_fsave_empty', False):
+            raise Refuse('x87 read of the stack fnsave emptied')
         while i >= len(self.st.x):
             k = len(self.st.x) - self.st.xd
             if k < 0:
@@ -2828,6 +3077,8 @@ class Lifter:
             self.st.x.append(V('xin%d' % k, 'd'))
             if self.mode == 'scan':
                 self.xin_max = max(getattr(self, 'xin_max', -1), k)
+                if not getattr(self, 'handing', False):
+                    self.xin_own = max(getattr(self, 'xin_own', -1), k)   # read by the function's own code
         return self.st.x[i]
 
     def st_set(self, i, v):
@@ -2911,6 +3162,31 @@ class Lifter:
                     self.fcw_written = True
                 elif reg == 7:
                     self.store(A, 16, ('raw', 'g->fcw', 'u', ('F',)))
+                elif reg == 4:
+                    # fldenv: the control word and C0-C3 back from the 28 bytes (fenv_load()); TOP is taken
+                    # to be where it is (the environment this function saved itself, around a loop that leaves
+                    # the stack as it found it)
+                    if self.entry not in TRACK_SW:
+                        raise Refuse('fnstsw without a compare in the block')
+                    v = self.load(A, 16)
+                    w = self.load(E.add(A, C(4)), 16)
+                    self.flush('F')
+                    if self.mode == 'emit':
+                        self.out.append('g->fcw = %s;' % self.pr.p(v))
+                        self.out.append('{ uint16_t sw_ = %s; g->c0 = (sw_ >> 8) & 1u; g->c1 = (sw_ >> 9) & 1u; '
+                                        'g->c2 = (sw_ >> 10) & 1u; g->c3 = (sw_ >> 14) & 1u; }' % self.pr.p(w))
+                    self.fcw_written = True
+                elif reg == 6:
+                    # fnstenv: the 28 bytes the runtime's fenv_store() writes - the control word, the status
+                    # word (the guest's C0-C3 kept as the original keeps them, TOP as it is now), tags all
+                    # empty, the rest 0 (0x1031e7e6 saves it around its fprem loop)
+                    if self.entry not in TRACK_SW:
+                        raise Refuse('fnstsw without a compare in the block')
+                    self.store(A, 32, ('raw', '(0xFFFF0000u | g->fcw)', 'u', ('F',)))
+                    self.store(E.add(A, C(4)), 32, ('raw', '(0xFFFF0000u | cow_fsw_g(g, %du))' % (self.st.xd & 0xFFFFFFFF), 'u', ('F',)))
+                    self.store(E.add(A, C(8)), 32, C(0xFFFFFFFF))
+                    for k_ in range(12, 28, 4):
+                        self.store(E.add(A, C(k_)), 32, C(0))
                 else:
                     raise Refuse('x87 d9/%d (environment)' % reg)
                 return
@@ -2942,6 +3218,61 @@ class Lifter:
                         self.fpop()
                 elif reg == 7:
                     self.store(A, 16, self.fsw_word())
+                elif reg == 6:
+                    # FNSAVE (0x10312e02, _CIlog's error path: the whole FPU saved around a call to the CRT's
+                    # error handler, which gets a fresh one): the 108 bytes the runtime's fsave() writes - the
+                    # environment as fnstenv writes it, then ST(0)..ST(7) as 80-bit - and the FPU as FNINIT leaves
+                    # it. What this function holds is the stack at the save; it comes back as frstor finds it.
+                    if self.entry not in TRACK_SW:
+                        raise Refuse('fnstsw without a compare in the block')
+                    if getattr(self, '_fsave', None) is not None:
+                        raise Refuse('x87 fnsave inside fnsave')
+                    self.store(A, 32, ('raw', '(0xFFFF0000u | g->fcw)', 'u', ('F',)))
+                    self.store(E.add(A, C(4)), 32, ('raw', '(0xFFFF0000u | cow_fsw_g(g, %du))' % (self.st.xd & 0xFFFFFFFF), 'u', ('F',)))
+                    self.store(E.add(A, C(8)), 32, C(0xFFFFFFFF))
+                    for k_ in range(12, 28, 4):
+                        self.store(E.add(A, C(k_)), 32, C(0))
+                    n0 = len(self.st.x)
+                    keep = getattr(self, 'handing', False)
+                    self.handing = True             # the save reads all eight; the function's own code does not
+                    try:
+                        regs = [self.st_get(i_) for i_ in range(8)] if self.st.xd <= 8 else None
+                    finally:
+                        self.handing = keep
+                    if regs is None:
+                        raise Refuse('x87 stack shape')
+                    for i_, v in enumerate(regs):
+                        self.store(E.add(A, C(28 + 10 * i_)), 80, v, 't')
+                    self.flush('F')
+                    self._fsave = (list(self.st.x[:n0]), self.st.xd, A)
+                    if self.mode == 'emit':
+                        self.out.append('g->fcw = 0x037F; g->top = 0; g->c0 = g->c1 = g->c2 = g->c3 = 0;')
+                    self.st.x = []
+                    self.st.xd = 0
+                    self._fsave_empty = True
+                elif reg == 4:
+                    # FRSTOR: back from the bytes fnsave wrote (and the callee in between may have changed): the
+                    # control word, C0-C3, and the values this function held, read from where they were saved
+                    sv = getattr(self, '_fsave', None)
+                    if sv is None or self.st.xd != 0 or self.st.x:
+                        raise Refuse('x87 frstor of no fnsave of its own')
+                    x_, xd_, _a = sv
+                    v = self.load(A, 16)
+                    w = self.load(E.add(A, C(4)), 16)
+                    vals = [self.load(E.add(A, C(28 + 10 * i_)), 80, 't') for i_ in range(len(x_))]
+                    self.flush('F')
+                    if self.mode == 'emit':
+                        self.out.append('g->fcw = %s;' % self.pr.p(v))
+                        # TOP as the save had it, less what this function holds in its own variables: the guest's
+                        # stack holds the caller's values where they were (the saved TOP is theirs less xd)
+                        self.out.append('{ uint16_t sw_ = %s; g->c0 = (sw_ >> 8) & 1u; g->c1 = (sw_ >> 9) & 1u; '
+                                        'g->c2 = (sw_ >> 10) & 1u; g->c3 = (sw_ >> 14) & 1u; '
+                                        'g->top = ((sw_ >> 11) + %du) & 7u; }' % (self.pr.p(w), xd_ & 7))
+                    self.fcw_written = True
+                    self.st.x = [self.contain(v_) for v_ in vals]
+                    self.st.xd = xd_
+                    self._fsave = None
+                    self._fsave_empty = False
                 else:
                     raise Refuse('x87 dd/%d' % reg)
                 return
@@ -3011,6 +3342,14 @@ class Lifter:
             if modrm == 0xE4:
                 self.fcompare(self.st_get(0), ('raw', '0.0', 'd', ()))
                 return
+            if modrm == 0xE5:
+                # fxam: C0-C3 classify st0 (fxam() of the runtime, on the value this function holds)
+                if self.entry not in TRACK_SW:
+                    raise Refuse('fnstsw without a compare in the block')
+                if self.mode == 'emit':
+                    self.out.append('cow_fxam(g, %s);' % self.pr.p(self.st_get(0)))
+                self.st.fsw = None
+                return
             if modrm == 0xF3:
                 x = self.fpop()
                 self.st_set(0, E.fr(('fn', 'atan2', 'd', (self.st_get(0), x))))
@@ -3040,6 +3379,10 @@ class Lifter:
                 return
             if modrm in (0xF8, 0xF5):
                 self.st_set(0, E.fr(('fn', 'fmod' if modrm == 0xF8 else 'remainder', 'd', (self.st_get(0), self.st_get(1)))))
+                if self.entry in TRACK_SW:
+                    if self.mode == 'emit':
+                        self.out.append('g->c2 = 0;')          # the recompiler's fprem: C2 = 0, the rest kept
+                    self.st.fsw = None
                 return
             raise Refuse('x87 d9 %02x' % modrm)
         if op == 0xDA and modrm == 0xE9:
@@ -3053,6 +3396,27 @@ class Lifter:
             return self.fcomi(i, True)
         if op == 0xDD:
             if reg == 0:
+                # FFREE ABANDONS, IT DOES NOT POP. `ffree st(3); ffree st(2); ffree st(1); ffree st(0)` (0x102f4681,
+                # a matrix loop) empties the tags of the four values the iteration pushed and leaves TOP where
+                # it is: the next iteration pushes four more below them, and the function comes back with TOP
+                # moved by four times its iterations, the old values still in the registers (the translation
+                # does exactly this: ffree is nothing, fld moves TOP). Once a run of them has freed every value
+                # this function holds, those values go to the guest's stack as they stand, and the function goes
+                # on holding none: the paths that meet behind it agree again, and TOP and the registers are the
+                # original's. A run that leaves any held value unfreed changes nothing (ffree is nothing).
+                if getattr(self, '_ffree_next', None) != ins.address:
+                    self._ffree = set()
+                self._ffree.add(i)
+                self._ffree_next = ins.address + ins.size
+                n = self.st.xd
+                if n > 0 and len(self.st.x) == n and self._ffree == set(range(n)):
+                    vals = list(self.st.x)
+                    if self.mode == 'emit':
+                        for v in reversed(vals):
+                            self.out.append('fpush(g, %s);' % self.pr.p(v))
+                    del self.st.x[:]
+                    self.st.xd = 0
+                    self._ffree = set()
                 return
             if reg == 2:
                 self.st_set(i, self.st_get(0))
@@ -3078,9 +3442,15 @@ class Lifter:
         if a2 is not a and self.st.x and self.st.x[0] == a:
             self.st.x[0] = a2
         self.st.fsw = (a2, b2, self.st.xd)
+        if self.entry in TRACK_SW and self.mode == 'emit':
+            self.out.append('fcom(g, %s, %s);' % (self.pr.p(a2), self.pr.p(b2)))
 
     def fsw_word(self):
         if self.st.fsw is None:
+            if self.entry in TRACK_SW:
+                # the status word as the guest's C0-C3 hold it (every compare, fprem, fxam of this function
+                # keeps them) and TOP as the x87 has it now
+                return ('fn', 'cow_fsw_g', 'u', (('raw', 'g', 'u', ()), C(self.st.xd & 0xFFFFFFFF)))
             raise Refuse('fnstsw without a compare in the block')
         a, b, _depth = self.st.fsw
         # TOP as it is now (after any pop the compare did), not as it was at the compare
@@ -3167,7 +3537,29 @@ class Lifter:
             if info['probe']:
                 eax = self.st.r['eax']
                 if eax[0] != 'c':
-                    raise Refuse('stack probe of a variable size')
+                    # _alloca(n) of a size known only when it runs (0x102f4c8d, 0x1000dad0): in a guest frame
+                    # the stack is memory at real addresses, so esp is rebased here, sp2 = esp - n, and what
+                    # follows addresses the stack from sp2 (the merge rebase's base, set once on this path).
+                    # The frame pointer, sp0, is untouched; the epilogue's `mov esp, ebp` brings esp back.
+                    if not self.guest:
+                        raise Escape('a variable-size probe needs the frame in guest memory')
+                    if not self.allow_rebase:
+                        raise Refuse('stack probe of a variable size')
+                    if not self.img.probe_returns_its_address(tgt):
+                        raise Refuse('stack probe that leaves eax unknown')
+                    self.decls.setdefault('sp2', 'uint32_t')
+                    self.freeze_sp2()
+                    t_ = E.sub(self.st.r['esp'], eax)
+                    if self.mode == 'emit':
+                        # __chkstk touches a word in every page on the way down and then the new top, so a size past
+                        # the stack (or one that wraps) faults there, in the original as here
+                        ce, ne = self.pr.p(self.st.r['esp']), self.pr.p(eax)
+                        self.out.append('{ uint32_t t_ = %s, c_ = %s; while (t_ >= 0x1000u) { c_ -= 0x1000u; t_ -= 0x1000u; '
+                                        '(void)rd8(c_); } (void)rd8(c_ - t_); }' % (ne, ce))
+                        self.out.append('sp2 = %s;' % self.pr.p(t_))
+                    self.st.r['esp'] = frame_addr(SP2BASE)
+                    self.set('eax', E.img(nxt))
+                    return
                 self.set('esp', E.sub(self.st.r['esp'], eax))
                 # __chkstk leaves eax holding its own return address (`mov eax, [eax + 4]; push eax; ret`):
                 # `mov ax, word ptr [edi]` after it keeps those upper 16 bits, and they went out as an argument
@@ -3320,8 +3712,15 @@ class Lifter:
                 regv[r] = self.get(r)
                 self.check_value(regv[r], 'frame address in a register argument')
         clob = set(info.get('clobbers', ())) if info else set()
+        # A FUNCTION THAT LOADS ESP FROM MEMORY (longjmp, 0x103161a8) leaves on a stack it did not make: the
+        # frames of the callees it called stay below the new esp, where the caller can see them, with the
+        # registers those callees saved in them. So the guest's callee-saved registers are the function's own
+        # at every call, as the original's are.
+        if not hasattr(self, '_esp_loads'):
+            self._esp_loads = any(i.mnemonic == 'mov' and i.op_str.startswith('esp, ') and '[' in i.op_str
+                                  for b in self.blocks.values() for i in b.ins)
         for r in CALLEE_SAVED:
-            if r in reads or r in clob:
+            if r in reads or r in clob or self._esp_loads:
                 v = self.get(r)
                 if v != V('in_' + r) or r in self.dirty_g:
                     self.check_value(v, 'frame address in a register argument')
@@ -3387,12 +3786,40 @@ class Lifter:
         # every value it leaves comes back.
         takes = -xd if xd < 0 else 0
         xt = info.get('xtakes') if info else None
-        if xt is not None and xt > takes and xt + xd >= 0 and self.st.xd >= xt:
+        # ... and the values below the stack the function came in with count when the function takes x87
+        # inputs itself (0x1031ad51, a tail of the CRT's exp: `fldl2e; fmulp st(1)` on its caller's st0, then
+        # `call 0x1031ae9e`, which starts `fld st(0)` on that product). The callee was handed nothing and
+        # read the register as the harness left it: st0 FAIL on every state.
+        if xt is not None and xt > takes and xt + xd >= 0 and \
+                self.st.xd + self.own_xtakes() >= xt:
             takes = xt
         gives = takes + xd if xd is not None else 0
-        handed = [self.fpop() for _k in range(takes)]   # top first
+        self.handing = True
+        try:
+            handed = [self.fpop() for _k in range(takes)]   # top first
+        finally:
+            self.handing = False
+        # THE REGISTER STACK IS AS DEEP AS THE ORIGINAL'S. g's registers hold the stack the function came in
+        # with (the values it pushes live in locals, the exit puts them back), so a callee was handed its
+        # values on top of the caller's entry depth, not the caller's own. A callee that stores the status
+        # word reads TOP: 0x1031ae9e (the CRT's exp core) does `fnstsw [ebp-0xa0]; mov dl, [ebp-0x9f]` and
+        # hands dl back, and 0x1031ad51, which had replaced its caller's st0 and pushed nothing, came back
+        # with edx off by 8. The depth the original holds below the handed values is the entry depth plus
+        # what is left of the function's own stack; the registers move there for the call and back after.
+        xkeep = self.st.xd if takes or gives else 0
+        if xkeep:
+            self.stmt('g->top = (g->top - %du) & 7u;' % (xkeep & 7) if xkeep > 0 else
+                      'g->top = (g->top + %du) & 7u;' % (-xkeep & 7))
         for v in reversed(handed):                       # pushed bottom first: the callee finds them in order
             self.stmt('fpush(g, %s);' % (self.pr.p(v) if self.mode == 'emit' else ''))
+        # a callee that reads further up its caller's frame than the words it is passed (callee_frame_reads)
+        # finds there what the original had there: the caller's words in that range go to memory first
+        if op.type == X.X86_OP_IMM and self.mode == 'emit':
+            ext_ = callee_frame_reads(self.img, op.imm & 0xFFFFFFFF)
+            for off in sorted(self.st.s):
+                sl_ = self.st.s[off]
+                if E0 + 4 * n <= off < E0 + ext_ and sl_.size in (1, 2, 4) and sl_.kind == 'u' and off < 0:
+                    self.out.append('wr%d(%s, %s);' % (8 * sl_.size, self.pr.p(frame_addr(off)), self.pr.p(sl_.e)))
         ret_live = self.live(key_r('eax'))
         # the callee's frame sits exactly where the original's did: its locals' addresses are visible to
         # whatever it hands them to
@@ -3486,6 +3913,14 @@ class Lifter:
             for off in list(self.st.s):
                 if not self.stable(self.st.s[off].e) or self.given_away(off, self.st.s[off].e):
                     del self.st.s[off]
+        # ... except a callee that stores into its own argument words (callee_arg_writes): those words are
+        # read back from memory, where it left them
+        if op.type == X.X86_OP_IMM:
+            for k_, n_ in callee_arg_writes(self.img, op.imm & 0xFFFFFFFF):
+                for off in list(self.st.s):
+                    sl_ = self.st.s[off]
+                    if off < E0 + k_ + n_ and E0 + k_ < off + sl_.size:
+                        del self.st.s[off]
         self.st.written = set()
         taken = []
         for k in range(gives if gives > 0 else 0):
@@ -3495,6 +3930,9 @@ class Lifter:
                 taken.append(tv)
             else:
                 taken.append(V('fret%d' % k, 'd'))
+        if xkeep:
+            self.stmt('g->top = (g->top + %du) & 7u;' % (xkeep & 7) if xkeep > 0 else
+                      'g->top = (g->top - %du) & 7u;' % (-xkeep & 7))
         for v in reversed(taken):                        # back on our stack in the callee's order
             self.fpush(v)
 
@@ -3622,6 +4060,14 @@ class Lifter:
 
     def ret(self, ins):
         n = ins.operands[0].imm if ins.operands else 0
+        if self.esp_off() < -(VBASE + VBASE2) // 2:
+            # `leave; ret` on a frame esp was rebased onto (sp2: a VC __except block's `mov esp, [ebp-0x18]`,
+            # a tail of the CRT's that runs on its caller's ebp): it is this function's own return when esp
+            # is back on the word its caller's call pushed, and nothing this unit can follow when it is not
+            if self.mode == 'emit':
+                self.out.append('if (%s != sp0) rt_fatal(g, COW_IMG(0x%xu), "returns from another frame");'
+                                % (self.pr.p(self.st.r['esp']), ins.address))
+            self.st.r['esp'] = frame_addr(0)
         if self.esp_off() != 0:
             raise Refuse('ret with esp off the return address (%d) at %08x' % (self.esp_off(), ins.address))
         self.exit_pops.add(n)
@@ -3671,9 +4117,12 @@ class Lifter:
         if tail is not None:
             ex, ec = self.get('eax'), self.get('ecx')
             ed = self.get('edx')
-            lines.append('return cow_tailcall(g, %s, %s, %s, %s);' % (P.p(tail), P.p(ex), P.p(ec), P.p(ed))
+            # a jump on with esp put somewhere of the code's own choosing (deep None in finish_block) says so to
+            # the adapter, which cannot tell from esp whether the return happened (cow_rise.h cow_away)
+            tc = 'cow_tailcall_away' if getattr(self, 'tail_away', False) else 'cow_tailcall'
+            lines.append('return %s(g, %s, %s, %s, %s);' % (tc, P.p(tail), P.p(ex), P.p(ec), P.p(ed))
                          if self.eax_dead != 0xFFFFFFFF else
-                         'cow_tailcall(g, %s, %s, %s, %s);' % (P.p(tail), P.p(ex), P.p(ec), P.p(ed)))
+                         '%s(g, %s, %s, %s, %s);' % (tc, P.p(tail), P.p(ex), P.p(ec), P.p(ed)))
             if self.eax_dead == 0xFFFFFFFF:
                 lines.append('return;')
         elif retv is not None:
@@ -3694,8 +4143,15 @@ class Lifter:
         ex = getattr(self, 'exit_code', None)
         self.exit_code = None
         if t == 'ret':
+            self.has_ret = True
             if self.mode == 'emit':
                 self.out.extend(ex or ['return;'])
+            return
+        if t == 'badjump':
+            if self.mode == 'emit':
+                self.out.append('rt_fatal(g, COW_IMG(0x%xu), "jump to an address with no translation");' % term[1])
+                if self.eax_dead != 0xFFFFFFFF:
+                    self.out.append('return 0;')
             return
         if t == 'trap' or t == 'end':
             if self.mode == 'emit':
@@ -3704,9 +4160,32 @@ class Lifter:
                     self.out.append('return 0;')
             return
         if t in ('tail', 'tailind'):
+            deep = 0
             if self.esp_off() != 0:
-                raise Refuse('tail jump with esp off the return address (%d) at %08x' % (
-                    self.esp_off(), b.ins[-1].address if b.ins else a))
+                # into a fragment (BIAS) with as much of this frame on the stack as its `ret` takes off: the
+                # words go to the guest's stack, where the fragment reads them, and esp stays where it is
+                if t == 'tail' and self.esp_off() < 0 and term[1] in self.img.functions and \
+                        ret_bias(self.img, term[1]) == -self.esp_off():
+                    deep = -self.esp_off()
+                elif self.guest and self.esp_off() < -(VBASE + VBASE2) // 2:
+                    # esp rebased (sp2) and a jump on, into the shared epilogue of a VC SEH frame
+                    # (0x103268d6 -> 0x10326a8b): a guest frame is memory, the code jumped to finds it there.
+                    # Through a register the same: longjmp (0x103161a8: `mov esp, [edx + 0x10]; jmp [edx +
+                    # 0x14]`) and _JumpToContinuation (0x1031629f) put esp where the saved frame was and go on
+                    # at the saved address, on whatever stack that is.
+                    deep = None
+                elif -0x2000 < self.esp_off() <= 0x40:
+                    # INTO ANY CODE WITH ESP WHERE IT IS: the CRT's x87 tails (`jmp _fload_withFB` from
+                    # 0x103218d0 with 40 bytes of its frame still on the stack, 0x103162df's `jmp` 8 above its
+                    # return address) carry on in the stack as it stands. The frame goes to the guest's stack
+                    # and the code jumped to runs on it, as the original's does; whatever `ret` it reaches
+                    # takes the stack from there. A jump through a register the same: `pop eax; pop ecx;
+                    # xchg [esp], eax; jmp eax` (0x103162d3, the CRT's _CallSettingFrame tails) calls what it
+                    # was handed with the return address moved over its first argument.
+                    deep = -self.esp_off()
+                else:
+                    raise Refuse('tail jump with esp off the return address (%d) at %08x' % (
+                        self.esp_off(), b.ins[-1].address if b.ins else a))
             if t == 'tail':
                 tgt = E.img(term[1])
             else:
@@ -3715,10 +4194,20 @@ class Lifter:
             self.in_term = True
             for r in ('eax', 'ecx', 'edx'):
                 self.use(key_r(r))
-            if self.gesp != 0:
-                self.stmt('g->esp = sp0;')
-                self.gesp = 0
+            self.tail_away = deep is None
+            if deep is None:
+                self.has_away = True
+                self.spill_frame(-0x100000)
+                self.stmt('g->esp = %s;' % (self.pr.p(self.st.r['esp']) if self.mode == 'emit' else ''))
+                self.gesp = None
+            else:
+                if deep:
+                    self.spill_frame(-deep)
+                if self.gesp != -deep:
+                    self.stmt('g->esp = %s;' % (self.pr.p(frame_addr(-deep)) if self.mode == 'emit' else ''))
+                    self.gesp = -deep
             self.emit_exit(tail=tgt)
+            self.tail_away = False
             self.in_term = False
             if self.mode == 'emit':
                 self.out.extend(self.exit_code)
@@ -3726,6 +4215,10 @@ class Lifter:
         succs = b.succ
         for s in succs:
             self.reach(a, s)
+        if t == 'switch' and self.mode != 'emit':
+            for tgt in dict.fromkeys(term[1]):
+                if tgt not in succs:
+                    self.tail_lines(tgt)            # what a case into another entry reads (scan)
         if self.mode != 'emit':
             return
         P = self.pr
@@ -3745,6 +4238,9 @@ class Lifter:
             self.out.append('switch (%s - RD)' % P.p(idx))
             self.out.append('{')
             for tgt in dict.fromkeys(term[1]):
+                if tgt not in edges:
+                    self.out.append('case 0x%xu: { %s }' % (tgt, ' '.join(self.tail_lines(tgt))))
+                    continue
                 if same or not edges[tgt]:
                     self.out.append('case 0x%xu: goto L_%08x;' % (tgt, tgt))
                 else:
@@ -3755,6 +4251,47 @@ class Lifter:
                 self.out.append('return 0;')
             else:
                 self.out.append('return;')
+
+    def freeze_sp2(self):
+        """before sp2 moves again (a second _alloca, 0x1000dad0; an __except block's esp restore after an
+        _alloca, 0x103268d6): what holds an address from the rebase so far keeps it through a copy of sp2 taken
+        now, and the words cached from that part of the stack are read back from memory, where a guest frame
+        keeps them"""
+        if self.esp_off() >= -(VBASE + VBASE2) // 2 and 'sp2' not in E.vars_of(self.st.r['esp']):
+            used = any('sp2' in E.vars_of(v) for r_, v in self.st.r.items() if r_ != 'esp')
+            if not used:
+                return
+        keep_ = 'sp2_%x' % self.ins.address
+        self.decls.setdefault(keep_, 'uint32_t')
+        if self.mode == 'emit':
+            self.out.append('%s = sp2;' % keep_)
+        env_ = {'sp2': V(keep_)}
+        for r_ in list(self.st.r):
+            if r_ != 'esp':
+                self.st.r[r_] = E.subst(self.st.r[r_], env_)
+        for off_ in list(self.st.s):
+            if off_ < -(VBASE + VBASE2) // 2 or 'sp2' in E.vars_of(self.st.s[off_].e):
+                del self.st.s[off_]
+
+    def tail_lines(self, tgt):
+        """the statements of a tail jump to `tgt` from here, esp where it is (finish_block's 'tail'), as a list"""
+        old_out, old_gesp = self.out, self.gesp
+        self.out = []
+        deep = -self.esp_off()
+        self.has_tail = True
+        self.in_term = True
+        for r in ('eax', 'ecx', 'edx'):
+            self.use(key_r(r))
+        if deep:
+            self.spill_frame(-deep)
+        if self.gesp != -deep and self.mode == 'emit':
+            self.out.append('g->esp = %s;' % self.pr.p(frame_addr(-deep)))
+        self.emit_exit(tail=E.img(tgt))
+        self.in_term = False
+        lines = self.out + list(self.exit_code or [])
+        self.exit_code = None
+        self.out, self.gesp = old_out, old_gesp
+        return lines
 
     def norm_x87(self):
         x = list(self.st.x)
@@ -4061,6 +4598,30 @@ def lift(img, entry):
     """the lift. First with the conclusion "a call that leaves esp off where paths meet never returns" held
     back wherever an unknown callee's cleanup could be what is off (Lifter.merge, NORET_HOLD); when that does
     not come out, the way it always was."""
+    BIAS.pop(entry, None)
+    try:
+        try:
+            return _lift_held(img, entry)
+        except Refuse as r0:
+            if not str(r0).startswith('fnstsw without a compare in the block') or entry in TRACK_SW:
+                raise
+            TRACK_SW.add(entry)
+            return _lift_held(img, entry)
+    except Refuse as r:
+        # every way came out with esp above the return address at `ret` by the same bytes: a fragment
+        m = re.search(r'^ret with esp off the return address \((\d+)\)', str(r))
+        k = int(m.group(1)) if m else 0
+        if not (0 < k <= 0x1000 and k % 4 == 0):
+            raise
+        BIAS[entry] = k
+        try:
+            return _lift_held(img, entry)
+        except Refuse:
+            BIAS.pop(entry, None)
+            raise r
+
+
+def _lift_held(img, entry):
     NORET_HOLD.add(entry)
     POPS_TIES.pop(entry, None)
     try:
@@ -4234,8 +4795,13 @@ def scan(L):
 
 # (register saves are not arguments, the vtables' counts, esp rebased where paths meet): plain first.
 # The rebase (allow_rebase) is not among them: of 7 functions it lifted, 3 failed the judge, 0x1000e250 (the
-# _alloca case it is for) among them - wrong arguments after the merge. Until that is found it stays off.
-ATTEMPTS = ((False, False, False), (True, False, False), (False, True, False), (True, True, False))
+# _alloca case it is for) among them - wrong arguments after the merge, it was said; it stayed off.
+# It comes back as the last attempts, for the functions every other attempt refuses: the compile failure
+# behind those lifts was the block-entry code naming sp2 at a block past the rebase (entry_support now leaves
+# those blocks out), and 0x1000e250 and 0x102e1c0b then pass the judge on every state it has (weak, no
+# mismatch); a variable-size probe rebases the same way (call()).
+ATTEMPTS = ((False, False, False), (True, False, False), (False, True, False), (True, True, False),
+            (False, False, True), (True, True, True))
 
 
 def scan_fitted(L):
@@ -4253,7 +4819,7 @@ def scan_fitted(L):
         try:
             return _scan_fitted(L)
         except Refuse as r:
-            if not str(r).startswith(SHAPE_ERRORS):
+            if not str(r).startswith(SHAPE_ERRORS + ('stack probe of a variable size', 'esp set to a non-frame value')):
                 if first is None:
                     raise
                 raise first
@@ -4682,7 +5248,8 @@ def solve_pops(L):
             continue
         term = b.term[0] if b.term else None
         if term in ('tail', 'tailind'):
-            s.add(cur == 0)
+            tb_ = ret_bias(L.img, b.term[1]) if term == 'tail' and b.term[1] in L.img.functions else None
+            s.add(cur == -(tb_ or 0))
             s.add(xcur == xret)
             continue
         for t in b.succ:
@@ -4700,7 +5267,7 @@ def solve_pops(L):
     for reg, at_ in restored_at:
         if saved_at.get(reg):
             cost.append(z3.If(z3.Or([at_ == s_ for s_ in saved_at[reg]]), 0, 1))
-    s.add(esp_in[L.entry] == 0)
+    s.add(esp_in[L.entry] == -BIAS.get(L.entry, 0))
     s.add(xd_in[L.entry] == 0)
     for e_ in ebp_set:
         s.add(ebp == e_)
@@ -4825,7 +5392,7 @@ def lift_mode(img, entry, guest):
         try:
             return _lift_once(img, entry, guest, cfg)
         except Refuse as r:
-            if not str(r).startswith(SHAPE_ERRORS):
+            if not str(r).startswith(SHAPE_ERRORS + ('stack probe of a variable size', 'esp set to a non-frame value')):
                 if first is None:
                     raise
                 raise first
@@ -5053,9 +5620,11 @@ def structure(L):
             if nxt == st[5:-1] + ':':
                 continue
         lines.append(ln)
-    used = set(re.findall(r'goto (L_[0-9a-f]{8});|: goto (L_[0-9a-f]{8});', '\n'.join(lines)))
+    # a tail block's key is TAIL_KEY + its target, 11 digits: a jump into a fragment from two places goes to
+    # it by `goto` (0x100a1dc0: `goto L_100100a1eb2;` with no label written: did not compile)
+    used = set(re.findall(r'goto (L_[0-9a-f]{8,});|: goto (L_[0-9a-f]{8,});', '\n'.join(lines)))
     used = {u for pair in used for u in pair if u}
-    used |= set(re.findall(r'goto (L_[0-9a-f]{8})', '\n'.join(lines)))
+    used |= set(re.findall(r'goto (L_[0-9a-f]{8,})', '\n'.join(lines)))
     res = []
     dead = False
     for ln in lines:
@@ -5141,6 +5710,10 @@ def entry_support(L, words, declared):
 
     for a in L.order:
         if a == L.entry or a not in L.facts or a not in L.code:
+            continue
+        if L.facts[a]['esp'] is not None and L.facts[a]['esp'] < -(VBASE + VBASE2) // 2:
+            # esp rebased where paths met (sp2): where sp2 sits is the path's own, nothing a state can say
+            why_not[a] = 'esp rebased (sp2)'
             continue
         try:
             st = L.entry_state(a)
@@ -5260,7 +5833,8 @@ def assemble(L):
     support, unsupported = entry_support(L, words, declared)
     L.entry_unsupported = unsupported
     cq = 'const ' if not support else ''      # a unit with block entries sets its inputs a second way
-    decl.append('%suint32_t sp0 = COW_ENTRY_SP0(g);' % cq)
+    bias_ = (' + 0x%xu' % BIAS[L.entry]) if BIAS.get(L.entry) else ''
+    decl.append('%suint32_t sp0 = COW_ENTRY_SP0(g)%s;' % (cq, bias_))
     if 'sp1' in words or (L.guest and L.sp1 is not None):
         k, m = L.sp1
         decl.append('%suint32_t sp1 = (sp0 - 0x%xu) & 0x%xu;' % (cq, (-k) & 0xFFFFFFFF, m))
@@ -5312,7 +5886,7 @@ def assemble(L):
         fx = ['#ifdef COW_BLOCK_ENTRY',
               '/* BLOCK ENTRY (judge 14): the guest made to agree with what the unit assumes at a block, before both',
               '   sides start there (tools/cow/cowdiff.c, --pin-entry). 0: not a block the unit can start at. */',
-              'int cow_entry_fix_%s(Guest* g, uint32_t at)' % hexe, '{', '    const uint32_t sp0 = g->esp;']
+              'int cow_entry_fix_%s(Guest* g, uint32_t at)' % hexe, '{', '    const uint32_t sp0 = g->esp%s;' % bias_]
         if 'sp1' in words or (L.guest and L.sp1 is not None):
             k, m = L.sp1
             fx.append('    const uint32_t sp1 = (sp0 - 0x%xu) & 0x%xu;' % ((-k) & 0xFFFFFFFF, m))
@@ -5342,10 +5916,23 @@ def assemble(L):
         fn = fn + '\n' + fixfn
     tail_check = ('    if (g->esp > sp0)\n        return; /* left through a tail call: the callee returned for us */\n'
                   if L.has_tail else '')
-    adapter = ('/* COW_ADAPTER BEGIN */\nvoid cow_adapter_%s(Guest* g)\n{\n    const uint32_t sp0 = COW_ENTRY_SP0(g);\n'
-               '%s\n%s    g->esp = sp0;\n    rt_return(g, %s, %du);\n}\n/* COW_ADAPTER END */\n') % (
-        hexe, ('    const uint32_t r = %s(g);' % fn_name) if not void else '    %s(g);' % fn_name,
-        tail_check, 'r' if not void else 'g->eax', L.ret_pop)
+    if getattr(L, 'has_away', False):
+        tail_check = ('    if (cow_away)\n    {\n        cow_away = 0;\n        return; /* left on the stack it jumped to */\n'
+                      '    }\n') + tail_check
+    if getattr(L, 'has_away', False) and not getattr(L, 'has_ret', True):
+        # NO RET OF ITS OWN: every way out is a jump on (longjmp 0x103161a8, _JumpToContinuation 0x1031629f:
+        # esp is put where a saved frame was, wherever that is) or a trap. What the code jumped to did
+        # whatever returning there is, on its own stack; nothing is left for the adapter to do, as nothing is
+        # left for the original's `jmp` (it returns straight after rt_call_indirect).
+        adapter = ('/* COW_ADAPTER BEGIN */\nvoid cow_adapter_%s(Guest* g)\n{\n    %s(g);\n}\n/* COW_ADAPTER END */\n'
+                   % (hexe, fn_name))
+        tail_check = None
+    if tail_check is not None:
+        adapter = ('/* COW_ADAPTER BEGIN */\nvoid cow_adapter_%s(Guest* g)\n{\n    const uint32_t sp0 = COW_ENTRY_SP0(g)'
+                   + bias_ + ';\n%s\n%s    g->esp = sp0;\n    rt_return(g, %s, %du);\n}\n/* COW_ADAPTER END */\n') % (
+            hexe, ('    cow_away = 0;\n' if getattr(L, 'has_away', False) else '')
+            + (('    const uint32_t r = %s(g);' % fn_name) if not void else '    %s(g);' % fn_name),
+            tail_check, 'r' if not void else 'g->eax', L.ret_pop)
     use = L.img.retuse.get(hexe)
     stack_args = int(use[1]) if use else 0
     label = use[0] if use else 'strict'

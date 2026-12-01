@@ -70,6 +70,17 @@ typedef struct
        to the x87 stack what the callee would, so the caller goes on from the stack the program has. */
     const unsigned* x87;
     unsigned int x87_count;
+    /* ---- judge 19, A FRAGMENT'S PARENT FRAME: the bytes the entry's `ret` finds above the return address
+       (judge2.frame_bias), 0 for a function. Every state of such a row is entered with that many words below
+       the return address, as the jump from its parent enters it (THE PARENT'S WORDS, cowdiff.c). */
+    unsigned int ret_bias;
+    /* ---- judge 20, AN ENTRY THAT NEVER RETURNS: 1 when no path from the entry ever leaves it (every path
+       ends in a trap, `int 6`, or in a call that never returns: judge2.noreturn). The original then
+       completes in no state, so `no clean state` is all a search can ever give it. What it does before it
+       stops is still compared: a state counts only when both sides stop ALIKE (SAME CRASH: the exception,
+       its address, every word outside the frame, every call). A row whose every state does that PASSes with
+       clean=0 and says noret=1; judge2.tier counts its same-crash states where another row counts clean. */
+    unsigned int noret;
 } CowBatchRow;
 
 extern const CowBatchRow* cow_batch_rows;   /* NULL in a single-entry build */
