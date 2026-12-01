@@ -1,11 +1,10 @@
 entry,bytes,state,reason,detail
-1004a980,14011,weak,states reach 30-70% of its blocks; rise's own lift: weak,"blocks 2435/3678, clean 1005"
 10311ef0,13077,no unit yet,lifts; judge: compile_blocked,
 1029d730,8980,stale,not judged by this judge yet,
 10011a00,5355,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 1266/1425, clean 622"
 102fdab4,4504,stale,not judged by this judge yet,
 102ff81c,4436,stale,not judged by this judge yet,
-1008b460,3918,silver,states reach 70-99% of its blocks; rise's own lift: weak,"blocks 1059/1124, clean 1375"
+1008b460,3918,silver,states reach 70-99% of its blocks; rise's own lift: weak,"blocks 1083/1124, clean 2108"
 102e90fa,3892,stale,not judged by this judge yet,
 10102340,3877,timeout,timeout: timeout,"1 mismatch(es), first at state 1762 (timeout) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=1128 afault=634 asy"
 1026be74,3548,parked (no unit),"lifts; the judge used up its budget on the lift (timeout): booked, and it will be asked again only when the lifter writes a different text",lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)
@@ -36,14 +35,13 @@ entry,bytes,state,reason,detail
 102eb95f,1304,stale,not judged by this judge yet,
 102f4c8d,1299,parked (no unit),lifts; judge: compile_blocked,
 100d8520,1256,parked (no unit),lifts; judge: compile_blocked,
-10249615,1238,silver,"states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it","blocks 398/449, clean 592"
 102bd021,1200,stale,not judged by this judge yet,
 102dbe10,1191,stale,not judged by this judge yet,
 1028ab70,1137,stale,not judged by this judge yet,
 10290b80,1106,stale,not judged by this judge yet,
 102e7b1e,1084,stale,not judged by this judge yet,
 102e1026,1043,stale,not judged by this judge yet,
-102bd511,1037,silver,"states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it","blocks 259/313, clean 472"
+102bd511,1037,silver,"states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it","blocks 288/313, clean 674"
 102baef0,1032,stale,not judged by this judge yet,
 102df604,1027,stale,not judged by this judge yet,
 102e1c0b,1018,silver,states reach 70-99% of its blocks; rise's own lift: weak,"blocks 298/310, clean 656"
@@ -61,7 +59,7 @@ entry,bytes,state,reason,detail
 102e0ad0,930,weak,states reach under 30% of its blocks; rise's own lift: weak,"blocks 29/320, clean 755"
 102eb2c8,929,parked (no unit),lifts; judge: memory,
 102d745b,909,stale,not judged by this judge yet,
-1000ef30,902,silver,states reach 70-99% of its blocks; rise's own lift: weak,"blocks 238/328, clean 750"
+1000ef30,902,silver,states reach 70-99% of its blocks; rise's own lift: weak,"blocks 319/328, clean 750"
 1030ba2a,901,stale,not judged by this judge yet,
 101bc100,888,parked (no unit),lifts; judge: compile_blocked,
 103246d8,888,silver,states reach 70-99% of its blocks; rise's own lift: weak,"blocks 273/275, clean 940"
@@ -87,7 +85,7 @@ entry,bytes,state,reason,detail
 102ad490,763,stale,not judged by this judge yet,
 10292760,761,stale,not judged by this judge yet,
 1031c03e,758,stale,not judged by this judge yet,
-102133c0,747,weak,states reach 30-70% of its blocks; rise's own lift: no clean state,"blocks 70/224, clean 501"
+102133c0,747,weak,states reach 30-70% of its blocks; rise's own lift: no clean state,"blocks 125/224, clean 474"
 10300970,738,stale,not judged by this judge yet,
 10008ab0,729,parked (no unit),lifts; judge: fault,
 102e5838,721,stale,not judged by this judge yet,
@@ -157,7 +155,7 @@ entry,bytes,state,reason,detail
 102d2440,477,fail,fail: memory,"10 mismatch(es), first at state 2 (memory) fault 0/0 @00997cb0 7ffffffd/7ffffffe x2 arena store=value A:1/7ffffffd B:1/7ffffffe reg=- 00000000/00000000 esp=00cc37d4/00cc37d4 clean=25 afault=43 asym=0 "
 10319646,473,stale,not judged by this judge yet,
 102b60e0,469,stale,not judged by this judge yet,
-102bcc5f,469,silver,states reach 70-99% of its blocks; rise's own lift: weak,"blocks 153/157, clean 924"
+102bcc5f,469,silver,states reach 70-99% of its blocks; rise's own lift: weak,"blocks 156/157, clean 915"
 102dd405,469,stale,not judged by this judge yet,
 103224e3,469,stale,not judged by this judge yet,
 10312cf2,467,parked (no unit),lifts; judge: compile_blocked,
@@ -196,7 +194,6 @@ entry,bytes,state,reason,detail
 102cf0a0,411,fail,fail: memory,"10 mismatch(es), first at state 272 (memory) fault 0/0 @0099325c fffffff8/ffffff08 x5 arena store=value A:1/fffffff8 B:1/ffffff08 reg=- 00000000/00000000 esp=00cc37d4/00cc37d4 clean=399 afault=1368 as"
 10293a20,410,stale,not judged by this judge yet,
 102a4130,405,timeout,timeout: wall timeout,"1 mismatch(es), first at state 110 (wall timeout) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=71 afault=39 as"
-10319a0f,405,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 136/138, clean 922"
 1007cba0,404,parked (no unit),"lifts; the judge used up its budget on the lift (timeout): booked, and it will be asked again only when the lifter writes a different text",lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)
 1004e720,402,timeout,timeout: timeout,"1 mismatch(es), first at state 1305 (timeout) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=364 afault=941 asym"
 102b0c90,400,stale,not judged by this judge yet,
@@ -393,7 +390,7 @@ entry,bytes,state,reason,detail
 10317e4a,204,stale,not judged by this judge yet,
 102fb420,203,stale,not judged by this judge yet,
 10307a45,203,stale,not judged by this judge yet,
-10314653,203,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 75/79, clean 2022"
+10314653,203,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 76/79, clean 2019"
 103226ef,203,stale,not judged by this judge yet,
 102e71e7,202,stale,not judged by this judge yet,
 10308374,202,stale,not judged by this judge yet,

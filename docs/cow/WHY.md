@@ -2,22 +2,21 @@
 
 <!-- written by tools/cow/why_table.py (cycle step 8) - do not edit -->
 
-Judge `c7dd3964c3ff`. Every function on the scoreboard that is not proven, by reason; 1575 functions, 10.85% of the code bytes. One row per function: [WHY.csv](WHY.csv).
+Judge `c7dd3964c3ff`. Every function on the scoreboard that is not proven, by reason; 1572 functions, 10.35% of the code bytes. One row per function: [WHY.csv](WHY.csv).
 
 | state | reason | functions | % of code bytes |
 | --- | --- | ---: | ---: |
 | stale | not judged by this judge yet | 1340 | 7.25% |
 | parked (no unit) | lifts; judge: compile_blocked | 36 | 0.58% |
 | no unit yet | lifts; judge: compile_blocked | 12 | 0.51% |
-| weak | states reach 30-70% of its blocks; rise's own lift: weak | 2 | 0.45% |
-| silver | states reach 70-99% of its blocks; rise's own lift: silver | 12 | 0.39% |
+| silver | states reach 70-99% of its blocks; rise's own lift: silver | 11 | 0.37% |
 | parked (no unit) | lifts; the judge used up its budget on the lift (timeout): booked, and it will be asked again only when the lifter writes a different text | 8 | 0.24% |
 | silver | states reach 70-99% of its blocks; rise's own lift: weak | 6 | 0.24% |
 | timeout | timeout: timeout | 7 | 0.20% |
 | parked (no unit) | lifts; judge: no clean state | 51 | 0.17% |
 | parked (no unit) | lifts; judge: memory | 12 | 0.15% |
 | weak | states reach under 30% of its blocks; rise's own lift: weak | 4 | 0.14% |
-| silver | states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 3 | 0.14% |
+| silver | states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 2 | 0.10% |
 | timeout | timeout: wall timeout | 7 | 0.07% |
 | fail | fail: memory | 3 | 0.04% |
 | silver | states reach 70-99% of its blocks; rise's own lift: compile_blocked | 3 | 0.03% |
@@ -33,6 +32,7 @@ Judge `c7dd3964c3ff`. Every function on the scoreboard that is not proven, by re
 | fail | fail: call args | 1 | 0.01% |
 | silver | states reach all of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 1 | 0.01% |
 | fail | fail: callee-saved register | 2 | 0.01% |
+| weak | states reach 30-70% of its blocks; rise's own lift: weak | 1 | 0.01% |
 | parked (no unit) | lifts; judge: compile_error | 1 | 0.01% |
 | silver | states reach all of its blocks; rise's own lift: compile_blocked | 2 | 0.01% |
 | hand unit in progress | a hand unit, not finished | 6 | 0.01% |
@@ -53,27 +53,24 @@ Every instruction site a weak or silver unit never reached in a clean state, gro
 
 | why | sites | units |
 | --- | ---: | ---: |
-| seek made a state for it; the judge's run went elsewhere | 1830 | 12 |
-| seek: time budget | 735 | 3 |
-| seek gave no states: seek gave no states | 248 | 7 |
-| aimed states ranked no higher: the original faults in every new state : nothing new was judged | 238 | 2 |
-| aimed states FAILed at state 914: fault (1 state(s) shed first) | 159 | 1 |
-| aimed states ranked no higher: the try ranks no higher: silver, 480/617 reached | 137 | 1 |
-| seek: reached, but the run does not finish: cannot send the branch that way | 136 | 1 |
+| not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools | 890 | 6 |
+| aimed states ranked no higher: the try ranks no higher: weak, 240/945 reached | 705 | 1 |
+| seek made a state for it; the judge's run went elsewhere | 288 | 6 |
+| aimed states FAILed at state 696: fault (2 state(s) shed first) | 159 | 1 |
+| seek: time budget | 74 | 1 |
 | aimed states FAILed at state 197: fault | 60 | 1 |
-| aimed states FAILed at state 146: fault (8 state(s) shed first) | 35 | 1 |
-| aimed states ranked no higher: the try ranks no higher: silver, 882/916 reached | 34 | 1 |
+| aimed states ranked no higher: the original faults in every new state : nothing new was judged | 53 | 2 |
+| seek gave no states: seek gave no states | 47 | 7 |
+| aimed states ranked no higher: the try ranks no higher: silver, 88/124 reached | 36 | 1 |
+| aimed states FAILed at state 146: fault | 35 | 1 |
 | aimed states ranked no higher: the try ranks no higher: weak, 8/36 reached | 28 | 1 |
-| aimed states FAILed at state 238: fault | 18 | 1 |
-| aimed states ranked no higher: the try ranks no higher: silver, 199/265 reached | 16 | 1 |
-| aimed states ranked no higher: the try ranks no higher: silver, 166/181 reached | 15 | 1 |
+| aimed states FAILed at state 239: fault | 18 | 1 |
+| new states never ran: row budget | 15 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 41/55 reached | 14 | 1 |
-| seek: cannot send the branch that way | 13 | 1 |
-| seek: call arguments reach above the frame | 7 | 1 |
+| seek: reached, but the run does not finish: cannot send the branch that way | 9 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 122/126 reached | 4 | 1 |
+| aimed states ranked no higher: the try ranks no higher: silver, 31/35 reached | 4 | 1 |
 | aimed states ranked no higher: the try ranks no higher: weak, 8/12 reached | 4 | 1 |
-| seek: reached, but the run does not finish: a read or write in the null page | 3 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 44/47 reached | 3 | 1 |
-| aimed states ranked no higher: the try ranks no higher: weak, 43/45 reached | 2 | 1 |
-| seek: reached, but the run does not finish: the path ends in a trap | 2 | 1 |
+| aimed states ranked no higher: the try ranks no higher: silver, 273/275 reached | 2 | 1 |
 | every site reached; too few clean states (the grind's) | 0 | 3 |
