@@ -662,6 +662,21 @@ def stub_targets(entry):
     return tuple(out)
 
 
+def scrap(entry):
+    """A UNIT'S OWN HARNESS IS TAKEN AWAY ONCE IT HAS ANSWERED. build() links every unit it is asked about into
+    an exe of its own (a whole image, with its pdb and ilk), from a target source and object of its own, and
+    the next ask links it again whatever is there: nothing ever read one back, and nothing ever removed
+    one. 322.8 GB of them stood under build/cowdiff on 2026-12-01 and, with the provers' directories, filled
+    the drive. Kept only where the caller asked for the exe itself (--build-only) or brought its own
+    (--no-build). The shared objects, which are the cache the next link is made from, stay."""
+    for name in ('cowdiff_%s.exe', 'cowdiff_%s.pdb', 'cowdiff_%s.ilk', 'cowdiff_%s.rsp', 'cowdiff_%s.exp',
+                 'cowdiff_%s.lib', 'cowdiff_target_%s.c', 'cowdiff_target_%s.obj'):
+        try:
+            os.remove(os.path.join(COWDIR, name % entry))
+        except OSError:
+            pass
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('entry', nargs='?', help='0x100083b0')
@@ -789,6 +804,8 @@ def main():
         elif os.path.isfile(os.path.join(ROOT, 'cow', 'unreached', entry + '.txt')):
             os.remove(os.path.join(ROOT, 'cow', 'unreached', entry + '.txt'))
             print('removed cow/unreached/%s.txt (now at full coverage)' % entry)
+    if not args.no_build:
+        scrap(entry)
     if args.entry and not getattr(args, 'count', False):
         stamp_phase('cowdiff_done', args.entry,
                     ('PASS' if proc.returncode == 0 else 'FAIL'))

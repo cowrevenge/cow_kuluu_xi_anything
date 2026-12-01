@@ -25,6 +25,8 @@ _gm=int(os.environ.get('GEN_MAX','75'))
 if len(need)>_gm:
     _st=len(need)/_gm; need=[need[int(k*_st)] for k in range(_gm)]
 import capstone,pefile
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import callpop
 from capstone import x86
 pe=pefile.PE(HDLL); IB=pe.OPTIONAL_HEADER.ImageBase; IMG=pe.get_memory_mapped_image()
 MD=capstone.Cs(capstone.CS_ARCH_X86,capstone.CS_MODE_32); MD.detail=True
@@ -81,15 +83,17 @@ for a_,n_ in FNS:
         o=i.operands[0]
         if o.type==x86.X86_OP_MEM and o.mem.base!=0 and o.mem.index==0 and 0<=o.mem.disp<0x1000:
             n=len(blk)
-            pops.setdefault(o.mem.disp,set()).add(n)
+            # what the stub takes off is what the code after this call leaves it (callpop): the caller's own
+            # `add esp` / `pop ecx` cleanup means 0
+            pops.setdefault(o.mem.disp,set()).add((n,callpop.stub_pop(IMG,IB,i.address,n)))
         blk=[]
     elif m.startswith('j') or m=='ret' or (m in('add','sub') and i.op_str.startswith('esp')): blk=[]
 VTM=[];STUBS=[]
 for off,ns in sorted(pops.items()):
     if len(ns)!=1 or len(STUBS)>=30: continue
-    n=ns.pop(); t=0xC0DE0000+off
+    n,pp=ns.pop(); t=0xC0DE0000+off
     VTM.append({'where':'heap','off':'0x%x'%(VT+off),'bytes':t.to_bytes(4,'little').hex()})
-    STUBS.append({'target':'0x%08x'%t,'eax':'0x0','pop':'0x%x'%(4*n),'nargs':n})
+    STUBS.append({'target':'0x%08x'%t,'eax':'0x0','pop':'0x%x'%pp,'nargs':n})
 print('vtable slots stubbed:',len(STUBS))
 def objword0(o):
     return {'where':'heap','off':'0x%x'%int(o.split('+')[1],16),'bytes':'&heap+0x%x'%VT}
@@ -119,16 +123,16 @@ for b in need:
             elif i.mnemonic=='call':
                 o=i.operands[0]
                 if o.type==x86.X86_OP_MEM and o.mem.base!=0 and o.mem.index==0 and 0<=o.mem.disp<0x1000 and o.mem.disp not in loc:
-                    loc[o.mem.disp]=len(blk)
+                    loc[o.mem.disp]=(len(blk),callpop.stub_pop(IMG,IB,i.address,len(blk)))
                 blk=[]
             elif i.mnemonic in('ret','jmp'): break
             elif i.mnemonic.startswith('j') or (i.mnemonic in('add','sub') and i.op_str.startswith('esp')): blk=[]
         st_=[u for u in STUBS if (int(u['target'],16)-0xC0DE0000) not in loc]
         vt_=list(VTM)
-        for off,n in loc.items():
+        for off,(n,pp) in loc.items():
             if len(st_)>=30: break
             t=0xC0DE0000+off
-            st_.append({'target':'0x%08x'%t,'eax':'0x0','pop':'0x%x'%(4*n),'nargs':n})
+            st_.append({'target':'0x%08x'%t,'eax':'0x0','pop':'0x%x'%pp,'nargs':n})
             if not any(x['where']=='heap' and int(x['off'],16)==VT+off for x in vt_):
                 vt_.append({'where':'heap','off':'0x%x'%(VT+off),'bytes':t.to_bytes(4,'little').hex()})
         if loc and not STUBS: vt_+=[objword0(o) for o in POOL]

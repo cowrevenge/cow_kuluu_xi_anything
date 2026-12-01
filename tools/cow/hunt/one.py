@@ -120,7 +120,7 @@ def covered(r):
 
 
 def finish(r, note=''):
-    json.dump({'entry': e, 'ver': 6, 'tier': r.get('tier'), 'blocks': r.get('blocks'), 'clean': r.get('clean'), 'note': note,
+    json.dump({'entry': e, 'ver': 7, 'tier': r.get('tier'), 'blocks': r.get('blocks'), 'clean': r.get('clean'), 'note': note,
                'raw': str(r.get('raw') or '')[:200], 'text': TEXT, 'states': KF},
               open(os.path.join(W, 'result.json'), 'w', encoding='utf-8'))
     say('END', r.get('tier'), r.get('blocks'), note)
@@ -187,8 +187,17 @@ def main():
         prev = m
         d = os.path.join(W, 'st%d' % it); os.makedirs(d, exist_ok=True)
         sf = os.path.join(d, e + '.json')
-        if sh([PY, os.path.join(HERE, 'autostub2.py'), e, sf, SEEDS + ',' + KF + ',' + S], 600, dict(env, MS=MISS, HUNT_TEXT=TEXT),
-              os.path.join(W, 'stub.log')) or not states(sf):
+        # block states for what is missed NOW (what the first set reached is not what this one reaches: more
+        # pinned states leave fewer fuzzed ones, 0x102e1c0b lost 0x102e1d44.. that way), and the callees around
+        # it answered on top of them
+        gf = os.path.join(d, 'gen.json')
+        sh([PY, os.path.join(HERE, 'genstates.py'), TEXT, e, MISS, gf, sz], 900, env, os.path.join(W, 'gen.log'))
+        if sh([PY, os.path.join(HERE, 'autostub2.py'), e, sf, SEEDS + ',' + KF + ',' + S + ',' + gf], 600,
+              dict(env, MS=MISS, HUNT_TEXT=TEXT), os.path.join(W, 'stub.log')) or not states(sf):
+            dump(sf, states(gf))
+        else:
+            dump(sf, states(gf) + states(sf))
+        if not states(sf):
             break
         sh([PY, os.path.join(HERE, 'mend.py'), e, d, tree], 900, dict(env, MEND_CH='60', IT='3'), os.path.join(W, 'mend.log'))
         kc = os.path.join(W, 'kc%d.json' % it)

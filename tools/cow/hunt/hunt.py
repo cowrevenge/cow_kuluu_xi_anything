@@ -83,7 +83,7 @@ def main():
             r = json.load(open(os.path.join(WORK, 'B', e, 'result.json'), encoding='utf-8'))
         except (OSError, ValueError):
             return False
-        return r.get('tier') == 'gold' or (r.get('ver') == 6 and r.get('tier') is not None)
+        return r.get('tier') == 'gold' or (r.get('ver') == 7 and r.get('tier') is not None)
     left = [t for t in todo if not done(t[0])]
     print('hunt: %d functions, %d already done, %d at a time' % (len(todo), len(todo) - len(left), a.slots), flush=True)
     lock, t0, n = threading.Lock(), time.time(), [0, 0]

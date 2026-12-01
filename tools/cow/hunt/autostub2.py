@@ -35,7 +35,7 @@ cal={}
 for m in M:
     k=pos.get(m)
     if k is None: continue
-    for j in range(max(0,k-16),min(len(ins),k+9)):
+    for j in range(max(0,k-32),min(len(ins),k+9)):
         i=ins[j]
         if i.mnemonic=='call' and i.operands[0].type==x86.X86_OP_IMM:
             t=i.operands[0].imm&0xffffffff
@@ -93,11 +93,31 @@ def _near_first(S,cap):
         if id(s) not in ids: out.append(s)
     return out
 if len(S)*len(EV)>1400: S=_near_first(S,1400//len(EV))
+# WHAT AN ANSWERED OBJECT HOLDS. A callee answered with an object hands the code memory, and the code then walks it
+# and compares what it finds: `cmp word ptr [ecx], 0x27` in a copy loop (0x1000d83e) is reached only where the string
+# the callee made holds an apostrophe. The object gets a run of the values the code near what is missed compares
+# memory with, at the size it compares them, then a terminating 0.
+CMPS=[]
+for m_ in sorted(M):
+    k_=pos.get(m_)
+    if k_ is None: continue
+    for j in range(max(0,k_-24),min(len(ins),k_+24)):
+        i=ins[j]
+        if i.mnemonic=='cmp' and len(i.operands)==2 and i.operands[0].type==x86.X86_OP_MEM and i.operands[1].type==x86.X86_OP_IMM:
+            v=(i.operands[0].size,i.operands[1].imm&((1<<(8*i.operands[0].size))-1))
+            if v[1] and v not in CMPS: CMPS.append(v)
+FILL=[]
+if CMPS:
+    sz_=CMPS[0][0]; run=[0x41]+[v for z,v in CMPS if z==sz_]+[0x42]+[v for z,v in CMPS if z==sz_]+[0]
+    FILL=[{'where':'heap','off':'0x170040','bytes':b''.join(x.to_bytes(sz_,'little') for x in run).hex()}]
 for ev in EV:
     for s in S:
         t=json.loads(json.dumps(s))
         for x in ('_mends','_g','_dep'): t.pop(x,None)
         st=[u for u in t.get('stubs',[]) if int(u['target'],16) not in cal]
         for c,pop in cal.items(): st.append({'target':'0x%08x'%c,'eax':ev,'pop':'0x%x'%pop,'nargs':pop//4})
-        t['stubs']=st[-31:]; t['note']=(t.get('note','')+' autostub2 '+ev).strip(); N.append(t)
+        t['stubs']=st[-31:]; t['note']=(t.get('note','')+' autostub2 '+ev).strip()
+        if ev=='heap+0x170040' and FILL:
+            t['mem']=[x for x in t.get('mem',[]) if not(x.get('where')=='heap' and x.get('off')=='0x170040')]+FILL
+        N.append(t)
 json.dump({'states':N[:1500]},open(out,'w')); print(len(N))

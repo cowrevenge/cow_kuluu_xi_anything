@@ -3,6 +3,8 @@ HROOT=_os.environ['HUNT_ROOT']; HWORK=_os.environ['HUNT_WORK']; HHERE=_os.path.d
 HDLL=_os.path.join(HROOT,'generated','FFXiMain.unpacked.dll')
 def _dbgout(k): return _os.path.join(HWORK,'dbg_%s.out'%k)
 import json,subprocess,re,sys,os,capstone,pefile
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import callpop
 from capstone import x86
 _pe=pefile.PE(HDLL); IB=_pe.OPTIONAL_HEADER.ImageBase; IMG=_pe.get_memory_mapped_image()
 MD=capstone.Cs(capstone.CS_ARCH_X86,capstone.CS_MODE_32); MD.detail=True
@@ -11,7 +13,7 @@ def dis(a): return next(MD.disasm(IMG[a-IB:a-IB+16],a),None)
 def rn(i,r):
     n=i.reg_name(r) if r else None
     return {'ax':'eax','al':'eax','cx':'ecx','cl':'ecx','dx':'edx','dl':'edx','bx':'ebx','bl':'ebx','si':'esi','di':'edi','bp':'ebp'}.get(n,n)
-def xrepair(trace,dep):
+def xrepair(trace,dep,ebp_obj=False):
     """the judge names no repair for a fault in an x87 load: walk the original's traced path of this state
     back from the faulting instruction to where its base and index came from (a register the state gave, or a
     frame word), and ask for an object in the base and 0 in the index"""
@@ -38,7 +40,9 @@ def xrepair(trace,dep):
             elif m=='mov' and ops[1].type==x86.X86_OP_MEM and not ops[1].mem.base and not ops[1].mem.index and ops[1].size==4:
                 src[d]=('glob',ops[1].mem.disp&0xffffffff)               # a pointer read out of a global
             elif m=='mov' and ops[1].type==x86.X86_OP_MEM and ops[1].mem.base and not ops[1].mem.index and ops[1].size==4 \
-                    and rn(i,ops[1].mem.base) not in ('esp','ebp'):
+                    and rn(i,ops[1].mem.base) not in (('esp',) if ebp_obj else ('esp','ebp')):
+                # (ebp too where the state gave it an object: a fragment runs on its parent's frame, and
+                # `mov eax, [ebp + 0xc]; mov [eax], edi` (0x10324a50) wants an object in that parent's word)
                 src[d]=('mem',src.get(rn(i,ops[1].mem.base),('?',)),ops[1].mem.disp)   # a field of an object
             elif m=='mov' and ops[1].type==x86.X86_OP_REG: src[d]=src.get(rn(i,ops[1].reg),('?',))
             elif m=='xor' and ops[1].type==x86.X86_OP_REG and ops[1].reg==ops[0].reg: src[d]=('const',)
@@ -67,14 +71,14 @@ def xrepair(trace,dep):
         for i in reversed(ins[:-1]):
             if i.mnemonic=='push': np+=1
             elif i.mnemonic=='call' or i.mnemonic.startswith('j'): break
-        return [('slot',src.get(rn(f,f.operands[0].mem.base)),np,f.operands[0].mem.disp)]
+        return [('slot',src.get(rn(f,f.operands[0].mem.base)),np,f.operands[0].mem.disp,callpop.stub_pop(IMG,IB,f.address,np))]
     if f.mnemonic=='call' and f.operands[0].type==x86.X86_OP_REG:
         # a call through a register that holds no code: a stub that takes what was pushed for it
         np=0
         for i in reversed(ins[:-1]):
             if i.mnemonic=='push': np+=1
             elif i.mnemonic=='call' or i.mnemonic.startswith('j'): break
-        return [('stub',src.get(rn(f,f.operands[0].reg)),np)]
+        return [('stub',src.get(rn(f,f.operands[0].reg)),np,None,callpop.stub_pop(IMG,IB,f.address,np))]
     if f.mnemonic.startswith('rep'):
         # a string copy or fill that ran off its memory: no count (0 in ecx's source), objects under esi and edi
         return [('zero',src.get('ecx')),('obj',src.get('esi')),('obj',src.get('edi'))]
@@ -179,7 +183,7 @@ for it in range(int(os.environ.get('IT','25'))):
             if i_.mnemonic=='push': np_+=1
             elif i_.mnemonic=='call' or i_.mnemonic.startswith('j'): break
         tgt=0xC0DEF100+4*len(stl)
-        stl.append({'target':'0x%08x'%tgt,'eax':'0x0','pop':'0x%x'%(4*np_),'nargs':np_})
+        stl.append({'target':'0x%08x'%tgt,'eax':'0x0','pop':'0x%x'%callpop.stub_pop(IMG,IB,f_.address,np_),'nargs':np_})
         s['mem']=[x for x in s.get('mem',[]) if not(x['where']=='heap' and int(str(x['off']),16)==sa-HB)]+[{'where':'heap','off':'0x%x'%(sa-HB),'bytes':tgt.to_bytes(4,'little').hex()}]
         s['_mends']=s.get('_mends',0)+1; xr+=1
     # A REGISTER THE BLOCK WAS ENTERED WITH, READ THROUGH AS IT CAME: the fault is next to null, the faulting
@@ -213,7 +217,7 @@ for it in range(int(os.environ.get('IT','25'))):
     for k,v in st.items():
         if v!='afault' or k>=len(S) or '_dep' not in S[k]: continue
         s=S[k]; n_=s.get('_mends',0)
-        for x_ in xrepair(tr.get(k,[]),s['_dep']):
+        for x_ in xrepair(tr.get(k,[]),s['_dep'],'heap' in str((s.get('regs') or {}).get('ebp',''))):
             what,sr=x_[0],x_[1]
             if isinstance(sr,tuple) and sr[:2]==('reg','esp'): continue
             if what=='callee':
@@ -229,7 +233,7 @@ for it in range(int(os.environ.get('IT','25'))):
                 o=int(val.split('heap+')[1],16)+x_[3]
                 t=0xC0DEF100+4*len(s.get('stubs',[]))
                 if len(s.get('stubs',[]))>=31: continue
-                s.setdefault('stubs',[]).append({'target':'0x%08x'%t,'eax':'0x0','pop':'0x%x'%(4*x_[2]),'nargs':x_[2]})
+                s.setdefault('stubs',[]).append({'target':'0x%08x'%t,'eax':'0x0','pop':'0x%x'%x_[4],'nargs':x_[2]})
                 s['mem']=[x for x in s.get('mem',[]) if not(x['where']=='heap' and int(str(x['off']),16)==o)]+[{'where':'heap','off':'0x%x'%o,'bytes':t.to_bytes(4,'little').hex()}]
                 n_+=1; xr+=1; continue
             if what=='zero' and sr and sr[0]=='?' and len(sr)>=3: sr=sr[1:]     # an index a few steps from its word
@@ -261,7 +265,7 @@ for it in range(int(os.environ.get('IT','25'))):
             if not sr or sr[0] not in('reg','frame'): continue
             if what=='stub':
                 t=0xC0DEF100+4*len(s.get('stubs',[]))
-                s.setdefault('stubs',[]).append({'target':'0x%08x'%t,'eax':'0x0','pop':'0x%x'%(4*x_[2]),'nargs':x_[2]})
+                s.setdefault('stubs',[]).append({'target':'0x%08x'%t,'eax':'0x0','pop':'0x%x'%x_[4],'nargs':x_[2]})
                 if sr[0]=='reg': s.setdefault('regs',{})[sr[1]]='0x%08x'%t
                 else: s['mem']=[x for x in s.get('mem',[]) if not(x['where']=='frame' and int(str(x['off']),16)==sr[1])]+[{'where':'frame','off':'0x%x'%sr[1],'bytes':t.to_bytes(4,'little').hex()}]
                 n_+=1; xr+=1; continue

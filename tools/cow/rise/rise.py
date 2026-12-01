@@ -942,7 +942,10 @@ def callee_xdelta(img, entry, depth):
     return None
 
 
-def reg_iat_import(img, blocks, a, k, reg, seen=None, depth=0):
+_NO_WRITE = object()
+
+
+def reg_iat_import(img, blocks, a, k, reg, seen=None, depth=0, inner=False):
     """the import a `call <reg>` reaches when the register holds a word loaded from an import slot.
 
     The compiler loads a thunk address once and calls it wherever the path goes:
@@ -985,11 +988,28 @@ def reg_iat_import(img, blocks, a, k, reg, seen=None, depth=0):
                     not i.operands[1].mem.index:
                 return img.iat.get(i.operands[1].mem.disp & 0xFFFFFFFF)
             return None
+    # A JOIN IS ASKED ON EVERY PATH INTO IT. 0x1000d6e0 loads lstrlenW into edi, calls it, runs a copy loop and
+    # calls it again two joins later (`push 0x10350048; call edi` at 0x1000d874 and 0x1000d89a): the walk
+    # stopped at the first block with two predecessors, the second call was an unknown callee, its cleanup was
+    # guessed as none, and the unit ran 4 bytes off the original's esp from there (call args FAIL, every state).
+    # Every predecessor is walked; a path that comes back to a block already on it adds no write of its own
+    # (a loop that does not touch the register); one answer from all the rest, or none.
     preds = [p for p in b.pred if p in blocks]
-    if len(preds) != 1 or (seen and a in seen):
-        return None
-    return reg_iat_import(img, blocks, preds[0], len(blocks[preds[0]].ins), reg,
-                          (seen or set()) | {a}, depth + 1)
+    if not preds:
+        return None                         # the function's entry: the register is an input
+    seen = (seen or set()) | {a}
+    got = set()
+    for p in preds:
+        if p in seen:
+            continue
+        r = reg_iat_import(img, blocks, p, len(blocks[p].ins), reg, seen, depth + 1, True)
+        if r is None:
+            return None
+        if r is not _NO_WRITE:
+            got.add(r)
+    if not got:
+        return _NO_WRITE if inner else None     # every way in is around a loop already on the path
+    return got.pop() if len(got) == 1 else None
 
 
 def callee_clobbers(img, ins, tails, depth):
@@ -3549,6 +3569,12 @@ class Lifter:
                         raise Refuse('stack probe that leaves eax unknown')
                     self.decls.setdefault('sp2', 'uint32_t')
                     self.freeze_sp2()
+                    # the stack goes where the size says, past what a caller's frame is: what the callees push there
+                    # (the registers they save) is the program's memory like any other (0x102dad00 `_alloca(n)` of
+                    # 10 MB, then `call 0x102daa91`, whose `push ebp` wrote the unit's stale ebp where the original
+                    # had its frame pointer). The guest's callee-saved registers are the function's own at every
+                    # call from here, as for a function that loads esp from memory.
+                    self.esp_moved = True
                     t_ = E.sub(self.st.r['esp'], eax)
                     if self.mode == 'emit':
                         # __chkstk touches a word in every page on the way down and then the new top, so a size past
@@ -3625,8 +3651,7 @@ class Lifter:
                 # `add esp, N` after the call, with nothing between that moves or reads esp (`call [ecx+4];
                 # mov eax, [ebp+0x1c]; ...; add esp, 0x14`: 0x1030555f): the caller cleans
                 guess = 'caller'
-            elif nx is not None and nx.mnemonic == 'pop' and nwritten and nx.operands[0].type == X.X86_OP_REG and \
-                    nx.reg_name(nx.operands[0].reg) in ('ecx', 'edx', 'eax'):
+            elif nwritten and self.pop_after(ins):
                 guess = 'caller'
             if not nwritten:
                 guess = 'callee'
@@ -3720,7 +3745,7 @@ class Lifter:
             self._esp_loads = any(i.mnemonic == 'mov' and i.op_str.startswith('esp, ') and '[' in i.op_str
                                   for b in self.blocks.values() for i in b.ins)
         for r in CALLEE_SAVED:
-            if r in reads or r in clob or self._esp_loads:
+            if r in reads or r in clob or self._esp_loads or getattr(self, 'esp_moved', False):
                 v = self.get(r)
                 if v != V('in_' + r) or r in self.dirty_g:
                     self.check_value(v, 'frame address in a register argument')
@@ -4027,6 +4052,18 @@ class Lifter:
         except ValueError:
             return None
         return cleanup_ins(self.blocks, b, k)
+
+    def pop_after(self, ins):
+        """the first thing after the call that moves or reads esp is `pop` into a scratch register: the caller takes
+        its arguments off. Not only right behind the call: `call [ebx+0x1084]; add edi, [ebx+0x1080]; add
+        [ebp-0x14], 0x100; add [ebp-0x18], 4; mov eax, [ebp-0x18]; pop ecx; pop ecx` (0x102e1e16) was guessed
+        to have the callee pop, the loop's esp then climbed 8 a turn, and the lift went wrong behind it."""
+        b = self.blocks[self.cur]
+        try:
+            k = b.ins.index(ins)
+        except ValueError:
+            return False
+        return pop_cleanup(self.blocks, b, k)
 
     def next_ins(self, ins):
         b = self.blocks[self.cur]
@@ -4346,7 +4383,14 @@ class Lifter:
             # sp2. The frame pointer, sp0, is untouched, and `ret` still needs esp back on it.
             if self.guest and old['esp'] == SP2BASE:
                 pass
-            elif self.guest and self.allow_rebase and self.mode == 'scan':
+            elif self.guest and self.allow_rebase and self.mode == 'scan' and not (
+                    self.entry in NORET_HOLD and any(k == 'p' for k, _a, _v in self.unknown)):
+                # ... NOT WHILE A GUESSED CLEANUP COULD BE WHAT IS OFF. `push edi; push [ebp-0x14]; call [ebx+0x1084];
+                # ... pop ecx; pop ecx` in a loop (0x102e1e12): the callee was guessed to pop its two words, the
+                # caller's own pops then took esp up 8 a turn, and the rebase took that for an alloca'd frame -
+                # the unit's esp climbed through the frame and its `pop ebx` at the end read an argument word
+                # (callee-saved register FAIL). The guess is the difference's to answer first (_scan_fitted);
+                # the rebase is asked when no count fits (lift() comes back without the hold).
                 old['esp'] = SP2BASE
                 self.facts_changed = True
             else:
@@ -4853,6 +4897,32 @@ def cleanup_ins(blocks, b, k):
             return None
         seq = b.ins
     return None
+
+
+def pop_cleanup(blocks, b, k):
+    """after the call b.ins[k], past up to seven instructions that neither move nor read esp (on into blocks it
+    falls into, as cleanup_ins): is the first that does `pop eax|ecx|edx`?"""
+    seq = b.ins[k + 1:]
+    left = 7
+    for _hop in range(4):
+        for nx in seq:
+            if left <= 0:
+                return False
+            left -= 1
+            ops = nx.op_str.replace(' ', '')
+            if nx.mnemonic == 'pop':
+                return bool(nx.operands) and nx.operands[0].type == X.X86_OP_REG and \
+                    nx.reg_name(nx.operands[0].reg) in ('ecx', 'edx', 'eax')
+            if nx.mnemonic in ('push', 'call', 'ret', 'leave', 'enter') or nx.mnemonic.startswith('j') \
+                    or 'esp' in ops:
+                return False
+        if not b.term or b.term[0] != 'fall':
+            return False
+        b = blocks.get(b.term[1])
+        if b is None:
+            return False
+        seq = b.ins
+    return False
 
 
 def float_after(blocks, b, k):
