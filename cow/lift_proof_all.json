@@ -293988,17 +293988,17 @@
   "why": ""
  },
  "102bd511": {
-  "afault": 3922,
+  "afault": 1050,
   "asym": 0,
-  "blocks": "309/313",
-  "clean": 1122,
+  "blocks": "313/313",
+  "clean": 317,
   "contract": "void",
   "grade": "contract",
   "judge": "c7dd3964c3ff",
-  "pass": false,
+  "pass": true,
   "src": "1cab8abe422ca66c65fb01b969a0e033da337028",
-  "states": 5044,
-  "tier": "silver",
+  "states": 1367,
+  "tier": "gold",
   "verdict": "pass",
   "why": ""
  },

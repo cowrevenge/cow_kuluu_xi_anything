@@ -40,7 +40,6 @@ entry,bytes,state,reason,detail
 10290b80,1106,stale,not judged by this judge yet,
 102e7b1e,1084,stale,not judged by this judge yet,
 102e1026,1043,stale,not judged by this judge yet,
-102bd511,1037,silver,"states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it","blocks 309/313, clean 1122"
 102baef0,1032,stale,not judged by this judge yet,
 102df604,1027,stale,not judged by this judge yet,
 102e1c0b,1018,silver,states reach 70-99% of its blocks; rise's own lift: weak,"blocks 298/310, clean 656"
