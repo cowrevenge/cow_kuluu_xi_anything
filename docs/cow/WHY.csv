@@ -11,7 +11,6 @@ entry,bytes,state,reason,detail
 10247960,1920,parked (no unit),lifts; judge: hang,
 10159ff0,1589,fail,fail: crash,crash
 100575a0,1423,parked (no unit),"lifts; the judge used up its budget on the lift (timeout): booked, and it will be asked again only when the lifter writes a different text",lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)
-1030b4b5,1340,silver,states reach 70-99% of its blocks; rise's own lift: call args,"blocks 383/457, clean 460"
 102f4c8d,1299,parked (no unit),"lifts; the judge used up its budget on the lift (timeout): booked, and it will be asked again only when the lifter writes a different text",lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)
 100d8520,1256,parked (no unit),"lifts; the judge used up its budget on the lift (timeout): booked, and it will be asked again only when the lifter writes a different text",lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)
 102140a0,974,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 249/265, clean 513"
