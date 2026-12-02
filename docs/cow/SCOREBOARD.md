@@ -6,28 +6,27 @@ Judge `227c90b303ea`. Universe: 21038 functions, 3140766 bytes of original code 
 
 | line | functions | % | code bytes | % |
 | --- | ---: | ---: | ---: | ---: |
-| **PROVEN C** (gold under judge v2) | 20585 | 97.85% | 3019216 | **96.13%** |
-| of which CLEAN C (model-written, no machine residue) | 12688 | 60.31% | 2756778 | 87.77% |
+| **PROVEN C** (gold under judge v2) | 20606 | 97.95% | 3025797 | **96.34%** |
+| of which CLEAN C (model-written, no machine residue) | 12709 | 60.41% | 2763359 | 87.98% |
 | hand units and table rows not gold under this judge | 21 | 0.10% | 1466 | 0.05% |
 
 Everything else, by what the judge last said:
 
 | state | functions | code bytes | meaning |
 | --- | ---: | ---: | --- |
-| silver | 25 | 20449 | passes; not enough clean states or coverage to call it proven |
-| weak | 13 | 6999 | passes where it ran; it barely ran |
-| fail | 36 | 2146 | a real mismatch |
-| timeout | 11 | 3526 | ran out of its time budget |
+| silver | 23 | 17586 | passes; not enough clean states or coverage to call it proven |
+| weak | 12 | 6876 | passes where it ran; it barely ran |
+| fail | 34 | 1997 | a real mismatch |
+| timeout | 4 | 1293 | ran out of its time budget |
 | stale | 255 | 52655 | has a unit, not yet judged by THIS judge (run the baseline) |
-| parked (no unit) | 83 | 31518 | three attempts failed; waiting for a better prompt or judge |
-| no unit yet | 9 | 2791 | nothing written yet |
+| parked (no unit) | 79 | 30838 | three attempts failed; waiting for a better prompt or judge |
+| no unit yet | 4 | 2258 | nothing written yet |
 
 ## Day by day
 
 | date | proven functions | proven bytes | % of bytes | change | judge |
 | --- | ---: | ---: | ---: | ---: | --- |
-| 2026-11-12 | 3168 | 76900 | 2.448% | +2.448 | 7f9969cd916e |
-| 2026-11-13 | 5057 | 124456 | 3.963% | +1.515 | 7f9969cd916e |
+| 2026-11-13 | 5057 | 124456 | 3.963% | +3.963 | 7f9969cd916e |
 | 2026-11-14 | 6467 | 177701 | 5.658% | +5.658 | dbb9909beca8 |
 | 2026-11-15 | 5263 | 145278 | 4.626% | +4.626 | 4a432abd0d9d |
 | 2026-11-16 | 11613 | 700959 | 22.318% | +22.318 | 1e76be48d1da |
@@ -47,6 +46,7 @@ Everything else, by what the judge last said:
 | 2026-11-30 | 19667 | 2992092 | 95.266% | +0.000 | 401ff8958bf8 |
 | 2026-12-01 | 19489 | 2829493 | 90.089% | +90.089 | c7dd3964c3ff |
 | 2026-12-02 | 20585 | 3019216 | 96.130% | +96.130 | 227c90b303ea |
+| 2026-12-03 | 20606 | 3025797 | 96.339% | +0.209 | 227c90b303ea |
 
 ## Is the judge still a judge
 

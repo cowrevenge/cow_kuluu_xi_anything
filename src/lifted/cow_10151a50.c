@@ -1,82 +1,397 @@
-/* f_0x10151a50 - MACHINE-LIFTED from Ghidra 12.2 decompilation by tools/cow/ghidra/lift.py.
+/* f_0x10151a50 - RISE UNIT. COW_OWNER: conveyor   station: rise
 
-   This is not a reading. It is what the decompiler said, put into cow's shape: the computation in a
-   named function, the guest-facing plumbing in the COW_ADAPTER block, and every guest address behind
-   layout/lifted_addresses.h. The frame, the argument convention, the call sites and the stack cleanup
-   were NOT taken from the decompiler (it does not know them) but read back off generated/all/funcs_*.c,
-   the recompiler's own translation of the same bytes. Nothing here has been reasoned about, so it carries
-   no Evidence block and asserts nothing about what the function is for.
-
-   Proven only by: tools/cow/ghidra/lift_proof.py - differential against the generated original, which is
-   the thing that decides whether this unit is real. A lift that does not pass cowdiff is not a
-   conversion, it is a draft.
-
-   Name: cow_lift_10151a50 (machine guess - no evidence; naming and structs come later, by cluster).
+   Lifted from the instructions by tools/cow/rise/rise.py and kept ONLY because the judge proved it.
+   Names are the machine's (registers, stack offsets); naming and structs come later.
 */
 #include "cow.h"
-#include "lifted_addresses.h"   /* the guest addresses this body mentions - generated, do not hand edit */
-#include "lifted_bridges.h"     /* calls into not-yet-lifted code go through the generated bridges */
+#include "cow_call.h"
+#include "cow_rise.h"
 
-void cow_lift_10151a50(Guest* g, int32_t param_1, CowU32 param_2)
+/* COW_CONTRACT ret=void stack_args=1 */
+uint32_t cow_fn_10151a50(Guest* g)
 {
-/* COW_LIFTED BEGIN - machine translation of the decompiler's output, including its control
-   flow. Readability rules do not apply here by design; the file's own header says it is not a
-   reading, and cowdiff against the generated original is what decides whether it is real. */
+    uint32_t eax;
+    uint32_t edx;
+    uint32_t t1;
+    uint32_t t2;
+    uint32_t t3;
+    uint32_t t4;
+    uint32_t t5;
+    uint32_t t6;
+    uint32_t t7;
+    uint32_t t8;
+    uint32_t sp0 = COW_ENTRY_SP0(g);
+    uint32_t self = g->ecx;
+    uint32_t in_edx = g->edx;
+    uint32_t in_ebx = g->ebx;
+    uint32_t in_esi = g->esi;
+    const uint32_t arg1 = rd32(sp0 + 0x4u);
+#ifdef COW_BLOCK_ENTRY
+    switch (cow_entry_at)
+    {
+    case 0x10151a5eu: eax = g->eax; in_edx = g->edx; in_ebx = g->ebx; self = g->esi; in_esi = rd32(sp0 - 4u); g->esi = rd32(sp0 - 4u); goto E_10151a5e;
+    case 0x10151a68u: eax = g->eax; in_edx = g->edx; self = g->esi; in_ebx = rd32(sp0 - 8u); in_esi = rd32(sp0 - 4u); g->ebx = rd32(sp0 - 8u); g->esi = rd32(sp0 - 4u); goto E_10151a68;
+    case 0x10151a6du: eax = g->eax; in_edx = g->edx; self = g->esi; in_ebx = rd32(sp0 - 8u); in_esi = rd32(sp0 - 4u); g->ebx = rd32(sp0 - 8u); g->esi = rd32(sp0 - 4u); goto E_10151a6d;
+    case 0x10151a71u: eax = g->eax; in_edx = g->edx; self = g->esi; in_ebx = rd32(sp0 - 8u); in_esi = rd32(sp0 - 4u); g->ebx = rd32(sp0 - 8u); g->esi = rd32(sp0 - 4u); goto E_10151a71;
+    case 0x10151a80u: eax = g->eax; edx = g->edx; self = g->esi; in_ebx = rd32(sp0 - 8u); in_esi = rd32(sp0 - 4u); g->ebx = rd32(sp0 - 8u); g->esi = rd32(sp0 - 4u); goto E_10151a80;
+    case 0x10151a83u: eax = g->eax; edx = g->edx; self = g->esi; in_ebx = rd32(sp0 - 8u); in_esi = rd32(sp0 - 4u); g->ebx = rd32(sp0 - 8u); g->esi = rd32(sp0 - 4u); goto E_10151a83;
+    case 0x10151a8du: eax = g->eax; edx = g->edx; self = g->esi; in_ebx = rd32(sp0 - 8u); in_esi = rd32(sp0 - 4u); g->ebx = rd32(sp0 - 8u); g->esi = rd32(sp0 - 4u); goto E_10151a8d;
+    case 0x10151a92u: eax = g->eax; edx = g->edx; self = g->esi; in_ebx = rd32(sp0 - 8u); in_esi = rd32(sp0 - 4u); g->ebx = rd32(sp0 - 8u); g->esi = rd32(sp0 - 4u); goto E_10151a92;
+    case 0x10151a9au: eax = g->eax; edx = g->edx; self = g->esi; in_ebx = rd32(sp0 - 8u); in_esi = rd32(sp0 - 4u); g->ebx = rd32(sp0 - 8u); g->esi = rd32(sp0 - 4u); goto E_10151a9a;
+    case 0x10151aa1u: eax = g->eax; edx = g->edx; self = g->esi; in_ebx = rd32(sp0 - 8u); in_esi = rd32(sp0 - 4u); g->ebx = rd32(sp0 - 8u); g->esi = rd32(sp0 - 4u); goto E_10151aa1;
+    case 0x10151aa3u: eax = g->eax; edx = g->edx; self = g->esi; in_ebx = rd32(sp0 - 8u); in_esi = rd32(sp0 - 4u); g->ebx = rd32(sp0 - 8u); g->esi = rd32(sp0 - 4u); goto E_10151aa3;
+    case 0x10151aabu: eax = g->eax; edx = g->edx; self = g->esi; in_ebx = rd32(sp0 - 8u); in_esi = rd32(sp0 - 4u); g->ebx = rd32(sp0 - 8u); g->esi = rd32(sp0 - 4u); goto E_10151aab;
+    case 0x10151ab7u: eax = g->eax; edx = g->edx; self = g->esi; in_ebx = rd32(sp0 - 8u); in_esi = rd32(sp0 - 4u); g->ebx = rd32(sp0 - 8u); g->esi = rd32(sp0 - 4u); goto E_10151ab7;
+    case 0x10151ac1u: eax = g->eax; edx = g->edx; in_ebx = g->ebx; in_esi = rd32(sp0 - 4u); g->esi = rd32(sp0 - 4u); goto E_10151ac1;
+    default: break;
+    }
+#endif
 
-    if ((param_2 & 0x838) == 0) {
-        return;
-      }
-      if ((int32_t)rd32((uint32_t)(param_1 + 0x70)) == 0) {
-        if ((int32_t)rd32((uint32_t)(param_1 + 0x78)) == 0) goto L_10151ab7;
-      }
-      else {
-        cow_bridge_10151ad0(g, COW_IMG(COW_ADDR_LIFT_10151A80), 3u, (const CowU32[]){ 0x1a, param_1 + 0x6c, param_1 + 0x7c }, g->ecx, g->edx, param_2, 12u);
-      }
-      if (((int32_t)rd32((uint32_t)(param_1 + 0xc0)) == 0) || ((int32_t)rd32((uint32_t)(param_1 + 0xc0)) == 1)) {
-        cow_bridge_10151340(g, COW_IMG(COW_ADDR_LIFT_10151A9A), 1u, (const CowU32[]){ 0 }, g->ecx, g->edx, param_2, 0u);
-      }
-      else {
-        cow_bridge_10151340(g, COW_IMG(COW_ADDR_LIFT_10151AAB), 1u, (const CowU32[]){ 0 }, g->ecx, g->edx, param_2, 0u);
-        cow_bridge_10151d90(g, COW_IMG(COW_ADDR_LIFT_10151AA1), 0u, (const CowU32[]){ 0u }, g->ecx, g->edx, param_2, 0u);
-      }
-      wr32((uint32_t)(param_1 + 0x74), 0);
-      wr32((uint32_t)(param_1 + 0x78), 0);
-      wr8((uint32_t)(param_1 + 0x9c), 0);
-    L_10151ab7:
-      wr32((uint32_t)(param_1 + 0xc4), 0);
-      wr32((uint32_t)(param_1 + 0x28), 0);
-      return;
-/* COW_LIFTED END */
+    COW_AT(10151a50)
+    if ((arg1 & 0x838u) == 0u)
+    {
+        eax = arg1;
+        edx = in_edx;
+    }
+    else
+    {
+    COW_AT(10151a5e)
+        if (rd32(self + 0x70u) != 0u) goto L_10151a71;
+        eax = rd32(self + 0x70u);
+    COW_AT(10151a68)
+        t1 = rd32(self + 0x78u);
+        if (t1 == 0u)
+        {
+            edx = in_edx;
+            goto L_10151ab7;
+        }
+    COW_AT(10151a6d)
+        if (eax == 0u)
+        {
+            edx = in_edx;
+            goto L_10151a83;
+        }
+L_10151a71: ;
+    COW_AT(10151a71)
+        g->ebx = 0u;
+        g->edx = in_edx;
+        g->esp = sp0 - 8u;
+        COW_RET(0x10151a80u);
+        cow_cdecl(g, COW_IMG(0x10151ad0u), 3, 0x1au, self + 0x6cu, self + 0x7cu);
+        t2 = g->edx;
+        edx = t2;
+    COW_AT(10151a80)
+L_10151a83: ;
+    COW_AT(10151a83)
+        if (rd32(self + 0xc0u) == 0u)
+        {
+            eax = rd32(self + 0xc0u);
+            goto L_10151aa3;
+        }
+        eax = rd32(self + 0xc0u);
+    COW_AT(10151a8d)
+        if (eax == 1u) goto L_10151aa3;
+    COW_AT(10151a92)
+        g->eax = eax;
+        g->edx = edx;
+        g->esp = sp0 - 8u;
+        COW_RET(0x10151a9au);
+        t3 = cow_thiscall(g, COW_IMG(0x10151340u), self, 1, 0u);
+        t4 = g->edx;
+        eax = t3;
+        edx = t4;
+    COW_AT(10151a9a)
+        g->ebx = 0u;
+        g->eax = eax;
+        g->edx = edx;
+        g->esp = sp0 - 8u;
+        COW_RET(0x10151aa1u);
+        t5 = cow_stdcall(g, COW_IMG(0x10151d90u), 0);
+        t6 = g->edx;
+        eax = t5;
+        edx = t6;
+    COW_AT(10151aa1)
+L_10151aab: ;
+    COW_AT(10151aab)
+        wr32(self + 0x74u, 0u);
+        wr32(self + 0x78u, 0u);
+        wr8(self + 0x9cu, 0u);
+L_10151ab7: ;
+    COW_AT(10151ab7)
+        wr32(self + 0xc4u, 0u);
+        wr32(self + 0x28u, 0u);
+    }
+    COW_AT(10151ac1)
+    g->ebx = in_ebx;
+    g->esi = in_esi;
+    g->edx = edx;
+    return eax;
+L_10151aa3: ;
+    COW_AT(10151aa3)
+    g->eax = eax;
+    g->edx = edx;
+    g->esp = sp0 - 8u;
+    COW_RET(0x10151aabu);
+    t7 = cow_thiscall(g, COW_IMG(0x10151340u), self, 1, 0u);
+    t8 = g->edx;
+    eax = t7;
+    edx = t8;
+    goto L_10151aab;
 }
 
+#ifdef COW_BLOCK_ENTRY
+/* BLOCK ENTRY (judge 14): the guest made to agree with what the unit assumes at a block, before both
+   sides start there (tools/cow/cowdiff.c, --pin-entry). 0: not a block the unit can start at. */
+int cow_entry_fix_10151a50(Guest* g, uint32_t at)
+{
+    const uint32_t sp0 = g->esp;
+    switch (at)
+    {
+    case 0x10151a5eu:
+    {
+        uint32_t eax;
+        uint32_t in_ebx;
+        uint32_t self;
+        uint32_t in_edx;
+        uint32_t in_esi;
+        eax = g->eax;
+        in_edx = g->edx;
+        in_ebx = g->ebx;
+        self = g->esi;
+        in_esi = rd32(sp0 - 4u);
+        g->esp = sp0 - 4u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x10151a68u:
+    {
+        uint32_t eax;
+        uint32_t in_ebx;
+        uint32_t self;
+        uint32_t in_edx;
+        uint32_t in_esi;
+        eax = g->eax;
+        in_edx = g->edx;
+        self = g->esi;
+        in_ebx = rd32(sp0 - 8u);
+        in_esi = rd32(sp0 - 4u);
+        g->esp = sp0 - 8u;
+        g->ebx = 0u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x10151a6du:
+    {
+        uint32_t eax;
+        uint32_t in_ebx;
+        uint32_t self;
+        uint32_t in_edx;
+        uint32_t in_esi;
+        eax = g->eax;
+        in_edx = g->edx;
+        self = g->esi;
+        in_ebx = rd32(sp0 - 8u);
+        in_esi = rd32(sp0 - 4u);
+        g->esp = sp0 - 8u;
+        g->ebx = 0u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x10151a71u:
+    {
+        uint32_t eax;
+        uint32_t in_ebx;
+        uint32_t self;
+        uint32_t in_edx;
+        uint32_t in_esi;
+        eax = g->eax;
+        in_edx = g->edx;
+        self = g->esi;
+        in_ebx = rd32(sp0 - 8u);
+        in_esi = rd32(sp0 - 4u);
+        g->esp = sp0 - 8u;
+        g->ebx = 0u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x10151a80u:
+    {
+        uint32_t eax;
+        uint32_t edx;
+        uint32_t in_ebx;
+        uint32_t self;
+        uint32_t in_esi;
+        eax = g->eax;
+        edx = g->edx;
+        self = g->esi;
+        in_ebx = rd32(sp0 - 8u);
+        in_esi = rd32(sp0 - 4u);
+        g->esp = sp0 - 0x14u;
+        g->ebx = 0u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x10151a83u:
+    {
+        uint32_t eax;
+        uint32_t edx;
+        uint32_t in_ebx;
+        uint32_t self;
+        uint32_t in_esi;
+        eax = g->eax;
+        edx = g->edx;
+        self = g->esi;
+        in_ebx = rd32(sp0 - 8u);
+        in_esi = rd32(sp0 - 4u);
+        g->esp = sp0 - 8u;
+        g->ebx = 0u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x10151a8du:
+    {
+        uint32_t eax;
+        uint32_t edx;
+        uint32_t in_ebx;
+        uint32_t self;
+        uint32_t in_esi;
+        eax = g->eax;
+        edx = g->edx;
+        self = g->esi;
+        in_ebx = rd32(sp0 - 8u);
+        in_esi = rd32(sp0 - 4u);
+        g->esp = sp0 - 8u;
+        g->ebx = 0u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x10151a92u:
+    {
+        uint32_t eax;
+        uint32_t edx;
+        uint32_t in_ebx;
+        uint32_t self;
+        uint32_t in_esi;
+        eax = g->eax;
+        edx = g->edx;
+        self = g->esi;
+        in_ebx = rd32(sp0 - 8u);
+        in_esi = rd32(sp0 - 4u);
+        g->esp = sp0 - 8u;
+        g->ebx = 0u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x10151a9au:
+    {
+        uint32_t eax;
+        uint32_t edx;
+        uint32_t in_ebx;
+        uint32_t self;
+        uint32_t in_esi;
+        eax = g->eax;
+        edx = g->edx;
+        self = g->esi;
+        in_ebx = rd32(sp0 - 8u);
+        in_esi = rd32(sp0 - 4u);
+        g->esp = sp0 - 8u;
+        g->ebx = 0u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x10151aa1u:
+    {
+        uint32_t eax;
+        uint32_t edx;
+        uint32_t in_ebx;
+        uint32_t self;
+        uint32_t in_esi;
+        eax = g->eax;
+        edx = g->edx;
+        self = g->esi;
+        in_ebx = rd32(sp0 - 8u);
+        in_esi = rd32(sp0 - 4u);
+        g->esp = sp0 - 8u;
+        g->ebx = 0u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x10151aa3u:
+    {
+        uint32_t eax;
+        uint32_t edx;
+        uint32_t in_ebx;
+        uint32_t self;
+        uint32_t in_esi;
+        eax = g->eax;
+        edx = g->edx;
+        self = g->esi;
+        in_ebx = rd32(sp0 - 8u);
+        in_esi = rd32(sp0 - 4u);
+        g->esp = sp0 - 8u;
+        g->ebx = 0u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x10151aabu:
+    {
+        uint32_t eax;
+        uint32_t edx;
+        uint32_t in_ebx;
+        uint32_t self;
+        uint32_t in_esi;
+        eax = g->eax;
+        edx = g->edx;
+        self = g->esi;
+        in_ebx = rd32(sp0 - 8u);
+        in_esi = rd32(sp0 - 4u);
+        g->esp = sp0 - 8u;
+        g->ebx = 0u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x10151ab7u:
+    {
+        uint32_t eax;
+        uint32_t edx;
+        uint32_t in_ebx;
+        uint32_t self;
+        uint32_t in_esi;
+        eax = g->eax;
+        edx = g->edx;
+        self = g->esi;
+        in_ebx = rd32(sp0 - 8u);
+        in_esi = rd32(sp0 - 4u);
+        g->esp = sp0 - 8u;
+        g->ebx = 0u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x10151ac1u:
+    {
+        uint32_t eax;
+        uint32_t edx;
+        uint32_t in_ebx;
+        uint32_t in_esi;
+        eax = g->eax;
+        edx = g->edx;
+        in_ebx = g->ebx;
+        in_esi = rd32(sp0 - 4u);
+        g->esp = sp0 - 4u;
+        (void)sp0;
+        return 1;
+    }
+    }
+    return 0;
+}
+#endif
 
-/* COW_ADAPTER BEGIN - machine-lifted; the readability rules do not apply to this block by design,
-   because it is generated guest translation rather than a human's argument.
-   Convention: thiscall/fastcall(ecx), stdcall, 2 parameter(s), cleanup 4 bytes.
-   Frame, pops and cleanup read back off the entry's generated body: 0 push(es) [-], frame pointer no, 0 locals, pops [ebx, esi], ret 4.
-   Arguments: 1 register argument(s) [ecx], 1 stack word(s).
-   The argument reads come FIRST: they are reads of the caller's frame at the esp the entry arrived with
-   (sp0), which no push can move, so their position cannot change what they see - and the prologue below
-   may name one of them, because an entry that loads its argument into eax before storing it returns that
-   argument in eax and the lift has to say so. */
+/* COW_ADAPTER BEGIN */
 void cow_adapter_10151a50(Guest* g)
 {
-    uint32_t sp0 = g->esp; /* the caller's esp, before this entry touched it: where the args live */
-    CowU32 param_1 = g->ecx;   /* ecx argument */
-    CowU32 param_2 = rd32((uint32_t)(sp0 + 4u + 0x0u));
-    const CowU32 cow_in_ebx = g->ebx;   /* ebx as the entry was called with */
-    const CowU32 cow_in_esi = g->esi;   /* esi as the entry was called with */
-    g->eax = param_2;   /* 0x10151a50: the value the entry loaded and the decompiler dropped */
-    g->esp -= 4u; wr32(g->esp, g->esi); /* 0x10151a54: push esi */
-    cow_lift_10151a50(g, param_1, param_2);
-
-    { uint32_t v = rd32(g->esp); g->esp += 4u; g->ebx = v; } /* pop ebx */
-    { uint32_t v = rd32(g->esp); g->esp += 4u; g->esi = v; } /* pop esi */
-    g->ebx = cow_in_ebx;   /* every ret of the entry hands ebx back as it got it */
-    g->esi = cow_in_esi;   /* every ret of the entry hands esi back as it got it */
-    g->esp = sp0; /* where the entry's own `ret` found it: the return-address slot rt_return pops */
-    rt_return(g, g->eax, 4u);
+    const uint32_t sp0 = COW_ENTRY_SP0(g);
+    const uint32_t r = cow_fn_10151a50(g);
+    g->esp = sp0;
+    rt_return(g, r, 4u);
 }
 /* COW_ADAPTER END */
-
-/* NOTE(machine): this entry also pushes 2 word(s) in the middle of its body that Ghidra turned into a local; the lift does not reproduce that stack write, and cowdiff is what says whether it mattered. */
