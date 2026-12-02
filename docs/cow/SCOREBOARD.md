@@ -6,15 +6,15 @@ Judge `227c90b303ea`. Universe: 21038 functions, 3140766 bytes of original code 
 
 | line | functions | % | code bytes | % |
 | --- | ---: | ---: | ---: | ---: |
-| **PROVEN C** (gold under judge v2) | 19934 | 94.75% | 2929662 | **93.28%** |
-| of which CLEAN C (model-written, no machine residue) | 12205 | 58.01% | 2671481 | 85.06% |
+| **PROVEN C** (gold under judge v2) | 19935 | 94.76% | 2930680 | **93.31%** |
+| of which CLEAN C (model-written, no machine residue) | 12206 | 58.02% | 2672499 | 85.09% |
 | hand units and table rows not gold under this judge | 23 | 0.11% | 1773 | 0.06% |
 
 Everything else, by what the judge last said:
 
 | state | functions | code bytes | meaning |
 | --- | ---: | ---: | --- |
-| silver | 17 | 12962 | passes; not enough clean states or coverage to call it proven |
+| silver | 16 | 11944 | passes; not enough clean states or coverage to call it proven |
 | weak | 10 | 6768 | passes where it ran; it barely ran |
 | fail | 32 | 1218 | a real mismatch |
 | timeout | 9 | 2307 | ran out of its time budget |
@@ -47,7 +47,7 @@ Everything else, by what the judge last said:
 | 2026-11-29 | 19667 | 2992092 | 95.266% | +0.213 | 401ff8958bf8 |
 | 2026-11-30 | 19667 | 2992092 | 95.266% | +0.000 | 401ff8958bf8 |
 | 2026-12-01 | 19489 | 2829493 | 90.089% | +90.089 | c7dd3964c3ff |
-| 2026-12-02 | 19934 | 2929662 | 93.279% | +93.279 | 227c90b303ea |
+| 2026-12-02 | 19935 | 2930680 | 93.311% | +93.311 | 227c90b303ea |
 
 ## Is the judge still a judge
 
