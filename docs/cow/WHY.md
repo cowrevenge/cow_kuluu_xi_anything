@@ -53,19 +53,19 @@ Every instruction site a weak or silver unit never reached in a clean state, gro
 | why | sites | units |
 | --- | ---: | ---: |
 | not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools | 1688 | 7 |
-| aimed states FAILed at state 696: fault (2 state(s) shed first) | 159 | 1 |
-| aimed states FAILed at state 5: fault (8 state(s) shed first) | 109 | 1 |
+| aimed states FAILed at state 2380: fault (1 state(s) shed first) | 159 | 1 |
+| aimed states FAILed at state 6: fault (8 state(s) shed first) | 109 | 1 |
 | aimed states FAILed at state 146: fault | 35 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 80/106 reached | 26 | 1 |
 | seek gave no states: seek gave no states | 21 | 4 |
 | aimed states FAILed at state 239: fault | 18 | 1 |
-| aimed states ranked no higher: the original faults in every new state : nothing new was judged | 16 | 1 |
-| aimed states ranked no higher: the try ranks no higher: silver, 142/181 reached | 15 | 1 |
+| aimed states ranked no higher: the try ranks no higher: silver, 199/265 reached | 16 | 1 |
+| aimed states ranked no higher: the original faults in every new state : nothing new was judged | 15 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 122/126 reached | 4 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 31/35 reached | 4 | 1 |
 | aimed states ranked no higher: the try ranks no higher: weak, 8/12 reached | 4 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 44/47 reached | 3 | 1 |
-| seek made a state for it; the judge's run went elsewhere | 3 | 1 |
 | aimed states ranked no higher: the try ranks no higher: silver, 75/79 reached | 3 | 1 |
-| aimed states ranked no higher: the try ranks no higher: silver, 82/83 reached | 1 | 1 |
+| seek made a state for it; the judge's run went elsewhere | 1 | 1 |
+| aimed states ranked no higher: the try ranks no higher: silver, 72/83 reached | 1 | 1 |
 | every site reached; too few clean states (the grind's) | 0 | 2 |
