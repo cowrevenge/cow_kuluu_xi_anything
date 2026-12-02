@@ -33,7 +33,7 @@ entry,bytes,state,reason,detail
 103096f0,1254,stale,not judged by this judge yet,
 102bd021,1200,stale,not judged by this judge yet,
 10297550,1199,stale,not judged by this judge yet,
-102e1c0b,1018,silver,states reach 70-99% of its blocks; rise's own lift: callee-saved register,"blocks 304/310, clean 526"
+102e1c0b,1018,silver,states reach 70-99% of its blocks; rise's own lift: callee-saved register,"blocks 307/310, clean 528"
 102bf6a6,1017,stale,not judged by this judge yet,
 102da371,986,stale,not judged by this judge yet,
 102140a0,974,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 249/265, clean 513"
@@ -509,7 +509,6 @@ entry,bytes,state,reason,detail
 102ca860,63,stale,not judged by this judge yet,
 10302f25,63,stale,not judged by this judge yet,
 1031b0b7,63,stale,not judged by this judge yet,
-10299a90,62,silver,states reach 70-99% of its blocks; rise's own lift: weak,"blocks 21/23, clean 520"
 10322bb0,62,stale,not judged by this judge yet,
 10299720,61,stale,not judged by this judge yet,
 10315141,61,parked (no unit),lifts; judge: no clean state,

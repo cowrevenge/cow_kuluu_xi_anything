@@ -3,9 +3,9 @@
 <!-- COW-STATUS:BEGIN -->
 ## 93.28% of FFXiMain is proven C
 
-**2,929,600 of 3,140,766 code bytes** (19,933 of 21,038 functions) are C that the judge has shown to be equal to the original. Today: **+93.28%**, goal +1.00% a day (met). At the goal pace the rest takes 7 days.
+**2,929,662 of 3,140,766 code bytes** (19,934 of 21,038 functions) are C that the judge has shown to be equal to the original. Today: **+93.28%**, goal +1.00% a day (met). At the goal pace the rest takes 7 days.
 
-**Line: finished its queue.** Judge check: recheck ok, audit ok (2026-11-30). Updated 2026-12-02 11:19 UTC+9; this block is rewritten with every push, about every 30 minutes while the line runs. <!-- now -->
+**Line: finished its queue.** Judge check: recheck ok, audit ok (2026-11-30). Updated 2026-12-02 11:45 UTC+9; this block is rewritten with every push, about every 30 minutes while the line runs. <!-- now -->
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/cow/progress-dark.svg">
@@ -14,10 +14,10 @@
 
 | | functions | code bytes | share of the code |
 | :-- | --: | --: | --: |
-| **Proven C**: the judge found it equal to the original | 19,933 | 2,929,600 | **93.28%** |
-| &nbsp;&nbsp;&nbsp;of which rewritten as clean C by the model | 12,204 | 2,671,419 | 85.06% |
+| **Proven C**: the judge found it equal to the original | 19,934 | 2,929,662 | **93.28%** |
+| &nbsp;&nbsp;&nbsp;of which rewritten as clean C by the model | 12,205 | 2,671,481 | 85.06% |
 | Hand-written units and table rows, proven earlier | 23 | 1,773 | 0.06% |
-| Written, not proven: the judge found a difference or could not finish | 70 | 23,356 | 0.74% |
+| Written, not proven: the judge found a difference or could not finish | 69 | 23,294 | 0.74% |
 | Written, waiting for the judge | 920 | 151,728 | 4.83% |
 | Not written yet | 92 | 34,309 | 1.09% |
 | All of FFXiMain | 21,038 | 3,140,766 | 100% |
@@ -34,9 +34,9 @@
 - Last hand conversions: `0x103165a8` cow_seh_unwind_to_frame; `0x103162e8` cow_seh_unwind_and_clear_record; `0x102e7f5a` cow_orient_from_axes; `0x102da2b2` cow_reflection_matrix_from_plane; `0x102da1d8` cow_matrix_from_plane_and_vector
 - **trivial (tabled): 943 row(s)** in `src/tables/` - entries whose whole body is one or two instructions (a bare `ret`, a getter, a constant). One shared runner, one row each, 943 proven by cowdiff in `cow/table_proof.json`. Not counted as converted, the way thunks are not.
 - **trivial (awaiting a row): 915** more entries the meta calls <=8 bytes, still `todo`: same kind of shape, not yet classified by `tools/cow/mktable.py`. Kept out of the 19,190 so the denominator is only functions with logic; listed here so they stay visible.
-- Our own C: 5,218,116 lines in 21,408 files under `src/` and `layout/`; machine lift: 21,356 units written, 21,242 proven.
+- Our own C: 5,218,116 lines in 21,408 files under `src/` and `layout/`; machine lift: 21,356 units written, 21,243 proven.
 - Names: 144 confirmed, 464 guess, 78 placeholder.
-- This block: commit `ed4858d48`, cow: scoreboard - 19933 gold in all, 93.277% of code bytes
+- This block: commit `c6140b167`, cow: scoreboard - 19934 gold in all, 93.279% of code bytes
 - [STATUS](docs/cow/STATUS.md) · [MAP](docs/cow/map.svg) · [NAMES_TODO](docs/cow/NAMES_TODO.md) · [LOOP](docs/cow/LOOP.md) · [STYLE](docs/cow/STYLE.md) · [MACHINERY](docs/cow/MACHINERY.md) · [SETUP](docs/cow/SETUP_REPORT.md)
 
 </details>
