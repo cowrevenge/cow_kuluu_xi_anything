@@ -77,6 +77,46 @@
     "eax": "heap+0x1dc040",
     "ecx": "heap+0x1d8040"
    }
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "keep": "323f4dbe585dee:2:0",
+   "note": "judge: a state its own search found"
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "keep": "323f4dbe585dee:2:0;1,stack+0x37d4,-1,4,9f802328a0c082cb",
+   "note": "judge: a state its own search found"
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "keep": "323f62c1b68770:36:0",
+   "note": "judge: a state its own search found"
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "keep": "323f618547940e:34:0;1,stack+0x37dc,-1,c,9f8023049bdf4b2b",
+   "note": "judge: a state its own search found"
   }
  ],
  "unit": "3cf03db823a549b484caa0f57a9df29947b76b67"

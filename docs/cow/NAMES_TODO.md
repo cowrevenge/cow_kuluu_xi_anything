@@ -446,7 +446,7 @@ blocks the loop; it only means the name is not proven yet.
 | `0x1005e2b0` | `cow_adapter_1005e2b0` | guess | src/lifted/cow_1005e2b0.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_1005e2b0); thiscall self in ecx |
 | `0x1005e2c0` | `cow_adapter_1005e2c0` | guess | src/lifted/cow_1005e2c0.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_1005e2c0); thiscall self in ecx |
 | `0x1006bb10` | `cow_adapter_1006bb10` | guess | src/lifted/cow_1006bb10.c:41 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_1006bb10); thiscall self in ecx |
-| `0x10326afc` | `cow_adapter_10326afc` | guess | runtime/cow/cow_wraps.c:1961 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10326afc); thiscall self in ecx |
+| `0x10326afc` | `cow_adapter_10326afc` | guess | src/lifted/cow_10326afc.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10326afc); thiscall self in ecx |
 | `0x1005e2d0` | `cow_adapter_1005e2d0` | guess | src/lifted/cow_1005e2d0.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_1005e2d0); thiscall self in ecx |
 | `0x1005e970` | `cow_adapter_1005e970` | guess | src/lifted/cow_1005e970.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_1005e970); thiscall self in ecx |
 | `0x1005f370` | `cow_adapter_1005f370` | guess | src/lifted/cow_1005f370.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_1005f370); thiscall self in ecx |
@@ -468,7 +468,7 @@ blocks the loop; it only means the name is not proven yet.
 | `0x10321864` | `cow_adapter_10321864` | guess | src/lifted/cow_10321864.c:21 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10321864); thiscall self in ecx |
 | `0x103218d2` | `cow_adapter_103218d2` | guess | src/lifted/cow_103218d2.c:20 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_103218d2); thiscall self in ecx |
 | `0x10323f01` | `cow_adapter_10323f01` | guess | src/lifted/cow_10323f01.c:24 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10323f01); thiscall self in ecx |
-| `0x10323f5e` | `cow_adapter_10323f5e` | guess | runtime/cow/cow_wraps.c:1956 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10323f5e); thiscall self in ecx |
+| `0x10323f5e` | `cow_adapter_10323f5e` | guess | src/lifted/cow_10323f5e.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10323f5e); thiscall self in ecx |
 | `0x10161310` | `cow_adapter_10161310` | guess | src/lifted/cow_10161310.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10161310); thiscall self in ecx |
 | `0x10161570` | `cow_adapter_10161570` | guess | src/lifted/cow_10161570.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10161570); thiscall self in ecx |
 | `0x101617e0` | `cow_adapter_101617e0` | guess | src/lifted/cow_101617e0.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_101617e0); thiscall self in ecx |
@@ -619,7 +619,7 @@ blocks the loop; it only means the name is not proven yet.
 | `0x1005e2b0` | `cow_adapter_1005e2b0` | guess | src/lifted/cow_1005e2b0.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_1005e2b0); thiscall self in ecx |
 | `0x1005e2c0` | `cow_adapter_1005e2c0` | guess | src/lifted/cow_1005e2c0.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_1005e2c0); thiscall self in ecx |
 | `0x1006bb10` | `cow_adapter_1006bb10` | guess | src/lifted/cow_1006bb10.c:41 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_1006bb10); thiscall self in ecx |
-| `0x10326afc` | `cow_adapter_10326afc` | guess | runtime/cow/cow_wraps.c:1961 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10326afc); thiscall self in ecx |
+| `0x10326afc` | `cow_adapter_10326afc` | guess | src/lifted/cow_10326afc.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10326afc); thiscall self in ecx |
 | `0x1005e2d0` | `cow_adapter_1005e2d0` | guess | src/lifted/cow_1005e2d0.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_1005e2d0); thiscall self in ecx |
 | `0x1005e970` | `cow_adapter_1005e970` | guess | src/lifted/cow_1005e970.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_1005e970); thiscall self in ecx |
 | `0x1005f370` | `cow_adapter_1005f370` | guess | src/lifted/cow_1005f370.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_1005f370); thiscall self in ecx |
@@ -641,7 +641,7 @@ blocks the loop; it only means the name is not proven yet.
 | `0x10321864` | `cow_adapter_10321864` | guess | src/lifted/cow_10321864.c:21 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10321864); thiscall self in ecx |
 | `0x103218d2` | `cow_adapter_103218d2` | guess | src/lifted/cow_103218d2.c:20 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_103218d2); thiscall self in ecx |
 | `0x10323f01` | `cow_adapter_10323f01` | guess | src/lifted/cow_10323f01.c:24 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10323f01); thiscall self in ecx |
-| `0x10323f5e` | `cow_adapter_10323f5e` | guess | runtime/cow/cow_wraps.c:1956 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10323f5e); thiscall self in ecx |
+| `0x10323f5e` | `cow_adapter_10323f5e` | guess | src/lifted/cow_10323f5e.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10323f5e); thiscall self in ecx |
 | `0x10161310` | `cow_adapter_10161310` | guess | src/lifted/cow_10161310.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10161310); thiscall self in ecx |
 | `0x10161570` | `cow_adapter_10161570` | guess | src/lifted/cow_10161570.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10161570); thiscall self in ecx |
 | `0x101617e0` | `cow_adapter_101617e0` | guess | src/lifted/cow_101617e0.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_101617e0); thiscall self in ecx |

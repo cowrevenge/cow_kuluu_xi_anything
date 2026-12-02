@@ -8,29 +8,32 @@ entry,reason,sites,addresses
 1032104e,"not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools",109,1032108b-103211d0
 102133c0,"not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools",95,1021346d-1021348c 102134a1-102134cb 10213555-102135d9 10213600-10213676
 1006cce0,"not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools",85,1006cd1d-1006ce2a
+10276900,new states never ran: row budget,76,10277103-1027713c 1027716a-1027717f 1027723b-10277253 10277281-10277296 102772d5-102772ed 1027731b-10277330 102773ec-10277404 10277432-10277447 10277482-1027749a
+10325a60,"aimed states ranked no higher: the try ranks no higher: silver, 88/124 reached",36,10325aa7-10325ae7 10325af9-10325b04 10325b1d-10325b24
 10118db0,aimed states FAILed at state 146: fault,35,10118de9-10118df9 10118e0a-10118e4e 10118e6b-10118e7b
+102b9520,"aimed states ranked no higher: the try ranks no higher: silver, 882/916 reached",34,102b9eb9-102b9ec7 102b9edd-102b9f00 102b9f21-102b9f3d 102b9fbb-102b9fda 102b9fff-102ba02f 102ba056-102ba06f
+10306159,"aimed states ranked no higher: the try ranks no higher: silver, 158/188 reached",29,1030624f-10306286 10306348-1030635e
+1031efb2,"aimed states ranked no higher: the try ranks no higher: weak, 8/36 reached",28,1031efc4-1031f009
 102e70d7,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",26,102e7192-102e71d8
 10118e90,aimed states FAILed at state 239: fault,18,10118ec2-10118ed2 10118ee3-10118eff
 102140a0,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",16,1021425a-1021429c
 102668c0,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",15,10266a74-10266a9c
+1031b269,seek gave no states: seek gave no states,13,1031b29d 1031b2e3-1031b302
 1000ef30,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",9,1000f1d3-1000f1e4 1000f250
 1000de80,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",7,1000df04-1000df12
+102e74df,seek gave no states: seek gave no states,6,102e74f9-102e750b
 1000fa80,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",4,1000fbca-1000fbd4
 10030f30,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",4,10030f6e-10030f74
 100e5fc0,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",4,100e5fd1-100e5fe3
 102f5979,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",4,102f5991-102f599e
+10305c80,"aimed states ranked no higher: the try ranks no higher: silver, 102/106 reached",4,10305d92-10305d99
+1031592e,seek made a state for it; the judge's run went elsewhere,4,1031593f-1031594a
 100160c0,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",3,1001612e-10016134
 10314653,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",3,10314710-10314717
+103246d8,"aimed states ranked no higher: the try ranks no higher: silver, 273/275 reached",2,10324962-1032496e
 1022d290,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",1,1022d2fc
 102e71e7,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",1,102e72a2
 10291190,every site reached; too few clean states (the grind's),0,
-1029d050,no site list from this judge yet,0,
-102b9520,no site list from this judge yet,0,
-102e74df,no site list from this judge yet,0,
+102a3f10,every site reached; too few clean states (the grind's),0,
 102e8a03,no site list from this judge yet,0,
-10305c80,no site list from this judge yet,0,
-10306159,no site list from this judge yet,0,
-10308f0f,no site list from this judge yet,0,
-1031b269,no site list from this judge yet,0,
-1031efb2,no site list from this judge yet,0,
-103246d8,no site list from this judge yet,0,
+1030b4b5,no site list yet (judged before the aim),0,

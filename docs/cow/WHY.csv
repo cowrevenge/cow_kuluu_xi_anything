@@ -1,364 +1,156 @@
 entry,bytes,state,reason,detail
 10011a00,5355,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 1266/1425, clean 622"
-102ff81c,4436,stale,not judged by this judge yet,
-10276900,4024,stale,not judged by this judge yet,
+10276900,4024,silver,"states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it","blocks 1004/1080, clean 30"
 1026be74,3548,parked (no unit),"lifts; the judge used up its budget on the lift (timeout): booked, and it will be asked again only when the lifter writes a different text",lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)
 102b9520,3375,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 882/916, clean 683"
 101c4d80,2689,parked (no unit),"lifts; the judge used up its budget on the lift (timeout, wall timeout): booked, and it will be asked again only when the lifter writes a different text",lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)
 1000e250,2611,weak,"states reach under 30% of its blocks; rise's own lift has no verdict, and the queue did not answer for it","blocks 240/945, clean 694"
-102beba8,2472,stale,not judged by this judge yet,
 102ca990,2141,silver,"states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it","blocks 480/617, clean 358"
 102480e0,2110,parked (no unit),"lifts; the judge used up its budget on the lift (timeout): booked, and it will be asked again only when the lifter writes a different text",lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)
 1016e930,1967,parked (no unit),lifts; judge: memory,
 10247960,1920,parked (no unit),lifts; judge: hang,
-102eaa67,1815,stale,not judged by this judge yet,
-102be32b,1812,stale,not judged by this judge yet,
-10159ff0,1589,stale,not judged by this judge yet,
-102a0370,1515,stale,not judged by this judge yet,
+10159ff0,1589,fail,fail: crash,crash
 100575a0,1423,parked (no unit),"lifts; the judge used up its budget on the lift (timeout): booked, and it will be asked again only when the lifter writes a different text",lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)
-1030b4b5,1340,no unit yet,lifts; judge: call args,
-10303539,1309,stale,not judged by this judge yet,
-102f4c8d,1299,parked (no unit),lifts; the lift has no verdict yet and waits in the unanswered queue,lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)
-102d1570,1266,stale,not judged by this judge yet,
+1030b4b5,1340,silver,states reach 70-99% of its blocks; rise's own lift: call args,"blocks 383/457, clean 460"
+102f4c8d,1299,parked (no unit),"lifts; the judge used up its budget on the lift (timeout): booked, and it will be asked again only when the lifter writes a different text",lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)
 100d8520,1256,parked (no unit),"lifts; the judge used up its budget on the lift (timeout): booked, and it will be asked again only when the lifter writes a different text",lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)
-102bd021,1200,stale,not judged by this judge yet,
-10297550,1199,stale,not judged by this judge yet,
-102bf6a6,1017,stale,not judged by this judge yet,
 102140a0,974,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 249/265, clean 513"
 102bb630,969,parked (no unit),lifts; judge: compile_blocked,
 102d481d,960,parked (no unit),lifts; judge: callee-saved register,
-102cb700,940,stale,not judged by this judge yet,
 102e0ad0,930,weak,states reach under 30% of its blocks; rise's own lift: weak,"blocks 29/320, clean 755"
 102eb2c8,929,parked (no unit),lifts; judge: memory,
 1000ef30,902,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 319/328, clean 750"
 101bc100,888,parked (no unit),lifts; judge: edx,
 103246d8,888,silver,"states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it","blocks 273/275, clean 940"
-102e143e,859,stale,not judged by this judge yet,
-10322005,846,stale,not judged by this judge yet,
-10306a9d,824,stale,not judged by this judge yet,
-1030104a,820,stale,not judged by this judge yet,
-1031c405,815,stale,not judged by this judge yet,
+10306a9d,824,fail,fail: crash,crash
 1000dad0,803,weak,states reach under 30% of its blocks; rise's own lift: compile_blocked,"blocks 54/288, clean 938"
-102b2030,775,stale,not judged by this judge yet,
 102133c0,747,weak,"states reach 30-70% of its blocks; rise's own lift has no verdict, and the queue did not answer for it","blocks 129/224, clean 473"
 10008ab0,729,parked (no unit),lifts; judge: fault,
 10151e40,699,parked (no unit),lifts; judge: memory,
-102e6415,681,stale,not judged by this judge yet,
 10324742,638,parked (no unit),lifts; judge: esp,
 102cc6d0,604,parked (no unit),lifts; judge: memory,
 102b14d0,576,timeout,timeout: timeout,"1 mismatch(es), first at state 19 (timeout) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=19 asym=0 ju"
 102e84df,570,parked (no unit),lifts; judge: compile_blocked,
-102a2210,568,stale,not judged by this judge yet,
-102bff09,567,stale,not judged by this judge yet,
 1019fb10,565,parked (no unit),lifts; judge: no clean state,
-102ee716,553,stale,not judged by this judge yet,
-102a49a0,552,stale,not judged by this judge yet,
 10306159,542,silver,"states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it","blocks 159/188, clean 422"
 102668c0,520,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 166/181, clean 1648"
 10313990,517,no unit yet,lifts; judge: call args,
 1000d400,504,weak,states reach under 30% of its blocks; rise refuses: verbatim instruction on esp: pushfd,"blocks 29/170, clean 1430 | refused: verbatim instruction on esp: pushfd"
-102eec20,493,stale,not judged by this judge yet,
 102d2440,477,fail,fail: memory,"10 mismatch(es), first at state 2 (memory) fault 0/0 @00997cb0 7ffffffd/7ffffffe x2 arena store=value A:1/7ffffffd B:1/7ffffffe reg=- 00000000/00000000 esp=00cc37d4/00cc37d4 clean=25 afault=43 asym=0 "
 102cea40,450,parked (no unit),lifts; judge: compile_blocked,
 103249c0,441,parked (no unit),lifts; judge: compile_blocked,
 1032104e,435,weak,states reach under 30% of its blocks; rise's own lift: compile_blocked,"blocks 41/150, clean 301"
 102a2740,414,parked (no unit),lifts; judge: hang,
 102cf0a0,411,fail,fail: memory,"10 mismatch(es), first at state 272 (memory) fault 0/0 @0099325c fffffff8/ffffff08 x5 arena store=value A:1/fffffff8 B:1/ffffff08 reg=- 00000000/00000000 esp=00cc37d4/00cc37d4 clean=399 afault=1368 as"
-102a4130,405,stale,not judged by this judge yet,
-10326b7e,391,stale,not judged by this judge yet,
 10281850,388,parked (no unit),lifts; judge: compile_blocked,
 102b70c0,386,timeout,timeout: wall timeout,"1 mismatch(es), first at state 126 (wall timeout) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=77 afault=49 as"
-102f5b66,374,stale,not judged by this judge yet,
 1000fa80,359,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 122/126, clean 718"
-102a2ce0,353,stale,not judged by this judge yet,
-102c9e90,351,stale,not judged by this judge yet,
-102cf940,347,stale,not judged by this judge yet,
+102a2ce0,353,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
 1006cce0,343,weak,states reach under 30% of its blocks; rise refuses: verbatim instruction on esp: pushfd,"blocks 32/117, clean 2000 | refused: verbatim instruction on esp: pushfd"
 102e8a03,343,silver,states reach 70-99% of its blocks; rise's own lift: callee-saved register,"blocks 138/146, clean 355"
-102a3930,338,stale,not judged by this judge yet,
-102b10f0,337,stale,not judged by this judge yet,
-102dea8f,332,stale,not judged by this judge yet,
-102faaa0,326,stale,not judged by this judge yet,
-102add50,323,stale,not judged by this judge yet,
-102dee54,319,stale,not judged by this judge yet,
-102defd5,312,stale,not judged by this judge yet,
-10325a60,312,stale,not judged by this judge yet,
+10325a60,312,silver,"states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it","blocks 88/124, clean 1972"
 10305c80,306,silver,"states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it","blocks 102/106, clean 435"
 10321bf1,306,parked (no unit),lifts; judge: memory,
 1031de3a,305,parked (no unit),lifts; judge: callee-saved register,
 1002cb80,303,parked (no unit),"lifts; the judge used up its budget on the lift (timeout): booked, and it will be asked again only when the lifter writes a different text",lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)
 10307b3c,301,parked (no unit),"lifts; the judge used up its budget on the lift (timeout): booked, and it will be asked again only when the lifter writes a different text",lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)
-102a8270,296,stale,not judged by this judge yet,
-102ddf3a,294,stale,not judged by this judge yet,
 10128507,285,parked (no unit),lifts; judge: no clean state,
 1013fe70,282,fail,fail: call args,"10 mismatch(es), first at state 129 (call args) fault 0/0 @00000001 db2f638d/00cc3fdc x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00cc37d4/00cc37d4 clean=148 afault=280 as"
-1030726d,282,stale,not judged by this judge yet,
-10308ddf,281,stale,not judged by this judge yet,
-102af650,279,stale,not judged by this judge yet,
-1031dfe0,279,stale,not judged by this judge yet,
-102af040,276,stale,not judged by this judge yet,
 102e70d7,272,silver,states reach 70-99% of its blocks; rise's own lift: weak,"blocks 80/106, clean 827"
-102ba6b0,266,stale,not judged by this judge yet,
-10325d40,257,stale,not judged by this judge yet,
-102dfeb9,256,stale,not judged by this judge yet,
-102a3f10,255,stale,not judged by this judge yet,
-1031bf43,251,stale,not judged by this judge yet,
-1032518a,250,stale,not judged by this judge yet,
-102b0b90,239,stale,not judged by this judge yet,
-1029d050,235,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 59/71, clean 572"
-10307fd0,235,stale,not judged by this judge yet,
-10301616,234,stale,not judged by this judge yet,
+102a3f10,255,silver,states reach all of its blocks; rise's own lift: call args,"blocks 85/85, clean 67"
 103121ee,232,no unit yet,lifts; judge: call args,
 10118db0,223,weak,states reach 30-70% of its blocks; rise's own lift: weak,"blocks 41/76, clean 735"
 10305638,221,fail,fail: memory,"10 mismatch(es), first at state 17 (memory) fault 0/0 @00cc37e0 00000000/00991074 x1 stack store=missing A:2/00000018 B:0/00000000 reg=- 00000000/00000000 esp=00cc37d4/00cc37d4 clean=0 afault=82 asym="
-10319505,220,stale,not judged by this judge yet,
 10316696,217,parked (no unit),lifts; judge: memory,
-10290aa0,214,stale,not judged by this judge yet,
-102c8522,213,stale,not judged by this judge yet,
 102fb770,212,parked (no unit),lifts; judge: compile_error,
 101c2ef9,209,parked (no unit),lifts; judge: no clean state,
 1022d290,204,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 69/70, clean 405"
 10314653,203,silver,"states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it","blocks 76/79, clean 2019"
-103226ef,203,stale,not judged by this judge yet,
 102e71e7,202,silver,states reach 70-99% of its blocks; rise's own lift: weak,"blocks 82/83, clean 1295"
-102e3df5,199,stale,not judged by this judge yet,
-102fc1da,197,stale,not judged by this judge yet,
 10139b00,196,parked (no unit),lifts; judge: memory,
 1002d9a0,194,timeout,timeout: timeout,"1 mismatch(es), first at state 98 (timeout) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=98 asym=1 ju"
-10317c51,185,stale,not judged by this judge yet,
-103266a5,185,stale,not judged by this judge yet,
-1031b73a,179,stale,not judged by this judge yet,
-102d2967,176,stale,not judged by this judge yet,
-102e450a,176,stale,not judged by this judge yet,
 1031eefe,176,parked (no unit),lifts; judge: compile_blocked,
 1000de80,171,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 68/75, clean 703"
-10321201,170,stale,not judged by this judge yet,
 102eb17e,169,no unit yet,lifts; judge: compile_blocked,
-102ed5d8,169,stale,not judged by this judge yet,
-10302914,168,stale,not judged by this judge yet,
-102fc5c5,167,stale,not judged by this judge yet,
 10315ce7,167,parked (no unit),lifts; judge: no clean state,
-10319d5d,165,stale,not judged by this judge yet,
-1031592e,163,stale,not judged by this judge yet,
+1031592e,163,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 48/52, clean 1758"
 1031b269,163,silver,"states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it","blocks 45/58, clean 2445"
 102153a0,160,parked (no unit),lifts; judge: no clean state,
-10326dc4,151,stale,not judged by this judge yet,
-102f5da8,147,stale,not judged by this judge yet,
-10323af7,147,stale,not judged by this judge yet,
-102f5cdc,146,stale,not judged by this judge yet,
-1030776e,144,stale,not judged by this judge yet,
-1028d2e0,143,stale,not judged by this judge yet,
 102bc97e,140,parked (no unit),lifts; judge: no clean state,
-10316d20,139,stale,not judged by this judge yet,
 100160c0,138,silver,states reach 70-99% of its blocks; rise's own lift: compile_blocked,"blocks 44/47, clean 1977"
 10299930,137,timeout,timeout: wall timeout,"1 mismatch(es), first at state 63 (wall timeout) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=28 afault=35 asy"
-1031fe21,136,stale,not judged by this judge yet,
-10308453,135,stale,not judged by this judge yet,
-102efcb9,129,stale,not judged by this judge yet,
 10118e90,128,weak,states reach 30-70% of its blocks; rise's own lift: weak,"blocks 30/48, clean 697"
-102afc30,124,stale,not judged by this judge yet,
 102bcb20,124,parked (no unit),lifts; judge: no clean state,
 103213bc,123,parked (no unit),lifts; judge: compile_blocked,
-103161a8,120,stale,not judged by this judge yet,
-1031ad40,120,stale,not judged by this judge yet,
 10323f62,120,parked (no unit),lifts; judge: compile_blocked,
-103168f0,117,stale,not judged by this judge yet,
-10319c16,115,stale,not judged by this judge yet,
-10319ba4,114,stale,not judged by this judge yet,
 10152150,110,parked (no unit),lifts; judge: memory,
-10326637,110,stale,not judged by this judge yet,
 10291190,109,silver,states reach all of its blocks; rise's own lift: silver,"blocks 36/36, clean 41"
-102d7172,109,stale,not judged by this judge yet,
 10326a91,107,parked (no unit),lifts; judge: compile_blocked,
-102e0f9c,105,stale,not judged by this judge yet,
-103165ea,104,stale,not judged by this judge yet,
-102c9d60,101,stale,not judged by this judge yet,
-102fc561,100,stale,not judged by this judge yet,
-10301ee6,100,stale,not judged by this judge yet,
-10296bd0,97,stale,not judged by this judge yet,
 102e755d,95,parked (no unit),lifts; judge: no clean state,
-10315ddf,93,stale,not judged by this judge yet,
 1031b616,93,parked (no unit),lifts; judge: compile_blocked,
 1031efb2,92,weak,"states reach under 30% of its blocks; rise's own lift has no verdict, and the queue did not answer for it","blocks 8/36, clean 1073"
 1032687b,91,parked (no unit),lifts; judge: no clean state,
-102b0690,89,stale,not judged by this judge yet,
 10323f05,89,parked (no unit),lifts; judge: no clean state,
 10326e60,89,parked (no unit),lifts; judge: compile_blocked,
 1032708c,89,parked (no unit),lifts; judge: compile_blocked,
 10321740,86,parked (no unit),lifts; judge: fault,
 10326762,86,parked (no unit),lifts; judge: no clean state,
 10319fc8,84,parked (no unit),lifts; judge: memory,
-10326b00,83,parked (no unit),lifts; the lift has no verdict yet and waits in the unanswered queue,lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)
-10296d80,81,stale,not judged by this judge yet,
+10326b00,83,parked (no unit),"lifts; the judge used up its budget on the lift (fail, no clean state): booked, and it will be asked again only when the lifter writes a different text",lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)
 10030f30,78,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 31/35, clean 441"
-1031400a,78,stale,not judged by this judge yet,
-10322913,78,stale,not judged by this judge yet,
-1030b054,76,stale,not judged by this judge yet,
-10311fa1,76,stale,not judged by this judge yet,
 10320910,76,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
 100acea0,75,fail,fail: callee-saved register,"10 mismatch(es), first at state 52 (callee-saved register) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=esi ffffffff/00b01730 esp=00cc37dc/00cc37d4 clean=0 af"
-102f47c8,75,stale,not judged by this judge yet,
 1032181c,72,parked (no unit),lifts; judge: no clean state,
 10245db0,71,parked (no unit),lifts; judge: no clean state,
-102f58f5,71,stale,not judged by this judge yet,
-102fd83e,71,stale,not judged by this judge yet,
-102f0b9b,68,stale,not judged by this judge yet,
-10319e02,67,stale,not judged by this judge yet,
-102c2f5b,66,stale,not judged by this judge yet,
 10016820,65,parked (no unit),lifts; judge: compile_blocked,
-10289ad0,65,stale,not judged by this judge yet,
 100dc0a0,63,hand unit in progress,"a hand unit, not finished",
-10322bb0,62,stale,not judged by this judge yet,
 10315141,61,parked (no unit),lifts; judge: no clean state,
 10321895,61,parked (no unit),lifts; judge: no clean state,
-10326f48,61,stale,not judged by this judge yet,
-103177cf,60,stale,not judged by this judge yet,
 100dc0e0,58,hand unit in progress,"a hand unit, not finished",
-102e7517,58,stale,not judged by this judge yet,
-102f8bb0,57,stale,not judged by this judge yet,
-102cd470,56,stale,not judged by this judge yet,
 102e74df,56,silver,states reach 70-99% of its blocks; rise refuses: verbatim instruction on esp: pushal,"blocks 20/26, clean 2000 | refused: verbatim instruction on esp: pushal"
-102ed496,56,stale,not judged by this judge yet,
-102d82a9,55,stale,not judged by this judge yet,
 10260880,54,parked (no unit),lifts; judge: callee-saved register,
-10298c30,54,stale,not judged by this judge yet,
-102b3ae0,54,stale,not judged by this judge yet,
-102f7637,54,stale,not judged by this judge yet,
-1030833e,54,stale,not judged by this judge yet,
-1032335b,54,stale,not judged by this judge yet,
-10109c60,53,stale,not judged by this judge yet,
-102a95c0,53,stale,not judged by this judge yet,
-1031943c,53,stale,not judged by this judge yet,
 10070820,52,parked (no unit),lifts; judge: compile_blocked,
-1031aee1,52,stale,not judged by this judge yet,
 102f5979,50,silver,states reach 70-99% of its blocks; rise refuses: verbatim instruction on esp: pushfd,"blocks 22/26, clean 2000 | refused: verbatim instruction on esp: pushfd"
-10313f6c,49,stale,not judged by this judge yet,
-102dd3d5,48,stale,not judged by this judge yet,
 10315dad,48,parked (no unit),lifts; judge: no clean state,
-102d66ae,47,stale,not judged by this judge yet,
-102d9278,47,stale,not judged by this judge yet,
 1031ae50,47,parked (no unit),lifts; judge: no clean state,
-102d78e5,46,stale,not judged by this judge yet,
-1032390a,46,stale,not judged by this judge yet,
-102cb1f0,45,stale,not judged by this judge yet,
-1031fef6,45,stale,not judged by this judge yet,
 10321379,45,parked (no unit),lifts; judge: no clean state,
 100e5fc0,44,weak,states reach 30-70% of its blocks; rise's own lift: weak,"blocks 8/12, clean 1329"
 10071e90,43,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
-1031f00e,43,stale,not judged by this judge yet,
-102925c0,42,stale,not judged by this judge yet,
-102d6b8b,42,stale,not judged by this judge yet,
 1031b22b,42,parked (no unit),lifts; judge: compile_blocked,
-10321552,42,stale,not judged by this judge yet,
-10325c27,42,stale,not judged by this judge yet,
-102d2f88,40,stale,not judged by this judge yet,
-102b53d0,39,stale,not judged by this judge yet,
 102d9ec4,39,hand unit in progress,"a hand unit, not finished",
-102ef267,37,stale,not judged by this judge yet,
-10311eaa,37,stale,not judged by this judge yet,
-1031e1fd,37,stale,not judged by this judge yet,
-1031e345,37,stale,not judged by this judge yet,
-1013f060,36,stale,not judged by this judge yet,
-103171dc,35,stale,not judged by this judge yet,
-102bbb00,34,stale,not judged by this judge yet,
-10320dae,34,stale,not judged by this judge yet,
-102bc670,33,stale,not judged by this judge yet,
-1029a000,32,stale,not judged by this judge yet,
-102a37a0,32,stale,not judged by this judge yet,
-102a48c0,32,stale,not judged by this judge yet,
-1031e1be,32,stale,not judged by this judge yet,
-1031e262,32,stale,not judged by this judge yet,
-1031e3aa,32,stale,not judged by this judge yet,
-1031e44e,32,stale,not judged by this judge yet,
-10312a60,31,stale,not judged by this judge yet,
+102ef267,37,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
 10317730,31,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
-10109180,30,stale,not judged by this judge yet,
+10109180,30,fail,fail: crash,crash
 102ef234,29,parked (no unit),lifts; judge: no clean state,
 10326f2b,29,parked (no unit),lifts; judge: compile_blocked,
-1032703b,29,parked (no unit),lifts; the lift has no verdict yet and waits in the unanswered queue,lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)
+1032703b,29,parked (no unit),"lifts; the judge used up its budget on the lift (fail, no clean state): booked, and it will be asked again only when the lifter writes a different text",lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)
 10327123,29,parked (no unit),lifts; judge: no clean state,
-102e5cc7,28,stale,not judged by this judge yet,
-102e60b2,28,stale,not judged by this judge yet,
-102e61f0,28,stale,not judged by this judge yet,
-102e6249,28,stale,not judged by this judge yet,
-102e62c3,28,stale,not judged by this judge yet,
-103156d7,28,stale,not judged by this judge yet,
-1032744f,28,stale,not judged by this judge yet,
-102bc4e0,27,stale,not judged by this judge yet,
 102dbb3e,27,parked (no unit),lifts; judge: no clean state,
-102f1ee1,27,stale,not judged by this judge yet,
 10320f99,26,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
 10044c20,24,fail,fail: eax,"10 mismatch(es), first at state 58 (eax) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=eax 00000000/00000001 esp=00cc37d8/00cc37d8 clean=0 afault=181 asym=0 ju"
-102e6820,24,stale,not judged by this judge yet,
-102e68f3,24,stale,not judged by this judge yet,
-102f58dd,24,stale,not judged by this judge yet,
 10317815,24,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
 103214e6,24,parked (no unit),lifts; judge: no clean state,
-102c3e87,23,stale,not judged by this judge yet,
 10317251,23,parked (no unit),lifts; judge: no clean state,
-102e100b,22,stale,not judged by this judge yet,
-102ef252,21,stale,not judged by this judge yet,
-102f5ec4,21,stale,not judged by this judge yet,
-10306548,21,stale,not judged by this judge yet,
 10321868,21,parked (no unit),lifts; judge: no clean state,
 103218d6,21,parked (no unit),lifts; judge: compile_blocked,
-10313820,20,stale,not judged by this judge yet,
-1031e2c6,20,stale,not judged by this judge yet,
-1031e396,20,stale,not judged by this judge yet,
-102cd450,19,stale,not judged by this judge yet,
-10311c93,19,stale,not judged by this judge yet,
 100a97b0,18,fail,fail: eax,"10 mismatch(es), first at state 48 (eax) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=eax 00000000/00000007 esp=00cc37e0/00cc37e0 clean=0 afault=48 asym=0 jud"
 100a97f0,18,fail,fail: edx,"10 mismatch(es), first at state 55 (edx) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=edx 00000000/00000001 esp=00cc37e0/00cc37e0 clean=0 afault=104 asym=0 ju"
 100a9810,18,fail,fail: eax,"10 mismatch(es), first at state 48 (eax) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=eax ffffffff/0099e674 esp=00cc37e0/00cc37e0 clean=0 afault=48 asym=0 jud"
 100a9870,18,fail,fail: eax,"10 mismatch(es), first at state 49 (eax) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=eax 0000000c/00000001 esp=00cc37e0/00cc37e0 clean=0 afault=49 asym=0 jud"
 100a9890,18,fail,fail: eax,"10 mismatch(es), first at state 48 (eax) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=eax 00994604/5a16827a esp=00cc37e0/00cc37e0 clean=0 afault=48 asym=0 jud"
 100a98b0,18,fail,fail: edx,"10 mismatch(es), first at state 50 (edx) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=edx 00000001/ffffffff esp=00cc37e0/00cc37e0 clean=0 afault=50 asym=0 jud"
-102e70c5,18,stale,not judged by this judge yet,
-10312fd6,18,stale,not judged by this judge yet,
 1020f210,17,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
-10312b13,17,stale,not judged by this judge yet,
 102960a0,16,fail,fail: eax,"10 mismatch(es), first at state 49 (eax) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=eax 855e7975/009949c0 esp=00cc37d4/00cc37d4 clean=0 afault=54 asym=0 jud"
-10296400,16,stale,not judged by this judge yet,
-10308f0f,16,weak,too few clean states (the original faults in most); rise's own lift: weak,"blocks 7/7, clean 15"
 10311570,14,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
-10312bee,14,stale,not judged by this judge yet,
-103275b4,14,stale,not judged by this judge yet,
 1021e360,13,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
 10260c90,13,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
 10260ca0,13,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
 10260cb0,13,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
-102d67fd,13,stale,not judged by this judge yet,
-102d6f16,13,stale,not judged by this judge yet,
-102d7448,13,stale,not judged by this judge yet,
-102d94ef,13,stale,not judged by this judge yet,
-102f5533,13,stale,not judged by this judge yet,
 10320a3b,13,parked (no unit),lifts; judge: compile_blocked,
 10316dae,12,parked (no unit),lifts; judge: compile_blocked,
 102dc580,11,parked (no unit),lifts; judge: no clean state,
-10308f1f,11,stale,not judged by this judge yet,
-1030ff10,11,stale,not judged by this judge yet,
-1030ff89,11,stale,not judged by this judge yet,
-10310401,11,stale,not judged by this judge yet,
-1031044e,11,stale,not judged by this judge yet,
-1031047a,11,stale,not judged by this judge yet,
-103104e8,11,stale,not judged by this judge yet,
-1031056c,11,stale,not judged by this judge yet,
-10310577,11,stale,not judged by this judge yet,
-10310929,11,stale,not judged by this judge yet,
-10310981,11,stale,not judged by this judge yet,
-10310a3c,11,stale,not judged by this judge yet,
-10310eca,11,stale,not judged by this judge yet,
-1031108d,11,stale,not judged by this judge yet,
-10311098,11,stale,not judged by this judge yet,
-103128b2,11,stale,not judged by this judge yet,
 10315136,11,parked (no unit),lifts; the lift has no verdict yet and waits in the unanswered queue,lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)
 10315da2,11,parked (no unit),lifts; judge: no clean state,
-1031aceb,11,stale,not judged by this judge yet,
-10327593,11,stale,not judged by this judge yet,
-10327bb0,11,stale,not judged by this judge yet,
-10327f60,11,stale,not judged by this judge yet,
-10327f9b,11,stale,not judged by this judge yet,
-103284fd,11,stale,not judged by this judge yet,
 1021e320,10,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
 10260c30,10,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
 10260c40,10,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
@@ -369,50 +161,10 @@ entry,bytes,state,reason,detail
 10265900,10,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
 10265910,10,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
 10265920,10,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
-102f556a,10,stale,not judged by this judge yet,
-103277b8,10,stale,not judged by this judge yet,
-10327820,10,stale,not judged by this judge yet,
-10327878,10,stale,not judged by this judge yet,
-10327898,10,stale,not judged by this judge yet,
-10327bd8,10,stale,not judged by this judge yet,
-10327e26,10,stale,not judged by this judge yet,
-10327f2e,10,stale,not judged by this judge yet,
-10327f81,10,stale,not judged by this judge yet,
-10327fe3,10,stale,not judged by this judge yet,
-1032812e,10,stale,not judged by this judge yet,
-103281a3,10,stale,not judged by this judge yet,
-103282c3,10,stale,not judged by this judge yet,
-10328311,10,stale,not judged by this judge yet,
-10328355,10,stale,not judged by this judge yet,
-1032837d,10,stale,not judged by this judge yet,
-103283af,10,stale,not judged by this judge yet,
-103283cd,10,stale,not judged by this judge yet,
-103283f5,10,stale,not judged by this judge yet,
-1032846d,10,stale,not judged by this judge yet,
-1032848b,10,stale,not judged by this judge yet,
-10328567,10,stale,not judged by this judge yet,
-103285d4,10,stale,not judged by this judge yet,
 10003700,9,hand unit in progress,"a hand unit, not finished",
 100dc050,9,hand unit in progress,"a hand unit, not finished",
-1031307b,9,stale,not judged by this judge yet,
 10321738,8,parked (no unit),lifts; judge: no clean state,
 1032179f,8,parked (no unit),lifts; judge: compile_blocked,
-10327810,8,stale,not judged by this judge yet,
-10327890,8,stale,not judged by this judge yet,
-10327910,8,stale,not judged by this judge yet,
-10327930,8,stale,not judged by this judge yet,
-103279f0,8,stale,not judged by this judge yet,
-10327af0,8,stale,not judged by this judge yet,
-10327dd0,8,stale,not judged by this judge yet,
-10327ed0,8,stale,not judged by this judge yet,
-10327ff0,8,stale,not judged by this judge yet,
-1032816b,8,stale,not judged by this judge yet,
-102e7a40,7,stale,not judged by this judge yet,
-103162da,7,stale,not judged by this judge yet,
-103162e1,7,stale,not judged by this judge yet,
 100c3dd0,6,hand unit in progress,"a hand unit, not finished",
-102afdf0,6,stale,not judged by this judge yet,
 102d8f9b,6,parked (no unit),lifts; judge: no clean state,
 102d902c,6,parked (no unit),lifts; judge: compile_blocked,
-103214fe,6,stale,not judged by this judge yet,
-10321864,4,stale,not judged by this judge yet,
