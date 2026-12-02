@@ -337,6 +337,10 @@ def fan_out(repo, todo, shas, jid, workers, chunk, name, src=None, budget=1):
         logs.append(logp)
         log = open(logp, "w", encoding="utf-8", errors="replace")
         prover = os.environ.get("COWPAR_PROVER") or os.path.join("tools", "cow", "ghidra", "lift_proof.py")
+        try:
+            os.remove(os.path.join(repo, out) + ".done")      # a marker from an earlier run is not this one's
+        except OSError:
+            pass
         procs.append((subprocess.Popen([PY, prover, "--list", lst, "--out", out, "--rerun", "--chunk", str(chunk)] + extra,
                                        cwd=repo, env=env, stdout=log, stderr=subprocess.STDOUT), log))
     print("%d provers started on %d units, %d to a chunk (their logs: build/lift_par/%s_%s_w*.log)"
@@ -395,15 +399,14 @@ def fan_out(repo, todo, shas, jid, workers, chunk, name, src=None, budget=1):
             if p.poll() is not None:
                 continue
             if w not in wrote:
-                # only a COMPARTE result starts the clock: a prover writing its json progressively must never be
-                # mistaken for one that has finished and is waiting on a dead child. If it does not parse, it is
-                # not done, and only the run's own bound may end it.
-                try:
-                    with open(outs[w], encoding="utf-8") as fh:
-                        if isinstance(json.load(fh), dict):
-                            wrote[w] = time.time()
-                except (OSError, ValueError):
-                    continue
+                # ONLY THE PROVER SAYING IT IS DONE starts the clock (lift_proof writes <out>.done after its
+                # last result). The result file itself is rewritten after every chunk, so a file that parses is
+                # no sign of the end: the clock used to start there and ended provers in the middle of their
+                # next chunk (2026-12-02: 13 of 24 at 22 minutes, 978 units left with no verdict). A prover that
+                # writes no marker is ended only by the run's own bound below.
+                if os.path.isfile(outs[w] + ".done"):
+                    wrote[w] = time.time()
+                continue
             elif time.time() - wrote[w] > PROVER_GRACE_SECS:
                 print("  %.0f min: prover %d wrote %s %.0f s ago and still has not ended: ending it and its tree."
                       " Its verdicts are on disk; what it was waiting on was not a verdict."

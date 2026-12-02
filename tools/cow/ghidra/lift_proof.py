@@ -1574,6 +1574,13 @@ def main():
             self_control(results, entries, exe_of, a)
 
     write_results(a.out, results)
+    # THE RESULT FILE IS WRITTEN AFTER EVERY CHUNK, SO IT DOES NOT SAY THE PROVER IS DONE: this does.
+    # par_prove's clock for a prover that has finished and is waiting on a dead child starts here, at the last
+    # write. It started at the first result file that parsed, which every prover with more than one chunk
+    # writes long before it ends: on 2026-12-02 it ended 13 of 24 provers with their next chunks unjudged
+    # (1385 units came back with no answer, 978 still none after the second pass, every one of them gold).
+    with open(a.out + ".done", "w", encoding="utf-8") as fh:
+        fh.write("%d\n" % len(entries))
 
     # ---- the report the whole tool exists for
     groups = collections.Counter()
