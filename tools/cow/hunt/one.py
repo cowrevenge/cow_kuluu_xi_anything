@@ -120,7 +120,7 @@ def covered(r):
 
 
 def finish(r, note=''):
-    json.dump({'entry': e, 'ver': 7, 'tier': r.get('tier'), 'blocks': r.get('blocks'), 'clean': r.get('clean'), 'note': note,
+    json.dump({'entry': e, 'ver': 8, 'tier': r.get('tier'), 'blocks': r.get('blocks'), 'clean': r.get('clean'), 'note': note,
                'raw': str(r.get('raw') or '')[:200], 'text': TEXT, 'states': KF},
               open(os.path.join(W, 'result.json'), 'w', encoding='utf-8'))
     say('END', r.get('tier'), r.get('blocks'), note)

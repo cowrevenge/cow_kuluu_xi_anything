@@ -71,11 +71,25 @@ def main():
             print('   %7.1f GB  build\\%s' % (n / 2**30, d), flush=True)
         return 1
     env = dict(os.environ, HUNT_ROOT=ROOT, HUNT_WORK=WORK, PYTHONIOENCODING='utf-8', PYTHONUTF8='1')
+    # WHAT IS NOT GOLD TODAY: the cycle's own table of it (docs/cow/WHY.csv, written by why_table.py every cycle),
+    # less what is only waiting for the judge (`stale`). A list kept in this folder goes out of date with the
+    # first cycle after it: it named 264 functions from 2026-11-29 and missed 0x10274630 and others since.
+    # list.txt stays for --list and for a checkout with no table yet.
     todo = []
-    for ln in open(a.list):
-        p = ln.split()
-        if len(p) >= 2 and (not a.only or p[0] in a.only):
-            todo.append((p[0], p[1]))
+    why = os.path.join(ROOT, 'docs', 'cow', 'WHY.csv')
+    if a.list == os.path.join(HERE, 'list.txt') and os.path.isfile(why):
+        import csv
+        for r in csv.DictReader(open(why, encoding='utf-8')):
+            if r.get('state') in ('stale', 'gold', 'hand unit in progress') or not r.get('bytes', '').isdigit():
+                continue
+            if not a.only or r['entry'] in a.only:
+                todo.append((r['entry'], r['bytes']))
+        print('hunt: the list is docs/cow/WHY.csv (%d not gold, not counting what waits for the judge)' % len(todo), flush=True)
+    else:
+        for ln in open(a.list):
+            p = ln.split()
+            if len(p) >= 2 and (not a.only or p[0] in a.only):
+                todo.append((p[0], p[1]))
     todo.sort(key=lambda x: -int(x[1]))
     def done(e):
         # done by this hunt, or gold by any: what an older hunt left short is tried again with what this one can do
@@ -83,7 +97,7 @@ def main():
             r = json.load(open(os.path.join(WORK, 'B', e, 'result.json'), encoding='utf-8'))
         except (OSError, ValueError):
             return False
-        return r.get('tier') == 'gold' or (r.get('ver') == 7 and r.get('tier') is not None)
+        return r.get('tier') == 'gold' or (r.get('ver') == 8 and r.get('tier') is not None)
     left = [t for t in todo if not done(t[0])]
     print('hunt: %d functions, %d already done, %d at a time' % (len(todo), len(todo) - len(left), a.slots), flush=True)
     lock, t0, n = threading.Lock(), time.time(), [0, 0]

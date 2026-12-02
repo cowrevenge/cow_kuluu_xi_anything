@@ -12,8 +12,10 @@ FRAG='in_ebp = g->ebp' in text[i:]
 cases={}
 for m in re.finditer(r'    case 0x([0-9a-f]{8})u:\s*\{(.*?)\n    \}',text[i:],re.S):
     # `g->esp = sp0;` (the entry depth) and `sp0 + 0x8u` (a fragment's parent frame) are blocks too
-    d=re.search(r'g->esp = (sp[01])(?: ([-+]) 0x([0-9a-f]+)u)?;',m.group(2))
-    cases[int(m.group(1),16)]=(d.group(1),(int(d.group(3),16) if d.group(2)=='-' else -int(d.group(3),16)) if d.group(3) else 0) if d else None
+    d=re.search(r'g->esp = (sp[01])(?: ([-+]) (0x[0-9a-f]+|[0-9]+)u)?;',m.group(2))
+    # rise writes an offset under 10 in decimal (`g->esp = sp0 - 4u;`): read both, or every block of a function
+    # whose frame is one pushed word gets no state (0x100543a0: 9 block starts, 0 states)
+    cases[int(m.group(1),16)]=(d.group(1),(int(d.group(3),0) if d.group(2)=='-' else -int(d.group(3),0)) if d.group(3) else 0) if d else None
 keys=sorted(cases)
 need=[]
 for a in miss:
