@@ -1,96 +1,106 @@
-/* f_0x10312190 - CONVEYOR UNIT. COW_OWNER: conveyor   station: draft   attempt: 2
+/* f_0x10312190 - RISE UNIT. COW_OWNER: conveyor   station: rise
 
-   MSVC-style stack probe: allocates `eax` bytes below the caller frame, touches the pages, and returns with esp moved to the new allocation.
-
-   Written by the local model from the original's instructions and kept ONLY because judge v2
-   proved it (tools/cow/conveyor.py, docs/cow/SYSTEM2.md). This is not a reading with evidence: the
-   summary above and every name below are the model's guess. Naming and structs come later.
+   Lifted from the instructions by tools/cow/rise/rise.py and kept ONLY because the judge proved it.
+   Names are the machine's (registers, stack offsets); naming and structs come later.
 */
 #include "cow.h"
 #include "cow_call.h"
+#include "cow_rise.h"
 
-/* COW_CONTRACT ret=strict stack_args=1 */
-uint32_t cow_fn_10312190(Guest* g, uint32_t self)
+/* COW_CONTRACT ret=void stack_args=1 */
+uint32_t cow_fn_10312190(Guest* g)
 {
-    (void)self;
-
-    uint32_t eax = g->eax;
-    uint32_t ecx = g->ecx;
-    uint32_t esp = g->esp;
-    const uint32_t edx = g->edx;
-
-    /* push ecx */
-    esp -= 4u;
-    wr32(esp, ecx);
-
-    /* cmp eax, 0x1000 */
-    uint32_t cf = (eax < 0x1000u);
-
-    /* lea ecx, [esp + 8] */
-    ecx = esp + 8u;
-
-    /* jb 0x103121b0 */
-    if (!cf)
+    uint32_t eax;
+    uint32_t ecx;
+    uint32_t sp2;
+    uint32_t t1;
+    uint32_t t2;
+    uint32_t sp0 = COW_ENTRY_SP0(g);
+    uint32_t in_eax = g->eax;
+    uint32_t self = g->ecx;
+    cow_frame(g, sp0, 8u);
+#ifdef COW_BLOCK_ENTRY
+    switch (cow_entry_at)
     {
-        /* loop at 0x1031219c */
-        for (;;)
-        {
-            /* sub ecx, 0x1000 */
-            ecx -= 0x1000u;
-
-            /* sub eax, 0x1000 */
-            eax -= 0x1000u;
-
-            /* test dword ptr [ecx], eax */
-            (void)rd32(ecx);
-
-            /* cmp eax, 0x1000 */
-            cf = (eax < 0x1000u);
-
-            /* jae 0x1031219c */
-            if (!cf)
-                continue;
-            break;
-        }
+    case 0x1031219cu: eax = g->eax; ecx = g->ecx; self = rd32(sp0 - 4u); goto E_1031219c;
+    case 0x103121b0u: eax = g->eax; ecx = g->ecx; self = rd32(sp0 - 4u); goto E_103121b0;
+    default: break;
     }
+#endif
 
-    /* 0x103121b0: sub ecx, eax */
-    ecx -= eax;
-
-    /* mov eax, esp */
-    eax = esp;
-
-    /* test dword ptr [ecx], eax */
-    (void)rd32(ecx);
-
-    /* mov esp, ecx */
-    esp = ecx;
-
-    /* mov ecx, dword ptr [eax] */
-    ecx = rd32(eax);
-
-    /* mov eax, dword ptr [eax + 4] */
-    eax = rd32(eax + 4u);
-
-    /* push eax */
-    esp -= 4u;
-    wr32(esp, eax);
-
-    /* ret: pop the pushed return address and leave */
-    esp += 4u;
-
-    g->esp = esp - 4u;   /* rt_return will add 4 for the bare ret */
-    g->ecx = ecx;
-    g->edx = edx;
-
-    return eax;
+    COW_AT(10312190)
+    wr32(sp0 - 4u, self);
+    if (in_eax < 0x1000u)
+    {
+        eax = in_eax;
+        ecx = sp0 + 4u;
+        goto L_103121b0;
+    }
+    eax = in_eax;
+    ecx = sp0 + 4u;
+L_1031219c: ;
+    COW_AT(1031219c)
+    t1 = rd32(ecx - 0x1000u);
+    if (eax - 0x1000u >= 0x1000u)
+    {
+        eax = eax - 0x1000u;
+        ecx = ecx - 0x1000u;
+        goto L_1031219c;
+    }
+    eax = eax - 0x1000u;
+    ecx = ecx - 0x1000u;
+L_103121b0: ;
+    COW_AT(103121b0)
+    t2 = rd32(ecx - eax);
+    sp2 = ecx - eax;
+    wr32(sp2 - 4u, rd32(sp0));
+    if (sp2 - 4u != sp0) rt_fatal(g, COW_IMG(0x103121beu), "returns from another frame");
+    return rd32(sp0);
 }
+
+#ifdef COW_BLOCK_ENTRY
+/* BLOCK ENTRY (judge 14): the guest made to agree with what the unit assumes at a block, before both
+   sides start there (tools/cow/cowdiff.c, --pin-entry). 0: not a block the unit can start at. */
+int cow_entry_fix_10312190(Guest* g, uint32_t at)
+{
+    const uint32_t sp0 = g->esp;
+    switch (at)
+    {
+    case 0x1031219cu:
+    {
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        self = rd32(sp0 - 4u);
+        g->esp = sp0 - 4u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x103121b0u:
+    {
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        self = rd32(sp0 - 4u);
+        g->esp = sp0 - 4u;
+        (void)sp0;
+        return 1;
+    }
+    }
+    return 0;
+}
+#endif
 
 /* COW_ADAPTER BEGIN */
 void cow_adapter_10312190(Guest* g)
 {
-    const uint32_t sp0 = g->esp;
-    const uint32_t result = cow_fn_10312190(g, g->ecx);
-    rt_return(g, result, 0u);
+    const uint32_t sp0 = COW_ENTRY_SP0(g);
+    const uint32_t r = cow_fn_10312190(g);
+    g->esp = sp0;
+    rt_return(g, r, 0u);
 }
 /* COW_ADAPTER END */

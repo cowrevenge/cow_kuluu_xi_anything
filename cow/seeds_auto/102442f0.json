@@ -190,6 +190,16 @@
    ],
    "keep": "324634f6ece614:3592:0",
    "note": "judge: a state its own search found"
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "keep": "3249ab39ac8f8e:5026:0",
+   "note": "judge: a state its own search found"
   }
  ],
  "unit": "c83f7fcd04c0199aebd347538b3d54a6014c6100"

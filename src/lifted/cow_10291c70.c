@@ -1,4 +1,4 @@
-/* f_0x10302910 - MACHINE-LIFTED from Ghidra 12.2 decompilation by tools/cow/ghidra/lift.py.
+/* f_0x10291c70 - MACHINE-LIFTED from Ghidra 12.2 decompilation by tools/cow/ghidra/lift.py.
 
    This is not a reading. It is what the decompiler said, put into cow's shape: the computation in a
    named function, the guest-facing plumbing in the COW_ADAPTER block, and every guest address behind
@@ -11,19 +11,19 @@
    the thing that decides whether this unit is real. A lift that does not pass cowdiff is not a
    conversion, it is a draft.
 
-   Name: cow_lift_10302910 (machine guess - no evidence; naming and structs come later, by cluster).
+   Name: cow_lift_10291c70 (machine guess - no evidence; naming and structs come later, by cluster).
 */
 #include "cow.h"
 #include "lifted_addresses.h"   /* the guest addresses this body mentions - generated, do not hand edit */
 #include "lifted_bridges.h"     /* calls into not-yet-lifted code go through the generated bridges */
 
-void cow_lift_10302910(Guest* g)
+void cow_lift_10291c70(Guest* g)
 {
 /* COW_LIFTED BEGIN - machine translation of the decompiler's output, including its control
    flow. Readability rules do not apply here by design; the file's own header says it is not a
    reading, and cowdiff against the generated original is what decides whether it is real. */
 
-    g->eax = (CowU32)(0); return;
+    return;
 /* COW_LIFTED END */
 }
 
@@ -37,12 +37,12 @@ void cow_lift_10302910(Guest* g)
    (sp0), which no push can move, so their position cannot change what they see - and the prologue below
    may name one of them, because an entry that loads its argument into eax before storing it returns that
    argument in eax and the lift has to say so. */
-void cow_adapter_10302910(Guest* g)
+void cow_adapter_10291c70(Guest* g)
 {
     uint32_t sp0 = g->esp; /* the caller's esp, before this entry touched it: where the args live */
 
-    g->eax = 0u;   /* 0x10302910: the value the entry loaded and the decompiler dropped */
-    cow_lift_10302910(g);
+
+    cow_lift_10291c70(g);
 
 
     g->esp = sp0; /* where the entry's own `ret` found it: the return-address slot rt_return pops */

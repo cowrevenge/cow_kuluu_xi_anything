@@ -4540,6 +4540,61 @@
      "bytes": "&heap+0x1d0040"
     }
    ]
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "entry": "0x10032332",
+   "keep": "5c0423310a4b0fbd:92:1;1,deep+0x6ffb0,-1,7a,c3b63f5414d3d098",
+   "note": "judge: a state its own search found"
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "entry": "0x1003206a",
+   "keep": "5c0423254c2d079a:73:1;2,0x0,3,40,c3b63f4052b5d8bf;1,arena+0x2724,-1,c,9f802511a04aecbc",
+   "note": "judge: a state its own search found"
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "entry": "0x100322de",
+   "keep": "5c04232b7a57c884:83:1;1,deep+0x6ffb4,-1,57,c3b63f4e64cf17a1;2,0x0,3,40,9f80251bbcd1118c",
+   "note": "judge: a state its own search found"
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "entry": "0x10032312",
+   "keep": "5c04232fcddc1c5b:90:1;1,deep+0x6ffac,-1,4,c3b63f4ad344c37e;1,deep+0x6ffb4,-1,4,9f8025e68a9d4314",
+   "note": "judge: a state its own search found"
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "entry": "0x100322de",
+   "keep": "5c04232b7a57c884:83:1;1,deep+0x6ffb4,-1,57,c3b63f4e64cf17a1;2,0x0,3,40,9f80251bbcd1118c;1,deep+0x6ffac,-1,4,9f8025a8a09e780c",
+   "note": "judge: a state its own search found"
   }
  ],
  "unit": "fa1c6669340dab6c4e25d0e32c87c8a84a893e81"

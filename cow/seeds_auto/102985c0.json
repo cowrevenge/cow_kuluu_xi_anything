@@ -820,6 +820,16 @@
     "eax": "heap+0x1d4040"
    },
    "keep": "5c0427c6b25b5421:0:1"
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "keep": "323e3b3a01059c:16:0",
+   "note": "judge: a state its own search found"
   }
  ],
  "unit": "ca1da1f243df6607934614b455f153a9b290e496"

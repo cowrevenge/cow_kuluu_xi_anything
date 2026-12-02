@@ -1,34 +1,105 @@
-/* f_0x102bc560 - CONVEYOR UNIT. COW_OWNER: conveyor   station: draft   attempt: 1
+/* f_0x102bc560 - RISE UNIT. COW_OWNER: conveyor   station: rise
 
-   forwards two stack arguments to FUN_102bc450, then forwards the second argument to FUN_102bc4c0.
-
-   Written by the local model from the original's instructions and kept ONLY because judge v2
-   proved it (tools/cow/conveyor.py, docs/cow/SYSTEM2.md). This is not a reading with evidence: the
-   summary above and every name below are the model's guess. Naming and structs come later.
+   Lifted from the instructions by tools/cow/rise/rise.py and kept ONLY because the judge proved it.
+   Names are the machine's (registers, stack offsets); naming and structs come later.
 */
 #include "cow.h"
 #include "cow_call.h"
+#include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=2 */
-void cow_fn_102bc560(Guest* g, uint32_t param_1, uint32_t param_2)
+void cow_fn_102bc560(Guest* g)
 {
-    const uint32_t saved_esi = g->esi;
+    uint32_t eax;
+    uint32_t ecx;
+    uint32_t edx;
+    uint32_t t1;
+    uint32_t t2;
+    uint32_t t3;
+    uint32_t sp0 = COW_ENTRY_SP0(g);
+    uint32_t self = g->ecx;
+    uint32_t in_edx = g->edx;
+    uint32_t in_esi = g->esi;
+    const uint32_t arg1 = rd32(sp0 + 0x4u);
+    const uint32_t arg2 = rd32(sp0 + 0x8u);
+#ifdef COW_BLOCK_ENTRY
+    switch (cow_entry_at)
+    {
+    case 0x102bc570u: eax = g->eax; ecx = g->ecx; edx = g->edx; in_esi = rd32(sp0 - 4u); g->esi = rd32(sp0 - 4u); goto E_102bc570;
+    case 0x102bc576u: eax = g->eax; ecx = g->ecx; edx = g->edx; in_esi = rd32(sp0 - 4u); g->esi = rd32(sp0 - 4u); goto E_102bc576;
+    default: break;
+    }
+#endif
 
-    cow_cdecl(g, COW_IMG(0x102bc450u), 2u, param_1, param_2);
-    cow_cdecl(g, COW_IMG(0x102bc4c0u), 1u, param_2);
-
-    g->esi = saved_esi;
+    COW_AT(102bc560)
+    g->eax = arg1;
+    g->ecx = self;
+    g->edx = in_edx;
+    g->esp = sp0 - 4u;
+    COW_RET(0x102bc570u);
+    t1 = cow_cdecl(g, COW_IMG(0x102bc450u), 2, arg1, arg2);
+    t2 = g->ecx;
+    t3 = g->edx;
+    eax = t1;
+    ecx = t2;
+    edx = t3;
+    COW_AT(102bc570)
+    g->esp = sp0 - 0xcu;
+    COW_RET(0x102bc576u);
+    cow_call_regs(g, COW_IMG(0x102bc4c0u), g->eax, g->ecx, edx, 1, 1, arg2);
+    COW_AT(102bc576)
+    g->esi = in_esi;
+    return;
 }
+
+#ifdef COW_BLOCK_ENTRY
+/* BLOCK ENTRY (judge 14): the guest made to agree with what the unit assumes at a block, before both
+   sides start there (tools/cow/cowdiff.c, --pin-entry). 0: not a block the unit can start at. */
+int cow_entry_fix_102bc560(Guest* g, uint32_t at)
+{
+    const uint32_t sp0 = g->esp;
+    switch (at)
+    {
+    case 0x102bc570u:
+    {
+        const uint32_t arg2 = rd32(sp0 + 0x8u);
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edx;
+        uint32_t in_esi;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        in_esi = rd32(sp0 - 4u);
+        g->esp = sp0 - 0xcu;
+        g->esi = arg2;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102bc576u:
+    {
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edx;
+        uint32_t in_esi;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        in_esi = rd32(sp0 - 4u);
+        g->esp = sp0 - 0x10u;
+        (void)sp0;
+        return 1;
+    }
+    }
+    return 0;
+}
+#endif
 
 /* COW_ADAPTER BEGIN */
 void cow_adapter_102bc560(Guest* g)
 {
-    const uint32_t sp0 = g->esp;
-    const uint32_t param_1 = rd32(sp0 + 4u);
-    const uint32_t param_2 = rd32(sp0 + 8u);
-
-    cow_fn_102bc560(g, param_1, param_2);
-
+    const uint32_t sp0 = COW_ENTRY_SP0(g);
+    cow_fn_102bc560(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }
