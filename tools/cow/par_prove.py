@@ -277,7 +277,7 @@ def fan_out(repo, todo, shas, jid, workers, chunk, name, src=None, budget=1):
     # provers as there are units, up to `workers`, and the chunk shrinks to what each one has.
     n = max(1, min(workers, len(todo)))
     chunk = max(1, min(chunk, (len(todo) + n - 1) // n))
-    procs, outs, logs, journals, builds = [], [], [], [], []
+    procs, outs, logs, journals, builds, dones = [], [], [], [], [], []
     for w in range(n):
         mine = todo[w::n]                                   # dealt out, so the slow kinds are spread
         lst = os.path.join(work, "%s_w%02d.lst" % (name, w))
@@ -337,8 +337,13 @@ def fan_out(repo, todo, shas, jid, workers, chunk, name, src=None, budget=1):
         logs.append(logp)
         log = open(logp, "w", encoding="utf-8", errors="replace")
         prover = os.environ.get("COWPAR_PROVER") or os.path.join("tools", "cow", "ghidra", "lift_proof.py")
+        # THE MARKER IS THIS PROVER'S OWN. Every prover of a ledger pass writes the same --out (the ledger itself),
+        # so a marker beside it is the first finisher's, and it started the clock on every prover at once
+        # (2026-12-02, the first run of this: 15 of 24 ended 60 s after prover 0 finished, 540 units unjudged).
+        dones.append(os.path.join(work, "%s_%s_w%02d.done" % (name, RUN_STAMP, w)))
+        env["COWPAR_DONE"] = dones[-1]
         try:
-            os.remove(os.path.join(repo, out) + ".done")      # a marker from an earlier run is not this one's
+            os.remove(dones[-1])
         except OSError:
             pass
         procs.append((subprocess.Popen([PY, prover, "--list", lst, "--out", out, "--rerun", "--chunk", str(chunk)] + extra,
@@ -399,12 +404,12 @@ def fan_out(repo, todo, shas, jid, workers, chunk, name, src=None, budget=1):
             if p.poll() is not None:
                 continue
             if w not in wrote:
-                # ONLY THE PROVER SAYING IT IS DONE starts the clock (lift_proof writes <out>.done after its
+                # ONLY THE PROVER SAYING IT IS DONE starts the clock (lift_proof writes $COWPAR_DONE after its
                 # last result). The result file itself is rewritten after every chunk, so a file that parses is
                 # no sign of the end: the clock used to start there and ended provers in the middle of their
                 # next chunk (2026-12-02: 13 of 24 at 22 minutes, 978 units left with no verdict). A prover that
                 # writes no marker is ended only by the run's own bound below.
-                if os.path.isfile(outs[w] + ".done"):
+                if os.path.isfile(dones[w]):
                     wrote[w] = time.time()
                 continue
             elif time.time() - wrote[w] > PROVER_GRACE_SECS:

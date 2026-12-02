@@ -1579,7 +1579,9 @@ def main():
     # write. It started at the first result file that parsed, which every prover with more than one chunk
     # writes long before it ends: on 2026-12-02 it ended 13 of 24 provers with their next chunks unjudged
     # (1385 units came back with no answer, 978 still none after the second pass, every one of them gold).
-    with open(a.out + ".done", "w", encoding="utf-8") as fh:
+    # (its own path, from par_prove: several provers write one --out, the ledger, and a marker beside it would
+    # be the first finisher's; on its own, beside --out)
+    with open(os.environ.get("COWPAR_DONE") or (a.out + ".done"), "w", encoding="utf-8") as fh:
         fh.write("%d\n" % len(entries))
 
     # ---- the report the whole tool exists for

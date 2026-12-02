@@ -2,48 +2,53 @@
 
 <!-- written by tools/cow/why_table.py (cycle step 8) - do not edit -->
 
-Judge `227c90b303ea`. Every function on the scoreboard that is not proven, by reason; 1085 functions, 6.64% of the code bytes. One row per function: [WHY.csv](WHY.csv).
+Judge `227c90b303ea`. Every function on the scoreboard that is not proven, by reason; 438 functions, 3.83% of the code bytes. One row per function: [WHY.csv](WHY.csv).
 
 | state | reason | functions | % of code bytes |
 | --- | --- | ---: | ---: |
-| stale | not judged by this judge yet | 920 | 4.83% |
+| stale | not judged by this judge yet | 255 | 1.68% |
+| silver | states reach 70-99% of its blocks; rise's own lift: silver | 10 | 0.39% |
 | parked (no unit) | lifts; the judge used up its budget on the lift (timeout): booked, and it will be asked again only when the lifter writes a different text | 6 | 0.28% |
-| silver | states reach 70-99% of its blocks; rise's own lift: silver | 8 | 0.27% |
 | parked (no unit) | lifts; judge: memory | 11 | 0.18% |
+| silver | states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 6 | 0.14% |
 | parked (no unit) | lifts; judge: compile_blocked | 22 | 0.13% |
 | parked (no unit) | lifts; judge: no clean state | 29 | 0.09% |
+| weak | states reach under 30% of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 2 | 0.09% |
 | parked (no unit) | lifts; the judge used up its budget on the lift (timeout, wall timeout): booked, and it will be asked again only when the lifter writes a different text | 1 | 0.09% |
-| weak | states reach under 30% of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 1 | 0.08% |
-| silver | states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 2 | 0.07% |
+| silver | states reach 70-99% of its blocks; rise's own lift: gold | 1 | 0.08% |
 | parked (no unit) | lifts; judge: hang | 2 | 0.07% |
 | no unit yet | lifts; judge: call args | 3 | 0.07% |
+| timeout | timeout: timeout | 5 | 0.07% |
 | timeout | timeout: wall timeout | 6 | 0.05% |
 | parked (no unit) | lifts; the lift has no verdict yet and waits in the unanswered queue | 4 | 0.05% |
 | parked (no unit) | lifts; judge: callee-saved register | 3 | 0.04% |
 | weak | states reach under 30% of its blocks; rise's own lift: compile_blocked | 2 | 0.04% |
+| fail | fail: memory | 3 | 0.04% |
 | weak | states reach under 30% of its blocks; rise's own lift: weak | 1 | 0.03% |
 | parked (no unit) | lifts; judge: edx | 1 | 0.03% |
-| timeout | timeout: timeout | 3 | 0.03% |
 | weak | states reach under 30% of its blocks; rise refuses: verbatim instruction on esp: pushfd | 2 | 0.03% |
 | parked (no unit) | lifts; judge: fault | 2 | 0.03% |
 | weak | states reach 30-70% of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 1 | 0.02% |
 | no unit yet | lifts; judge: compile_blocked | 6 | 0.02% |
 | parked (no unit) | lifts; judge: esp | 1 | 0.02% |
 | silver | states reach 70-99% of its blocks; rise's own lift: weak | 2 | 0.02% |
+| fail | fail: no clean state | 22 | 0.01% |
 | weak | states reach 30-70% of its blocks; rise's own lift: weak | 3 | 0.01% |
-| fail | fail: no clean state | 20 | 0.01% |
+| silver | states reach 70-99% of its blocks; rise's own lift: callee-saved register | 1 | 0.01% |
 | fail | fail: call args | 1 | 0.01% |
 | silver | states reach all of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 1 | 0.01% |
-| fail | fail: memory | 1 | 0.01% |
 | parked (no unit) | lifts; judge: compile_error | 1 | 0.01% |
 | hand unit in progress | a hand unit, not finished | 6 | 0.01% |
 | silver | states reach 70-99% of its blocks; rise's own lift: compile_blocked | 1 | 0.00% |
+| weak | states reach 30-70% of its blocks; rise's own lift: compile_blocked | 1 | 0.00% |
 | fail | fail: fault | 1 | 0.00% |
 | fail | fail: eax | 6 | 0.00% |
 | silver | states reach all of its blocks; rise's own lift: silver | 1 | 0.00% |
 | fail | fail: callee-saved register | 1 | 0.00% |
+| silver | states reach 70-99% of its blocks; rise refuses: verbatim instruction on esp: pushal | 1 | 0.00% |
 | silver | states reach 70-99% of its blocks; rise refuses: verbatim instruction on esp: pushfd | 1 | 0.00% |
 | fail | fail: edx | 2 | 0.00% |
+| weak | too few clean states (the original faults in most); rise's own lift: weak | 1 | 0.00% |
 
 ## The sites weak and silver units miss, by why
 
@@ -51,16 +56,9 @@ Every instruction site a weak or silver unit never reached in a clean state, gro
 
 | why | sites | units |
 | --- | ---: | ---: |
-| not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools | 1688 | 7 |
-| aimed states FAILed at state 696: fault (2 state(s) shed first) | 159 | 1 |
-| aimed states FAILed at state 148: fault (1 state(s) shed first) | 109 | 1 |
-| not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools | 38 | 7 |
+| not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools | 1956 | 9 |
+| not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools | 97 | 13 |
 | aimed states FAILed at state 146: fault | 35 | 1 |
-| aimed states ranked no higher: the try ranks no higher: silver, 80/106 reached | 26 | 1 |
 | aimed states FAILed at state 239: fault | 18 | 1 |
-| aimed states ranked no higher: the original faults in every new state : nothing new was judged | 16 | 1 |
-| seek gave no states: seek gave no states | 9 | 1 |
-| aimed states ranked no higher: the try ranks no higher: silver, 122/126 reached | 4 | 1 |
-| aimed states ranked no higher: the try ranks no higher: silver, 44/47 reached | 3 | 1 |
-| aimed states ranked no higher: the try ranks no higher: silver, 72/83 reached | 1 | 1 |
 | every site reached; too few clean states (the grind's) | 0 | 2 |
+| no site list from this judge yet | 0 | 12 |
