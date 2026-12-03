@@ -2,19 +2,19 @@
 
 <!-- written by tools/cow/why_table.py (cycle step 8) - do not edit -->
 
-Judge `82bce0956856`. Every function on the scoreboard that is not proven, by reason; 164 functions, 2.11% of the code bytes. One row per function: [WHY.csv](WHY.csv).
+Judge `bc154ee97832`. Every function on the scoreboard that is not proven, by reason; 162 functions, 1.97% of the code bytes. One row per function: [WHY.csv](WHY.csv).
 
 | state | reason | functions | % of code bytes |
 | --- | --- | ---: | ---: |
 | silver | states reach 70-99% of its blocks; rise's own lift: silver | 10 | 0.39% |
 | parked (no unit) | lifts; the judge used up its budget on the lift (timeout): booked, and it will be asked again only when the lifter writes a different text | 7 | 0.33% |
-| silver | states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 8 | 0.27% |
 | parked (no unit) | lifts; judge: memory | 9 | 0.16% |
+| silver | states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 7 | 0.15% |
 | parked (no unit) | lifts; judge: compile_blocked | 21 | 0.12% |
 | weak | states reach under 30% of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 2 | 0.09% |
 | parked (no unit) | lifts; the judge used up its budget on the lift (timeout, wall timeout): booked, and it will be asked again only when the lifter writes a different text | 1 | 0.09% |
 | parked (no unit) | lifts; judge: no clean state | 28 | 0.08% |
-| fail | fail: crash | 3 | 0.08% |
+| stale | not judged by this judge yet | 3 | 0.08% |
 | parked (no unit) | lifts; judge: hang | 2 | 0.07% |
 | parked (no unit) | lifts; judge: callee-saved register | 3 | 0.04% |
 | weak | states reach under 30% of its blocks; rise's own lift: compile_blocked | 2 | 0.04% |
@@ -28,10 +28,10 @@ Judge `82bce0956856`. Every function on the scoreboard that is not proven, by re
 | weak | states reach 30-70% of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 1 | 0.02% |
 | fail | fail: no clean state | 17 | 0.02% |
 | parked (no unit) | lifts; judge: esp | 1 | 0.02% |
-| silver | states reach 70-99% of its blocks; rise's own lift: weak | 2 | 0.02% |
 | weak | states reach 30-70% of its blocks; rise's own lift: weak | 3 | 0.01% |
 | silver | states reach 70-99% of its blocks; rise's own lift: callee-saved register | 1 | 0.01% |
 | fail | fail: call args | 1 | 0.01% |
+| silver | states reach 70-99% of its blocks; rise's own lift: weak | 1 | 0.01% |
 | parked (no unit) | lifts; judge: compile_error | 1 | 0.01% |
 | hand unit in progress | a hand unit, not finished | 6 | 0.01% |
 | no unit yet | lifts; judge: compile_blocked | 1 | 0.01% |
@@ -51,4 +51,4 @@ Every instruction site a weak or silver unit never reached in a clean state, gro
 
 | why | sites | units |
 | --- | ---: | ---: |
-| no site list from this judge yet | 0 | 35 |
+| no site list from this judge yet | 0 | 33 |

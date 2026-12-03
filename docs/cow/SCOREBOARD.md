@@ -2,22 +2,23 @@
 
 <!-- written by tools/cow/conveyor.py status - do not edit -->
 
-Judge `82bce0956856`. Universe: 21038 functions, 3140766 bytes of original code (non-thunk, at most 32768 bytes each).
+Judge `bc154ee97832`. Universe: 21038 functions, 3140766 bytes of original code (non-thunk, at most 32768 bytes each).
 
 | line | functions | % | code bytes | % |
 | --- | ---: | ---: | ---: | ---: |
-| **PROVEN C** (gold under judge v2) | 20863 | 99.17% | 3073678 | **97.86%** |
-| of which CLEAN C (model-written, no machine residue) | 12899 | 61.31% | 2809501 | 89.45% |
+| **PROVEN C** (gold under judge v2) | 20865 | 99.18% | 3077904 | **98.00%** |
+| of which CLEAN C (model-written, no machine residue) | 12901 | 61.32% | 2813727 | 89.59% |
 | hand units and table rows not gold under this judge | 17 | 0.08% | 1131 | 0.04% |
 
 Everything else, by what the judge last said:
 
 | state | functions | code bytes | meaning |
 | --- | ---: | ---: | --- |
-| silver | 24 | 21741 | passes; not enough clean states or coverage to call it proven |
+| silver | 22 | 17515 | passes; not enough clean states or coverage to call it proven |
 | weak | 11 | 6860 | passes where it ran; it barely ran |
-| fail | 39 | 4830 | a real mismatch |
+| fail | 36 | 2387 | a real mismatch |
 | timeout | 2 | 770 | ran out of its time budget |
+| stale | 3 | 2443 | has a unit, not yet judged by THIS judge (run the baseline) |
 | parked (no unit) | 79 | 30838 | three attempts failed; waiting for a better prompt or judge |
 | no unit yet | 3 | 918 | nothing written yet |
 
@@ -45,7 +46,7 @@ Everything else, by what the judge last said:
 | 2026-11-30 | 19667 | 2992092 | 95.266% | +0.000 | 401ff8958bf8 |
 | 2026-12-01 | 19489 | 2829493 | 90.089% | +90.089 | c7dd3964c3ff |
 | 2026-12-02 | 20585 | 3019216 | 96.130% | +96.130 | 227c90b303ea |
-| 2026-12-03 | 20863 | 3073678 | 97.864% | +97.864 | 82bce0956856 |
+| 2026-12-03 | 20865 | 3077904 | 97.999% | +97.999 | bc154ee97832 |
 
 ## Is the judge still a judge
 
