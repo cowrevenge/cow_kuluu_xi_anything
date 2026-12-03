@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=1 */
-void cow_fn_10235310(Guest* g)
+void NameGenReadDone__FPciPv(Guest* g)
 {
     double d12;
     uint32_t eax;
@@ -486,7 +486,7 @@ int cow_entry_fix_10235310(Guest* g, uint32_t at)
 void cow_adapter_10235310(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    cow_fn_10235310(g);
+    NameGenReadDone__FPciPv(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }

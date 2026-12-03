@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=1 */
-uint32_t cow_fn_1003b830(Guest* g)
+uint32_t MakeEIDPoint__13YmAttachmentsFPfQ27XiActor9EID_INDEXP7XiActorP7XiActorPf(Guest* g)
 {
     uint32_t eax;
     uint32_t edx;
@@ -125,7 +125,7 @@ uint32_t cow_fn_1003b830(Guest* g)
 void cow_adapter_1003b830(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_1003b830(g);
+    const uint32_t r = MakeEIDPoint__13YmAttachmentsFPfQ27XiActor9EID_INDEXP7XiActorP7XiActorPf(g);
     g->esp = sp0;
     rt_return(g, r, 4u);
 }

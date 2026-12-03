@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-uint32_t cow_fn_101dd2b0(Guest* g)
+uint32_t CloseBlack__14YkWndBlackMainFv(Guest* g)
 {
     uint32_t eax;
     uint32_t ecx;
@@ -92,7 +92,7 @@ L_101dd2ca: ;
 void cow_adapter_101dd2b0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_101dd2b0(g);
+    const uint32_t r = CloseBlack__14YkWndBlackMainFv(g);
     g->esp = sp0;
     rt_return(g, r, 0u);
 }

@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=1 */
-void cow_fn_102502f0(Guest* g)
+void StModelItemInit__FP12_StModelItem(Guest* g)
 {
     double d10;
     double d11;
@@ -222,7 +222,7 @@ L_102503f5: ;
 void cow_adapter_102502f0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_102502f0(g);
+    StModelItemInit__FP12_StModelItem(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }

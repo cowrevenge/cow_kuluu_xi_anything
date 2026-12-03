@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u32 stack_args=1 */
-uint32_t cow_fn_10111820(Guest* g)
+uint32_t ParseLine__15FDtQuestionNodeFUcPC8GNStringUsR8GNString(Guest* g)
 {
     uint32_t eax;
     uint32_t edx;
@@ -137,7 +137,7 @@ L_1011187e: ;
 void cow_adapter_10111820(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_10111820(g);
+    const uint32_t r = ParseLine__15FDtQuestionNodeFUcPC8GNStringUsR8GNString(g);
     g->esp = sp0;
     rt_return(g, r, 4u);
 }
