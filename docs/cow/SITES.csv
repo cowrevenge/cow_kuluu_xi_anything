@@ -12,17 +12,17 @@ entry,reason,sites,addresses
 1031efb2,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",28,1031efc4-1031f009
 102e70d7,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",26,102e7192-102e71d8
 10118e90,aimed states FAILed at state 239: fault,18,10118ec2-10118ed2 10118ee3-10118eff
-102140a0,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",16,1021425a-1021429c
+102140a0,"aimed states ranked no higher: the try ranks no higher: silver, 199/265 reached",16,1021425a-1021429c
 102668c0,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",15,10266a74-10266a9c
 1031b269,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",13,1031b29d 1031b2e3-1031b302
 1000de80,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",7,1000df04-1000df12
 102e74df,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",6,102e74f9-102e750b
-1000fa80,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",4,1000fbca-1000fbd4
+1000fa80,"aimed states ranked no higher: the try ranks no higher: silver, 122/126 reached",4,1000fbca-1000fbd4
 10030f30,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",4,10030f6e-10030f74
 100e5fc0,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",4,100e5fd1-100e5fe3
 102f5979,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",4,102f5991-102f599e
-1031592e,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",4,1031593f-1031594a
-100160c0,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",3,1001612e-10016134
+1031592e,seek made a state for it; the judge's run went elsewhere,4,1031593f-1031594a
+100160c0,"aimed states ranked no higher: the try ranks no higher: silver, 44/47 reached",3,1001612e-10016134
 103246d8,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",2,10324962-1032496e
 1022d290,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",1,1022d2fc
 102e8a03,no site list from this judge yet,0,
