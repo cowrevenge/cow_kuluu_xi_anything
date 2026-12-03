@@ -10,7 +10,7 @@
 #include "cow_call.h"
 
 /* COW_CONTRACT ret=u32 stack_args=1 */
-uint32_t cow_fn_1018a760(Guest* g, uint32_t self, uint32_t src)
+uint32_t as_9XiWeatherFR9XiWeather(Guest* g, uint32_t self, uint32_t src)
 {
     uint32_t dst = self;
     uint32_t step = g->df ? (uint32_t)-4 : 4u;
@@ -32,7 +32,7 @@ void cow_adapter_1018a760(Guest* g)
     const uint32_t self = g->ecx;
     const uint32_t src = rd32(sp0 + 4u);
 
-    const uint32_t result = cow_fn_1018a760(g, self, src);
+    const uint32_t result = as_9XiWeatherFR9XiWeather(g, self, src);
 
     g->esp = sp0;
     rt_return(g, result, 4u);

@@ -11,13 +11,13 @@
    the thing that decides whether this unit is real. A lift that does not pass cowdiff is not a
    conversion, it is a draft.
 
-   Name: cow_lift_1018b130 (machine guess - no evidence; naming and structs come later, by cluster).
+   Name: SysInit_6XiZoneFv (machine guess - no evidence; naming and structs come later, by cluster).
 */
 #include "cow.h"
 #include "lifted_addresses.h"   /* the guest addresses this body mentions - generated, do not hand edit */
 #include "lifted_bridges.h"     /* calls into not-yet-lifted code go through the generated bridges */
 
-void cow_lift_1018b130(Guest* g)
+void SysInit_6XiZoneFv(Guest* g)
 {
 /* COW_LIFTED BEGIN - machine translation of the decompiler's output, including its control
    flow. Readability rules do not apply here by design; the file's own header says it is not a
@@ -50,7 +50,7 @@ void cow_adapter_1018b130(Guest* g)
     uint32_t sp0 = g->esp; /* the caller's esp, before this entry touched it: where the args live */
 
     g->eax = rd32(COW_IMG(COW_ADDR_LIFT_1065CB04));   /* 0x1018b130: the value the entry loaded and the decompiler dropped */
-    cow_lift_1018b130(g);
+    SysInit_6XiZoneFv(g);
 
 
     g->esp = sp0; /* where the entry's own `ret` found it: the return-address slot rt_return pops */
