@@ -3952,3 +3952,62 @@ Also corrected from the same census: fdivr/fdiv is 2 fn / 515 B in production, n
 above (4,739 B is the widened arm - the bucket moves for 7 units when the knobs are opened). `fild` at
 6 fn / 7,429 B was missing from my sub-form list entirely. And the 14,011 B unit 0x1004a980 is not an FP
 model problem at all: it needs the size path and the line's big_size_max policy, not rise.
+## The 262 carried PS2 names were audited and 154 became shipped identifiers (2026-12-04)
+
+`tools/cow/names_adopt.py` (new) took `build/names_carry_proposed.json` and made the verified subset the
+names the tree actually uses. cow/names.csv 580 clean rows -> **734 clean rows**, `checknames.py` exit 0
+after every batch; **154 adopted, 108 refused**; 240,870 B of unit text renamed across 154 gold units;
+gold **19,914 functions / 3,085,103 B / 98.228% before and after**, 0 stale at the end. Commits by explicit
+path only: `9d8ba8850` `138b27ffe` `cec0415f0` `6b06620fa` + the tool `ea95c5b08`. Report:
+`build/names_adopt_report.md`, per-item evidence `build/names_adopt_gate.json`, refusals in words
+`build/names_adopt_rejected.json`.
+
+**The check that was missing in the 47dbccaca disaster was applied to all 262, independently.** Gate G
+compares `meta/FFXiMain.2025-11-12.meta.json`'s size for the name's *original* address against
+`ledger/functions.csv`'s size for the *target*, both recomputed here from the metadata's own `ranges` as
+integers (`int(a, 16)`, never a hex string against an int - the bug that made one false finding today), and
+never taken from the proposal's own `citations`. **It refused nobody: 151 of 154 agree exactly, the other 3
+(0x10015ab0, 0x10115020, 0x1024d1a0) differ by 12, 12 and 1 B.** That is not the gate being soft - it is
+what a carry built on a size-bearing content token should produce, and it is the reason the number that
+survives is 154 rather than 262. Gates B/D/E re-derive the upstream record and both metadata sizes from
+source; gates F-H refuse anything that is not a plain gold lifted unit, or whose name is already a live
+symbol (`geometry_parent`, `nameplates` died there); gate I refuses a proposal landing on an address the old
+build used for a *different* function unless its token is unique on both sides and round-trips (**9 adopted
+rows sit on such a contested address; 5 of them are the rows where the carry recorded who used to be there,
+and the other 6 contested proposals were refused**); gate K refuses what the carry itself flagged
+SUSPECT. **102 of the 108 refusals are the `anchor-propagation/pinned` proposals: the mandated gate demands
+`ambiguity_count == 1` and a pinned row carries 2..517 by construction.** They are the biggest cheap block
+left if that rule is ever revisited, and each would still have to clear G.
+
+**Three things this found that are not about names, and were not fixed here.** (1)
+**`tools/cow/gate.ps1` does not parse in HEAD**: `42c77c288` committed it with *every* line ending `\r\r\n`
+(CR 830 / LF 415; `HEAD~1` is clean LF), and the stray `\r` after the line-767 backtick kills it at 769
+(`Unexpected token '-Targets'`). `rename.py`'s per-entry gate step therefore cannot run - which is why the
+renames went through `rename.py`'s own `edit_files` instead of its CLI, rather than inventing a second
+rename path. (2) **`build/reprove_stale.py` misreports itself**: it prints `re-proved 0 of N` (the verdicts
+are folded by `par_prove.fold_journals` inside the pass, so its own `P.answered()` re-test fails) and its
+`gold restored.` guard compares against a *mid-flight* count, not the session baseline. Batch 3's absolute
+gold was 19,913 - one below baseline - under a printed `gold restored.` **Trust `build/proven_c.py` against
+the recorded baseline, not that summary line.** (3) `conveyor.state_of`/`unit_path` key on the **bare** 8
+hex digits; the first run of the gate passed `0x...` and reported 0 adopted, every unit looking file-less.
+
+**A gold unit is only as re-provable as the state count that earned it.** `0x101b00b0` (4,324 B, now
+`handleKeyboardInputs_14FsPs2TextInputFcccc`) came back **silver** after the plain re-prove - gold 19,913.
+Not the rename: its gold record was a grind record (`depth: 40000 states, 20 times the row's time`,
+states 21,734, clean 5,857), and at the judge's default 2,000 states the row exhausts its states before
+coverage completes (`cov[0] == cov[1]` is what `judge2.tier` demands), returning states 4,900 / clean 1,319.
+`build/deep_reprove.py` re-asked the same frozen judge through `tools/cow/deep_lift_proof.py` at 40,000
+states with the row time derived as `cycle.deep_budget` derives it, and got the pre-rename numbers back
+exactly: 21,734 states, 5,857 clean, 1292/1292 blocks, gold. Nothing was reverted. **Any future rename of a
+unit whose record carries a `depth` needs the deep prover, not the default one** - 153 of 154 were fine at
+the default count, so this is a per-unit trap, not a systematic one.
+
+Also left deliberately alone: the cycle's writes to `cow/conveyor/parked.tsv`, `cow/lift_proof_all.json` and
+`src/lifted` were never staged; `cow_adapter_<addr>` was not touched anywhere (only the worker identifier,
+`cow_fn_`/`cow_lift_`, which each unit references twice inside its own file); `genwraps.py`/`wraps.json`
+untouched; the ledger, `layout/`, `generated/`, `runtime/`, the 26 duplicate files, `judge2.py`/`cowdiff.c`
+(judge `bc154ee97832` unchanged, so all ~21k verdicts stand) all untouched. 70 of the 154 shipped as
+`guess`, not `confirmed`: `confirmed` was held back for high-confidence-on-both-sides, size-exact across all
+three sources, uncontested address. The whole-image host build was not used as evidence because it is
+already red for the pre-existing 943 `COW_TRIVIAL_ROW` duplicates; per-unit compilation and byte comparison
+came from the judge itself, which every renamed unit passed.
