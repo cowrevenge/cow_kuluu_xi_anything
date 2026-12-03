@@ -99,10 +99,7 @@ def main():
             return False
         if r.get('tier') == 'gold':
             return True
-        # version 9 was hunted without import answers (judge 23): done unless it calls an import that can be answered
-        if r.get('ver') == 9 and r.get('tier') is not None:
-            return not judge2.pin_import_list(_IDX, e)
-        return r.get('ver') == 10 and r.get('tier') is not None
+        return r.get('ver') == 11 and r.get('tier') is not None
     sys.path.insert(0, os.path.join(ROOT, 'tools', 'cow')); sys.path.insert(0, os.path.join(ROOT, 'tools', 'cow', 'ghidra'))
     import judge2, trivial_audit
     _IDX = trivial_audit.body_index()

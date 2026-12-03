@@ -120,7 +120,7 @@ def covered(r):
 
 
 def finish(r, note=''):
-    json.dump({'entry': e, 'ver': 10, 'tier': r.get('tier'), 'blocks': r.get('blocks'), 'clean': r.get('clean'), 'note': note,
+    json.dump({'entry': e, 'ver': 11, 'tier': r.get('tier'), 'blocks': r.get('blocks'), 'clean': r.get('clean'), 'note': note,
                'raw': str(r.get('raw') or '')[:200], 'text': TEXT, 'states': KF},
               open(os.path.join(W, 'result.json'), 'w', encoding='utf-8'))
     say('END', r.get('tier'), r.get('blocks'), note)
@@ -239,6 +239,29 @@ def main():
                     r = r2
                 else:
                     shutil.copyfile(os.path.join(W, 'k_before_jb.json'), KF); say('jmp_buf round reached less: put back')
+    # THE STATES THE ORIGINAL DOES NOT FINISH COUNT TOO, WHEN THE UNIT ENDS THE SAME WAY (the judge's SAME CRASH
+    # rule, judge 14). Every round above keeps only the states the original completes (cover.py), and a block
+    # deep in a big function is rarely on such a path: 0x10011a00's last 4 sites sit behind `call 0x100da6a0;
+    # test al, al; jne`, the states that answer that callee reach them, and then end in a virtual call through
+    # an object nobody built, 300 instructions on - on both sides alike, which the judge counts. They were made
+    # (autostub2) and thrown away here. So what the stub rounds made and did not keep goes behind the kept set,
+    # judged; kept when it reaches more. With them 0x10011a00 (5355 B): 1421/1425 -> gold.
+    if r.get('tier') != 'gold' and r.get('answered') and r.get('misses'):
+        have = {json.dumps(x, sort_keys=True) for x in states(KF)}
+        extra = []
+        for d in [os.path.join(W, 'st%d' % i) for i in (1, 2, 3)] + [os.path.join(W, 'jb2')]:
+            for x in states(os.path.join(d, e + '.json')):
+                k = json.dumps(x, sort_keys=True)
+                if k not in have and len(extra) < 240:
+                    have.add(k); extra.append(x)
+        if extra:
+            shutil.copyfile(KF, os.path.join(W, 'k_before_sc.json'))
+            dump(KF, states(KF) + extra)
+            r2 = jloop()
+            if covered(r2) > covered(r) or r2.get('tier') == 'gold':
+                say('same-crash round: %d states behind the kept ones reach more' % len(extra)); r = r2
+            else:
+                shutil.copyfile(os.path.join(W, 'k_before_sc.json'), KF); say('same-crash round reached no more: put back')
     finish(r)
 
 
