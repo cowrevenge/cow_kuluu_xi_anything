@@ -10,7 +10,7 @@
 #include "cow_call.h"
 
 /* COW_CONTRACT ret=strict stack_args=0 */
-uint32_t cow_fn_10081fb0(Guest* g, uint32_t self)
+uint32_t GetMinElemPos__7XiActorFv(Guest* g, uint32_t self)
 {
     (void)g;
 
@@ -33,7 +33,7 @@ uint32_t cow_fn_10081fb0(Guest* g, uint32_t self)
 void cow_adapter_10081fb0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t result = cow_fn_10081fb0(g, g->ecx);
+    const uint32_t result = GetMinElemPos__7XiActorFv(g, g->ecx);
     g->esp = sp0;
     rt_return(g, result, 0u);
 }

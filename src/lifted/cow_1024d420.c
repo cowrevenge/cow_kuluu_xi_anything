@@ -10,14 +10,13 @@
    Proven only by: tools/cow/ghidra/lift_proof.py - differential against the generated original, which is
    the thing that decides whether this unit is real. A lift that does not pass cowdiff is not a
    conversion, it is a draft.
-
-   Name: cow_lift_1024d420 (machine guess - no evidence; naming and structs come later, by cluster).
+   Name: StAvatarControlFirstPerson__FP8StAvatari (upstream PS2 symbol for this address, cow/names.csv confidence=upstream-low; the body is still the machine lift).
 */
 #include "cow.h"
 #include "lifted_addresses.h"   /* the guest addresses this body mentions - generated, do not hand edit */
 #include "lifted_bridges.h"     /* calls into not-yet-lifted code go through the generated bridges */
 
-void cow_lift_1024d420(Guest* g, int32_t param_1)
+void StAvatarControlFirstPerson__FP8StAvatari(Guest* g, int32_t param_1)
 {
 /* COW_LIFTED BEGIN - machine translation of the decompiler's output, including its control
    flow. Readability rules do not apply here by design; the file's own header says it is not a
@@ -67,7 +66,7 @@ void cow_adapter_1024d420(Guest* g)
     g->esp -= 4u; wr32(g->esp, g->ebx); /* 0x1024d420: push ebx */
     g->esp -= 4u; wr32(g->esp, g->esi); /* 0x1024d421: push esi */
     g->esp -= 4u; wr32(g->esp, g->edi); /* 0x1024d422: push edi */
-    cow_lift_1024d420(g, param_1);
+    StAvatarControlFirstPerson__FP8StAvatari(g, param_1);
 
     { uint32_t v = rd32(g->esp); g->esp += 4u; g->edi = v; } /* pop edi */
     { uint32_t v = rd32(g->esp); g->esp += 4u; g->esi = v; } /* pop esi */

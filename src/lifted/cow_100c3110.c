@@ -10,7 +10,7 @@
 #include "cow_call.h"
 
 /* COW_CONTRACT ret=void stack_args=1 */
-void cow_fn_100c3110(Guest* g, uint32_t self, uint32_t value)
+void idle__10XiAtelMessFv(Guest* g, uint32_t self, uint32_t value)
 {
     (void)g;
 
@@ -27,7 +27,7 @@ void cow_adapter_100c3110(Guest* g)
     const uint32_t sp0 = g->esp;
     const uint32_t value = rd8(sp0 + 4u);
 
-    cow_fn_100c3110(g, g->ecx, value);
+    idle__10XiAtelMessFv(g, g->ecx, value);
 
     g->esp = sp0;
     rt_return(g, g->eax, 4u);

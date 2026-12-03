@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=1 */
-uint32_t cow_fn_10085c50(Guest* g)
+uint32_t DebugCreate__7XiActorFP14YmResourceFile(Guest* g)
 {
     double d3;
     double d4;
@@ -39,7 +39,7 @@ uint32_t cow_fn_10085c50(Guest* g)
 void cow_adapter_10085c50(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_10085c50(g);
+    const uint32_t r = DebugCreate__7XiActorFP14YmResourceFile(g);
     g->esp = sp0;
     rt_return(g, r, 4u);
 }

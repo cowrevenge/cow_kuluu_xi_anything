@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-void cow_fn_1019ed30(Guest* g)
+void resume__16FsFileThreadSyncFv(Guest* g)
 {
     const uint32_t in_eax = g->eax;
     const uint32_t self = g->ecx;
@@ -23,7 +23,7 @@ void cow_fn_1019ed30(Guest* g)
 void cow_adapter_1019ed30(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_1019ed30(g);
+    resume__16FsFileThreadSyncFv(g);
     if (g->esp > sp0)
         return; /* left through a tail call: the callee returned for us */
     g->esp = sp0;
