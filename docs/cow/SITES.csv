@@ -1,39 +1,39 @@
 entry,reason,sites,addresses
-1000e250,"not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools",705,1000e385-1000e678 1000e696-1000e761 1000e77d-1000ea0b 1000ea7f-1000eaaf 1000eb02-1000eb1e 1000eb4d-1000ec32 1000ec50-1000ec62
-102e0ad0,"not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools",291,102e0b10-102e0e5c
-1000dad0,"not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools",234,1000db59-1000ddf1
-10011a00,"not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools",159,10011e43 10011e6b-10011eb5 10011f0b-10012088 100120a1-100120f2 10012104-10012127 1001214e-10012198 10012971-10012987
-1000d400,"not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools",141,1000d425-1000d5ee
-102ca990,"not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools",137,102cae14-102cae60 102cafa6-102cafc4 102cafe8-102cb001 102cb038-102cb03e 102cb075-102cb184
-1032104e,"not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools",109,1032108b-103211d0
-102133c0,"not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools",95,1021346d-1021348c 102134a1-102134cb 10213555-102135d9 10213600-10213676
-1006cce0,"not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools",85,1006cd1d-1006ce2a
-10276900,"not aimed: stopped moving: 1 round(s) of 1 allowed, with these states and these tools",76,10277103-1027713c 1027716a-1027717f 1027723b-10277253 10277281-10277296 102772d5-102772ed 1027731b-10277330 102773ec-10277404 10277432-10277447 10277482-1027749a
-102b9520,aimed states ranked no higher: the original faults in every new state : nothing new was judged,37,102b959b 102b9dd7-102b9dda 102b9eb9-102b9ec7 102b9edd-102b9f00 102b9f21-102b9f3d 102b9fbb-102b9fda 102b9fff-102ba02f 102ba056-102ba06f
-10325a60,"aimed states ranked no higher: the try ranks no higher: silver, 88/124 reached",36,10325aa7-10325ae7 10325af9-10325b04 10325b1d-10325b24
-10118db0,aimed states FAILed at state 146: fault,35,10118de9-10118df9 10118e0a-10118e4e 10118e6b-10118e7b
-10306159,"aimed states ranked no higher: the try ranks no higher: silver, 158/188 reached",29,1030624f-10306286 10306348-1030635e
-1031efb2,"aimed states ranked no higher: the try ranks no higher: weak, 8/36 reached",28,1031efc4-1031f009
-102e70d7,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",26,102e7192-102e71d8
-10118e90,aimed states FAILed at state 239: fault,18,10118ec2-10118ed2 10118ee3-10118eff
-102140a0,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",16,1021425a-1021429c
-102668c0,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",15,10266a74-10266a9c
-1031b269,seek gave no states: seek gave no states,13,1031b29d 1031b2e3-1031b302
-1000ef30,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",9,1000f1d3-1000f1e4 1000f250
-1000de80,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",7,1000df04-1000df12
-102e74df,seek gave no states: seek gave no states,6,102e74f9-102e750b
-1000fa80,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",4,1000fbca-1000fbd4
-10030f30,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",4,10030f6e-10030f74
-100e5fc0,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",4,100e5fd1-100e5fe3
-102f5979,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",4,102f5991-102f599e
-10305c80,"aimed states ranked no higher: the try ranks no higher: silver, 102/106 reached",4,10305d92-10305d99
-1031592e,seek made a state for it; the judge's run went elsewhere,4,1031593f-1031594a
-100160c0,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",3,1001612e-10016134
-10314653,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",3,10314710-10314717
-1031592e,"seek: reached, but the run does not finish: the path ends in a trap",3,103159c1-103159cb
-103246d8,"aimed states ranked no higher: the try ranks no higher: silver, 273/275 reached",2,10324962-1032496e
-1022d290,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",1,1022d2fc
-102e71e7,"not aimed: stopped moving: 3 round(s) of 3 allowed, with these states and these tools",1,102e72a2
-10291190,every site reached; too few clean states (the grind's),0,
-102a3f10,every site reached; too few clean states (the grind's),0,
+1000d400,no site list from this judge yet,0,
+1000dad0,no site list from this judge yet,0,
+1000de80,no site list from this judge yet,0,
+1000e250,no site list from this judge yet,0,
+1000ef30,no site list from this judge yet,0,
+1000fa80,no site list from this judge yet,0,
+10011a00,no site list from this judge yet,0,
+100160c0,no site list from this judge yet,0,
+10030f30,no site list from this judge yet,0,
+1006cce0,no site list from this judge yet,0,
+100e5fc0,no site list from this judge yet,0,
+10118db0,no site list from this judge yet,0,
+10118e90,no site list from this judge yet,0,
+102133c0,no site list from this judge yet,0,
+102140a0,no site list from this judge yet,0,
+1022d290,no site list from this judge yet,0,
+102668c0,no site list from this judge yet,0,
+10276900,no site list from this judge yet,0,
+10291190,no site list from this judge yet,0,
+10299930,no site list yet (judged before the aim),0,
+102a3f10,no site list from this judge yet,0,
+102b9520,no site list from this judge yet,0,
+102ca990,no site list from this judge yet,0,
+102e0ad0,no site list from this judge yet,0,
+102e70d7,no site list from this judge yet,0,
+102e71e7,no site list from this judge yet,0,
+102e74df,no site list from this judge yet,0,
 102e8a03,no site list from this judge yet,0,
+102f5979,no site list from this judge yet,0,
+10305c80,no site list from this judge yet,0,
+10306159,no site list from this judge yet,0,
+10314653,no site list from this judge yet,0,
+1031592e,no site list from this judge yet,0,
+1031b269,no site list from this judge yet,0,
+1031efb2,no site list from this judge yet,0,
+1032104e,no site list from this judge yet,0,
+103246d8,no site list from this judge yet,0,
+10325a60,no site list from this judge yet,0,

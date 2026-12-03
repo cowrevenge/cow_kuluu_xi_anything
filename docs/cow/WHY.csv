@@ -18,7 +18,7 @@ entry,bytes,state,reason,detail
 102d481d,960,parked (no unit),lifts; judge: callee-saved register,
 102e0ad0,930,weak,states reach under 30% of its blocks; rise's own lift: weak,"blocks 29/320, clean 755"
 102eb2c8,929,parked (no unit),lifts; judge: memory,
-1000ef30,902,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 319/328, clean 750"
+1000ef30,902,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 319/320, clean 750"
 101bc100,888,parked (no unit),lifts; judge: edx,
 103246d8,888,silver,"states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it","blocks 273/275, clean 940"
 10306a9d,824,fail,fail: crash,crash
@@ -28,7 +28,7 @@ entry,bytes,state,reason,detail
 10151e40,699,parked (no unit),lifts; judge: memory,
 10324742,638,parked (no unit),lifts; judge: esp,
 102cc6d0,604,parked (no unit),lifts; judge: memory,
-102b14d0,576,timeout,timeout: timeout,"1 mismatch(es), first at state 19 (timeout) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=19 asym=0 ju"
+102b14d0,576,timeout,timeout: timeout,"1 mismatch(es), first at state 20 (timeout) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=20 asym=0 ju"
 102e84df,570,parked (no unit),lifts; judge: compile_blocked,
 1019fb10,565,parked (no unit),lifts; judge: no clean state,
 10306159,542,silver,"states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it","blocks 159/188, clean 422"
@@ -42,7 +42,6 @@ entry,bytes,state,reason,detail
 102a2740,414,parked (no unit),lifts; judge: hang,
 102cf0a0,411,fail,fail: memory,"10 mismatch(es), first at state 272 (memory) fault 0/0 @0099325c fffffff8/ffffff08 x5 arena store=value A:1/fffffff8 B:1/ffffff08 reg=- 00000000/00000000 esp=00cc37d4/00cc37d4 clean=399 afault=1368 as"
 10281850,388,parked (no unit),lifts; judge: compile_blocked,
-102b70c0,386,timeout,timeout: wall timeout,"1 mismatch(es), first at state 126 (wall timeout) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=77 afault=49 as"
 1000fa80,359,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 122/126, clean 718"
 102a2ce0,353,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
 1006cce0,343,weak,states reach under 30% of its blocks; rise refuses: verbatim instruction on esp: pushfd,"blocks 32/117, clean 2000 | refused: verbatim instruction on esp: pushfd"
@@ -77,7 +76,7 @@ entry,bytes,state,reason,detail
 102153a0,160,parked (no unit),lifts; judge: no clean state,
 102bc97e,140,parked (no unit),lifts; judge: no clean state,
 100160c0,138,silver,states reach 70-99% of its blocks; rise's own lift: compile_blocked,"blocks 44/47, clean 1977"
-10299930,137,timeout,timeout: wall timeout,"1 mismatch(es), first at state 63 (wall timeout) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=28 afault=35 asy"
+10299930,137,silver,states reach all of its blocks; rise's own lift: compile_blocked,"blocks 45/45, clean 85"
 10118e90,128,weak,states reach 30-70% of its blocks; rise's own lift: weak,"blocks 30/48, clean 697"
 102bcb20,124,parked (no unit),lifts; judge: no clean state,
 103213bc,123,parked (no unit),lifts; judge: compile_blocked,
@@ -151,12 +150,12 @@ entry,bytes,state,reason,detail
 10315136,11,parked (no unit),lifts; the lift has no verdict yet and waits in the unanswered queue,lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)
 10315da2,11,parked (no unit),lifts; judge: no clean state,
 1021e320,10,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
-10260c30,10,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
-10260c40,10,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
-10260c50,10,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
-10260c60,10,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
-10260c70,10,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
-10260c80,10,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
+10260c30,10,fail,fail: fault,"1 mismatch(es), first at state 0 (fault) fault 0/-1073741819 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00cc37d8/00cc37d0 clean=0 afault=2000 "
+10260c40,10,fail,fail: fault,"1 mismatch(es), first at state 0 (fault) fault 0/-1073741819 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00cc37d4/00cc37d0 clean=0 afault=2000 "
+10260c50,10,fail,fail: fault,"1 mismatch(es), first at state 0 (fault) fault 0/-1073741819 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00cc37d4/00cc37d0 clean=0 afault=2000 "
+10260c60,10,fail,fail: fault,"1 mismatch(es), first at state 0 (fault) fault 0/-1073741819 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00cc37d8/00cc37d0 clean=0 afault=2000 "
+10260c70,10,fail,fail: fault,"1 mismatch(es), first at state 0 (fault) fault 0/-1073741819 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00cc37d4/00cc37d0 clean=0 afault=2000 "
+10260c80,10,fail,fail: fault,"1 mismatch(es), first at state 0 (fault) fault 0/-1073741819 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00cc37d4/00cc37d0 clean=0 afault=2000 "
 10265900,10,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
 10265910,10,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
 10265920,10,fail,fail: no clean state,"1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 a"
