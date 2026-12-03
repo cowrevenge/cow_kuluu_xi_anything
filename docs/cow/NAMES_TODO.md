@@ -6,7 +6,7 @@ Every identifier the conversion invented is here until it is backed by evidence 
 through `python tools/cow/rename.py <old> <new> --confirm`. A guess or a placeholder never
 blocks the loop; it only means the name is not proven yet.
 
-- identifiers: **799** (confirmed **243**, guess **494**, placeholder **62**)
+- identifiers: **799** (confirmed **248**, guess **494**, placeholder **57**)
 
 ## function (348)
 
@@ -1006,7 +1006,7 @@ blocks the loop; it only means the name is not proven yet.
 | `CowCounter` | `CowCounter` | guess | layout/cow_types.h:23 | a uint32_t tally passed by pointer (arg1 of f_100083b0, incremented in place) |
 | `CowCounter` | `CowCounter` | guess | layout/cow_types.h:23 | a uint32_t tally passed by pointer (arg1 of f_100083b0, incremented in place) |
 
-## layout (69)
+## layout (64)
 
 | id | name | confidence | where | evidence |
 | --- | --- | --- | --- | --- |
@@ -1065,17 +1065,12 @@ blocks the loop; it only means the name is not proven yet.
 | `0x10621838` | `COW_ADDR_UI_MANAGER` | placeholder | src/ui/cow_1015ee40_open_main_menu.c:92 | layout/addresses.h: the this of the window show at 0x1015ee85 and of every menu call (0x1012be2f, 0x101f0665) |
 | `0x1015e350` | `COW_ADDR_UI_SHOW_WINDOW_FN` | placeholder | layout/addresses.h:283 | layout/addresses.h: called at 0x1015ee8a with (name record, 1, 0) - shows a window resource |
 | `0x101b5c90` | `COW_ADDR_UI_MODE_IS_4_OR_5_FN` | placeholder | layout/addresses.h:284 | layout/addresses.h: called at 0x1015ee63; returns 1 when [this+0xf108] is 4 or 5 |
-| `0x10371b4c` | `COW_ADDR_MENUWIND_RESOURCE` | placeholder | src/ui/cow_1015ee40_open_main_menu.c:92 | layout/addresses.h: DAT category+name record "menu    menuwind" pushed at 0x1015ee80; layout per xi-on-anything host/datui.h:10; the open menu name per tools/xi |
 | `0x10492e10` | `COW_ADDR_FRAME_NET_CLOCK_PTR` | guess | src/net/cow_100dbe50_net_clock_stand_up.c:90 | layout/addresses.h: the global holding the connection clock; named frame_net_clock by upstream (meta/builds.json 2026-10-05, host/frame.c:293, tools/frame_sites |
 | `0x10492db8` | `COW_ADDR_FRAME_NET_CLOCK_OBJ` | guess | src/net/cow_100dbe50_net_clock_stand_up.c:11 | layout/addresses.h: the static object published into it by f_100dbe5d (mov edi,0x10492db8 / rep stosd of 0x16 dwords) |
 | `0x100dbe00` | `COW_ADDR_TIMEGETTIME_THUNK` | guess | layout/addresses.h:369 | layout/addresses.h: one instruction `jmp dword ptr [0x10329400]`, called at 0x100dc1fc; the ledger books it thunk=true, so it is bridged |
 | `0x10329400` | `COW_ADDR_TIMEGETTIME_IAT` | guess | layout/addresses.h:370 | layout/addresses.h: the import slot the thunk jumps through; tools/cow/iat_slot.py reads the hint/name record behind it and answers timeGetTime |
-| `0x1032731c` | `COW_ADDR_RTLUNWIND_THUNK` | placeholder | layout/addresses.h:392 | layout/addresses.h: peek_bytes 0x1032731c --len 6 = ff 25 e4 90 32 10, i.e. jmp dword ptr [0x103290e4]; the ledger books it as a thunk, so it is bridged and nev |
-| `0x103290e4` | `COW_ADDR_RTLUNWIND_IAT` | placeholder | layout/addresses.h:392 | layout/addresses.h: the import slot the thunk jumps through; tools/cow/iat_slot.py 0x103290e4 reads the hint/name record behind it and answers RtlUnwind |
-| `0x103165c0` | `COW_ADDR_SEH_UNWIND_RESUME` | placeholder | src/util/cow_103165a8_seh_unwind.c:55 | layout/addresses.h: 0x103165c0 = 0x103165bb + 5, the instruction after the original call - both the TargetIp pushed at 0x103165b3 and the word the stdcall calle |
 | `0x100dbe30` | `COW_ADDR_NET_CLOCK_RESET_ACCUM_FN` | guess | layout/addresses.h:425 | layout/addresses.h: f_100dbe50's reset callee, called at 0x100dbe77 |
 | `0x10314f31` | `COW_ADDR_OS_VERSION_ANSWER_FN` | guess | layout/addresses.h:432 | layout/addresses.h: the OS query f_100dbe30 calls at 0x100dbe32 with its out-parameter left 0; builds a block through two imports, compares it against the cache |
-| `0x109b26a8` | `COW_ADDR_OS_VERSION_CACHE` | placeholder | src/net/cow_100dbe30_net_clock_reset_accum.c:20 | layout/addresses.h: the answer 0x10314f31 caches at 0x10314fd5, keyed on the five words it compares at 0x109b26b0-0x109b26c0 |
 | `0x100dbf20` | `COW_ADDR_NET_CLOCK_ADVANCE_MS_FN` | guess | layout/addresses.h:452 | layout/addresses.h: the converted f_100dbf20, called by the pump f_100dbeb0 at 0x100dbeb0 |
 | `0x103cc410` | `COW_ADDR_QUAT_FUNCTION_TABLE` | guess | src/geom/cow_102d8be9_quaternion_from_axis_angle.c:36 | layout/addresses.h: the 0x39-dword table whose slot 7 the axis thunk jumps through, restored from its pristine copy at 0x103cc4f8 by the unconverted 0x102e7670  |
 | `0x10311c6c` | `COW_ADDR_DOUBLE_TO_INT64_FN` | guess | layout/addresses.h:651 | layout/addresses.h: the game's truncating double->int64 conversion (fnstcw / or ah,0xc / fldcw / fistp qword / fldcw at 0x10311c73-0x10311c88), called by f_100d |
