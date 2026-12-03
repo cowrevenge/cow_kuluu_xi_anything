@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=1 */
-uint32_t __dt__9ChimeTaskFv(Guest* g)
+uint32_t cow_fn_10038070(Guest* g)
 {
     double d5;
     uint32_t eax;
@@ -99,7 +99,7 @@ uint32_t __dt__9ChimeTaskFv(Guest* g)
 void cow_adapter_10038070(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = __dt__9ChimeTaskFv(g);
+    const uint32_t r = cow_fn_10038070(g);
     g->esp = sp0;
     rt_return(g, r, 0u);
 }

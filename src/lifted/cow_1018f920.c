@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u32 stack_args=5 */
-uint32_t _handleToolButton__10FsCSKLogicF15fsCSKToolButton(Guest* g)
+uint32_t cow_fn_1018f920(Guest* g)
 {
     uint32_t eax;
     uint32_t ecx;
@@ -114,7 +114,7 @@ L_1018f9a3: ;
 void cow_adapter_1018f920(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = _handleToolButton__10FsCSKLogicF15fsCSKToolButton(g);
+    const uint32_t r = cow_fn_1018f920(g);
     g->esp = sp0;
     rt_return(g, r, 20u);
 }

@@ -10,13 +10,14 @@
    Proven only by: tools/cow/ghidra/lift_proof.py - differential against the generated original, which is
    the thing that decides whether this unit is real. A lift that does not pass cowdiff is not a
    conversion, it is a draft.
-   Name: SetTarget__13YmAttachmentsFP7XiActor (upstream PS2 symbol for this address, cow/names.csv confidence=upstream-medium; the body is still the machine lift).
+
+   Name: cow_lift_1003b640 (machine guess - no evidence; naming and structs come later, by cluster).
 */
 #include "cow.h"
 #include "lifted_addresses.h"   /* the guest addresses this body mentions - generated, do not hand edit */
 #include "lifted_bridges.h"     /* calls into not-yet-lifted code go through the generated bridges */
 
-void SetTarget__13YmAttachmentsFP7XiActor(Guest* g, CowU32 param_1)
+void cow_lift_1003b640(Guest* g, CowU32 param_1)
 {
 /* COW_LIFTED BEGIN - machine translation of the decompiler's output, including its control
    flow. Readability rules do not apply here by design; the file's own header says it is not a
@@ -53,7 +54,7 @@ void cow_adapter_1003b640(Guest* g)
     g->esp -= 4u; wr32(g->esp, g->edi); /* 0x1003b641: push edi */
     g->esi = g->ecx;   /* 0x1003b642: the value the entry loaded and the decompiler dropped */
     g->edi = 0u;   /* 0x1003b644: the value the entry loaded and the decompiler dropped */
-    SetTarget__13YmAttachmentsFP7XiActor(g, param_1);
+    cow_lift_1003b640(g, param_1);
 
     { uint32_t v = rd32(g->esp); g->esp += 4u; g->edi = v; } /* pop edi */
     { uint32_t v = rd32(g->esp); g->esp += 4u; g->esi = v; } /* pop esi */

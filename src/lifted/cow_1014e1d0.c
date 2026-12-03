@@ -10,13 +10,14 @@
    Proven only by: tools/cow/ghidra/lift_proof.py - differential against the generated original, which is
    the thing that decides whether this unit is real. A lift that does not pass cowdiff is not a
    conversion, it is a draft.
-   Name: SetCaptionString__12CTkStringDlgFPCc (upstream PS2 symbol for this address, cow/names.csv confidence=upstream-low; the body is still the machine lift).
+
+   Name: cow_lift_1014e1d0 (machine guess - no evidence; naming and structs come later, by cluster).
 */
 #include "cow.h"
 #include "lifted_addresses.h"   /* the guest addresses this body mentions - generated, do not hand edit */
 #include "lifted_bridges.h"     /* calls into not-yet-lifted code go through the generated bridges */
 
-void SetCaptionString__12CTkStringDlgFPCc(Guest* g, CowU32 param_1)
+void cow_lift_1014e1d0(Guest* g, CowU32 param_1)
 {
 /* COW_LIFTED BEGIN - machine translation of the decompiler's output, including its control
    flow. Readability rules do not apply here by design; the file's own header says it is not a
@@ -55,7 +56,7 @@ void cow_adapter_1014e1d0(Guest* g)
     { uint32_t A = (uint32_t)(g->esi + 0x30u); g->eax = (uint32_t)((uint32_t)(int32_t)((int16_t)rd16(A))); }   /* 0x1014e1d4: register eax, replayed as the entry ran it */
     { g->edi = (uint32_t)((uint32_t)(g->esi + 0x14u)); }   /* 0x1014e1d8: register edi, replayed as the entry ran it */
     g->ecx = g->edi;   /* 0x1014e1dc: the value the entry loaded and the decompiler dropped */
-    SetCaptionString__12CTkStringDlgFPCc(g, param_1);
+    cow_lift_1014e1d0(g, param_1);
 
     { uint32_t v = rd32(g->esp); g->esp += 4u; g->esi = v; } /* pop esi */
     g->esi = cow_in_esi;   /* every ret of the entry hands esi back as it got it */

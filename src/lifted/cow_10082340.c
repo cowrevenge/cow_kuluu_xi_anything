@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=f64 stack_args=0 */
-uint32_t SetAttack__7XiActorFUiP7XiActorPci11DAMAGE_KIND(Guest* g)
+uint32_t cow_fn_10082340(Guest* g)
 {
     const uint32_t in_eax = g->eax;
     const uint32_t self = g->ecx;
@@ -21,7 +21,7 @@ uint32_t SetAttack__7XiActorFUiP7XiActorPci11DAMAGE_KIND(Guest* g)
 void cow_adapter_10082340(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = SetAttack__7XiActorFUiP7XiActorPci11DAMAGE_KIND(g);
+    const uint32_t r = cow_fn_10082340(g);
     g->esp = sp0;
     rt_return(g, r, 0u);
 }

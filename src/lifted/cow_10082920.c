@@ -10,13 +10,14 @@
    Proven only by: tools/cow/ghidra/lift_proof.py - differential against the generated original, which is
    the thing that decides whether this unit is real. A lift that does not pass cowdiff is not a
    conversion, it is a draft.
-   Name: DeleteAttachments__7XiActorFv (upstream PS2 symbol for this address, cow/names.csv confidence=upstream-high; the body is still the machine lift).
+
+   Name: cow_lift_10082920 (machine guess - no evidence; naming and structs come later, by cluster).
 */
 #include "cow.h"
 #include "lifted_addresses.h"   /* the guest addresses this body mentions - generated, do not hand edit */
 #include "lifted_bridges.h"     /* calls into not-yet-lifted code go through the generated bridges */
 
-void DeleteAttachments__7XiActorFv(Guest* g, CowU32 param_1)
+void cow_lift_10082920(Guest* g, CowU32 param_1)
 {
 /* COW_LIFTED BEGIN - machine translation of the decompiler's output, including its control
    flow. Readability rules do not apply here by design; the file's own header says it is not a
@@ -42,7 +43,7 @@ void cow_adapter_10082920(Guest* g)
     CowU32 param_1 = g->ecx;   /* ecx argument */
     { uint32_t A = (uint32_t)(g->ecx + 0xA4u); g->eax = (uint32_t)(rd32(A)); }   /* 0x10082920: register eax, replayed as the entry ran it */
     { uint32_t a = g->eax; uint32_t b = (uint32_t)0x35u; uint32_t r = (uint32_t)(a - b); g->eax = (uint32_t)(r); }   /* 0x10082926: register eax, replayed as the entry ran it */
-    DeleteAttachments__7XiActorFv(g, param_1);
+    cow_lift_10082920(g, param_1);
 
 
     g->esp = sp0; /* where the entry's own `ret` found it: the return-address slot rt_return pops */

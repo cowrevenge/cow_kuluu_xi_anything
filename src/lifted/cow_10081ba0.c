@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-void EnableEffect__7XiActorFi(Guest* g)
+void cow_fn_10081ba0(Guest* g)
 {
     double d17;
     double d21;
@@ -361,7 +361,7 @@ int cow_entry_fix_10081ba0(Guest* g, uint32_t at)
 void cow_adapter_10081ba0(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    EnableEffect__7XiActorFi(g);
+    cow_fn_10081ba0(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }

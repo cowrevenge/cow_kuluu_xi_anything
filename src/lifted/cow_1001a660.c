@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=10 */
-void GetMod__11KzMotionQueFv(Guest* g)
+void cow_fn_1001a660(Guest* g)
 {
     uint32_t eax;
     uint32_t edx;
@@ -69,7 +69,7 @@ L_1001a6d5: ;
 void cow_adapter_1001a660(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    GetMod__11KzMotionQueFv(g);
+    cow_fn_1001a660(g);
     g->esp = sp0;
     rt_return(g, g->eax, 40u);
 }

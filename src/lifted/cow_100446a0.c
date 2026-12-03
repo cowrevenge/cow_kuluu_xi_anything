@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=1 */
-void __ct__6YmElemFP11YmGenerater(Guest* g)
+void cow_fn_100446a0(Guest* g)
 {
     uint32_t eax;
     uint32_t ecx;
@@ -851,7 +851,7 @@ int cow_entry_fix_100446a0(Guest* g, uint32_t at)
 void cow_adapter_100446a0(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    __ct__6YmElemFP11YmGenerater(g);
+    cow_fn_100446a0(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }

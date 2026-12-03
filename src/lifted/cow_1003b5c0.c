@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-void SetCaster__13YmAttachmentsFP7XiActor(Guest* g)
+void cow_fn_1003b5c0(Guest* g)
 {
     uint32_t t1;
     uint32_t t2;
@@ -36,7 +36,7 @@ void SetCaster__13YmAttachmentsFP7XiActor(Guest* g)
 void cow_adapter_1003b5c0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    SetCaster__13YmAttachmentsFP7XiActor(g);
+    cow_fn_1003b5c0(g);
     if (g->esp > sp0)
         return; /* left through a tail call: the callee returned for us */
     g->esp = sp0;

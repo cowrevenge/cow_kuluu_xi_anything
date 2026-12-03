@@ -10,13 +10,14 @@
    Proven only by: tools/cow/ghidra/lift_proof.py - differential against the generated original, which is
    the thing that decides whether this unit is real. A lift that does not pass cowdiff is not a
    conversion, it is a draft.
-   Name: CreateLowerMcb__5YmMcbFUiP5YmMcbP5YmMcb (upstream PS2 symbol for this address, cow/names.csv confidence=upstream-high; the body is still the machine lift).
+
+   Name: cow_lift_10028740 (machine guess - no evidence; naming and structs come later, by cluster).
 */
 #include "cow.h"
 #include "lifted_addresses.h"   /* the guest addresses this body mentions - generated, do not hand edit */
 #include "lifted_bridges.h"     /* calls into not-yet-lifted code go through the generated bridges */
 
-void CreateLowerMcb__5YmMcbFUiP5YmMcbP5YmMcb(Guest* g, CowU32 param_1, CowU32 param_2, CowU32 param_3, CowU32 param_4)
+void cow_lift_10028740(Guest* g, CowU32 param_1, CowU32 param_2, CowU32 param_3, CowU32 param_4)
 {
 /* COW_LIFTED BEGIN - machine translation of the decompiler's output, including its control
    flow. Readability rules do not apply here by design; the file's own header says it is not a
@@ -71,7 +72,7 @@ void cow_adapter_10028740(Guest* g)
     g->esp -= 4u; wr32(g->esp, g->ebx); /* push ebx (from the epilogue's pops) */
     g->esp -= 4u; wr32(g->esp, g->esi); /* push esi (from the epilogue's pops) */
     g->esp -= 4u; wr32(g->esp, g->edi); /* push edi (from the epilogue's pops) */
-    CreateLowerMcb__5YmMcbFUiP5YmMcbP5YmMcb(g, param_1, param_2, param_3, param_4);
+    cow_lift_10028740(g, param_1, param_2, param_3, param_4);
 
     { uint32_t v = rd32(g->esp); g->esp += 4u; g->edi = v; } /* pop edi */
     { uint32_t v = rd32(g->esp); g->esp += 4u; g->esi = v; } /* pop esi */

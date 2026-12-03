@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-void CodeLOADEXTSCHEDULERMain__7XiEventFi(Guest* g)
+void cow_fn_100b5000(Guest* g)
 {
     uint32_t eax;
     uint32_t ecx;
@@ -116,7 +116,7 @@ void CodeLOADEXTSCHEDULERMain__7XiEventFi(Guest* g)
 void cow_adapter_100b5000(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    CodeLOADEXTSCHEDULERMain__7XiEventFi(g);
+    cow_fn_100b5000(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }

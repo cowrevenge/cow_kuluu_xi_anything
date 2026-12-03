@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u32 stack_args=1 */
-uint32_t _getColor__18XiTextInputContextFc(Guest* g)
+uint32_t cow_fn_101c4af0(Guest* g)
 {
     uint32_t eax;
     uint32_t ecx;
@@ -118,7 +118,7 @@ int cow_entry_fix_101c4af0(Guest* g, uint32_t at)
 void cow_adapter_101c4af0(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    const uint32_t r = _getColor__18XiTextInputContextFc(g);
+    const uint32_t r = cow_fn_101c4af0(g);
     g->esp = sp0;
     rt_return(g, r, 4u);
 }

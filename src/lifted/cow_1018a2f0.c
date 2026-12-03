@@ -10,13 +10,14 @@
    Proven only by: tools/cow/ghidra/lift_proof.py - differential against the generated original, which is
    the thing that decides whether this unit is real. A lift that does not pass cowdiff is not a
    conversion, it is a draft.
-   Name: __ct__10XiDateTimeFi (upstream PS2 symbol for this address, cow/names.csv confidence=upstream-medium; the body is still the machine lift).
+
+   Name: cow_lift_1018a2f0 (machine guess - no evidence; naming and structs come later, by cluster).
 */
 #include "cow.h"
 #include "lifted_addresses.h"   /* the guest addresses this body mentions - generated, do not hand edit */
 #include "lifted_bridges.h"     /* calls into not-yet-lifted code go through the generated bridges */
 
-void __ct__10XiDateTimeFi(Guest* g, CowU32 param_1, CowU32 param_2)
+void cow_lift_1018a2f0(Guest* g, CowU32 param_1, CowU32 param_2)
 {
 /* COW_LIFTED BEGIN - machine translation of the decompiler's output, including its control
    flow. Readability rules do not apply here by design; the file's own header says it is not a
@@ -43,7 +44,7 @@ void cow_adapter_1018a2f0(Guest* g)
     CowU32 param_1 = g->ecx;   /* ecx argument */
     CowU32 param_2 = rd32((uint32_t)(sp0 + 4u + 0x0u));
     g->eax = param_2;   /* 0x1018a2f0: the value the entry loaded and the decompiler dropped */
-    __ct__10XiDateTimeFi(g, param_1, param_2);
+    cow_lift_1018a2f0(g, param_1, param_2);
 
 
     g->esp = sp0; /* where the entry's own `ret` found it: the return-address slot rt_return pops */

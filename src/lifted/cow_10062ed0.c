@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u32 stack_args=4 */
-uint32_t GetRuntimeClass__18LockColorDriveTaskCFv(Guest* g)
+uint32_t cow_fn_10062ed0(Guest* g)
 {
     uint32_t eax;
     uint32_t edx;
@@ -84,7 +84,7 @@ L_10062f39: ;
 void cow_adapter_10062ed0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = GetRuntimeClass__18LockColorDriveTaskCFv(g);
+    const uint32_t r = cow_fn_10062ed0(g);
     g->esp = sp0;
     rt_return(g, r, 0u);
 }

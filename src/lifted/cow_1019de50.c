@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=2 */
-void pauseFileThread__19FsFileThreadManagerFv(Guest* g)
+void cow_fn_1019de50(Guest* g)
 {
     double d8;
     uint32_t t1;
@@ -96,7 +96,7 @@ L_1019defa: ;
 void cow_adapter_1019de50(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    pauseFileThread__19FsFileThreadManagerFv(g);
+    cow_fn_1019de50(g);
     g->esp = sp0;
     rt_return(g, g->eax, 8u);
 }

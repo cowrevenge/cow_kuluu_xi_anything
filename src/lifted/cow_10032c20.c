@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u32 stack_args=2 */
-uint32_t inverse__7KzFQuatFv(Guest* g)
+uint32_t cow_fn_10032c20(Guest* g)
 {
     double d2;
     double d3;
@@ -77,7 +77,7 @@ uint32_t inverse__7KzFQuatFv(Guest* g)
 void cow_adapter_10032c20(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = inverse__7KzFQuatFv(g);
+    const uint32_t r = cow_fn_10032c20(g);
     g->esp = sp0;
     rt_return(g, r, 8u);
 }

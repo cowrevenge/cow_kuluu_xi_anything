@@ -10,13 +10,14 @@
    Proven only by: tools/cow/ghidra/lift_proof.py - differential against the generated original, which is
    the thing that decides whether this unit is real. A lift that does not pass cowdiff is not a
    conversion, it is a draft.
-   Name: CutColor__6YkJpegFPUi (upstream PS2 symbol for this address, cow/names.csv confidence=upstream-high; the body is still the machine lift).
+
+   Name: cow_lift_101cdd60 (machine guess - no evidence; naming and structs come later, by cluster).
 */
 #include "cow.h"
 #include "lifted_addresses.h"   /* the guest addresses this body mentions - generated, do not hand edit */
 #include "lifted_bridges.h"     /* calls into not-yet-lifted code go through the generated bridges */
 
-void CutColor__6YkJpegFPUi(Guest* g, int32_t param_1, int32_t param_2)
+void cow_lift_101cdd60(Guest* g, int32_t param_1, int32_t param_2)
 {
 /* COW_LIFTED BEGIN - machine translation of the decompiler's output, including its control
    flow. Readability rules do not apply here by design; the file's own header says it is not a
@@ -61,7 +62,7 @@ void cow_adapter_101cdd60(Guest* g)
     { uint32_t a = g->ecx; uint32_t b = (uint32_t)0x6u; uint32_t r = (uint32_t)(a + b); g->ecx = (uint32_t)(r); }   /* 0x101cdd69: register ecx, replayed as the entry ran it */
     g->esp -= 4u; wr32(g->esp, g->esi); /* 0x101cdd6c: push esi */
     { uint32_t A = (uint32_t)(g->edx); g->esi = (g->esi & 0xFFFF0000u) | (uint16_t)(rd16(A)); }   /* 0x101cdd6d: register esi, replayed as the entry ran it */
-    CutColor__6YkJpegFPUi(g, param_1, param_2);
+    cow_lift_101cdd60(g, param_1, param_2);
 
     { uint32_t v = rd32(g->esp); g->esp += 4u; g->esi = v; } /* pop esi */
     g->esi = cow_in_esi;   /* every ret of the entry hands esi back as it got it */

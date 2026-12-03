@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u32 stack_args=3 */
-uint32_t StartGeneraters__7XiActorFP14YmResourceFile(Guest* g)
+uint32_t cow_fn_10084e70(Guest* g)
 {
     uint32_t eax;
     uint32_t edx;
@@ -136,7 +136,7 @@ int cow_entry_fix_10084e70(Guest* g, uint32_t at)
 void cow_adapter_10084e70(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    const uint32_t r = StartGeneraters__7XiActorFP14YmResourceFile(g);
+    const uint32_t r = cow_fn_10084e70(g);
     g->esp = sp0;
     rt_return(g, r, 12u);
 }

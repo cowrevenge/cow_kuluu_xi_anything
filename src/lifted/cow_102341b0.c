@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-void Create_Tarutaru_Male_Names__FPc(Guest* g)
+void cow_fn_102341b0(Guest* g)
 {
     uint32_t eax;
     uint32_t ecx;
@@ -77,7 +77,7 @@ void Create_Tarutaru_Male_Names__FPc(Guest* g)
 void cow_adapter_102341b0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    Create_Tarutaru_Male_Names__FPc(g);
+    cow_fn_102341b0(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }

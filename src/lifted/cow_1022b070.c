@@ -10,7 +10,7 @@
 #include "cow_call.h"
 
 /* COW_CONTRACT ret=strict stack_args=1 */
-uint32_t CastCallBack__FP10CTkXiActorP7CHAR_ID(Guest* g, uint32_t param_1)
+uint32_t cow_fn_1022b070(Guest* g, uint32_t param_1)
 {
     (void)g;
     /* mov eax, [esp+4] -> eax = param_1 */
@@ -25,7 +25,7 @@ uint32_t CastCallBack__FP10CTkXiActorP7CHAR_ID(Guest* g, uint32_t param_1)
 void cow_adapter_1022b070(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t result = CastCallBack__FP10CTkXiActorP7CHAR_ID(g, rd32(sp0 + 4u));
+    const uint32_t result = cow_fn_1022b070(g, rd32(sp0 + 4u));
     g->esp = sp0;
     rt_return(g, result, 0u);   /* bare ret */
 }

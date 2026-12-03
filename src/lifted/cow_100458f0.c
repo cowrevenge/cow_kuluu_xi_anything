@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-void VuOnMove__6YmElemFv(Guest* g)
+void cow_fn_100458f0(Guest* g)
 {
     double d1;
     double d2;
@@ -32,7 +32,7 @@ L_10045915: ;
 void cow_adapter_100458f0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    VuOnMove__6YmElemFv(g);
+    cow_fn_100458f0(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }

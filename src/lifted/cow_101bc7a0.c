@@ -10,7 +10,7 @@
 #include "cow_call.h"
 
 /* COW_CONTRACT ret=strict stack_args=0 */
-uint32_t __dt__10XiFileBaseFv(Guest* g, uint32_t self)
+uint32_t cow_fn_101bc7a0(Guest* g, uint32_t self)
 {
     (void)g;
     uint32_t val = rd32(self + 4u);
@@ -22,7 +22,7 @@ uint32_t __dt__10XiFileBaseFv(Guest* g, uint32_t self)
 void cow_adapter_101bc7a0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t result = __dt__10XiFileBaseFv(g, g->ecx);
+    const uint32_t result = cow_fn_101bc7a0(g, g->ecx);
     g->esp = sp0;
     rt_return(g, result, 0u);   /* ret */
 }

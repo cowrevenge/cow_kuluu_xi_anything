@@ -10,13 +10,14 @@
    Proven only by: tools/cow/ghidra/lift_proof.py - differential against the generated original, which is
    the thing that decides whether this unit is real. A lift that does not pass cowdiff is not a
    conversion, it is a draft.
-   Name: __ct__18XiTextInputManagerFP11FsTextInputP15FsCandidateMenu (upstream PS2 symbol for this address, cow/names.csv confidence=upstream-high; the body is still the machine lift).
+
+   Name: cow_lift_101c4b70 (machine guess - no evidence; naming and structs come later, by cluster).
 */
 #include "cow.h"
 #include "lifted_addresses.h"   /* the guest addresses this body mentions - generated, do not hand edit */
 #include "lifted_bridges.h"     /* calls into not-yet-lifted code go through the generated bridges */
 
-void __ct__18XiTextInputManagerFP11FsTextInputP15FsCandidateMenu(Guest* g)
+void cow_lift_101c4b70(Guest* g)
 {
 /* COW_LIFTED BEGIN - machine translation of the decompiler's output, including its control
    flow. Readability rules do not apply here by design; the file's own header says it is not a
@@ -41,7 +42,7 @@ void cow_adapter_101c4b70(Guest* g)
     uint32_t sp0 = g->esp; /* the caller's esp, before this entry touched it: where the args live */
 
     { uint32_t A = (uint32_t)(g->ecx + 0x4u); g->ecx = (uint32_t)(rd32(A)); }   /* 0x101c4b70: register ecx, replayed as the entry ran it */
-    __ct__18XiTextInputManagerFP11FsTextInputP15FsCandidateMenu(g);
+    cow_lift_101c4b70(g);
     /* no epilogue: the target's own `ret` returned for this entry, popping OUR CALLER's return-address
        slot. eax is whatever it left there, and esp is where it left it. */
 }

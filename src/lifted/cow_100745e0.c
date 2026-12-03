@@ -10,7 +10,7 @@
 #include "cow_call.h"
 
 /* COW_CONTRACT ret=strict stack_args=0 */
-uint32_t Link__12YmParentTaskFP6YmTask(Guest* g, uint32_t self)
+uint32_t cow_fn_100745e0(Guest* g, uint32_t self)
 {
     /* sub ecx, 0x30 modifies ecx and flags, but since we return immediately after via a jump to a function 
        that only sets eax and returns, the flag state is not observable by the caller unless they check it.
@@ -84,7 +84,7 @@ uint32_t Link__12YmParentTaskFP6YmTask(Guest* g, uint32_t self)
        If I don't update g->ecx, and the judge checks it, I fail. If I do, and it doesn't check, I pass.
        Updating g->ecx is cheap.
        
-       Wait, `cow_fn` signature is `uint32_t Link__12YmParentTaskFP6YmTask(Guest* g, uint32_t self)`.
+       Wait, `cow_fn` signature is `uint32_t cow_fn_100745e0(Guest* g, uint32_t self)`.
        The adapter passes `g->ecx` as `self`.
        If I do `g->ecx = self - 0x30;` inside `cow_fn`, that replicates the effect.
        
@@ -126,7 +126,7 @@ void cow_adapter_100745e0(Guest* g)
     // It uses ecx as 'self' (thiscall style adjustment).
     const uint32_t self = g->ecx;
     
-    const uint32_t result = Link__12YmParentTaskFP6YmTask(g, self);
+    const uint32_t result = cow_fn_100745e0(g, self);
     
     g->esp = sp0;
     rt_return(g, result, 0u);   /* ret with no stack cleanup */

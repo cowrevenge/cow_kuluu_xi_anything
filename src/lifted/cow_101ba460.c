@@ -10,7 +10,7 @@
 #include "cow_call.h"
 
 /* COW_CONTRACT ret=strict stack_args=2 */
-uint32_t lookUp__16FsWordCompletionF5FS_IDPci(Guest* g, uint32_t sp0, uint32_t arg0, uint32_t arg1)
+uint32_t cow_fn_101ba460(Guest* g, uint32_t sp0, uint32_t arg0, uint32_t arg1)
 {
     if (arg0 != 0x18u)
     {
@@ -40,7 +40,7 @@ void cow_adapter_101ba460(Guest* g)
     const uint32_t arg0 = rd32(sp0 + 4u);
     const uint32_t arg1 = rd32(sp0 + 8u);
 
-    const uint32_t result = lookUp__16FsWordCompletionF5FS_IDPci(g, sp0, arg0, arg1);
+    const uint32_t result = cow_fn_101ba460(g, sp0, arg0, arg1);
 
     g->esp = sp0;
     rt_return(g, result, 0u);

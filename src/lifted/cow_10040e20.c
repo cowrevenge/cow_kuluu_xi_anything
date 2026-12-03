@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-uint32_t GetRuntimeClass__17YmSpecularVumElemCFv(Guest* g)
+uint32_t cow_fn_10040e20(Guest* g)
 {
     uint32_t eax;
     uint32_t edx;
@@ -65,7 +65,7 @@ uint32_t GetRuntimeClass__17YmSpecularVumElemCFv(Guest* g)
 void cow_adapter_10040e20(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = GetRuntimeClass__17YmSpecularVumElemCFv(g);
+    const uint32_t r = cow_fn_10040e20(g);
     g->esp = sp0;
     rt_return(g, r, 0u);
 }

@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=3 */
-uint32_t GetRuntimeClass__6XiZoneCFv(Guest* g)
+uint32_t cow_fn_10189830(Guest* g)
 {
     double d1;
     uint32_t t2;
@@ -34,7 +34,7 @@ uint32_t GetRuntimeClass__6XiZoneCFv(Guest* g)
 void cow_adapter_10189830(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = GetRuntimeClass__6XiZoneCFv(g);
+    const uint32_t r = cow_fn_10189830(g);
     g->esp = sp0;
     rt_return(g, r, 0u);
 }

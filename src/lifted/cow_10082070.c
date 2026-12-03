@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=f64 stack_args=0 */
-uint32_t ActorFindResource__7XiActorFQ216YmResourceHeader8RES_TYPEUi(Guest* g)
+uint32_t cow_fn_10082070(Guest* g)
 {
     const uint32_t in_eax = g->eax;
     const uint32_t self = g->ecx;
@@ -21,7 +21,7 @@ uint32_t ActorFindResource__7XiActorFQ216YmResourceHeader8RES_TYPEUi(Guest* g)
 void cow_adapter_10082070(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = ActorFindResource__7XiActorFQ216YmResourceHeader8RES_TYPEUi(g);
+    const uint32_t r = cow_fn_10082070(g);
     g->esp = sp0;
     rt_return(g, r, 0u);
 }
