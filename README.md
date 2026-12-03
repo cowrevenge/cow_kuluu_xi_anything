@@ -5,7 +5,7 @@
 
 **3,070,121 of 3,140,766 code bytes** (20,847 of 21,038 functions) are C that the judge has shown to be equal to the original. Today: **-0.57%**, goal +1.00% a day (not yet). At the goal pace the rest takes 3 days.
 
-**Line: finished its queue.** Judge check: recheck ok, audit ok (2026-12-04). Updated 2026-12-04 03:27 UTC+9; this block is rewritten with every push, about every 30 minutes while the line runs. <!-- now -->
+**Line: finished its queue.** Judge check: recheck ok, audit ok (2026-12-04). Updated 2026-12-04 05:07 UTC+9; this block is rewritten with every push, about every 30 minutes while the line runs. <!-- now -->
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/cow/progress-dark.svg">
@@ -35,9 +35,9 @@
 - Last hand conversions: `0x103165a8` cow_seh_unwind_to_frame; `0x103162e8` cow_seh_unwind_and_clear_record; `0x102e7f5a` cow_orient_from_axes; `0x102da2b2` cow_reflection_matrix_from_plane; `0x102da1d8` cow_matrix_from_plane_and_vector
 - **trivial (tabled): 943 row(s)** in `src/tables/` - entries whose whole body is one or two instructions (a bare `ret`, a getter, a constant). One shared runner, one row each, 943 proven by cowdiff in `cow/table_proof.json`. Not counted as converted, the way thunks are not.
 - **trivial (awaiting a row): 915** more entries the meta calls <=8 bytes, still `todo`: same kind of shape, not yet classified by `tools/cow/mktable.py`. Kept out of the 19,190 so the denominator is only functions with logic; listed here so they stay visible.
-- Our own C: 5,227,848 lines in 21,405 files under `src/` and `layout/`; machine lift: 21,356 units written, 21,282 proven.
-- Names: 249 confirmed, 493 guess, 57 placeholder.
-- This block: commit `7c0650769`, cow: names - cow_call_rtl_unwind is confirmed by the thunk bytes and the import name (HEAD; nothing staged to describe)
+- Our own C: 5,227,706 lines in 21,402 files under `src/` and `layout/`; machine lift: 21,353 units written, 21,282 proven.
+- Names: 257 confirmed, 504 guess, 37 placeholder.
+- This block: commit `a3ed34a59`, cow: 20 class-descriptor blocks named
 - [STATUS](docs/cow/STATUS.md) · [MAP](docs/cow/map.svg) · [NAMES_TODO](docs/cow/NAMES_TODO.md) · [LOOP](docs/cow/LOOP.md) · [STYLE](docs/cow/STYLE.md) · [MACHINERY](docs/cow/MACHINERY.md) · [SETUP](docs/cow/SETUP_REPORT.md)
 
 </details>

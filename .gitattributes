@@ -29,3 +29,8 @@
 /tools/cow/cowdiff.py text eol=crlf
 /tools/cow/judge_import_pops.h text eol=lf
 /src/tables/cow_trivial_rows.def text eol=lf
+
+# Ledger and layout header: tools assert LF, and rename.py's rollback (git checkout)
+# rewrites them CRLF under core.autocrlf=true.
+/cow/names.csv text eol=lf
+/layout/addresses.h text eol=lf

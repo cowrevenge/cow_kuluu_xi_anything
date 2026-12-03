@@ -6,7 +6,7 @@ Every identifier the conversion invented is here until it is backed by evidence 
 through `python tools/cow/rename.py <old> <new> --confirm`. A guess or a placeholder never
 blocks the loop; it only means the name is not proven yet.
 
-- identifiers: **799** (confirmed **249**, guess **493**, placeholder **57**)
+- identifiers: **798** (confirmed **257**, guess **504**, placeholder **37**)
 
 ## function (348)
 
@@ -361,7 +361,7 @@ blocks the loop; it only means the name is not proven yet.
 | `0x1024cee0` | `JkJobChangeYesNoCallback_FPvc` | guess | src/lifted/cow_1024cee0.c:11 | upstream/main names blob for 0x1024ad00 records '_JkJobChangeYesNoCallback__FPvc' (confidence high, group 6); carried to 0x1024cee0 by anchor-propagation/pinned |
 | `0x1024cf70` | `StAvatarInit_FP8StAvatar` | guess | src/lifted/cow_1024cf70.c:11 | upstream/main names blob for 0x1024ad90 records 'StAvatarInit__FP8StAvatar' (confidence high, group 6); carried to 0x1024cf70 by anchor-propagation/pinned ; con |
 
-## adapter (346)
+## adapter (342)
 
 | id | name | confidence | where | evidence |
 | --- | --- | --- | --- | --- |
@@ -512,7 +512,6 @@ blocks the loop; it only means the name is not proven yet.
 | `0x1005e2b0` | `cow_adapter_1005e2b0` | guess | src/lifted/cow_1005e2b0.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_1005e2b0); thiscall self in ecx |
 | `0x1005e2c0` | `cow_adapter_1005e2c0` | guess | src/lifted/cow_1005e2c0.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_1005e2c0); thiscall self in ecx |
 | `0x1006bb10` | `cow_adapter_1006bb10` | guess | src/lifted/cow_1006bb10.c:41 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_1006bb10); thiscall self in ecx |
-| `0x10326afc` | `cow_adapter_10326afc` | guess | src/lifted/cow_10326afc.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10326afc); thiscall self in ecx |
 | `0x1005e2d0` | `cow_adapter_1005e2d0` | guess | src/lifted/cow_1005e2d0.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_1005e2d0); thiscall self in ecx |
 | `0x1005e970` | `cow_adapter_1005e970` | guess | src/lifted/cow_1005e970.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_1005e970); thiscall self in ecx |
 | `0x1005f370` | `cow_adapter_1005f370` | guess | src/lifted/cow_1005f370.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_1005f370); thiscall self in ecx |
@@ -534,7 +533,6 @@ blocks the loop; it only means the name is not proven yet.
 | `0x10321864` | `cow_adapter_10321864` | guess | src/lifted/cow_10321864.c:21 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10321864); thiscall self in ecx |
 | `0x103218d2` | `cow_adapter_103218d2` | guess | src/lifted/cow_103218d2.c:20 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_103218d2); thiscall self in ecx |
 | `0x10323f01` | `cow_adapter_10323f01` | guess | src/lifted/cow_10323f01.c:24 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10323f01); thiscall self in ecx |
-| `0x10323f5e` | `cow_adapter_10323f5e` | guess | src/lifted/cow_10323f5e.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10323f5e); thiscall self in ecx |
 | `0x10161310` | `cow_adapter_10161310` | guess | src/lifted/cow_10161310.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10161310); thiscall self in ecx |
 | `0x10161570` | `cow_adapter_10161570` | guess | src/lifted/cow_10161570.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10161570); thiscall self in ecx |
 | `0x101617e0` | `cow_adapter_101617e0` | guess | src/lifted/cow_101617e0.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_101617e0); thiscall self in ecx |
@@ -685,7 +683,6 @@ blocks the loop; it only means the name is not proven yet.
 | `0x1005e2b0` | `cow_adapter_1005e2b0` | guess | src/lifted/cow_1005e2b0.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_1005e2b0); thiscall self in ecx |
 | `0x1005e2c0` | `cow_adapter_1005e2c0` | guess | src/lifted/cow_1005e2c0.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_1005e2c0); thiscall self in ecx |
 | `0x1006bb10` | `cow_adapter_1006bb10` | guess | src/lifted/cow_1006bb10.c:41 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_1006bb10); thiscall self in ecx |
-| `0x10326afc` | `cow_adapter_10326afc` | guess | src/lifted/cow_10326afc.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10326afc); thiscall self in ecx |
 | `0x1005e2d0` | `cow_adapter_1005e2d0` | guess | src/lifted/cow_1005e2d0.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_1005e2d0); thiscall self in ecx |
 | `0x1005e970` | `cow_adapter_1005e970` | guess | src/lifted/cow_1005e970.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_1005e970); thiscall self in ecx |
 | `0x1005f370` | `cow_adapter_1005f370` | guess | src/lifted/cow_1005f370.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_1005f370); thiscall self in ecx |
@@ -707,7 +704,6 @@ blocks the loop; it only means the name is not proven yet.
 | `0x10321864` | `cow_adapter_10321864` | guess | src/lifted/cow_10321864.c:21 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10321864); thiscall self in ecx |
 | `0x103218d2` | `cow_adapter_103218d2` | guess | src/lifted/cow_103218d2.c:20 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_103218d2); thiscall self in ecx |
 | `0x10323f01` | `cow_adapter_10323f01` | guess | src/lifted/cow_10323f01.c:24 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10323f01); thiscall self in ecx |
-| `0x10323f5e` | `cow_adapter_10323f5e` | guess | src/lifted/cow_10323f5e.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10323f5e); thiscall self in ecx |
 | `0x10161310` | `cow_adapter_10161310` | guess | src/lifted/cow_10161310.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10161310); thiscall self in ecx |
 | `0x10161570` | `cow_adapter_10161570` | guess | src/lifted/cow_10161570.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10161570); thiscall self in ecx |
 | `0x101617e0` | `cow_adapter_101617e0` | guess | src/lifted/cow_101617e0.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_101617e0); thiscall self in ecx |
@@ -1004,26 +1000,20 @@ blocks the loop; it only means the name is not proven yet.
 | `CowCounter` | `CowCounter` | guess | layout/cow_types.h:23 | a uint32_t tally passed by pointer (arg1 of f_100083b0, incremented in place) |
 | `CowCounter` | `CowCounter` | guess | layout/cow_types.h:23 | a uint32_t tally passed by pointer (arg1 of f_100083b0, incremented in place) |
 
-## layout (64)
+## layout (57)
 
 | id | name | confidence | where | evidence |
 | --- | --- | --- | --- | --- |
 | `0x10487ef5` | `COW_ADDR_UNK_10487EF5` | placeholder | layout/addresses.h:27 | layout/addresses.h: generated/all f_10087110 reads `mov al, byte ptr [0x10487ef5]` - a flag byte holding 1 in the shipped image, meaning not yet established |
 | `0x10480adc` | `COW_ADDR_UNK_10480ADC` | placeholder | layout/addresses.h:33 | layout/addresses.h: generated/all f_100a3470 reads `mov eax, dword ptr [0x10480adc]`, called from 0x100bbc81 - meaning not yet established |
 | `0x10480ab4` | `COW_ADDR_UNK_10480AB4` | placeholder | layout/addresses.h:39 | layout/addresses.h: generated/all f_100a34c0 reads `mov eax, dword ptr [0x10480ab4]`, called from 0x1020a363 - meaning not yet established |
-| `0x1032d700` | `COW_ADDR_UNK_1032D700` | placeholder | layout/addresses.h:44 | the words there look like RTTI pointers, meaning not yet established |
-| `0x1032db30` | `COW_ADDR_UNK_1032DB30` | placeholder | layout/addresses.h:49 | the block sits 0x10 below that vtable like an RTTI header, meaning not yet established |
-| `0x1032df68` | `COW_ADDR_UNK_1032DF68` | placeholder | layout/addresses.h:54 | a block inside the RTTI area above that vtable, meaning not yet established |
+| `0x1032d700` | `COW_ADDR_XI_CHOCOBO_ACTOR2_CLASSINFO` | guess | layout/addresses.h:44 | layout/addresses.h: XiChocoboActor2 class descriptor. word[0] points at the image string "XiChocoboActor2" at 0x1035bb64 and the block has the descriptor shape  |
+| `0x1032db30` | `COW_ADDR_XI_COLLISION_ACTOR_CLASSINFO` | guess | layout/addresses.h:49 | layout/addresses.h: CXiCollisionActor class descriptor. word[0] points at the image string "CXiCollisionActor" at 0x1035bb8c and the block has the descriptor sh |
 | `0x1032df74` | `COW_ADDR_UNK_1032DF74` | placeholder | layout/addresses.h:59 | a block inside the RTTI area, meaning not yet established |
-| `0x1032e85c` | `COW_ADDR_UNK_1032E85C` | placeholder | layout/addresses.h:64 | a block inside the RTTI area, meaning not yet established |
-| `0x1032e868` | `COW_ADDR_UNK_1032E868` | placeholder | layout/addresses.h:69 | a block inside the RTTI area, meaning not yet established |
-| `0x1032e874` | `COW_ADDR_UNK_1032E874` | placeholder | layout/addresses.h:74 | a block inside the RTTI area, meaning not yet established |
-| `0x1032e880` | `COW_ADDR_UNK_1032E880` | placeholder | layout/addresses.h:79 | a block inside the RTTI area, meaning not yet established |
-| `0x1032fd4c` | `COW_ADDR_UNK_1032FD4C` | placeholder | layout/addresses.h:84 | a block inside the RTTI area, meaning not yet established |
-| `0x10330690` | `COW_ADDR_UNK_10330690` | placeholder | layout/addresses.h:99 | owner not derived; the earlier note came from the old vtable model, which quoted a jump table longer than 128 slots as a class |
-| `0x10330ebc` | `COW_ADDR_UNK_10330EBC` | placeholder | layout/addresses.h:104 | determined (structure, not yet purpose): read-only across the whole image - 0 write sites, 19 sites, 17 of them push-as-argument. Holds pointers (0x1035f624, 0x |
+| `0x1032fd4c` | `COW_ADDR_XI_DOOR_ACTOR_CLASSINFO` | guess | layout/addresses.h:84 | layout/addresses.h: XiDoorActor class descriptor. word[0] points at the image string "XiDoorActor" at 0x1035be28 and the block has the descriptor shape (word[1] |
+| `0x10330690` | `COW_ADDR_XI_FURNITURE_ACTOR_CLASSINFO` | guess | layout/addresses.h:99 | layout/addresses.h: XiFurnitureActor class descriptor. word[0] points at the image string "XiFurnitureActor" at 0x1035d660 and the block has the descriptor shap |
 | `0x10330ec8` | `COW_ADDR_UNK_10330EC8` | placeholder | layout/addresses.h:109 | layout/addresses.h: block named for 0x100c51b0 (vtable 0x103313ac slot 0/11 - a virtual method) |
-| `0x103313d8` | `COW_ADDR_UNK_103313D8` | placeholder | layout/addresses.h:114 | owner not derived; the earlier note came from the old vtable model, which quoted a jump table longer than 128 slots as a class |
+| `0x103313d8` | `COW_ADDR_XI_SKELETON_ACTOR2_CLASSINFO` | guess | layout/addresses.h:114 | layout/addresses.h: XiSkeletonActor2 class descriptor. word[0] points at the image string "XiSkeletonActor2" at 0x1035fb80 and the block has the descriptor shap |
 | `0x104b1770` | `COW_ADDR_UNK_104B1770` | placeholder | layout/addresses.h:119 | layout/addresses.h: block named for 0x100e32c0 (called from 2 code site(s) (callers_of.py)) |
 | `0x104adde0` | `COW_ADDR_UNK_104ADDE0` | placeholder | layout/addresses.h:124 | layout/addresses.h: block named for 0x100dc6d0 (called from 1 code site (callers_of.py)) |
 | `0x104ca438` | `COW_ADDR_UNK_104CA438` | placeholder | layout/addresses.h:129 | layout/addresses.h: block named for 0x100f0020 (called from 1 code site(s): 0x100dbab0 (callers_of.py)) |
@@ -1037,26 +1027,25 @@ blocks the loop; it only means the name is not proven yet.
 | `0x10371484` | `COW_ADDR_UNK_10371484` | placeholder | layout/addresses.h:169 | layout/addresses.h: block named for 0x10142710 (vtable 0x1033414c slot 3/44 - a virtual method) |
 | `0x10376444` | `COW_ADDR_UNK_10376444` | placeholder | layout/addresses.h:179 | layout/addresses.h: block named for 0x101618a0 (vtable 0x10335410 slot 21/72 - a virtual method) |
 | `0x10376458` | `COW_ADDR_UNK_10376458` | placeholder | layout/addresses.h:184 | layout/addresses.h: block named for 0x10161bb0 (vtable 0x10335410 slot 45/72 - a virtual method) |
-| `0x1033673c` | `COW_ADDR_UNK_1033673C` | placeholder | layout/addresses.h:189 | layout/addresses.h: block named for 0x101773c0 (vtable 0x10336748 slot 0/11 - a virtual method) |
 | `0x10631ed0` | `COW_ADDR_UNK_10631ED0` | placeholder | layout/addresses.h:194 | layout/addresses.h: block named for 0x101773f0 (called from 4 code site(s): 0x1003c513, 0x1003c52a, 0x1003c555 (callers_of.py)) |
-| `0x1033682c` | `COW_ADDR_UNK_1033682C` | placeholder | layout/addresses.h:204 | layout/addresses.h: block named for 0x1018b100 (vtable 0x10336838 slot 0/9 - a virtual method) |
+| `0x1033682c` | `COW_ADDR_XI_ZONE_CLASSINFO` | guess | layout/addresses.h:204 | layout/addresses.h: XiZone class descriptor. word[0] points at the image string "XiZone" at 0x10377c60 and the block has the descriptor shape (word[1]=size 0x1d |
 | `0x10662838` | `COW_ADDR_UNK_10662838` | placeholder | layout/addresses.h:209 | layout/addresses.h: block named for 0x101ae5e0 (called from 3 code site(s): 0x101ae595, 0x101ae94d, 0x101ae96d (callers_of.py)) |
-| `0x10337cc0` | `COW_ADDR_UNK_10337CC0` | placeholder | layout/addresses.h:214 | layout/addresses.h: block named for 0x101c6c40 (vtable 0x10337ccc slot 0/6 - a virtual method) |
-| `0x10337d00` | `COW_ADDR_UNK_10337D00` | placeholder | layout/addresses.h:219 | layout/addresses.h: block named for 0x101c7210 (vtable 0x10337d0c slot 0/6 - a virtual method) |
+| `0x10337cc0` | `COW_ADDR_YK_ALBUM_CLASSINFO` | guess | layout/addresses.h:214 | layout/addresses.h: YkAlbum class descriptor. word[0] points at the image string "YkAlbum" at 0x1037ce34 and the block has the descriptor shape (word[1]=size 0x |
+| `0x10337d00` | `COW_ADDR_YK_BITMAP_CLASSINFO` | guess | layout/addresses.h:219 | layout/addresses.h: YkBitmap class descriptor. word[0] points at the image string "YkBitmap" at 0x1037ce70 and the block has the descriptor shape (word[1]=size  |
 | `0x1048098d` | `COW_ADDR_UNK_1048098D` | placeholder | layout/addresses.h:224 | layout/addresses.h: block named for 0x101cc1b0 (called from 4 code site(s): 0x1007abfe, 0x10145297, 0x101cc182 (callers_of.py)) |
-| `0x10337d98` | `COW_ADDR_UNK_10337D98` | placeholder | layout/addresses.h:229 | layout/addresses.h: block named for 0x101cc690 (vtable 0x10337da4 slot 0/6 - a virtual method) |
+| `0x10337d98` | `COW_ADDR_YK_DIARY_CLASSINFO` | guess | layout/addresses.h:229 | layout/addresses.h: YkDiary class descriptor. word[0] points at the image string "YkDiary" at 0x1037d788 and the block has the descriptor shape (word[1]=size 0x |
 | `0x10337dd8` | `COW_ADDR_UNK_10337DD8` | placeholder | layout/addresses.h:234 | layout/addresses.h: block named for 0x101ccdf0 (vtable 0x10337e08 slot 0/6 - a virtual method) |
-| `0x10337e4c` | `COW_ADDR_UNK_10337E4C` | placeholder | layout/addresses.h:239 | layout/addresses.h: block named for 0x101cf630 (vtable 0x10337e80 slot 6/12 - a virtual method) |
+| `0x10337e4c` | `COW_ADDR_YK_JPG_BIT_CLASSINFO` | guess | layout/addresses.h:239 | layout/addresses.h: YkJpgBit class descriptor. word[0] points at the image string "YkJpgBit" at 0x1037e86c and the block has the descriptor shape (word[1]=size  |
 | `0x10337e58` | `COW_ADDR_UNK_10337E58` | placeholder | layout/addresses.h:244 | layout/addresses.h: block named for 0x101cf650 (vtable 0x10337e80 slot 0/12 - a virtual method) |
 | `0x103383cc` | `COW_ADDR_UNK_103383CC` | placeholder | layout/addresses.h:249 | layout/addresses.h: block named for 0x101d2ae0 (vtable 0x10338460 slot 17/23 - a virtual method) |
-| `0x103385c4` | `COW_ADDR_UNK_103385C4` | placeholder | layout/addresses.h:254 | layout/addresses.h: block named for 0x101d6db0 (vtable 0x103385d0 slot 0/6 - a virtual method) |
+| `0x103385c4` | `COW_ADDR_YK_SOLDIER_CLASSINFO` | guess | layout/addresses.h:254 | layout/addresses.h: YkSoldier class descriptor. word[0] points at the image string "YkSoldier" at 0x1037ed14 and the block has the descriptor shape (word[1]=siz |
 | `0x1034f2b8` | `COW_ADDR_UNK_1034F2B8` | placeholder | layout/addresses.h:259 | determined (structure, not yet purpose): read-only across the whole image - 0 write sites, 54 sites total (25 mov reads, 29 push as arg). Header dwords 20/0b/0b |
 | `0x1037f1d4` | `COW_ADDR_UNK_1037F1D4` | placeholder | layout/addresses.h:264 | layout/addresses.h: block named for 0x101dfe10 (vtable 0x10338ff4 slot 3/28 - a virtual method) |
 | `0x1037f290` | `COW_ADDR_UNK_1037F290` | placeholder | layout/addresses.h:269 | layout/addresses.h: block named for 0x101e2e40 (vtable 0x10339298 slot 31/39 - a virtual method) |
 | `0x10663560` | `COW_ADDR_UNK_10663560` | placeholder | layout/addresses.h:274 | layout/addresses.h: block named for 0x101e6c90 (called from 1 code site(s): 0x101ea914 (callers_of.py)) |
-| `0x10330278` | `COW_ADDR_UNK_10330278` | placeholder | layout/addresses.h:89 | layout/addresses.h: named by tools/cow/mkret.py for 100c3890 - it hands out the address of a static block - 0x10330278, named in layout/addresses.h as COW_ADDR_ |
+| `0x10330278` | `COW_ADDR_XI_LIFT_ACTOR_CLASSINFO` | guess | layout/addresses.h:89 | layout/addresses.h: XiLiftActor class descriptor. word[0] points at the image string "XiLiftActor" at 0x1035d634 and the block has the descriptor shape (word[1] |
 | `0x10371490` | `COW_ADDR_UNK_10371490` | placeholder | layout/addresses.h:174 | layout/addresses.h: named by tools/cow/mkret.py for 10143430 - it hands out the address of a static block - 0x10371490, named in layout/addresses.h as COW_ADDR_ |
-| `0x103367dc` | `COW_ADDR_UNK_103367DC` | placeholder | layout/addresses.h:199 | layout/addresses.h: named by tools/cow/mkret.py for 1018a790 - it hands out the address of a static block - 0x103367dc, named in layout/addresses.h as COW_ADDR_ |
+| `0x103367dc` | `COW_ADDR_YM_COMBINE_WEATHER_CLASSINFO` | guess | layout/addresses.h:199 | layout/addresses.h: YmCombineWeather class descriptor. word[0] points at the image string "YmCombineWeather" at 0x103779ec and the block has the descriptor shap |
 | `0x1057876c` | `COW_ADDR_UI_IDLE_GATE_PTR` | placeholder | src/ui/cow_1015ee40_open_main_menu.c:55 | layout/addresses.h: global read at 0x1015ee40 whose object holds the three abort gates |
 | `0x10662d40` | `COW_ADDR_UI_MODE_OBJECT_PTR` | placeholder | src/ui/cow_1015ee40_open_main_menu.c:77 | layout/addresses.h: global read at 0x1015ee5d; this for the mode query 0x101b5c90 |
 | `0x106631d4` | `COW_ADDR_UI_SECOND_GATE_PTR` | placeholder | src/ui/cow_1015ee40_open_main_menu.c:82 | layout/addresses.h: global read at 0x1015ee6c; null-checked, then word +0x1c |
