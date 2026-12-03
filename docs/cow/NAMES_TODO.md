@@ -6,7 +6,7 @@ Every identifier the conversion invented is here until it is backed by evidence 
 through `python tools/cow/rename.py <old> <new> --confirm`. A guess or a placeholder never
 blocks the loop; it only means the name is not proven yet.
 
-- identifiers: **798** (confirmed **267**, guess **513**, placeholder **18**)
+- identifiers: **798** (confirmed **268**, guess **513**, placeholder **17**)
 
 ## function (348)
 
@@ -946,7 +946,7 @@ blocks the loop; it only means the name is not proven yet.
 
 | id | name | confidence | where | evidence |
 | --- | --- | --- | --- | --- |
-| `COW_ADDR_UNK_10455C38` | `COW_ADDR_UNK_10455C38` | placeholder | layout/addresses.h:17 | a byte read only at 0x100083d0 (`mov al, byte ptr [0x10455c38]`), no write site anywhere in generated/all - the same never-written shape as 0x10480adc/0x10480ab |
+| `COW_ADDR_UNK_10455C38` | `COW_ADDR_UNK_10455C38` | placeholder | layout/addresses.h:17 | a byte that gates a branch in the init routine f_100083d0 (`sub esp,0x7c`): it is read first and only when non-zero does the routine `call 0x10008d90` and store |
 | `COW_LEA_34` | `COW_LEA_34` | guess | layout/structs.h:42 | layout/structs.h: the named offset used by cow_object_plus_34. generated/all: lea eax, [ecx + 0x34] / ret in f_10082450 (tools/cow/mkaccessor.py) |
 | `COW_LEA_20` | `COW_LEA_20` | guess | layout/structs.h:72 | layout/structs.h: the named offset used by cow_object_plus_20. generated/all: lea eax, [ecx + 0x20] / ret in f_10029e70 (tools/cow/mkaccessor.py) |
 | `COW_LEA_44` | `COW_LEA_44` | guess | layout/structs.h:78 | layout/structs.h: the named offset used by cow_object_plus_44. generated/all: lea eax, [ecx + 0x44] / ret in f_1002b5a0 (tools/cow/mkaccessor.py) |
@@ -969,7 +969,7 @@ blocks the loop; it only means the name is not proven yet.
 | `COW_LEA_74` | `COW_LEA_74` | guess | layout/structs.h:414 | layout/structs.h: the named offset used by cow_object_plus_74. generated/all: lea eax, [ecx + 0x74] / ret in f_10186f10 (tools/cow/mkaccessor.py) |
 | `COW_LEA_m30` | `COW_LEA_m30` | guess | layout/structs.h:472 | layout/structs.h: the named displacement used by cow_object_plus_m30. generated/all: lea eax, [ecx - 0x30] / ret in f_10053830 (tools/cow/mkaccessor.py) |
 | `COW_LEA_m34` | `COW_LEA_m34` | guess | layout/structs.h:515 | layout/structs.h: the named displacement used by cow_object_plus_m34. generated/all: lea eax, [ecx - 0x34] / ret in f_10057240 (tools/cow/mkaccessor.py) |
-| `COW_ADDR_UNK_10455C38` | `COW_ADDR_UNK_10455C38` | placeholder | layout/addresses.h:17 | a byte read only at 0x100083d0 (`mov al, byte ptr [0x10455c38]`), no write site anywhere in generated/all - the same never-written shape as 0x10480adc/0x10480ab |
+| `COW_ADDR_UNK_10455C38` | `COW_ADDR_UNK_10455C38` | placeholder | layout/addresses.h:17 | a byte that gates a branch in the init routine f_100083d0 (`sub esp,0x7c`): it is read first and only when non-zero does the routine `call 0x10008d90` and store |
 | `COW_LEA_34` | `COW_LEA_34` | guess | layout/structs.h:42 | layout/structs.h: the named offset used by cow_object_plus_34. generated/all: lea eax, [ecx + 0x34] / ret in f_10082450 (tools/cow/mkaccessor.py) |
 | `COW_LEA_20` | `COW_LEA_20` | guess | layout/structs.h:72 | layout/structs.h: the named offset used by cow_object_plus_20. generated/all: lea eax, [ecx + 0x20] / ret in f_10029e70 (tools/cow/mkaccessor.py) |
 | `COW_LEA_44` | `COW_LEA_44` | guess | layout/structs.h:78 | layout/structs.h: the named offset used by cow_object_plus_44. generated/all: lea eax, [ecx + 0x44] / ret in f_1002b5a0 (tools/cow/mkaccessor.py) |
@@ -1000,7 +1000,7 @@ blocks the loop; it only means the name is not proven yet.
 | `CowCounter` | `CowCounter` | guess | layout/cow_types.h:23 | a uint32_t tally passed by pointer (arg1 of f_100083b0, incremented in place) |
 | `CowCounter` | `CowCounter` | guess | layout/cow_types.h:23 | a uint32_t tally passed by pointer (arg1 of f_100083b0, incremented in place) |
 
-## layout (47)
+## layout (46)
 
 | id | name | confidence | where | evidence |
 | --- | --- | --- | --- | --- |
@@ -1022,7 +1022,6 @@ blocks the loop; it only means the name is not proven yet.
 | `0x1036f854` | `COW_ADDR_UNK_1036F854` | placeholder | layout/addresses.h:149 | layout/addresses.h: the vendor menu-window resource record "menu    iteminfo" in a 20-byte slot, with the next record ("menu    comm...") beginning at +20 - so  |
 | `0x1036fa70` | `COW_ADDR_UNK_1036FA70` | placeholder | layout/addresses.h:154 | layout/addresses.h: the vendor menu-window resource record "menu    iteminfo" in a 20-byte slot followed by zeros, i.e. the tail of its array. HELD AT UNK: 0x10 |
 | `0x10371484` | `COW_ADDR_UNK_10371484` | placeholder | layout/addresses.h:169 | layout/addresses.h: two getters only - f_10142710 and f_10142d90 are both `mov eax, 0x10371484; ret` - and NO consumer anywhere in generated/all: the address is |
-| `0x10631ed0` | `COW_ADDR_UNK_10631ED0` | placeholder | layout/addresses.h:194 | layout/addresses.h: a block base passed to callees at 5 sites (0x101773f0, 0x10178baa/0x10178baf/0x10178bc9 push it) with one write: the static object the 0x101 |
 | `0x1033682c` | `COW_ADDR_XI_ZONE_CLASSINFO` | guess | layout/addresses.h:204 | layout/addresses.h: XiZone class descriptor. word[0] points at the image string "XiZone" at 0x10377c60 and the block has the descriptor shape (word[1]=size 0x1d |
 | `0x10337cc0` | `COW_ADDR_YK_ALBUM_CLASSINFO` | guess | layout/addresses.h:214 | layout/addresses.h: YkAlbum class descriptor. word[0] points at the image string "YkAlbum" at 0x1037ce34 and the block has the descriptor shape (word[1]=size 0x |
 | `0x10337d00` | `COW_ADDR_YK_BITMAP_CLASSINFO` | guess | layout/addresses.h:219 | layout/addresses.h: YkBitmap class descriptor. word[0] points at the image string "YkBitmap" at 0x1037ce70 and the block has the descriptor shape (word[1]=size  |
