@@ -296,7 +296,7 @@ layout,0x1032e874,COW_ADDR_UNK_1032E874,placeholder,"a block inside the RTTI are
 layout,0x1032e880,COW_ADDR_UNK_1032E880,placeholder,"a block inside the RTTI area, meaning not yet established",3ed75c4ea
 layout,0x1032fd4c,COW_ADDR_UNK_1032FD4C,placeholder,"a block inside the RTTI area, meaning not yet established",78d61170a
 layout,0x10330690,COW_ADDR_UNK_10330690,placeholder,"owner not derived; the earlier note came from the old vtable model, which quoted a jump table longer than 128 slots as a class",ab73cd670
-layout,0x10330ebc,COW_ADDR_UNK_10330EBC,placeholder,"owner not derived; the earlier note came from the old vtable model, which quoted a jump table longer than 128 slots as a class",371aa3a1b
+layout,0x10330ebc,COW_ADDR_UNK_10330EBC,placeholder,"determined (structure, not yet purpose): read-only across the whole image - 0 write sites, 19 sites, 17 of them push-as-argument. Holds pointers (0x1035f624, 0x1035f610, 0x1032db30, 0x1032c960) interleaved with counts (0xa0c, 0x48, 0x30) and a run 0x30-0x37 then 1, so it is a static table handed to calls, not mutable state. Name still UNK pending a rename. Was: owner not derived; the earlier note came from the old vtable model, which quoted a jump table longer than 128 slots as a class",371aa3a1b
 layout,0x10330ec8,COW_ADDR_UNK_10330EC8,placeholder,layout/addresses.h: block named for 0x100c51b0 (vtable 0x103313ac slot 0/11 - a virtual method),34f14b726
 layout,0x103313d8,COW_ADDR_UNK_103313D8,placeholder,"owner not derived; the earlier note came from the old vtable model, which quoted a jump table longer than 128 slots as a class",b3063384f
 layout,0x104b1770,COW_ADDR_UNK_104B1770,placeholder,layout/addresses.h: block named for 0x100e32c0 (called from 2 code site(s) (callers_of.py)),e8a1e74ea
@@ -328,7 +328,7 @@ layout,0x10337e4c,COW_ADDR_UNK_10337E4C,placeholder,layout/addresses.h: block na
 layout,0x10337e58,COW_ADDR_UNK_10337E58,placeholder,layout/addresses.h: block named for 0x101cf650 (vtable 0x10337e80 slot 0/12 - a virtual method),487e89bf3
 layout,0x103383cc,COW_ADDR_UNK_103383CC,placeholder,layout/addresses.h: block named for 0x101d2ae0 (vtable 0x10338460 slot 17/23 - a virtual method),f1d4feb0a
 layout,0x103385c4,COW_ADDR_UNK_103385C4,placeholder,layout/addresses.h: block named for 0x101d6db0 (vtable 0x103385d0 slot 0/6 - a virtual method),86123477c
-layout,0x1034f2b8,COW_ADDR_UNK_1034F2B8,placeholder,layout/addresses.h: block named for 0x101dc5c0 (vtable 0x10338cb8 slot 24/80 - a virtual method),86123477c
+layout,0x1034f2b8,COW_ADDR_UNK_1034F2B8,placeholder,"determined (structure, not yet purpose): read-only across the whole image - 0 write sites, 54 sites total (25 mov reads, 29 push as arg). Header dwords 20/0b/0b/0b then the literals ""\11.DAT"", ""rb"", ""[%f][%f][%f]"", ""icon[%d]"": a static DAT-open descriptor for file 11.DAT in binary mode, same record shape as the confirmed COW_ADDR_MENUWIND_RESOURCE. Name still UNK pending a rename. Was: layout/addresses.h: block named for 0x101dc5c0 (vtable 0x10338cb8 slot 24/80 - a virtual method)",86123477c
 layout,0x1037f1d4,COW_ADDR_UNK_1037F1D4,placeholder,layout/addresses.h: block named for 0x101dfe10 (vtable 0x10338ff4 slot 3/28 - a virtual method),6b8262fe3
 layout,0x1037f290,COW_ADDR_UNK_1037F290,placeholder,layout/addresses.h: block named for 0x101e2e40 (vtable 0x10339298 slot 31/39 - a virtual method),f04635cae
 layout,0x10663560,COW_ADDR_UNK_10663560,placeholder,layout/addresses.h: block named for 0x101e6c90 (called from 1 code site(s): 0x101ea914 (callers_of.py)),79020faec

@@ -1021,7 +1021,7 @@ blocks the loop; it only means the name is not proven yet.
 | `0x1032e880` | `COW_ADDR_UNK_1032E880` | placeholder | layout/addresses.h:79 | a block inside the RTTI area, meaning not yet established |
 | `0x1032fd4c` | `COW_ADDR_UNK_1032FD4C` | placeholder | layout/addresses.h:84 | a block inside the RTTI area, meaning not yet established |
 | `0x10330690` | `COW_ADDR_UNK_10330690` | placeholder | layout/addresses.h:99 | owner not derived; the earlier note came from the old vtable model, which quoted a jump table longer than 128 slots as a class |
-| `0x10330ebc` | `COW_ADDR_UNK_10330EBC` | placeholder | layout/addresses.h:104 | owner not derived; the earlier note came from the old vtable model, which quoted a jump table longer than 128 slots as a class |
+| `0x10330ebc` | `COW_ADDR_UNK_10330EBC` | placeholder | layout/addresses.h:104 | determined (structure, not yet purpose): read-only across the whole image - 0 write sites, 19 sites, 17 of them push-as-argument. Holds pointers (0x1035f624, 0x |
 | `0x10330ec8` | `COW_ADDR_UNK_10330EC8` | placeholder | layout/addresses.h:109 | layout/addresses.h: block named for 0x100c51b0 (vtable 0x103313ac slot 0/11 - a virtual method) |
 | `0x103313d8` | `COW_ADDR_UNK_103313D8` | placeholder | layout/addresses.h:114 | owner not derived; the earlier note came from the old vtable model, which quoted a jump table longer than 128 slots as a class |
 | `0x104b1770` | `COW_ADDR_UNK_104B1770` | placeholder | layout/addresses.h:119 | layout/addresses.h: block named for 0x100e32c0 (called from 2 code site(s) (callers_of.py)) |
@@ -1050,7 +1050,7 @@ blocks the loop; it only means the name is not proven yet.
 | `0x10337e58` | `COW_ADDR_UNK_10337E58` | placeholder | layout/addresses.h:244 | layout/addresses.h: block named for 0x101cf650 (vtable 0x10337e80 slot 0/12 - a virtual method) |
 | `0x103383cc` | `COW_ADDR_UNK_103383CC` | placeholder | layout/addresses.h:249 | layout/addresses.h: block named for 0x101d2ae0 (vtable 0x10338460 slot 17/23 - a virtual method) |
 | `0x103385c4` | `COW_ADDR_UNK_103385C4` | placeholder | layout/addresses.h:254 | layout/addresses.h: block named for 0x101d6db0 (vtable 0x103385d0 slot 0/6 - a virtual method) |
-| `0x1034f2b8` | `COW_ADDR_UNK_1034F2B8` | placeholder | layout/addresses.h:259 | layout/addresses.h: block named for 0x101dc5c0 (vtable 0x10338cb8 slot 24/80 - a virtual method) |
+| `0x1034f2b8` | `COW_ADDR_UNK_1034F2B8` | placeholder | layout/addresses.h:259 | determined (structure, not yet purpose): read-only across the whole image - 0 write sites, 54 sites total (25 mov reads, 29 push as arg). Header dwords 20/0b/0b |
 | `0x1037f1d4` | `COW_ADDR_UNK_1037F1D4` | placeholder | layout/addresses.h:264 | layout/addresses.h: block named for 0x101dfe10 (vtable 0x10338ff4 slot 3/28 - a virtual method) |
 | `0x1037f290` | `COW_ADDR_UNK_1037F290` | placeholder | layout/addresses.h:269 | layout/addresses.h: block named for 0x101e2e40 (vtable 0x10339298 slot 31/39 - a virtual method) |
 | `0x10663560` | `COW_ADDR_UNK_10663560` | placeholder | layout/addresses.h:274 | layout/addresses.h: block named for 0x101e6c90 (called from 1 code site(s): 0x101ea914 (callers_of.py)) |
