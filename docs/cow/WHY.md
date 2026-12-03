@@ -9,7 +9,7 @@ Judge `bc154ee97832`. Every function on the scoreboard that is not proven, by re
 | parked (no unit) | lifts; the judge used up its budget on the lift (timeout): booked, and it will be asked again only when the lifter writes a different text | 7 | 0.33% |
 | parked (no unit) | lifts; judge: memory | 9 | 0.16% |
 | parked (no unit) | lifts; judge: compile_blocked | 20 | 0.12% |
-| weak | states reach under 30% of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 2 | 0.09% |
+| weak | states reach 30-70% of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 2 | 0.11% |
 | parked (no unit) | lifts; the judge used up its budget on the lift (timeout, wall timeout): booked, and it will be asked again only when the lifter writes a different text | 1 | 0.09% |
 | parked (no unit) | lifts; judge: no clean state | 28 | 0.08% |
 | silver | states reach 70-99% of its blocks; rise's own lift: silver | 7 | 0.08% |
@@ -17,16 +17,16 @@ Judge `bc154ee97832`. Every function on the scoreboard that is not proven, by re
 | parked (no unit) | lifts; judge: hang | 2 | 0.07% |
 | silver | states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 4 | 0.06% |
 | parked (no unit) | lifts; judge: callee-saved register | 3 | 0.04% |
-| weak | states reach under 30% of its blocks; rise's own lift: compile_blocked | 2 | 0.04% |
 | fail | fail: memory | 3 | 0.04% |
 | weak | states reach under 30% of its blocks; rise's own lift: weak | 1 | 0.03% |
 | parked (no unit) | lifts; judge: edx | 1 | 0.03% |
 | weak | states reach under 30% of its blocks; rise refuses: verbatim instruction on esp: pushfd | 2 | 0.03% |
 | parked (no unit) | lifts; judge: fault | 2 | 0.03% |
+| weak | states reach under 30% of its blocks; rise's own lift: compile_blocked | 1 | 0.03% |
 | timeout | timeout: timeout | 2 | 0.02% |
-| weak | states reach 30-70% of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 1 | 0.02% |
 | fail | fail: no clean state | 17 | 0.02% |
 | parked (no unit) | lifts; judge: esp | 1 | 0.02% |
+| weak | states reach 30-70% of its blocks; rise's own lift: compile_blocked | 1 | 0.01% |
 | weak | states reach 30-70% of its blocks; rise's own lift: weak | 3 | 0.01% |
 | silver | states reach 70-99% of its blocks; rise's own lift: callee-saved register | 1 | 0.01% |
 | fail | fail: call args | 1 | 0.01% |
@@ -36,6 +36,7 @@ Judge `bc154ee97832`. Every function on the scoreboard that is not proven, by re
 | silver | states reach 70-99% of its blocks; rise's own lift: compile_blocked | 1 | 0.00% |
 | fail | fail: eax | 6 | 0.00% |
 | parked (no unit) | lifts; the judge used up its budget on the lift (fail, no clean state): booked, and it will be asked again only when the lifter writes a different text | 2 | 0.00% |
+| weak | states reach under 30% of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 1 | 0.00% |
 | fail | fail: callee-saved register | 1 | 0.00% |
 | silver | states reach 70-99% of its blocks; rise refuses: verbatim instruction on esp: pushal | 1 | 0.00% |
 | silver | states reach 70-99% of its blocks; rise refuses: verbatim instruction on esp: pushfd | 1 | 0.00% |

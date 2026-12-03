@@ -6,9 +6,9 @@ Judge `bc154ee97832`. Universe: 21038 functions, 3140766 bytes of original code 
 
 | line | functions | % | code bytes | % |
 | --- | ---: | ---: | ---: | ---: |
-| **PROVEN C** (gold under judge v2) | 20885 | 99.27% | 3091297 | **98.42%** |
-| of which CLEAN C (model-written, no machine residue) | 12917 | 61.40% | 2827110 | 90.01% |
-| hand units and table rows not gold under this judge | 13 | 0.06% | 1121 | 0.04% |
+| **PROVEN C** (gold under judge v2) | 20863 | 99.17% | 3088997 | **98.35%** |
+| of which CLEAN C (model-written, no machine residue) | 12902 | 61.33% | 2824941 | 89.94% |
+| hand units and table rows not gold under this judge | 35 | 0.17% | 3421 | 0.11% |
 
 Everything else, by what the judge last said:
 
@@ -44,7 +44,7 @@ Everything else, by what the judge last said:
 | 2026-11-30 | 19667 | 2992092 | 95.266% | +0.000 | 401ff8958bf8 |
 | 2026-12-01 | 19489 | 2829493 | 90.089% | +90.089 | c7dd3964c3ff |
 | 2026-12-02 | 20585 | 3019216 | 96.130% | +96.130 | 227c90b303ea |
-| 2026-12-03 | 20885 | 3091297 | 98.425% | +98.425 | bc154ee97832 |
+| 2026-12-03 | 20863 | 3088997 | 98.352% | +98.352 | bc154ee97832 |
 
 ## Is the judge still a judge
 

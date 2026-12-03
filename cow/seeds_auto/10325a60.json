@@ -984,6 +984,44 @@
     "ebp": "heap+0x1d0040"
    },
    "keep": "5c0428e32101c134:3:1"
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "keep": "323ff0502ddc76:266:0",
+   "note": "judge: a state its own search found"
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "keep": "324185be55b206:922:0;1,stack+0x37e0,-1,4,9f805de0a0cd6d23",
+   "note": "judge: a state its own search found"
+  },
+  {
+   "args": [
+    "0x1",
+    "0",
+    "0",
+    "0"
+   ],
+   "stubs": [
+    {
+     "target": "0x103267b8",
+     "eax": "0x0",
+     "pop": "0x0",
+     "nargs": 5
+    }
+   ],
+   "keep": "5c0428e1e492cdd2:1:1;0,0x50003c,-1,0,3e7bc93ffd6814d7",
+   "note": "judge: a state its own search found"
   }
  ],
  "unit": "7850f93fd5c07892bee8e39580609db0f700fd80"
