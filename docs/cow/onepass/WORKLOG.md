@@ -4098,3 +4098,44 @@ The other load-bearing numbers in that entry were re-derived from source before 
 not re-quoted: independently recomputing each adopted row's size from `meta/FFXiMain.2025-11-12.meta.json`
 against `ledger/functions.csv` gives **0 mismatches over 65 rows** (exact equality, not the 10% tolerance),
 gold is still **19,914 fn / 3,085,103 B / 98.228%**, and `checknames.py` still exits 0 on 799 rows.
+## The pinned tier's callee veto was vacuous; 64 of the 65 rows now record it as not run (2026-12-04)
+
+The pinned-adopt entry claimed each adopted row's evidence "states what was actually checked". One of those
+citations was not a check. Every one of the 65 rows adopted by `96207d477..2c3d9696c` carries
+`callee veto: no established callee cited` in its support list, in the position `evidence_for()` fills from
+`checks.L.bracket.callee_veto` (`tools/cow/names_adopt.py:776,786`). Read there, among "alignment agrees",
+"pair round-trips" and "sizes agree exactly", it reads as a gate that ran and raised no objection. It did not
+run. The M2 branch (`names_adopt.py:411-430`) only looks at callees when the content token is degenerate
+(`"size|nrange||"`) - for the 2 full-token rows (`0x1001b760`, `0x1001b820`) it is never reached at all - and
+even when reached it only fails if `old_citations()` returns an address whose identity is *established*. With
+nothing cited it falls through and returns True having examined nothing: 63 size-only rows reached the branch
+and cited zero callees, so the gate concluded nothing. **A check that passes by doing nothing must not be
+recorded as support**, so those rows now say `callee veto: not run (no established callee cited)`.
+
+What the 64 rows rest on after the correction, and nothing else: **bracket geometry** (the only old entry
+inside a bracket between two adopted-and-verified identities that carries the content token, and the only
+metadata entry in the target window that carries it - survivors-after-constraint = 1), **exact size equality**
+between `meta/FFXiMain.2025-11-12.meta.json` and `ledger/functions.csv`, and **recomputed alignment** with a
+one-to-one pair round-trip, plus the unit's gold verdict under the frozen judge. The veto is no longer one of
+them. `name`, `id`, `kind` and `confidence` were not touched - all 65 stay `guess`, which is the honest label
+for a name whose identity a bracket implies and nothing else confirms.
+
+One row was **held out rather than corrected**, and the reason is a fact that contradicts the blanket
+premise: `0x100aea40` `EventStartWait_Fv`'s own per-item blob says `callee_veto: 'calls every established
+callee cited (1)'`, so writing "not run" there would have been a false claim of the opposite sign. The
+disagreement is a timeline artefact, verified rather than assumed: that row shipped in round 1
+(`96207d477`, 01:19:20) while the callee its vendored evidence cites - old `0x100bcbc0`, XiEventInit, shipped
+at `0x100bcdd0` - was only registered in round 2 (`07e02def5`, 01:22:26), so at adoption nothing was
+established; the blob's stronger value comes from a re-gate at 01:33:46, after both. It is left on the old
+wording and reported here for a decision, because upgrading it to a pass claim is a different job from
+downgrading a vacuous one.
+
+Verified against the working tree before committing (all six, no exceptions, not asserted from memory):
+`checknames.py --samples 0` exits 0 on 799 rows with all 10 defect categories clean; `genwraps.py --check`
+exits 0, 975 wraps; `build/proven_c.py` is **byte-identical to the pre-edit run - gold 19,914 fn /
+3,085,103 B / 98.228%**, which it must be, since an evidence-column edit cannot move gold; `git diff --numstat`
+is `64 64 cow/names.csv` and the commit contains **only** `cow/names.csv`; 0 added or removed lines mention
+`cow_adapter_`; the file is 799 data rows, LF only, 0 CR, with `name`/`id`/`kind`/`confidence` byte-identical
+to HEAD. Appender: `build/t7_apply.py` (parse with the csv module, round-trip-proven byte-identical writer
+before any edit, target set printed and asserted at 65 before writing), `build/t7_verify.py`,
+`build/t7_verify_claims2.py`.
