@@ -48,7 +48,7 @@ Everything else, by what the judge last said:
 
 ## Is the judge still a judge
 
-Checked 2026-11-30 02:06:21 (a sample of gold re-proven; gold units broken on purpose - docs/cow/SYSTEM2.md, 8.4):
+Checked 2026-12-03 20:58:54 (a sample of gold re-proven; gold units broken on purpose - docs/cow/SYSTEM2.md, 8.4):
 
 - RECHECK OK: 0 of 200 re-proven gold unit(s) changed verdict (0.0%)
-- AUDIT OK: must-kill 30 of 30 died at once; logic 26 killed; 0 missed at the standard depth; 3 unresolved; logic kill rate 100.0% of 26 resolved; 30 unit(s) sampled
+- AUDIT OK: must-kill 30 of 30 died at once; logic 22 killed; 1 missed at the standard depth; 5 unresolved; logic kill rate 95.7% of 23 resolved; 30 unit(s) sampled
