@@ -10,7 +10,7 @@
 #include "cow_call.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-void cow_fn_1001b760(Guest* g, uint32_t self)
+void dt_10KzResfListFv(Guest* g, uint32_t self)
 {
     const uint32_t saved_esi = g->esi;
 
@@ -27,7 +27,7 @@ void cow_fn_1001b760(Guest* g, uint32_t self)
 void cow_adapter_1001b760(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_1001b760(g, g->ecx);
+    dt_10KzResfListFv(g, g->ecx);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }

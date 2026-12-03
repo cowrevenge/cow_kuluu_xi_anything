@@ -11,13 +11,13 @@
    the thing that decides whether this unit is real. A lift that does not pass cowdiff is not a
    conversion, it is a draft.
 
-   Name: cow_lift_100afa90 (machine guess - no evidence; naming and structs come later, by cluster).
+   Name: eventgetcode_7XiEventFi (machine guess - no evidence; naming and structs come later, by cluster).
 */
 #include "cow.h"
 #include "lifted_addresses.h"   /* the guest addresses this body mentions - generated, do not hand edit */
 #include "lifted_bridges.h"     /* calls into not-yet-lifted code go through the generated bridges */
 
-void cow_lift_100afa90(Guest* g, CowU32 param_1, CowU32 param_2)
+void eventgetcode_7XiEventFi(Guest* g, CowU32 param_1, CowU32 param_2)
 {
 /* COW_LIFTED BEGIN - machine translation of the decompiler's output, including its control
    flow. Readability rules do not apply here by design; the file's own header says it is not a
@@ -55,7 +55,7 @@ void cow_adapter_100afa90(Guest* g)
     { uint32_t A = (uint32_t)(g->ecx + 0x1u); g->eax = (g->eax & 0xFFFFFF00u) | (uint8_t)(rd8(A)); }   /* 0x100afaab: register eax, replayed as the entry ran it */
     { { unsigned c = (unsigned)(0x8u) & 31u; if (c) { uint32_t a = g->eax; uint32_t r; r = (uint32_t)((uint32_t)a << c); g->eax = (uint32_t)(r); } }; }   /* 0x100afaae: register eax, replayed as the entry ran it */
     { uint32_t a = g->eax; uint32_t b = (uint32_t)g->edx; uint32_t r = (uint32_t)(a + b); g->eax = (uint32_t)(r); }   /* 0x100afab1: register eax, replayed as the entry ran it */
-    cow_lift_100afa90(g, param_1, param_2);
+    eventgetcode_7XiEventFi(g, param_1, param_2);
 
 
     g->esp = sp0; /* where the entry's own `ret` found it: the return-address slot rt_return pops */

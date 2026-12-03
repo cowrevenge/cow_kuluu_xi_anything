@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u16 stack_args=2 */
-uint32_t cow_fn_1004a870(Guest* g)
+uint32_t GetPos_11YmGeneraterFPf(Guest* g)
 {
     double d1;
     double d15;
@@ -147,7 +147,7 @@ L_1004a970: ;
 void cow_adapter_1004a870(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_1004a870(g);
+    const uint32_t r = GetPos_11YmGeneraterFPf(g);
     g->esp = sp0;
     rt_return(g, r, 0u);
 }

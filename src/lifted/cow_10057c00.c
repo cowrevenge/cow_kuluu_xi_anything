@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-void cow_fn_10057c00(Guest* g)
+void IncTag_15YmSchedulerTaskFv(Guest* g)
 {
     uint32_t t1;
     uint32_t t2;
@@ -27,7 +27,7 @@ void cow_fn_10057c00(Guest* g)
 void cow_adapter_10057c00(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_10057c00(g);
+    IncTag_15YmSchedulerTaskFv(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }
