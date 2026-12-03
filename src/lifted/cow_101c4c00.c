@@ -10,7 +10,7 @@
 #include "cow_call.h"
 
 /* COW_CONTRACT ret=strict stack_args=2 */
-uint32_t cow_fn_101c4c00(Guest* g, uint32_t self, uint32_t arg0, uint32_t arg1)
+uint32_t textInputManagerOff__18XiTextInputManagerFv(Guest* g, uint32_t self, uint32_t arg0, uint32_t arg1)
 {
     const uint32_t new_self = rd32(self + 4u);
 
@@ -48,7 +48,7 @@ uint32_t cow_fn_101c4c00(Guest* g, uint32_t self, uint32_t arg0, uint32_t arg1)
 void cow_adapter_101c4c00(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t result = cow_fn_101c4c00(g, g->ecx, rd32(sp0 + 4u), rd32(sp0 + 8u));
+    const uint32_t result = textInputManagerOff__18XiTextInputManagerFv(g, g->ecx, rd32(sp0 + 4u), rd32(sp0 + 8u));
     g->esp = sp0;
     rt_return(g, result, 8u);
 }

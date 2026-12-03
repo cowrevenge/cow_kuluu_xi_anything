@@ -10,14 +10,13 @@
    Proven only by: tools/cow/ghidra/lift_proof.py - differential against the generated original, which is
    the thing that decides whether this unit is real. A lift that does not pass cowdiff is not a
    conversion, it is a draft.
-
-   Name: cow_lift_100b48e0 (machine guess - no evidence; naming and structs come later, by cluster).
+   Name: CodeWAITLOADSCHEDULER_Main__7XiEventFi (upstream PS2 symbol for this address, cow/names.csv confidence=upstream-high; the body is still the machine lift).
 */
 #include "cow.h"
 #include "lifted_addresses.h"   /* the guest addresses this body mentions - generated, do not hand edit */
 #include "lifted_bridges.h"     /* calls into not-yet-lifted code go through the generated bridges */
 
-void cow_lift_100b48e0(Guest* g)
+void CodeWAITLOADSCHEDULER_Main__7XiEventFi(Guest* g)
 {
 /* COW_LIFTED BEGIN - machine translation of the decompiler's output, including its control
    flow. Readability rules do not apply here by design; the file's own header says it is not a
@@ -43,7 +42,7 @@ void cow_adapter_100b48e0(Guest* g)
     uint32_t sp0 = g->esp; /* the caller's esp, before this entry touched it: where the args live */
 
 
-    cow_lift_100b48e0(g);
+    CodeWAITLOADSCHEDULER_Main__7XiEventFi(g);
 
 
     g->esp = sp0; /* where the entry's own `ret` found it: the return-address slot rt_return pops */
