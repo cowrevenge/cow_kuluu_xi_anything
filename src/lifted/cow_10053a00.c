@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u8 stack_args=4 */
-uint32_t cow_fn_10053a00(Guest* g)
+uint32_t DeleteClone_11YmGeneraterFP7XiActorP7XiActorcP11YmGenerater(Guest* g)
 {
     uint32_t af;
     uint32_t cf;
@@ -531,7 +531,7 @@ L_10053c65: ;
 void cow_adapter_10053a00(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_10053a00(g);
+    const uint32_t r = DeleteClone_11YmGeneraterFP7XiActorP7XiActorcP11YmGenerater(g);
     g->esp = sp0;
     rt_return(g, r, 16u);
 }

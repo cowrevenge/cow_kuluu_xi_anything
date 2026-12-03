@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u32 stack_args=3 */
-uint32_t cow_fn_10079420(Guest* g)
+uint32_t cmdf_COM_SWITCH_PROPOSAL_FPcPci(Guest* g)
 {
     unsigned af;
     unsigned cf;
@@ -3646,7 +3646,7 @@ int cow_entry_fix_10079420(Guest* g, uint32_t at)
 void cow_adapter_10079420(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    const uint32_t r = cow_fn_10079420(g);
+    const uint32_t r = cmdf_COM_SWITCH_PROPOSAL_FPcPci(g);
     g->esp = sp0;
     rt_return(g, r, 0u);
 }

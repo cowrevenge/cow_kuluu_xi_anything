@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=3 */
-uint32_t cow_fn_10073430(Guest* g)
+uint32_t OpenResource_FPviP14YmResourceFileP14YmResourceFile(Guest* g)
 {
     uint32_t eax;
     uint32_t ebp;
@@ -1941,7 +1941,7 @@ int cow_entry_fix_10073430(Guest* g, uint32_t at)
 void cow_adapter_10073430(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    const uint32_t r = cow_fn_10073430(g);
+    const uint32_t r = OpenResource_FPviP14YmResourceFileP14YmResourceFile(g);
     g->esp = sp0;
     rt_return(g, r, 12u);
 }

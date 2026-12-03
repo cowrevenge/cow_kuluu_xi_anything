@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u32 stack_args=0 */
-uint32_t cow_fn_10071270(Guest* g)
+uint32_t cache_free_retry(Guest* g)
 {
     double d3;
     uint32_t eax;
@@ -3549,7 +3549,7 @@ int cow_entry_fix_10071270(Guest* g, uint32_t at)
 void cow_adapter_10071270(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    const uint32_t r = cow_fn_10071270(g);
+    const uint32_t r = cache_free_retry(g);
     g->esp = sp0;
     rt_return(g, r, 4u);
 }

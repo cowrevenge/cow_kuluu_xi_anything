@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=2 */
-uint32_t cow_fn_10020ba0(Guest* g)
+uint32_t GetOwnViewCamera_15YmCameraManagerFP7XiActorPfPf(Guest* g)
 {
     double d121;
     double d126;
@@ -2033,7 +2033,7 @@ int cow_entry_fix_10020ba0(Guest* g, uint32_t at)
 void cow_adapter_10020ba0(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    const uint32_t r = cow_fn_10020ba0(g);
+    const uint32_t r = GetOwnViewCamera_15YmCameraManagerFP7XiActorPfPf(g);
     g->esp = sp0;
     rt_return(g, r, 0u);
 }

@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-void cow_fn_100364a0(Guest* g)
+void OnMove2_11YmSoundElemFv(Guest* g)
 {
     uint32_t eax;
     uint32_t ecx;
@@ -61,7 +61,7 @@ L_100364d2: ;
 void cow_adapter_100364a0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_100364a0(g);
+    OnMove2_11YmSoundElemFv(g);
     if (g->esp > sp0)
         return; /* left through a tail call: the callee returned for us */
     g->esp = sp0;

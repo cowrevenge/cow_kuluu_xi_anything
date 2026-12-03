@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=f64 stack_args=3 */
-uint32_t cow_fn_1003be10(Guest* g)
+uint32_t MakeAttachMatrix_13YmAttachmentsFPA4_fPfPf(Guest* g)
 {
     double d101;
     double d102;
@@ -2920,7 +2920,7 @@ int cow_entry_fix_1003be10(Guest* g, uint32_t at)
 void cow_adapter_1003be10(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    const uint32_t r = cow_fn_1003be10(g);
+    const uint32_t r = MakeAttachMatrix_13YmAttachmentsFPA4_fPfPf(g);
     g->esp = sp0;
     rt_return(g, r, 12u);
 }

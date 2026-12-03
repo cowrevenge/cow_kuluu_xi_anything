@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=6 */
-void cow_fn_1002dc10(Guest* g)
+void LinkDisplayList_5KzOSMFP16KzObjectDrawInfo(Guest* g)
 {
     double d102;
     double d111;
@@ -10389,7 +10389,7 @@ int cow_entry_fix_1002dc10(Guest* g, uint32_t at)
 void cow_adapter_1002dc10(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    cow_fn_1002dc10(g);
+    LinkDisplayList_5KzOSMFP16KzObjectDrawInfo(g);
     g->esp = sp0;
     rt_return(g, g->eax, 24u);
 }

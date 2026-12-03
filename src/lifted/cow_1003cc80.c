@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u32 stack_args=4 */
-uint32_t cow_fn_1003cc80(Guest* g)
+uint32_t ct_12YmCameraTaskFP12YmParentTaskP8YmCameraiP7XiActorP7XiActor(Guest* g)
 {
     double d13;
     double d38;
@@ -810,7 +810,7 @@ int cow_entry_fix_1003cc80(Guest* g, uint32_t at)
 void cow_adapter_1003cc80(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    const uint32_t r = cow_fn_1003cc80(g);
+    const uint32_t r = ct_12YmCameraTaskFP12YmParentTaskP8YmCameraiP7XiActorP7XiActor(g);
     g->esp = sp0;
     rt_return(g, r, 16u);
 }

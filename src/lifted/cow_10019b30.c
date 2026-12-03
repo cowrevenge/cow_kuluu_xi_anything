@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u8 stack_args=5 */
-uint32_t cow_fn_10019b30(Guest* g)
+uint32_t BlendElement_5KzMODFP7KzModChiRiiffP6KzElemiPUc(Guest* g)
 {
     double d1;
     double d32;
@@ -349,7 +349,7 @@ L_10019e8a: ;
 void cow_adapter_10019b30(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_10019b30(g);
+    const uint32_t r = BlendElement_5KzMODFP7KzModChiRiiffP6KzElemiPUc(g);
     g->esp = sp0;
     rt_return(g, r, 20u);
 }

@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u8 stack_args=0 */
-uint32_t cow_fn_10011a00(Guest* g)
+uint32_t MainFlow_Fv(Guest* g)
 {
     double d2;
     double d218;
@@ -10908,7 +10908,7 @@ int cow_entry_fix_10011a00(Guest* g, uint32_t at)
 void cow_adapter_10011a00(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    const uint32_t r = cow_fn_10011a00(g);
+    const uint32_t r = MainFlow_Fv(g);
     g->esp = sp0;
     rt_return(g, r, 0u);
 }

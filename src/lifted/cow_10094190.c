@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u32 stack_args=0 */
-uint32_t cow_fn_10094190(Guest* g)
+uint32_t ZoneSetUp_Fv(Guest* g)
 {
     double d336;
     double d393;
@@ -3272,7 +3272,7 @@ int cow_entry_fix_10094190(Guest* g, uint32_t at)
 void cow_adapter_10094190(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    const uint32_t r = cow_fn_10094190(g);
+    const uint32_t r = ZoneSetUp_Fv(g);
     g->esp = sp0;
     rt_return(g, r, 0u);
 }

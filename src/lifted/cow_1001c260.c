@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-void cow_fn_1001c260(Guest* g)
+void VertexProc_12KzAfterImageFv(Guest* g)
 {
     double d1;
     double d10;
@@ -606,7 +606,7 @@ L_1001c6a2: ;
 void cow_adapter_1001c260(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_1001c260(g);
+    VertexProc_12KzAfterImageFv(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }

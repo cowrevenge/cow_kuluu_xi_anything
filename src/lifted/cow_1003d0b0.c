@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=f64 stack_args=2 */
-void cow_fn_1003d0b0(Guest* g)
+void Smooth_Ff9MOVE_MODE(Guest* g)
 {
     double d2;
     uint32_t t1;
@@ -58,7 +58,7 @@ L_1003d141: ;
 void cow_adapter_1003d0b0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_1003d0b0(g);
+    Smooth_Ff9MOVE_MODE(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }

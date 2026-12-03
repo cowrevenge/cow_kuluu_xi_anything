@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-uint32_t cow_fn_100a5dc0(Guest* g)
+uint32_t UserControl_14XiControlActorFPf(Guest* g)
 {
     uint32_t eax;
     uint32_t edx;
@@ -60,7 +60,7 @@ L_100a5e08: ;
 void cow_adapter_100a5dc0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_100a5dc0(g);
+    const uint32_t r = UserControl_14XiControlActorFPf(g);
     if (g->esp > sp0)
         return; /* left through a tail call: the callee returned for us */
     g->esp = sp0;

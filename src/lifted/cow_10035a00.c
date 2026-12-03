@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u32 stack_args=3 */
-uint32_t cow_fn_10035a00(Guest* g)
+uint32_t ct_Q211YmSoundElem18YmVolumeChangeTaskFfi10VOLUMEATTR(Guest* g)
 {
     uint32_t eax;
     uint32_t ecx;
@@ -101,7 +101,7 @@ L_10035a84: ;
 void cow_adapter_10035a00(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_10035a00(g);
+    const uint32_t r = ct_Q211YmSoundElem18YmVolumeChangeTaskFfi10VOLUMEATTR(g);
     g->esp = sp0;
     rt_return(g, r, 12u);
 }
