@@ -27,6 +27,16 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import buildinfo  # noqa: E402
+
+# Every cl, link, dxc, vswhere, cmd and mkreg call below is a console program. When the parent has no
+# console - the detached cycle (build/start_cycle.py, the panel's RUN CYCLE), its provers, aim's seek
+# workers - CreateProcess gives each child a FRESH console window, so a batch of 200 compiles paints a
+# staircase of ~15 black windows across the user's desktop, one per compile still in flight, all titled
+# with the venv path. CREATE_NO_WINDOW is what tools/cow/par_prove.py and tools/cow/conveyor.py already
+# pass for every prover they start; the build was the hole. CREATE_NEW_PROCESS_GROUP keeps a Ctrl-C on the
+# parent killing the children instead of orphaning a cl.exe.
+NO_WINDOW = {"creationflags": 0x08000000 | 0x00000200} if os.name == "nt" else {}
+
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'cow')); import cow_build as cow  # COW: our build hook (tools/cow/cow_build.py)
 
 # The retail build tools/prepare.py chose (meta/builds.json); None before it has run.
@@ -106,11 +116,13 @@ PORTABLE = ['runtime\\runtime.c', 'runtime\\portable\\plat_win.c', 'runtime\\por
 def msvc_env(arch='x86'):
     pf = os.environ.get('ProgramFiles(x86)', r'C:\Program Files (x86)')
     vswhere = os.path.join(pf, 'Microsoft Visual Studio', 'Installer', 'vswhere.exe')
-    vs = subprocess.check_output([vswhere, '-latest', '-products', '*', '-property', 'installationPath'], text=True).strip()
+    vs = subprocess.check_output([vswhere, '-latest', '-products', '*', '-property', 'installationPath'],
+                                 text=True, **NO_WINDOW).strip()
     vcvars = os.path.join(vs, 'VC', 'Auxiliary', 'Build', 'vcvarsall.bat')
     env = dict(os.environ)
     env['PATH'] = os.path.dirname(vswhere) + ';' + env['PATH']
-    out = subprocess.check_output('"%s" %s >nul && set' % (vcvars, arch), shell=True, text=True, env=env)
+    out = subprocess.check_output('"%s" %s >nul && set' % (vcvars, arch), shell=True, text=True, env=env,
+                                  **NO_WINDOW)
     for line in out.splitlines():
         if '=' in line:
             k, v = line.split('=', 1)
@@ -127,7 +139,7 @@ def run(cmd, env=None):
             cmd = [exe] + cmd[1:]
     if not os.path.isabs(cmd[0]) and os.path.exists(os.path.join(ROOT, cmd[0])):
         cmd = [os.path.join(ROOT, cmd[0])] + cmd[1:]  # relative programs are ours, under ROOT
-    subprocess.check_call(cmd, cwd=ROOT, env=env)
+    subprocess.check_call(cmd, cwd=ROOT, env=env, **NO_WINDOW)
 
 
 def compile_stale(env, sources, objdir, extra, cflags=CFLAGS):
@@ -213,7 +225,7 @@ def boot64(env):
     # to carry, and here that key is a stale partial record with no 0001 at all.
     reg = os.path.join(ROOT, 'build', 'ffxi.reg')
     subprocess.call([sys.executable, os.path.join(ROOT, 'tools', 'cow', 'mkreg.py'),
-                     '--game', BUILD['game'], '--out', reg])
+                     '--game', BUILD['game'], '--out', reg], **NO_WINDOW)
     run(['build\\boot64.exe', RETAIL, BUILD['game']] + ([reg] if os.path.exists(reg) else []), env)
 
 
@@ -247,7 +259,7 @@ def rt_shaders(env):
         for entry, target in RT_SHADERS:
             obj = os.path.join(tmp, entry + '.dxil')
             subprocess.run([dxc, '-nologo', '-T', target, '-E', entry, '-O3', '-Qstrip_debug', '-Fo', obj, src], cwd=ROOT,
-                           env=env, check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                           env=env, check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, **NO_WINDOW)
             data = open(obj, 'rb').read()
             rows = [', '.join('0x%02x' % b for b in data[i:i + 24]) for i in range(0, len(data), 24)]
             text += 'static const unsigned char RT_%s[] = {\n    %s\n};\n' % (entry, ',\n    '.join(rows))
@@ -314,7 +326,8 @@ def luajit(env, uwp):
     # msvcbuild.bat runs itself and the tools it builds (minilua, buildvm) from the current folder,
     # which cmd refuses when NoDefaultCurrentDirectoryInExePath is set
     env = {k: v for k, v in env.items() if k.lower() != 'nodefaultcurrentdirectoryinexepath'}
-    subprocess.check_call(['cmd', '/c', 'msvcbuild.bat', 'lua52compat', 'static'], cwd=os.path.join(work, 'src'), env=env)
+    subprocess.check_call(['cmd', '/c', 'msvcbuild.bat', 'lua52compat', 'static'],
+                          cwd=os.path.join(work, 'src'), env=env, **NO_WINDOW)
     return lib
 
 
