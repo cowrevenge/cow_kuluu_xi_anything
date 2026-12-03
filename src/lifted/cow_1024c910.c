@@ -10,7 +10,7 @@
 #include "cow_call.h"
 
 /* COW_CONTRACT ret=void stack_args=1 */
-void cow_fn_1024c910(Guest* g, uint32_t self, uint32_t value)
+void SetJob_15JkJobChangeRootFi(Guest* g, uint32_t self, uint32_t value)
 {
     (void)g;
     if ((int32_t)value >= 0 || (int32_t)value < 0x18)
@@ -24,7 +24,7 @@ void cow_adapter_1024c910(Guest* g)
 {
     const uint32_t sp0 = g->esp;
     const uint32_t value = rd32(sp0 + 4u);
-    cow_fn_1024c910(g, g->ecx, value);
+    SetJob_15JkJobChangeRootFi(g, g->ecx, value);
     g->esp = sp0;
     g->eax = value;
     rt_return(g, g->eax, 4u);
