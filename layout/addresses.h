@@ -131,7 +131,7 @@
 
 /* A dword the game reads directly at `0x105782a0`. What it holds is not established yet, so the name says so - cow/names.csv carries
    it as confidence=placeholder and docs/cow/NAMES_TODO.md lists it. */
-#define COW_ADDR_UNK_105782A0 0x105782A0u
+#define COW_ADDR_MNC2_SECTION_PTR 0x105782A0u
 
 
 /* A dword the game reads directly at `0x104e1708`. What it holds is not established yet, so the name says so - cow/names.csv carries
