@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-void cow_fn_100cce60(Guest* g)
+void AddEfDistortionTag_15XiSkeletonActorFR16KzObjectDrawInfo(Guest* g)
 {
     double d19;
     double d20;
@@ -117,7 +117,7 @@ void cow_fn_100cce60(Guest* g)
 void cow_adapter_100cce60(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_100cce60(g);
+    AddEfDistortionTag_15XiSkeletonActorFR16KzObjectDrawInfo(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }
