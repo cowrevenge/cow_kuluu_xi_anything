@@ -91,8 +91,12 @@ void cow_trivial_run(Guest* g, const CowTrivialRow* row)
 /* The rows, from the generated table. Sorted by entry, so the lookup is a binary search. */
 const CowTrivialRow g_cow_trivial_rows[] = {
 #define COW_TRIVIAL_ROW(entry, kind, value, pop, owner) { 0x##entry##u, value, pop, kind, owner },
+/* COW_TRIVIAL_ROW_FILE is the same row: an entry whose adapter lives in a unit file still has a
+   shape, still gets dispatched, still gets proven by table_proof.py. Only the symbol is elsewhere. */
+#define COW_TRIVIAL_ROW_FILE(entry, kind, value, pop, owner) { 0x##entry##u, value, pop, kind, owner },
 #include "cow_trivial_rows.def"
 #undef COW_TRIVIAL_ROW
+#undef COW_TRIVIAL_ROW_FILE
 };
 
 const unsigned g_cow_trivial_rows_count =
@@ -123,8 +127,15 @@ void cow_trivial_dispatch(Guest* g, uint32_t entry)
 
 /* Upstream's --wraps mechanism needs one `cow_adapter_<entry>` symbol per wrapped entry, so the table
    mints them: the body is one line that hands the dispatcher the entry this row stands for. Nothing
-   else is per-entry, which is the point. */
+   else is per-entry, which is the point.
+
+   A row written COW_TRIVIAL_ROW_FILE mints NOTHING here: that entry already has a unit file which
+   defines cow_adapter_<entry> and holds the judge-v2 gold record, and its bytes are frozen by
+   judge2.is_valid() (a record is valid only for the exact file_sha). Minting the symbol here as well
+   is LNK2005, and 943 of them is LNK1169: red build, red cowdiff. mktable.py picks the spelling. */
 #define COW_TRIVIAL_ROW(entry, kind, value, pop, owner)                    \
     void cow_adapter_##entry(Guest* g) { cow_trivial_dispatch(g, 0x##entry##u); }
+#define COW_TRIVIAL_ROW_FILE(entry, kind, value, pop, owner) /* the unit file owns this adapter */
 #include "cow_trivial_rows.def"
 #undef COW_TRIVIAL_ROW
+#undef COW_TRIVIAL_ROW_FILE

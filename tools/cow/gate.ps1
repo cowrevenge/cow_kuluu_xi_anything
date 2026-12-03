@@ -263,8 +263,11 @@ if ($IsTable) {
                       'g_cow_trivial_rows', 'g_cow_trivial_rows_count' |
                      Where-Object { -not $Known.ContainsKey($_) })
 }
+# The ledger's own integrity check runs unconditionally. It must NOT sit between an if and its
+# else: that terminates the if-statement and demotes 'else' to a command name, and
+# Parser::ParseFile does not report it (build/_gate_ast.py does).
+& $Py.Source 'tools\cow\checknames.py' --samples 0 | ForEach-Object { Write-Output $_ }
 if ($Unregistered.Count) { Add-GateResult $false 'names' ("not in cow/names.csv: " + ($Unregistered -join ', ')) }
-(& $Py.Source 'tools\cow\checknames.py' --samples 0) | ForEach-Object { Write-Output $_ }
 else { Add-GateResult $true 'names' ("{0} identifier(s) registered" -f $Used.Count) }
 
 $TodoPath = Join-Path $RepoRoot 'docs\cow\NAMES_TODO.md'

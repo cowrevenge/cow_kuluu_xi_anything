@@ -2461,7 +2461,7 @@ def reserved_addresses():
     defpath = os.path.join(src, "tables", "cow_trivial_rows.def")
     if os.path.isfile(defpath):
         with open(defpath, encoding="utf-8", errors="replace") as fh:
-            for m in re.finditer(r"COW_TRIVIAL_ROW\(\s*([0-9a-fA-F]{6,8})", fh.read()):
+            for m in re.finditer(r"COW_TRIVIAL_ROW(?:_FILE)?\(\s*([0-9a-fA-F]{6,8})", fh.read()):
                 out.add(m.group(1).lower())
     return out
 

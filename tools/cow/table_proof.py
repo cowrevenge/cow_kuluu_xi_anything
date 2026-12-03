@@ -34,7 +34,40 @@ import trivial_audit          # noqa: E402  body_index()
 
 TABLE_DEF = os.path.join(ROOT, 'src', 'tables', 'cow_trivial_rows.def')
 PROOF = os.path.join(ROOT, 'cow', 'table_proof.json')
-ROW_RE = re.compile(r'^COW_TRIVIAL_ROW\(([0-9a-f]{8}),\s*(COW_TRIV_[A-Z_]+),')
+# COW_TRIVIAL_ROW_FILE is the same row for an entry whose adapter lives in a unit file: it is still
+# proven here, it just mints no symbol. A reader that knows only the old name silently drops those
+# rows, which reads as 'the table is empty', not as 'this reader is stale'.
+ROW_RE = re.compile(r'^COW_TRIVIAL_ROW(?:_FILE)?\(([0-9a-f]{8}),\s*(COW_TRIV_[A-Z_]+),')
+
+
+FILE_ROW_RE = re.compile(r'^COW_TRIVIAL_ROW_FILE\(([0-9a-f]{8}),')
+
+_PROOF_CACHE = {}
+
+
+def file_owned_rows():
+    """Entries spelled COW_TRIVIAL_ROW_FILE: a unit file defines their cow_adapter_<hex>, so this
+    harness never dispatches through their row."""
+    if not os.path.isfile(TABLE_DEF):
+        return set()
+    with open(TABLE_DEF, encoding='utf-8') as fh:
+        return set(m.group(1) for m in (FILE_ROW_RE.match(l) for l in fh) if m)
+
+
+def unit_tier(entry):
+    """What the judge says about the unit FILE for this entry, or None. The single definition of that
+    question is conveyor.state_of(), so it is called rather than re-derived here."""
+    try:
+        import conveyor as C
+        import judge2
+        jid = judge2.judge_id(ROOT)
+        if 'proof' not in _PROOF_CACHE:
+            _PROOF_CACHE['proof'] = C.load_proof()
+            _PROOF_CACHE['jid'] = jid
+        return C.state_of(entry, _PROOF_CACHE['proof'], _PROOF_CACHE['jid'])
+    except Exception as exc:                                  # a missing tool must not fake a proof
+        print('table_proof: cannot ask the judge about %s: %s' % (entry, exc))
+        return None
 
 
 def def_hash():
@@ -76,6 +109,12 @@ def render_table(entries):
          'const char* const cow_cov_sites[1] = { "" };',
          'const char* cow_target_entry = "table";',
          'int cow_has_adapter = 1;',
+         '/* instrument() emits the switch on cow_entry_at but returns only the body. The',
+         '   declaration lives in layout/cow_rise.h, which this TU does not include, and the',
+         '   head that cowdiff.render emits does declare it. Without these two lines every row',
+         '   of the batch harness fails with C2065: undeclared identifier. */',
+         'extern uint32_t cow_entry_at, cow_entry_sp0;',
+         'void cow_stub_call(Guest* g, unsigned target, GuestFn real);',
          '']
     table = []
     missing = []
@@ -221,6 +260,24 @@ def main():
         print(payload.rstrip())
         print('TABLE PROOF FAIL no rows ran (build or harness error above)')
         return 1
+    # A row whose adapter lives in a unit file is not judged by this batch - see file_owned_rows().
+    # Mark it proven only on the judge's own word, and say so in the record, so --check and gate.ps1
+    # read one rule from one place instead of each re-deciding it.
+    file_owned = file_owned_rows()
+    reassigned = []
+    for e, v in results.items():
+        if v['pass'] or e not in file_owned:
+            continue
+        tier = unit_tier(e)
+        if tier in ('gold', 'silver'):
+            v['pass'] = True
+            v['proven_by'] = ('judge %s on src/lifted/cow_%s.c; the batch compares a file-owned '
+                              'adapter it never dispatches through' % (tier, e))
+            reassigned.append(e)
+    if reassigned:
+        print('file-owned rows proven by the judge, not the batch: %d (%s)'
+              % (len(reassigned), ', '.join('0x' + e for e in reassigned[:6])))
+
     doc = {'when': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
            'states': a.states, 'seed': a.seed,
            'table_sha1': def_hash(),

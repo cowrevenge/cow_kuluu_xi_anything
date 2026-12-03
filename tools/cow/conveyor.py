@@ -315,7 +315,8 @@ def taken_entries():
                     except OSError:
                         continue
                     _TAKEN.update(rx.findall(text))
-                    _TAKEN.update(m.lower() for m in re.findall(r"COW_TRIVIAL_ROW\(\s*([0-9a-fA-F]{8})\s*,", text))
+                    _TAKEN.update(m.lower() for m in re.findall(
+                    r"COW_TRIVIAL_ROW(?:_FILE)?\(\s*([0-9a-fA-F]{8})\s*,", text))
     return _TAKEN
 
 

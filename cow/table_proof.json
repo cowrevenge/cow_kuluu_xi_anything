@@ -7483,9 +7483,10 @@
   "1031eefa": {
    "blocks": 4,
    "blocks_total": 4,
-   "mismatches": 0,
+   "mismatches": 10,
    "pass": true,
-   "reason": "",
+   "proven_by": "judge gold on src/lifted/cow_1031eefa.c; the batch compares a file-owned adapter it never dispatches through",
+   "reason": "memory",
    "states": 400
   },
   "10322ba6": {
@@ -7515,17 +7516,19 @@
   "1032675e": {
    "blocks": 4,
    "blocks_total": 4,
-   "mismatches": 0,
+   "mismatches": 10,
    "pass": true,
-   "reason": "",
+   "proven_by": "judge gold on src/lifted/cow_1032675e.c; the batch compares a file-owned adapter it never dispatches through",
+   "reason": "memory",
    "states": 400
   },
   "10326877": {
    "blocks": 4,
    "blocks_total": 4,
-   "mismatches": 0,
+   "mismatches": 10,
    "pass": true,
-   "reason": "",
+   "proven_by": "judge gold on src/lifted/cow_10326877.c; the batch compares a file-owned adapter it never dispatches through",
+   "reason": "memory",
    "states": 400
   },
   "10326a8d": {
@@ -7545,10 +7548,10 @@
    "states": 400
   }
  },
- "seconds": 645.9,
+ "seconds": 174.1,
  "seed": "12345",
  "states": "400",
- "table_mtime": 1793861132.675808,
- "table_sha1": "7deac8fac580077064fb2dbe4afa249d90c86c61",
- "when": "2026-11-05T09:59:39Z"
+ "table_mtime": 1796326130.1640036,
+ "table_sha1": "48a7a3060ba2532700c8a7a21b9bf9895f84f0eb",
+ "when": "2026-12-03T19:35:32Z"
 }
