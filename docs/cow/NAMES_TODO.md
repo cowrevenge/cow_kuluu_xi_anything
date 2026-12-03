@@ -6,7 +6,7 @@ Every identifier the conversion invented is here until it is backed by evidence 
 through `python tools/cow/rename.py <old> <new> --confirm`. A guess or a placeholder never
 blocks the loop; it only means the name is not proven yet.
 
-- identifiers: **798** (confirmed **261**, guess **510**, placeholder **27**)
+- identifiers: **798** (confirmed **265**, guess **512**, placeholder **21**)
 
 ## function (348)
 
@@ -1000,7 +1000,7 @@ blocks the loop; it only means the name is not proven yet.
 | `CowCounter` | `CowCounter` | guess | layout/cow_types.h:23 | a uint32_t tally passed by pointer (arg1 of f_100083b0, incremented in place) |
 | `CowCounter` | `CowCounter` | guess | layout/cow_types.h:23 | a uint32_t tally passed by pointer (arg1 of f_100083b0, incremented in place) |
 
-## layout (53)
+## layout (49)
 
 | id | name | confidence | where | evidence |
 | --- | --- | --- | --- | --- |
@@ -1042,12 +1042,8 @@ blocks the loop; it only means the name is not proven yet.
 | `0x10330278` | `COW_ADDR_XI_LIFT_ACTOR_CLASSINFO` | guess | layout/addresses.h:89 | layout/addresses.h: XiLiftActor class descriptor. word[0] points at the image string "XiLiftActor" at 0x1035d634 and the block has the descriptor shape (word[1] |
 | `0x10371490` | `COW_ADDR_UNK_10371490` | placeholder | layout/addresses.h:174 | layout/addresses.h: named by tools/cow/mkret.py for 10143430 - it hands out the address of a static block - 0x10371490, named in layout/addresses.h as COW_ADDR_ |
 | `0x103367dc` | `COW_ADDR_YM_COMBINE_WEATHER_CLASSINFO` | guess | layout/addresses.h:199 | layout/addresses.h: YmCombineWeather class descriptor. word[0] points at the image string "YmCombineWeather" at 0x103779ec and the block has the descriptor shap |
-| `0x1057876c` | `COW_ADDR_UI_IDLE_GATE_PTR` | placeholder | src/ui/cow_1015ee40_open_main_menu.c:55 | layout/addresses.h: global read at 0x1015ee40 whose object holds the three abort gates |
-| `0x10662d40` | `COW_ADDR_UI_MODE_OBJECT_PTR` | placeholder | src/ui/cow_1015ee40_open_main_menu.c:77 | layout/addresses.h: global read at 0x1015ee5d; this for the mode query 0x101b5c90 |
-| `0x106631d4` | `COW_ADDR_UI_SECOND_GATE_PTR` | placeholder | src/ui/cow_1015ee40_open_main_menu.c:82 | layout/addresses.h: global read at 0x1015ee6c; null-checked, then word +0x1c |
-| `0x10621838` | `COW_ADDR_UI_MANAGER` | placeholder | src/ui/cow_1015ee40_open_main_menu.c:92 | layout/addresses.h: the this of the window show at 0x1015ee85 and of every menu call (0x1012be2f, 0x101f0665) |
-| `0x1015e350` | `COW_ADDR_UI_SHOW_WINDOW_FN` | placeholder | layout/addresses.h:283 | layout/addresses.h: called at 0x1015ee8a with (name record, 1, 0) - shows a window resource |
-| `0x101b5c90` | `COW_ADDR_UI_MODE_IS_4_OR_5_FN` | placeholder | layout/addresses.h:284 | layout/addresses.h: called at 0x1015ee63; returns 1 when [this+0xf108] is 4 or 5 |
+| `0x10621838` | `COW_ADDR_UI_MANAGER` | guess | src/ui/cow_1015ee40_open_main_menu.c:92 | layout/addresses.h: `mov ecx, 0x10621838; call 0x1015e350` at 0x1015ee85/0x1015ee8a - the thiscall object of the window call. A static block, all zero at rest.  |
+| `0x1015e350` | `COW_ADDR_UI_SHOW_WINDOW_FN` | guess | layout/addresses.h:283 | layout/addresses.h: called at 0x1015ee8a on ecx=0x10621838 with (0x10371b4c, 1, 0), where 0x10371b4c is the menu resource record "menu    menuwind". Its head re |
 | `0x10492e10` | `COW_ADDR_FRAME_NET_CLOCK_PTR` | guess | src/net/cow_100dbe50_net_clock_stand_up.c:90 | layout/addresses.h: the global holding the connection clock; named frame_net_clock by upstream (meta/builds.json 2026-10-05, host/frame.c:293, tools/frame_sites |
 | `0x10492db8` | `COW_ADDR_FRAME_NET_CLOCK_OBJ` | guess | src/net/cow_100dbe50_net_clock_stand_up.c:11 | layout/addresses.h: the static object published into it by f_100dbe5d (mov edi,0x10492db8 / rep stosd of 0x16 dwords) |
 | `0x100dbe00` | `COW_ADDR_TIMEGETTIME_THUNK` | guess | layout/addresses.h:369 | layout/addresses.h: one instruction `jmp dword ptr [0x10329400]`, called at 0x100dc1fc; the ledger books it thunk=true, so it is bridged |
