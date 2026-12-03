@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u8 stack_args=0 */
-uint32_t cow_fn_100b8450(Guest* g)
+uint32_t CodeLOADROOM__7XiEventFv(Guest* g)
 {
 
     return rd8(COW_IMG(0x10489940u)) == 0u;
@@ -18,7 +18,7 @@ uint32_t cow_fn_100b8450(Guest* g)
 void cow_adapter_100b8450(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_100b8450(g);
+    const uint32_t r = CodeLOADROOM__7XiEventFv(g);
     g->esp = sp0;
     rt_return(g, r, 0u);
 }

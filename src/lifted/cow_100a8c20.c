@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-uint32_t cow_fn_100a8c20(Guest* g)
+uint32_t UseProcMagic__14XiControlActorFP12CXiSchStatus(Guest* g)
 {
     uint32_t eax;
     uint32_t edx;
@@ -92,7 +92,7 @@ int cow_entry_fix_100a8c20(Guest* g, uint32_t at)
 void cow_adapter_100a8c20(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    const uint32_t r = cow_fn_100a8c20(g);
+    const uint32_t r = UseProcMagic__14XiControlActorFP12CXiSchStatus(g);
     g->esp = sp0;
     rt_return(g, r, 0u);
 }

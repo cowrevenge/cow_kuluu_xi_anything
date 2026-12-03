@@ -10,7 +10,7 @@
 #include "cow_call.h"
 
 /* COW_CONTRACT ret=strict stack_args=1 */
-uint32_t cow_fn_10071bf0(Guest* g, uint32_t self, uint32_t sp0)
+uint32_t __dt__10YmResourceFv(Guest* g, uint32_t self, uint32_t sp0)
 {
     cow_thiscall_cdecl(g, COW_IMG(0x10071de0u), self, 0u);
 
@@ -28,7 +28,7 @@ void cow_adapter_10071bf0(Guest* g)
     const uint32_t sp0 = g->esp;
     const uint32_t self = g->ecx;
 
-    const uint32_t result = cow_fn_10071bf0(g, self, sp0);
+    const uint32_t result = __dt__10YmResourceFv(g, self, sp0);
 
     g->esp = sp0;
     rt_return(g, result, 4u);

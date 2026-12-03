@@ -10,14 +10,13 @@
    Proven only by: tools/cow/ghidra/lift_proof.py - differential against the generated original, which is
    the thing that decides whether this unit is real. A lift that does not pass cowdiff is not a
    conversion, it is a draft.
-
-   Name: cow_lift_10052f00 (machine guess - no evidence; naming and structs come later, by cluster).
+   Name: __ct__21YmDisgregaterProgElemFP11YmGeneraterP7XiActor (upstream PS2 symbol for this address, cow/names.csv confidence=upstream-high; the body is still the machine lift).
 */
 #include "cow.h"
 #include "lifted_addresses.h"   /* the guest addresses this body mentions - generated, do not hand edit */
 #include "lifted_bridges.h"     /* calls into not-yet-lifted code go through the generated bridges */
 
-void cow_lift_10052f00(Guest* g, CowU32 param_1)
+void __ct__21YmDisgregaterProgElemFP11YmGeneraterP7XiActor(Guest* g, CowU32 param_1)
 {
 /* COW_LIFTED BEGIN - machine translation of the decompiler's output, including its control
    flow. Readability rules do not apply here by design; the file's own header says it is not a
@@ -46,7 +45,7 @@ void cow_adapter_10052f00(Guest* g)
     const CowU32 cow_in_esi = g->esi;   /* esi as the entry was called with */
     g->esp -= 4u; wr32(g->esp, g->esi); /* 0x10052f00: push esi */
     g->esi = g->ecx;   /* 0x10052f01: the value the entry loaded and the decompiler dropped */
-    cow_lift_10052f00(g, param_1);
+    __ct__21YmDisgregaterProgElemFP11YmGeneraterP7XiActor(g, param_1);
 
     { uint32_t v = rd32(g->esp); g->esp += 4u; g->esi = v; } /* pop esi */
     g->esi = cow_in_esi;   /* every ret of the entry hands esi back as it got it */
