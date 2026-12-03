@@ -6,7 +6,7 @@ Every identifier the conversion invented is here until it is backed by evidence 
 through `python tools/cow/rename.py <old> <new> --confirm`. A guess or a placeholder never
 blocks the loop; it only means the name is not proven yet.
 
-- identifiers: **798** (confirmed **257**, guess **504**, placeholder **37**)
+- identifiers: **798** (confirmed **261**, guess **509**, placeholder **28**)
 
 ## function (348)
 
@@ -1000,7 +1000,7 @@ blocks the loop; it only means the name is not proven yet.
 | `CowCounter` | `CowCounter` | guess | layout/cow_types.h:23 | a uint32_t tally passed by pointer (arg1 of f_100083b0, incremented in place) |
 | `CowCounter` | `CowCounter` | guess | layout/cow_types.h:23 | a uint32_t tally passed by pointer (arg1 of f_100083b0, incremented in place) |
 
-## layout (57)
+## layout (53)
 
 | id | name | confidence | where | evidence |
 | --- | --- | --- | --- | --- |
@@ -1009,10 +1009,10 @@ blocks the loop; it only means the name is not proven yet.
 | `0x10480ab4` | `COW_ADDR_UNK_10480AB4` | placeholder | layout/addresses.h:39 | layout/addresses.h: generated/all f_100a34c0 reads `mov eax, dword ptr [0x10480ab4]`, called from 0x1020a363 - meaning not yet established |
 | `0x1032d700` | `COW_ADDR_XI_CHOCOBO_ACTOR2_CLASSINFO` | guess | layout/addresses.h:44 | layout/addresses.h: XiChocoboActor2 class descriptor. word[0] points at the image string "XiChocoboActor2" at 0x1035bb64 and the block has the descriptor shape  |
 | `0x1032db30` | `COW_ADDR_XI_COLLISION_ACTOR_CLASSINFO` | guess | layout/addresses.h:49 | layout/addresses.h: CXiCollisionActor class descriptor. word[0] points at the image string "CXiCollisionActor" at 0x1035bb8c and the block has the descriptor sh |
-| `0x1032df74` | `COW_ADDR_UNK_1032DF74` | placeholder | layout/addresses.h:59 | a block inside the RTTI area, meaning not yet established |
+| `0x1032df74` | `COW_ADDR_ACTOR_TECH_LOAD_POLLING_TASK_CLASSINFO` | guess | layout/addresses.h:59 | layout/addresses.h: ActorTechLoadPollingTask class descriptor: word[0] points at the name string at 0x1035bcd0, word[1]=size 0x3c, word[2]=parent 0x1032c960. Si |
 | `0x1032fd4c` | `COW_ADDR_XI_DOOR_ACTOR_CLASSINFO` | guess | layout/addresses.h:84 | layout/addresses.h: XiDoorActor class descriptor. word[0] points at the image string "XiDoorActor" at 0x1035be28 and the block has the descriptor shape (word[1] |
 | `0x10330690` | `COW_ADDR_XI_FURNITURE_ACTOR_CLASSINFO` | guess | layout/addresses.h:99 | layout/addresses.h: XiFurnitureActor class descriptor. word[0] points at the image string "XiFurnitureActor" at 0x1035d660 and the block has the descriptor shap |
-| `0x10330ec8` | `COW_ADDR_UNK_10330EC8` | placeholder | layout/addresses.h:109 | layout/addresses.h: block named for 0x100c51b0 (vtable 0x103313ac slot 0/11 - a virtual method) |
+| `0x10330ec8` | `COW_ADDR_XI_SKELETON_ACTOR_RES_CLASSINFO` | guess | layout/addresses.h:109 | layout/addresses.h: CXiSkeletonActorRes class descriptor: word[0] -> name string 0x1035f610, word[1]=size 0x48, word[2]=parent 0x1032c960. It is the second entr |
 | `0x103313d8` | `COW_ADDR_XI_SKELETON_ACTOR2_CLASSINFO` | guess | layout/addresses.h:114 | layout/addresses.h: XiSkeletonActor2 class descriptor. word[0] points at the image string "XiSkeletonActor2" at 0x1035fb80 and the block has the descriptor shap |
 | `0x104b1770` | `COW_ADDR_UNK_104B1770` | placeholder | layout/addresses.h:119 | layout/addresses.h: block named for 0x100e32c0 (called from 2 code site(s) (callers_of.py)) |
 | `0x104adde0` | `COW_ADDR_UNK_104ADDE0` | placeholder | layout/addresses.h:124 | layout/addresses.h: block named for 0x100dc6d0 (called from 1 code site (callers_of.py)) |
@@ -1020,13 +1020,9 @@ blocks the loop; it only means the name is not proven yet.
 | `0x105782a0` | `COW_ADDR_UNK_105782A0` | placeholder | layout/addresses.h:134 | layout/addresses.h: block named for 0x10101350 (called from 1 code site(s): 0x10101366 (callers_of.py)) |
 | `0x104e1708` | `COW_ADDR_UNK_104E1708` | placeholder | layout/addresses.h:139 | layout/addresses.h: block named for 0x1010f8a0 (called from 1 code site(s): 0x1010ea43 (callers_of.py)) |
 | `0x1036cf5c` | `COW_ADDR_UNK_1036CF5C` | placeholder | layout/addresses.h:144 | layout/addresses.h: block named for 0x10123ee0 (called from 3 code site(s): 0x10123c0f, 0x1025e120, 0x1025e190 (callers_of.py)) |
-| `0x1036f854` | `COW_ADDR_UNK_1036F854` | placeholder | layout/addresses.h:149 | layout/addresses.h: block named for 0x1013aa80 (vtable 0x10333e20 slot 17/19 - a virtual method) |
-| `0x1036fa70` | `COW_ADDR_UNK_1036FA70` | placeholder | layout/addresses.h:154 | layout/addresses.h: block named for 0x1013aac0 (vtable 0x10333e20 slot 18/19 - a virtual method) |
-| `0x1036fd98` | `COW_ADDR_UNK_1036FD98` | placeholder | layout/addresses.h:159 | layout/addresses.h: block named for 0x1013ab50 (vtable 0x10333e70 slot 17/19 - a virtual method) |
-| `0x1036fbb0` | `COW_ADDR_UNK_1036FBB0` | placeholder | layout/addresses.h:164 | layout/addresses.h: block named for 0x1013ab90 (vtable 0x10333e70 slot 18/19 - a virtual method) |
+| `0x1036f854` | `COW_ADDR_UNK_1036F854` | placeholder | layout/addresses.h:149 | layout/addresses.h: the vendor menu-window resource record "menu    iteminfo" in a 20-byte slot, with the next record ("menu    comm...") beginning at +20 - so  |
+| `0x1036fa70` | `COW_ADDR_UNK_1036FA70` | placeholder | layout/addresses.h:154 | layout/addresses.h: the vendor menu-window resource record "menu    iteminfo" in a 20-byte slot followed by zeros, i.e. the tail of its array. HELD AT UNK: 0x10 |
 | `0x10371484` | `COW_ADDR_UNK_10371484` | placeholder | layout/addresses.h:169 | layout/addresses.h: block named for 0x10142710 (vtable 0x1033414c slot 3/44 - a virtual method) |
-| `0x10376444` | `COW_ADDR_UNK_10376444` | placeholder | layout/addresses.h:179 | layout/addresses.h: block named for 0x101618a0 (vtable 0x10335410 slot 21/72 - a virtual method) |
-| `0x10376458` | `COW_ADDR_UNK_10376458` | placeholder | layout/addresses.h:184 | layout/addresses.h: block named for 0x10161bb0 (vtable 0x10335410 slot 45/72 - a virtual method) |
 | `0x10631ed0` | `COW_ADDR_UNK_10631ED0` | placeholder | layout/addresses.h:194 | layout/addresses.h: block named for 0x101773f0 (called from 4 code site(s): 0x1003c513, 0x1003c52a, 0x1003c555 (callers_of.py)) |
 | `0x1033682c` | `COW_ADDR_XI_ZONE_CLASSINFO` | guess | layout/addresses.h:204 | layout/addresses.h: XiZone class descriptor. word[0] points at the image string "XiZone" at 0x10377c60 and the block has the descriptor shape (word[1]=size 0x1d |
 | `0x10662838` | `COW_ADDR_UNK_10662838` | placeholder | layout/addresses.h:209 | layout/addresses.h: block named for 0x101ae5e0 (called from 3 code site(s): 0x101ae595, 0x101ae94d, 0x101ae96d (callers_of.py)) |
@@ -1034,14 +1030,14 @@ blocks the loop; it only means the name is not proven yet.
 | `0x10337d00` | `COW_ADDR_YK_BITMAP_CLASSINFO` | guess | layout/addresses.h:219 | layout/addresses.h: YkBitmap class descriptor. word[0] points at the image string "YkBitmap" at 0x1037ce70 and the block has the descriptor shape (word[1]=size  |
 | `0x1048098d` | `COW_ADDR_UNK_1048098D` | placeholder | layout/addresses.h:224 | layout/addresses.h: block named for 0x101cc1b0 (called from 4 code site(s): 0x1007abfe, 0x10145297, 0x101cc182 (callers_of.py)) |
 | `0x10337d98` | `COW_ADDR_YK_DIARY_CLASSINFO` | guess | layout/addresses.h:229 | layout/addresses.h: YkDiary class descriptor. word[0] points at the image string "YkDiary" at 0x1037d788 and the block has the descriptor shape (word[1]=size 0x |
-| `0x10337dd8` | `COW_ADDR_UNK_10337DD8` | placeholder | layout/addresses.h:234 | layout/addresses.h: block named for 0x101ccdf0 (vtable 0x10337e08 slot 0/6 - a virtual method) |
+| `0x10337dd8` | `COW_ADDR_YK_FURNITURE_CLASSINFO` | guess | layout/addresses.h:234 | layout/addresses.h: YkFurniture class descriptor: word[0] -> name string 0x1037e268, word[1]=size 0xf4, word[2]=parent 0x103515a0 (the parent every Yk*/Ym* desc |
 | `0x10337e4c` | `COW_ADDR_YK_JPG_BIT_CLASSINFO` | guess | layout/addresses.h:239 | layout/addresses.h: YkJpgBit class descriptor. word[0] points at the image string "YkJpgBit" at 0x1037e86c and the block has the descriptor shape (word[1]=size  |
-| `0x10337e58` | `COW_ADDR_UNK_10337E58` | placeholder | layout/addresses.h:244 | layout/addresses.h: block named for 0x101cf650 (vtable 0x10337e80 slot 0/12 - a virtual method) |
-| `0x103383cc` | `COW_ADDR_UNK_103383CC` | placeholder | layout/addresses.h:249 | layout/addresses.h: block named for 0x101d2ae0 (vtable 0x10338460 slot 17/23 - a virtual method) |
+| `0x10337e58` | `COW_ADDR_YK_JPEG_CLASSINFO` | guess | layout/addresses.h:244 | layout/addresses.h: YkJpeg class descriptor: word[0] -> name string 0x1037e864, word[1]=size 0xcfc, word[2]=parent 0x103515a0; the following words are float con |
+| `0x103383cc` | `COW_ADDR_YK_MYROOM_CLASSINFO` | guess | layout/addresses.h:249 | layout/addresses.h: YkMyroom class descriptor: word[0] -> name string 0x1037ec60, word[1]=size 0x85c, word[2]=parent 0x103515a0. Vendor table silent. |
 | `0x103385c4` | `COW_ADDR_YK_SOLDIER_CLASSINFO` | guess | layout/addresses.h:254 | layout/addresses.h: YkSoldier class descriptor. word[0] points at the image string "YkSoldier" at 0x1037ed14 and the block has the descriptor shape (word[1]=siz |
-| `0x1034f2b8` | `COW_ADDR_UNK_1034F2B8` | placeholder | layout/addresses.h:259 | determined (structure, not yet purpose): read-only across the whole image - 0 write sites, 54 sites total (25 mov reads, 29 push as arg). Header dwords 20/0b/0b |
+| `0x1034f2b8` | `COW_ADDR_UNK_1034F2B8` | placeholder | layout/addresses.h:259 | layout/addresses.h: read-only across the whole image (0 write sites, 54 read sites). The bytes at the address are the header 20/0b/0b/0b then the literals "\11. |
 | `0x1037f1d4` | `COW_ADDR_UNK_1037F1D4` | placeholder | layout/addresses.h:264 | layout/addresses.h: block named for 0x101dfe10 (vtable 0x10338ff4 slot 3/28 - a virtual method) |
-| `0x1037f290` | `COW_ADDR_UNK_1037F290` | placeholder | layout/addresses.h:269 | layout/addresses.h: block named for 0x101e2e40 (vtable 0x10339298 slot 31/39 - a virtual method) |
+| `0x1037f290` | `COW_ADDR_UNK_1037F290` | placeholder | layout/addresses.h:269 | layout/addresses.h: this address is NOT a record start: its first 8 bytes are 00001200 aa00c800 and the menu resource record "menu    trddummy" begins at +8. Na |
 | `0x10663560` | `COW_ADDR_UNK_10663560` | placeholder | layout/addresses.h:274 | layout/addresses.h: block named for 0x101e6c90 (called from 1 code site(s): 0x101ea914 (callers_of.py)) |
 | `0x10330278` | `COW_ADDR_XI_LIFT_ACTOR_CLASSINFO` | guess | layout/addresses.h:89 | layout/addresses.h: XiLiftActor class descriptor. word[0] points at the image string "XiLiftActor" at 0x1035d634 and the block has the descriptor shape (word[1] |
 | `0x10371490` | `COW_ADDR_UNK_10371490` | placeholder | layout/addresses.h:174 | layout/addresses.h: named by tools/cow/mkret.py for 10143430 - it hands out the address of a static block - 0x10371490, named in layout/addresses.h as COW_ADDR_ |

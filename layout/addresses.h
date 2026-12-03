@@ -56,7 +56,7 @@
 
 /* A static block in the image whose address the game hands out (`mov eax, 0x1032df74` materialises it). What it holds is not established yet, so the name says so - cow/names.csv carries
    it as confidence=placeholder and docs/cow/NAMES_TODO.md lists it. */
-#define COW_ADDR_UNK_1032DF74 0x1032DF74u
+#define COW_ADDR_ACTOR_TECH_LOAD_POLLING_TASK_CLASSINFO 0x1032DF74u
 
 
 /* A static block in the image whose address the game hands out (`mov eax, 0x1032e85c` materialises it). What it holds is not established yet, so the name says so - cow/names.csv carries
@@ -106,7 +106,7 @@
 
 /* A static block in the image whose address the game hands out (`mov eax, 0x10330ec8` materialises it). What it holds is not established yet, so the name says so - cow/names.csv carries
    it as confidence=placeholder and docs/cow/NAMES_TODO.md lists it. */
-#define COW_ADDR_UNK_10330EC8 0x10330EC8u
+#define COW_ADDR_XI_SKELETON_ACTOR_RES_CLASSINFO 0x10330EC8u
 
 
 /* A static block in the image whose address the game hands out (`mov eax, 0x103313d8` materialises it). What it holds is not established yet, so the name says so - cow/names.csv carries
@@ -156,12 +156,12 @@
 
 /* A static block in the image whose address the game hands out (`mov eax, 0x1036fd98` materialises it). What it holds is not established yet, so the name says so - cow/names.csv carries
    it as confidence=placeholder and docs/cow/NAMES_TODO.md lists it. */
-#define COW_ADDR_UNK_1036FD98 0x1036FD98u
+#define COW_ADDR_MENU_ITEMXINF_RESOURCE 0x1036FD98u
 
 
 /* A static block in the image whose address the game hands out (`mov eax, 0x1036fbb0` materialises it). What it holds is not established yet, so the name says so - cow/names.csv carries
    it as confidence=placeholder and docs/cow/NAMES_TODO.md lists it. */
-#define COW_ADDR_UNK_1036FBB0 0x1036FBB0u
+#define COW_ADDR_MENU_ITEMXINFO_RESOURCE 0x1036FBB0u
 
 
 /* A static block in the image whose address the game hands out (`mov eax, 0x10371484` materialises it). What it holds is not established yet, so the name says so - cow/names.csv carries
@@ -176,12 +176,12 @@
 
 /* A static block in the image whose address the game hands out (`mov eax, 0x10376444` materialises it). What it holds is not established yet, so the name says so - cow/names.csv carries
    it as confidence=placeholder and docs/cow/NAMES_TODO.md lists it. */
-#define COW_ADDR_UNK_10376444 0x10376444u
+#define COW_ADDR_MENU_LOGWINDO_RESOURCE 0x10376444u
 
 
 /* A static block in the image whose address the game hands out (`mov eax, 0x10376458` materialises it). What it holds is not established yet, so the name says so - cow/names.csv carries
    it as confidence=placeholder and docs/cow/NAMES_TODO.md lists it. */
-#define COW_ADDR_UNK_10376458 0x10376458u
+#define COW_ADDR_MENU_LOGWIN2_RESOURCE 0x10376458u
 
 
 /* A static block in the image whose address the game hands out (`mov eax, 0x1033673c` materialises it). What it holds is not established yet, so the name says so - cow/names.csv carries
@@ -231,7 +231,7 @@
 
 /* A static block in the image whose address the game hands out (`mov eax, 0x10337dd8` materialises it). What it holds is not established yet, so the name says so - cow/names.csv carries
    it as confidence=placeholder and docs/cow/NAMES_TODO.md lists it. */
-#define COW_ADDR_UNK_10337DD8 0x10337DD8u
+#define COW_ADDR_YK_FURNITURE_CLASSINFO 0x10337DD8u
 
 
 /* A static block in the image whose address the game hands out (`mov eax, 0x10337e4c` materialises it). What it holds is not established yet, so the name says so - cow/names.csv carries
@@ -241,12 +241,12 @@
 
 /* A static block in the image whose address the game hands out (`mov eax, 0x10337e58` materialises it). What it holds is not established yet, so the name says so - cow/names.csv carries
    it as confidence=placeholder and docs/cow/NAMES_TODO.md lists it. */
-#define COW_ADDR_UNK_10337E58 0x10337E58u
+#define COW_ADDR_YK_JPEG_CLASSINFO 0x10337E58u
 
 
 /* A static block in the image whose address the game hands out (`mov eax, 0x103383cc` materialises it). What it holds is not established yet, so the name says so - cow/names.csv carries
    it as confidence=placeholder and docs/cow/NAMES_TODO.md lists it. */
-#define COW_ADDR_UNK_103383CC 0x103383CCu
+#define COW_ADDR_YK_MYROOM_CLASSINFO 0x103383CCu
 
 
 /* A static block in the image whose address the game hands out (`mov eax, 0x103385c4` materialises it). What it holds is not established yet, so the name says so - cow/names.csv carries
