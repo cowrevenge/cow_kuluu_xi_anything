@@ -6,7 +6,7 @@ Every identifier the conversion invented is here until it is backed by evidence 
 through `python tools/cow/rename.py <old> <new> --confirm`. A guess or a placeholder never
 blocks the loop; it only means the name is not proven yet.
 
-- identifiers: **799** (confirmed **248**, guess **494**, placeholder **57**)
+- identifiers: **799** (confirmed **249**, guess **493**, placeholder **57**)
 
 ## function (348)
 
@@ -712,13 +712,12 @@ blocks the loop; it only means the name is not proven yet.
 | `0x10161570` | `cow_adapter_10161570` | guess | src/lifted/cow_10161570.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_10161570); thiscall self in ecx |
 | `0x101617e0` | `cow_adapter_101617e0` | guess | src/lifted/cow_101617e0.c:40 | recomp.py --wraps contract (runtime/cow/cow_wraps.c binds rt_wrap_cow_101617e0); thiscall self in ecx |
 
-## call (20)
+## call (18)
 
 | id | name | confidence | where | evidence |
 | --- | --- | --- | --- | --- |
 | `0x1015e350` | `cow_call_ui_show_window` | guess | layout/calls.c:18 | thiscall on the UI manager singleton 0x10621838 with the DAT category+name record "menu    menuwind"; called from f_1015ee40 at 0x1015ee8a; its answer is discar |
 | `0x100dbe00` | `cow_call_net_clock_tick` | guess | layout/calls.c:110 | layout/calls.c: the bridge for 0x100dc1fc -> the thunk at 0x100dbe00 (winmm!timeGetTime per iat_slot.py); cdecl, no arguments, the return address and eax replay |
-| `0x1032731c` | `cow_call_rtl_unwind` | guess | layout/calls.c:317 | layout/calls.c: the bridge for the call at 0x103165bb to the thunk 0x1032731c (one instruction, jmp [0x103290e4] = kernel32!RtlUnwind per tools/cow/iat_slot.py) |
 | `0x10314f31` | `cow_call_os_version_answer` | guess | layout/calls.c:185 | layout/calls.c: the OS query from f_100dbe30 at 0x100dbe32; cdecl, 1 arg (its out-parameter left 0), callee is leave/ret |
 | `0x102d64b1` | `cow_call_vector3_from_table` | guess | layout/calls.c:231 | layout/calls.c: the table thunk from f_102d8be9 at 0x102d8bf6; cdecl with no arguments pushed by the bridge - the entry pushes the vector address and the parame |
 | `0x10311c6c` | `cow_call_double_to_int64` | guess | layout/calls.c:219 | layout/calls.c: the truncating conversion from f_100dc0a0/f_100dc0e0; its argument is st(0), which the entry pushes with fild, so the bridge carries none and is |
@@ -728,7 +727,6 @@ blocks the loop; it only means the name is not proven yet.
 | `0x102d6f23` | `cow_call_orient_from_table` | guess | layout/calls.c:266 | the table thunk 0x102d6f23 (`jmp dword ptr [0x103cc41c]`), reached from f_102d7ef1 at BOTH 0x102d7f86 and 0x102d7fa7 with the scratch slot and the matrix pointe |
 | `0x1015e350` | `cow_call_ui_show_window` | guess | layout/calls.c:18 | thiscall on the UI manager singleton 0x10621838 with the DAT category+name record "menu    menuwind"; called from f_1015ee40 at 0x1015ee8a; its answer is discar |
 | `0x100dbe00` | `cow_call_net_clock_tick` | guess | layout/calls.c:110 | layout/calls.c: the bridge for 0x100dc1fc -> the thunk at 0x100dbe00 (winmm!timeGetTime per iat_slot.py); cdecl, no arguments, the return address and eax replay |
-| `0x1032731c` | `cow_call_rtl_unwind` | guess | layout/calls.c:317 | layout/calls.c: the bridge for the call at 0x103165bb to the thunk 0x1032731c (one instruction, jmp [0x103290e4] = kernel32!RtlUnwind per tools/cow/iat_slot.py) |
 | `0x10314f31` | `cow_call_os_version_answer` | guess | layout/calls.c:185 | layout/calls.c: the OS query from f_100dbe30 at 0x100dbe32; cdecl, 1 arg (its out-parameter left 0), callee is leave/ret |
 | `0x102d64b1` | `cow_call_vector3_from_table` | guess | layout/calls.c:231 | layout/calls.c: the table thunk from f_102d8be9 at 0x102d8bf6; cdecl with no arguments pushed by the bridge - the entry pushes the vector address and the parame |
 | `0x10311c6c` | `cow_call_double_to_int64` | guess | layout/calls.c:219 | layout/calls.c: the truncating conversion from f_100dc0a0/f_100dc0e0; its argument is st(0), which the entry pushes with fild, so the bridge carries none and is |
