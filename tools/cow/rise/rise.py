@@ -1560,6 +1560,7 @@ class Lifter:
         self.args_written = set()
         self.min_sp = 0
         self.min_sp1 = 0
+        self.sp2_vals = []                     # every value the lift ever sends to sp2 (see sp2_said)
         self.dirty_g = set()
         self.exits = []
         self.mismatch = set()
@@ -1730,6 +1731,7 @@ class Lifter:
                 if not self.allow_rebase:
                     raise Refuse('esp set to a non-frame value')
                 self.decls.setdefault('sp2', 'uint32_t')
+                self.sp2_vals.append(val)       # where this path rebased the frame to (see sp2_said)
                 self.freeze_sp2()
                 if self.mode == 'emit':
                     self.out.append('sp2 = %s;' % self.pr.p(val))
@@ -3569,13 +3571,14 @@ class Lifter:
                         raise Refuse('stack probe that leaves eax unknown')
                     self.decls.setdefault('sp2', 'uint32_t')
                     self.freeze_sp2()
+                    t_ = E.sub(self.st.r['esp'], eax)
+                    self.sp2_vals.append(t_)    # where this path rebased the frame to (see sp2_said)
                     # the stack goes where the size says, past what a caller's frame is: what the callees push there
                     # (the registers they save) is the program's memory like any other (0x102dad00 `_alloca(n)` of
                     # 10 MB, then `call 0x102daa91`, whose `push ebp` wrote the unit's stale ebp where the original
                     # had its frame pointer). The guest's callee-saved registers are the function's own at every
                     # call from here, as for a function that loads esp from memory.
                     self.esp_moved = True
-                    t_ = E.sub(self.st.r['esp'], eax)
                     if self.mode == 'emit':
                         # __chkstk touches a word in every page on the way down and then the new top, so a size past
                         # the stack (or one that wraps) faults there, in the original as here
@@ -4498,7 +4501,8 @@ class Lifter:
         assigns = []
         if fx['esp'] == SP2BASE and self.esp_off() != SP2BASE:
             self.decls.setdefault('sp2', 'uint32_t')
-            assigns.append(('sp2', self.st.r['esp'], 'u'))     # this path's esp, where s rebases it
+            self.sp2_vals.append(self.st.r['esp'])          # this path's rebase (see sp2_said)
+            assigns.append(('sp2', self.st.r['esp'], 'u'))   # this path's esp, where s rebases it
 
         def want(key, var, val, kind):
             if (s, key) not in self.forced and s not in self.done_blocks:
@@ -5727,6 +5731,54 @@ def _kind_wr(size, kind):
     return {1: 'wr8', 2: 'wr16', 4: 'wr32'}.get(size)
 
 
+def _mask_shaped(e, w):
+    """True when e says `w`'s bits under a constant mask, with at most a part that does not mention w ORed
+    in: `(w & 0xffffff00u)` and `(w & 0xffffff00u) | 1u`, which is every case the census found. Writing a
+    location with that is its own inverse, so the unit's case reading the guest after the fix wrote it, and
+    the fix reading the guest before it wrote it, are the same value - which is what lets both sides start
+    the block holding the same word. Anything else (an offset of the input, a sum of two registers) ties the
+    input to more than one location and stays refused."""
+    def masks(t):
+        if t[0] == 'bin' and t[1] == '&':
+            x, c = (t[2], t[3]) if t[3][0] == 'c' else (t[3], t[2])
+            return x[0] == 'v' and x[1] == w and c[0] == 'c'
+        return False
+    if e[0] == 'bin' and e[1] == '&':
+        return masks(e)
+    if e[0] == 'bin' and e[1] == '|':
+        a, b = e[2], e[3]
+        return (masks(a) and w not in E.vars_of(b)) or (masks(b) and w not in E.vars_of(a))
+    return False
+
+
+def _said_by_the_registers_themselves(e, missing, rd, users, k):
+    """The env that says every unknown in `e` by the guest's own register, when each of those unknowns is an
+    `in_<reg>` and THIS location is the only place in the block's state that mentions it. At a block start
+    there is no entry to remember: the state IS the machine, and the unit reads its `in_ebx` local out of
+    g->ebx when the function starts there, so the input is whatever that register holds and the location can
+    be written from the register itself - the bargain _known_part already strikes for a variable the unit
+    never names, widened to the shapes the census counted (`in_ebx & 0xffffff00u`, `(in_ebx & 0xffffff00u) |
+    1u`, `(uint8_t)in_ecx` held in a frame slot, `sp0 - 0x2ccu - in_eax` held in a register). An input named
+    in two places is constrained twice, and one write cannot answer both: refused, as before. So is
+    `in_<r>` written into its own register in a shape that is not its own inverse - `g->eax = c - g->eax`
+    would mean one thing to the fix, which reads the register before the writes, and another to the unit,
+    which reads it after. None means: refuse the block as this rule always did."""
+    if not missing:
+        return None
+    env = {}
+    for w in missing:
+        if not w.startswith('in_') or w[3:] not in GPR:
+            return None
+        if users.get(w, {k}) != {k}:
+            return None
+        env[w] = ('raw', 'g->%s' % w[3:])
+    if rd.startswith('g->') and rd[3:] in GPR:
+        own = 'in_%s' % rd[3:]
+        if own in env and not _mask_shaped(e, own):
+            return None
+    return env
+
+
 def _known_part(e, unnamed, known):
     """(mask, rest) when e is `(V & mask) | rest` with V the one unnamed variable and rest made only of known
     ones: what a location holds is part input the unit never names (V's bits under mask) and part what it
@@ -5743,6 +5795,33 @@ def _known_part(e, unnamed, known):
     return None
 
 
+SP2_WHERE = re.compile(r'^sp0(?: ([-+]) 0x([0-9a-f]+)u)?$')
+
+
+def sp2_said(L):
+    """Where the lift rebases sp2 to, when EVERY rebase says the same fixed word of the entry's own frame
+    (`sp2 = sp0 - 0x223cu`, 0x1000e250: the rule in entry_support refused 274 blocks of it, 2,611 bytes no
+    state could ever start at). A rebase a state cannot name is one whose place is only known when it runs:
+    `sp2 = esp - eax` after a variable-size _alloca, or `mov esp, [ebp-0x18]` out of a handler's frame. Where
+    the lift sent sp2 to the same sp0-relative word on every path, the frame sits where the ENTRY decides,
+    so a state that starts past the rebase can say where it sits: the block's addresses are named from the
+    entry's frame instead of from a variable only the walk sets. None otherwise, and entry_support refuses
+    those blocks exactly as it always did."""
+    vals = list(getattr(L, 'sp2_vals', ()) or ())
+    if not vals:
+        return None
+    one = repr(vals[0])
+    if any(repr(v) != one for v in vals[1:]):
+        return None
+    e = vals[0]
+    if E.value_vars(e) - {'sp0'}:
+        return None
+    off = frame_split(e)
+    if off is None or off < -VBASE // 2:
+        return None                       # not a word of the entry's own frame
+    return e
+
+
 def entry_support(L, words, declared):
     """BLOCK ENTRY (judge 14). A site no input reaches from the function's entry is still code, and is checked
     like any other by starting a state at its block. For every block whose entry state rise can say in terms
@@ -5751,6 +5830,7 @@ def entry_support(L, words, declared):
     both sides (cow_entry_fix_<entry>), so the original and the unit start from one and the same state.
     Returns {block: (set_lines, fix_lines, decls)} and {block: why not}."""
     P = L.pr
+    sp2v = sp2_said(L)                 # the frame's rebase, if the lift says where it sits (see sp2_said)
     ok, why_not = {}, {}
     names = {}                      # variable -> C type
     for v, ty in L.decls.items():
@@ -5781,8 +5861,12 @@ def entry_support(L, words, declared):
     for a in L.order:
         if a == L.entry or a not in L.facts or a not in L.code:
             continue
-        if L.facts[a]['esp'] is not None and L.facts[a]['esp'] < -(VBASE + VBASE2) // 2:
-            # esp rebased where paths met (sp2): where sp2 sits is the path's own, nothing a state can say
+        # esp rebased where paths met (sp2): where the stack went is the path's own, nothing a state can
+        # say -- UNLESS the lift itself says where it went, the same word of the entry's frame at every
+        # rebase (sp2_said). Then sp2 is one more name the entry can declare, and these blocks are states.
+        rebased = (L.facts[a]['esp'] is not None
+                   and L.facts[a]['esp'] < -(VBASE + VBASE2) // 2)
+        if rebased and sp2v is None:
             why_not[a] = 'esp rebased (sp2)'
             continue
         try:
@@ -5790,6 +5874,16 @@ def entry_support(L, words, declared):
         except Exception as x:              # noqa: BLE001  a block whose state cannot be said: no entry
             why_not[a] = 'entry state: %s' % x
             continue
+        if rebased:
+            # every address the block's state holds from sp2 is a word of the entry's frame: say it so
+            env = {'sp2': sp2v}
+            st.r['esp'] = E.subst(st.r['esp'], env)
+            for r_ in GPR:
+                if st.r.get(r_) is not None:
+                    st.r[r_] = E.subst(st.r[r_], env)
+            for sl in st.s.values():
+                sl.e = E.subst(sl.e, env)
+            st.x = [E.subst(v, env) if v is not None else v for v in st.x]
         locs = []                           # (read from the guest, write to the guest, expression, C type)
         for r in GPR:
             locs.append(('g->%s' % r, 'g->%s = %%s;' % r, st.r.get(r), 'uint32_t'))
@@ -5799,7 +5893,7 @@ def entry_support(L, words, declared):
             rd, wr = _kind_rd(sl.size, sl.kind), _kind_wr(sl.size, sl.kind)
             if rd is None:
                 continue
-            addr = P.p(frame_addr(off))
+            addr = P.p(E.subst(frame_addr(off), {'sp2': sp2v}) if rebased else frame_addr(off))
             ty = 'double' if sl.kind in ('d', 'f') else 'uint32_t'
             locs.append(('%s(%s)' % (rd, addr), '%s(%s, %%s);' % (wr, addr), sl.e, ty))
         for i, v in enumerate(st.x):
@@ -5812,6 +5906,14 @@ def entry_support(L, words, declared):
         sets, fixes, decls = [], [], {}
         saved = {}                          # callee-saved register -> where its value at the entry is now
         need = reach_words(a)
+        # where each variable is mentioned at all: an input the function overwrote may be said by the
+        # register it came in only if that is its ONE location (see _input_said_by_its_own_register)
+        users = {}
+        for k, (_rd, _wr, e, _ty) in enumerate(locs):
+            for w in (E.vars_of(e) if e is not None else ()):
+                users.setdefault(w, set()).add(k)
+        said = set()                        # inputs said by their own register, accepted below
+        late = []                           # their writes: last, so they read the final guest state
         bad = None
         source = set()                      # the locations a variable was read from
         for k, (rd, wr, e, ty) in enumerate(locs):   # the plain variables first: each from where it is
@@ -5859,6 +5961,21 @@ def entry_support(L, words, declared):
             if vs - have:
                 if e[0] == 'v' and e[1] not in need:
                     continue                # a variable nothing from here on reads: whatever it holds
+                # The unknowns are inputs the function has since overwritten (`and ebx, 0xffffff00` ate the
+                # low byte of the ebx it arrived with; 690 of the 839 refusals the census counted are that
+                # one expression). At a block start the state is the machine, so say the input by the
+                # register: lay the location down from the guest's own word, last of all the writes, so the
+                # value read is the value the unit's INPUTS read at the top of the function sees.
+                env = _said_by_the_registers_themselves(e, vs - have, rd, users, k)
+                if env is not None:
+                    e2 = E.subst(e, env)
+                    late.append(wr % P.p(e2))
+                    if rd.startswith('g->') and rd[3:] in GPR:
+                        sets.append('%s = %s;' % (rd[3:], P.p(e2)))
+                        decls[rd[3:]] = names.get(rd[3:], ty)
+                    said |= set(env)
+                    source.add(k)
+                    continue
                 bad = 'holds %s, which no location here says' % ', '.join(sorted(vs - have))
                 break
             fixes.append(wr % P.p(e))
@@ -5866,13 +5983,19 @@ def entry_support(L, words, declared):
                 decls.setdefault(v, 'uint32_t')
         if bad is None:
             # inputs the code from here on still reads, that no location holds any more
-            gone = sorted(w for w in need if (w.startswith('in_') or w.startswith('xin')) and w not in have)
+            gone = sorted(w for w in need if (w.startswith('in_') or w.startswith('xin'))
+                          and w not in have and w not in said)
             if gone:
                 bad = 'reads %s, which no location holds here' % ', '.join(gone)
         if bad:
             why_not[a] = bad
             continue
-        fixes = ['g->esp = %s;' % P.p(st.r['esp'])] + fixes
+        fixes = ['g->esp = %s;' % P.p(st.r['esp'])] + fixes + late
+        # started past the rebase, the unit's own sp2 has never been set: the block's code reads it (`g->esp
+        # = sp2;` before a call, `wr32(sp2 - 4u, eax)` for a callee's argument). The fix's lines needed no
+        # such thing: every address they name was turned into the entry's frame above, so the guest is
+        # written where the state laid it down whether or not the unit's variable exists.
+        prelude = ['sp2 = %s;' % P.p(sp2v)] if rebased and 'sp2' in words else []
         if st.xd > 0:
             # the values the function itself pushed on the x87 stack are the unit's own variables from here on,
             # not the guest's: read (above), they leave the guest's stack, which holds only what the caller
@@ -5883,7 +6006,7 @@ def entry_support(L, words, declared):
         # at a block, the caller's values are where the original saved them, so that is what they hold again
         restores = ['g->%s = %s;' % (r, rd) for r, rd in sorted(saved.items())
                     if st.r.get(r) != V('in_' + r)]
-        ok[a] = (sets, fixes, decls, restores)
+        ok[a] = (sets, fixes, decls, restores, prelude)
     return ok, why_not
 
 
@@ -5931,8 +6054,8 @@ def assemble(L):
         decl.append('switch (cow_entry_at)')
         decl.append('{')
         for a in sorted(support):
-            sets, _fixes, _d, restores = support[a]
-            decl.append('case 0x%08xu: %s goto E_%08x;' % (a, ' '.join(sets + restores), a))
+            sets, _fixes, _d, restores, prelude = support[a]
+            decl.append('case 0x%08xu: %s goto E_%08x;' % (a, ' '.join(prelude + sets + restores), a))
         decl.append('default: break;')
         decl.append('}')
         decl.append('#endif')
@@ -5962,7 +6085,7 @@ def assemble(L):
             fx.append('    const uint32_t sp1 = (sp0 - 0x%xu) & 0x%xu;' % ((-k) & 0xFFFFFFFF, m))
         fx += ['    switch (at)', '    {']
         for a in sorted(support):
-            sets, fixes, decls, _restores = support[a]
+            sets, fixes, decls, _restores, _prelude = support[a]
             fx.append('    case 0x%08xu:' % a)
             fx.append('    {')
             for n in sorted(decls):
