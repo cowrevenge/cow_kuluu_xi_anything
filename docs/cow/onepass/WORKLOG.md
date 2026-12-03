@@ -4139,3 +4139,59 @@ is `64 64 cow/names.csv` and the commit contains **only** `cow/names.csv`; 0 add
 to HEAD. Appender: `build/t7_apply.py` (parse with the csv module, round-trip-proven byte-identical writer
 before any edit, target set printed and asserted at 65 before writing), `build/t7_verify.py`,
 `build/t7_verify_claims2.py`.
+## Resolution of the held-out row: 0x100aea40 does cite an established callee, and its veto really ran (2026-12-04)
+
+The previous entry left one of the 65 pinned rows undecided on purpose - `0x100aea40`
+`EventStartWait_Fv`, whose shipped evidence says `callee veto: no established callee cited` while its
+per-item blob says `callee_veto: 'calls every established callee cited (1)'` - because blanket-writing
+"not run" there would have been a false claim in the opposite direction. It has now been recomputed
+rather than guessed, **the names.csv text was the false one**, and the row reads
+`callee veto: calls every established callee cited (1)` (`feb84763e`).
+
+The question was settled by the real rule, not by a paraphrase of it.
+`build/probe_100aea40_veto.py` imports `names_adopt.Bracket`, lets it load the CURRENT tree, and calls
+`Bracket.prove(0x100ae830, 0x100aea40, cit)` on the proposal's own citations: ok=True, reasons=[],
+pending=[], `ev['callee_veto'] = 'calls every established callee cited (1)'`, and
+`token_degenerate_size_only = True` for token `313|1||` - so the M2 branch (`names_adopt.py:411-433`) is
+reached and does *not* fall through the way it did for its 64 siblings. The callees come from the
+old-build side exactly as the gate takes them, `NC.old_citations()` over
+`meta/FFXiMain.2025-11-12.names.json` key `100ae830`, whose `evidence` reads "loads event data+message
+via the matched read-callback helpers 100ae970/100adfd0 and then calls XiEventInit 100bcbc0 (PS2
+EventStartWait is XiEventInit sole caller)" - 3 old addresses, of which **one** is established today:
+old `0x100bcbc0` -> current `0x100bcdd0` `XiEventInit_7XiEventFv`, anchor kind `carried+shipped`
+(a `function` row in cow/names.csv at 0x100bcdd0, `conveyor.state_of` **gold** under judge bc154ee97832,
+recomputed token and size matching the old entry). `0x100adfd0` and `0x100ae970` are not established -
+neither appears in cow/names.csv at all - which is why N is 1 and not 3. The target calls it: the
+decompiler's callee set for 0x100aea40 (build/cycle/merged.jsonl line 4903:
+`0x100ae1e0,0x100aecc0,0x100aeb80,0x100bcdd0,0x100ae350,0x100aec60,0x100aeea0,0x1008a890`) contains
+0x100bcdd0, `want <= have` holds, and `src/lifted/cow_100aea40.c:214` carries
+`t33 = cow_thiscall(g, COW_IMG(0x100bcdd0u), rd32(rd32(esi) + 0xd4u), 0);`. Two independent witnesses
+agree, so the clause is a real check and belongs in the support list.
+
+The disagreement between the row and the blob was then dated rather than assumed, and both were true at
+their own moment: the row shipped in round 1 (`96207d477`, 01:19:20); 0x100bcdd0 was registered in
+round 2 (`07e02def5`, 01:22:26), so at adoption nothing was established and the veto had nothing to
+cite; the blob (mtime 2026-12-04T01:33:46, gitignored) was regenerated after both and reports the state
+that is true now. A stored verdict is a photograph of one tree, and this row is the case where the
+photograph and the shipped caption disagreed about *which* tree - the reason a blanket correction across
+all 65 would have corrupted it. Note the asymmetry this resolves: downgrading a vacuous pass needed only
+the absence of a citation, while upgrading this one to a support claim required naming the callee, its
+old and current addresses, the anchor kind that established it, and the call site.
+
+What moved: the `evidence` column of that one row, and inside it one clause that occurred exactly once,
+replaced by substring within the parsed field - csv module throughout, no regex, no whole-file replace.
+`kind`/`id`/`name`/`confidence`/`first_seen_commit` are byte-identical to the parent commit and
+confidence stays `guess`.
+
+Verified against the working tree before committing (all five run, output read, not asserted):
+`checknames.py --samples 0` exits 0 on 799 rows, all 10 defect categories clean; `genwraps.py --check`
+exits 0, 975 wraps; `build/proven_c.py` gives **gold 19914 fn / 3085103 B / 98.228% of 3140766 B**,
+identical to the baseline it must not move from; the commit contains **only** `cow/names.csv` at
+1 added / 1 removed line, 0 lines mentioning `cow_adapter_`; the file is 800 LF, **0 CR**, and the clause
+counts are now 1 affirmative / 64 "not run" / 0 bare-old / 0 "callee veto: pass". The writer
+(`build/fix_100aea40_veto.py`) refuses to edit anything until re-serialising the untouched parse
+reproduces the file byte-for-byte (325,744 B), and refuses to write unless exactly one row and one
+column would change. Probes: `build/probe_100aea40_veto.py`, `build/verify_100aea40_claims.py`,
+`build/fix_100aea40_veto.py`. The vendored blob was byte-identical to the upstream blob this run
+(git hash-object and `git rev-parse upstream/main:recomp/meta/FFXiMain.2025-11-12.names.json`, both
+`b3f5357a1192...`).
