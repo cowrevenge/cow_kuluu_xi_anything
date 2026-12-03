@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u8 stack_args=0 */
-uint32_t cow_fn_100d12d0(Guest* g)
+uint32_t IsReadCompleteResList_15XiSkeletonActorFv(Guest* g)
 {
     uint32_t eax;
     uint32_t edx;
@@ -179,7 +179,7 @@ L_100d139c: ;
 void cow_adapter_100d12d0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_100d12d0(g);
+    const uint32_t r = IsReadCompleteResList_15XiSkeletonActorFv(g);
     g->esp = sp0;
     rt_return(g, r, 0u);
 }

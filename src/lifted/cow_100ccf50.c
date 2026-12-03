@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-uint32_t cow_fn_100ccf50(Guest* g)
+uint32_t OcclusionClip_15XiSkeletonActorFv(Guest* g)
 {
     double d16;
     double d19;
@@ -151,7 +151,7 @@ L_100cd038: ;
 void cow_adapter_100ccf50(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_100ccf50(g);
+    const uint32_t r = OcclusionClip_15XiSkeletonActorFv(g);
     g->esp = sp0;
     rt_return(g, r, 0u);
 }

@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u32 stack_args=3 */
-uint32_t cow_fn_100cfc10(Guest* g)
+uint32_t GetTargetableBBX_15XiSkeletonActorFPfPfPA4_f(Guest* g)
 {
     double d19;
     double d20;
@@ -1234,7 +1234,7 @@ int cow_entry_fix_100cfc10(Guest* g, uint32_t at)
 void cow_adapter_100cfc10(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    const uint32_t r = cow_fn_100cfc10(g);
+    const uint32_t r = GetTargetableBBX_15XiSkeletonActorFPfPfPA4_f(g);
     g->esp = sp0;
     rt_return(g, r, 12u);
 }

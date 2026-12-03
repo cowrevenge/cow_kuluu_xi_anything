@@ -11,13 +11,13 @@
    the thing that decides whether this unit is real. A lift that does not pass cowdiff is not a
    conversion, it is a draft.
 
-   Name: cow_lift_100cd4e0 (machine guess - no evidence; naming and structs come later, by cluster).
+   Name: SetMotion_15XiSkeletonActorFP8YmModResffiffi (machine guess - no evidence; naming and structs come later, by cluster).
 */
 #include "cow.h"
 #include "lifted_addresses.h"   /* the guest addresses this body mentions - generated, do not hand edit */
 #include "lifted_bridges.h"     /* calls into not-yet-lifted code go through the generated bridges */
 
-void cow_lift_100cd4e0(Guest* g, CowU32 param_1, CowU32 param_2, CowU32 param_3, CowU32 param_4, CowU32 param_5, CowU32 param_6, CowU32 param_7, CowU32 param_8)
+void SetMotion_15XiSkeletonActorFP8YmModResffiffi(Guest* g, CowU32 param_1, CowU32 param_2, CowU32 param_3, CowU32 param_4, CowU32 param_5, CowU32 param_6, CowU32 param_7, CowU32 param_8)
 {
 /* COW_LIFTED BEGIN - machine translation of the decompiler's output, including its control
    flow. Readability rules do not apply here by design; the file's own header says it is not a
@@ -60,7 +60,7 @@ void cow_adapter_100cd4e0(Guest* g)
     g->esp -= 4u; wr32(g->esp, g->edi); /* 0x100cd4e3: push edi */
     { g->edi = (uint32_t)((uint32_t)(g->esi + 0x674u)); }   /* 0x100cd4e4: register edi, replayed as the entry ran it */
     g->ecx = g->edi;   /* 0x100cd4ea: the value the entry loaded and the decompiler dropped */
-    cow_lift_100cd4e0(g, param_1, param_2, param_3, param_4, param_5, param_6, param_7, param_8);
+    SetMotion_15XiSkeletonActorFP8YmModResffiffi(g, param_1, param_2, param_3, param_4, param_5, param_6, param_7, param_8);
 
     { uint32_t v = rd32(g->esp); g->esp += 4u; g->edi = v; } /* pop edi */
     { uint32_t v = rd32(g->esp); g->esp += 4u; g->esi = v; } /* pop esi */

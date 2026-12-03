@@ -11,13 +11,13 @@
    the thing that decides whether this unit is real. A lift that does not pass cowdiff is not a
    conversion, it is a draft.
 
-   Name: cow_lift_100bd130 (machine guess - no evidence; naming and structs come later, by cluster).
+   Name: NowEventChar_FUiUsPUc (machine guess - no evidence; naming and structs come later, by cluster).
 */
 #include "cow.h"
 #include "lifted_addresses.h"   /* the guest addresses this body mentions - generated, do not hand edit */
 #include "lifted_bridges.h"     /* calls into not-yet-lifted code go through the generated bridges */
 
-void cow_lift_100bd130(Guest* g, CowU32 param_1, CowU32 param_2, int32_t param_3)
+void NowEventChar_FUiUsPUc(Guest* g, CowU32 param_1, CowU32 param_2, int32_t param_3)
 {
 /* COW_LIFTED BEGIN - machine translation of the decompiler's output, including its control
    flow. Readability rules do not apply here by design; the file's own header says it is not a
@@ -67,7 +67,7 @@ void cow_adapter_100bd130(Guest* g)
     g->esp -= 4u; wr32(g->esp, g->esi); /* 0x100bd13a: push esi */
     g->esp -= 4u; wr32(g->esp, g->edi); /* 0x100bd13b: push edi */
     { uint32_t A = (uint32_t)(g->eax); g->edx = (uint32_t)(rd32(A)); }   /* 0x100bd13c: register edx, replayed as the entry ran it */
-    cow_lift_100bd130(g, param_1, param_2, param_3);
+    NowEventChar_FUiUsPUc(g, param_1, param_2, param_3);
 
     { uint32_t v = rd32(g->esp); g->esp += 4u; g->ebx = v; } /* pop ebx */
     g->ebx = cow_in_ebx;   /* every ret of the entry hands ebx back as it got it */

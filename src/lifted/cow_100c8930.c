@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=1 */
-void cow_fn_100c8930(Guest* g)
+void GetMoveVectorRatio_15XiSkeletonActorFPf(Guest* g)
 {
     double d12;
     double d15;
@@ -1411,7 +1411,7 @@ int cow_entry_fix_100c8930(Guest* g, uint32_t at)
 void cow_adapter_100c8930(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    cow_fn_100c8930(g);
+    GetMoveVectorRatio_15XiSkeletonActorFPf(g);
     g->esp = sp0;
     rt_return(g, g->eax, 4u);
 }
