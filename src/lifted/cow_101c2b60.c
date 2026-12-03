@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u32 stack_args=1 */
-uint32_t cow_fn_101c2b60(Guest* g)
+uint32_t readSaveDataFileNow__13XiFileManagerFPcPcPci(Guest* g)
 {
     uint32_t cf;
     uint32_t eax;
@@ -627,7 +627,7 @@ int cow_entry_fix_101c2b60(Guest* g, uint32_t at)
 void cow_adapter_101c2b60(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    const uint32_t r = cow_fn_101c2b60(g);
+    const uint32_t r = readSaveDataFileNow__13XiFileManagerFPcPcPci(g);
     g->esp = sp0;
     rt_return(g, r, 4u);
 }

@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-uint32_t cow_fn_1016ddf0(Guest* g)
+uint32_t CheckPolygonInnner__FPfPfPfPf(Guest* g)
 {
     double d10;
     double d11;
@@ -132,7 +132,7 @@ uint32_t cow_fn_1016ddf0(Guest* g)
 void cow_adapter_1016ddf0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_1016ddf0(g);
+    const uint32_t r = CheckPolygonInnner__FPfPfPfPf(g);
     g->esp = sp0;
     rt_return(g, r, 12u);
 }

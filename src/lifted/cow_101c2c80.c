@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u8 stack_args=0 */
-uint32_t cow_fn_101c2c80(Guest* g)
+uint32_t writeUserFileNow__13XiFileManagerFPcPci12XI_WRITEMODEUi(Guest* g)
 {
     unsigned af;
     unsigned cf;
@@ -174,7 +174,7 @@ L_101c2d12: ;
 void cow_adapter_101c2c80(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_101c2c80(g);
+    const uint32_t r = writeUserFileNow__13XiFileManagerFPcPci12XI_WRITEMODEUi(g);
     g->esp = sp0;
     rt_return(g, r, 0u);
 }
