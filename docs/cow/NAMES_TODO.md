@@ -6,7 +6,7 @@ Every identifier the conversion invented is here until it is backed by evidence 
 through `python tools/cow/rename.py <old> <new> --confirm`. A guess or a placeholder never
 blocks the loop; it only means the name is not proven yet.
 
-- identifiers: **798** (confirmed **261**, guess **509**, placeholder **28**)
+- identifiers: **798** (confirmed **261**, guess **510**, placeholder **27**)
 
 ## function (348)
 
@@ -946,7 +946,7 @@ blocks the loop; it only means the name is not proven yet.
 
 | id | name | confidence | where | evidence |
 | --- | --- | --- | --- | --- |
-| `COW_ADDR_UNK_10455C38` | `COW_ADDR_UNK_10455C38` | placeholder | layout/addresses.h:17 | generated/all/funcs_000.c:55171 - mov al, byte ptr [0x10455c38] in f_100083d0; meaning not established |
+| `COW_ADDR_UNK_10455C38` | `COW_ADDR_UNK_10455C38` | placeholder | layout/addresses.h:17 | a byte read only at 0x100083d0 (`mov al, byte ptr [0x10455c38]`), no write site anywhere in generated/all - the same never-written shape as 0x10480adc/0x10480ab |
 | `COW_LEA_34` | `COW_LEA_34` | guess | layout/structs.h:42 | layout/structs.h: the named offset used by cow_object_plus_34. generated/all: lea eax, [ecx + 0x34] / ret in f_10082450 (tools/cow/mkaccessor.py) |
 | `COW_LEA_20` | `COW_LEA_20` | guess | layout/structs.h:72 | layout/structs.h: the named offset used by cow_object_plus_20. generated/all: lea eax, [ecx + 0x20] / ret in f_10029e70 (tools/cow/mkaccessor.py) |
 | `COW_LEA_44` | `COW_LEA_44` | guess | layout/structs.h:78 | layout/structs.h: the named offset used by cow_object_plus_44. generated/all: lea eax, [ecx + 0x44] / ret in f_1002b5a0 (tools/cow/mkaccessor.py) |
@@ -969,7 +969,7 @@ blocks the loop; it only means the name is not proven yet.
 | `COW_LEA_74` | `COW_LEA_74` | guess | layout/structs.h:414 | layout/structs.h: the named offset used by cow_object_plus_74. generated/all: lea eax, [ecx + 0x74] / ret in f_10186f10 (tools/cow/mkaccessor.py) |
 | `COW_LEA_m30` | `COW_LEA_m30` | guess | layout/structs.h:472 | layout/structs.h: the named displacement used by cow_object_plus_m30. generated/all: lea eax, [ecx - 0x30] / ret in f_10053830 (tools/cow/mkaccessor.py) |
 | `COW_LEA_m34` | `COW_LEA_m34` | guess | layout/structs.h:515 | layout/structs.h: the named displacement used by cow_object_plus_m34. generated/all: lea eax, [ecx - 0x34] / ret in f_10057240 (tools/cow/mkaccessor.py) |
-| `COW_ADDR_UNK_10455C38` | `COW_ADDR_UNK_10455C38` | placeholder | layout/addresses.h:17 | generated/all/funcs_000.c:55171 - mov al, byte ptr [0x10455c38] in f_100083d0; meaning not established |
+| `COW_ADDR_UNK_10455C38` | `COW_ADDR_UNK_10455C38` | placeholder | layout/addresses.h:17 | a byte read only at 0x100083d0 (`mov al, byte ptr [0x10455c38]`), no write site anywhere in generated/all - the same never-written shape as 0x10480adc/0x10480ab |
 | `COW_LEA_34` | `COW_LEA_34` | guess | layout/structs.h:42 | layout/structs.h: the named offset used by cow_object_plus_34. generated/all: lea eax, [ecx + 0x34] / ret in f_10082450 (tools/cow/mkaccessor.py) |
 | `COW_LEA_20` | `COW_LEA_20` | guess | layout/structs.h:72 | layout/structs.h: the named offset used by cow_object_plus_20. generated/all: lea eax, [ecx + 0x20] / ret in f_10029e70 (tools/cow/mkaccessor.py) |
 | `COW_LEA_44` | `COW_LEA_44` | guess | layout/structs.h:78 | layout/structs.h: the named offset used by cow_object_plus_44. generated/all: lea eax, [ecx + 0x44] / ret in f_1002b5a0 (tools/cow/mkaccessor.py) |
@@ -1004,9 +1004,9 @@ blocks the loop; it only means the name is not proven yet.
 
 | id | name | confidence | where | evidence |
 | --- | --- | --- | --- | --- |
-| `0x10487ef5` | `COW_ADDR_UNK_10487EF5` | placeholder | layout/addresses.h:27 | layout/addresses.h: a byte-sized state in .data, all zeros at rest: read `mov al, [X]` at 0x10087110 and written back at 0x10087124, plus `mov [X], bl` at 0x100 |
-| `0x10480adc` | `COW_ADDR_UNK_10480ADC` | placeholder | layout/addresses.h:33 | layout/addresses.h: a dword read only at 0x100a3470 (`mov eax,[X]`) and never written anywhere in the image: a value the game expects to be set externally, or d |
-| `0x10480ab4` | `COW_ADDR_UNK_10480AB4` | placeholder | layout/addresses.h:39 | layout/addresses.h: a dword read at 0x100a34c0 and COMPARED at 0x100a3510 (`cmp ecx,[X]`), never written in the image: a limit or count whose owner sets it befo |
+| `0x10487ef5` | `COW_ADDR_UNK_10487EF5` | placeholder | layout/addresses.h:27 | layout/addresses.h: a byte with a public accessor pair: getter f_10087110 (`mov al,[X]; ret`) and setter f_10087120 (`mov al,[esp+4]; mov [X],al; ret`), plus on |
+| `0x10480adc` | `COW_ADDR_UNK_10480ADC` | placeholder | layout/addresses.h:33 | layout/addresses.h: the dword behind the pure getter f_100a3470 (`mov eax,[X]; ret`), and NEVER written anywhere in generated/all: a value expected to arrive se |
+| `0x10480ab4` | `COW_ADDR_UNK_10480AB4` | placeholder | layout/addresses.h:39 | layout/addresses.h: a dword read by the getter at 0x100a34c0 and COMPARED at 0x100a3510 (`cmp ecx,[X]`), never written in the image: a bound or count the game r |
 | `0x1032d700` | `COW_ADDR_XI_CHOCOBO_ACTOR2_CLASSINFO` | guess | layout/addresses.h:44 | layout/addresses.h: XiChocoboActor2 class descriptor. word[0] points at the image string "XiChocoboActor2" at 0x1035bb64 and the block has the descriptor shape  |
 | `0x1032db30` | `COW_ADDR_XI_COLLISION_ACTOR_CLASSINFO` | guess | layout/addresses.h:49 | layout/addresses.h: CXiCollisionActor class descriptor. word[0] points at the image string "CXiCollisionActor" at 0x1035bb8c and the block has the descriptor sh |
 | `0x1032df74` | `COW_ADDR_ACTOR_TECH_LOAD_POLLING_TASK_CLASSINFO` | guess | layout/addresses.h:59 | layout/addresses.h: ActorTechLoadPollingTask class descriptor: word[0] points at the name string at 0x1035bcd0, word[1]=size 0x3c, word[2]=parent 0x1032c960. Si |
@@ -1014,21 +1014,21 @@ blocks the loop; it only means the name is not proven yet.
 | `0x10330690` | `COW_ADDR_XI_FURNITURE_ACTOR_CLASSINFO` | guess | layout/addresses.h:99 | layout/addresses.h: XiFurnitureActor class descriptor. word[0] points at the image string "XiFurnitureActor" at 0x1035d660 and the block has the descriptor shap |
 | `0x10330ec8` | `COW_ADDR_XI_SKELETON_ACTOR_RES_CLASSINFO` | guess | layout/addresses.h:109 | layout/addresses.h: CXiSkeletonActorRes class descriptor: word[0] -> name string 0x1035f610, word[1]=size 0x48, word[2]=parent 0x1032c960. It is the second entr |
 | `0x103313d8` | `COW_ADDR_XI_SKELETON_ACTOR2_CLASSINFO` | guess | layout/addresses.h:114 | layout/addresses.h: XiSkeletonActor2 class descriptor. word[0] points at the image string "XiSkeletonActor2" at 0x1035fb80 and the block has the descriptor shap |
-| `0x104b1770` | `COW_ADDR_UNK_104B1770` | placeholder | layout/addresses.h:119 | layout/addresses.h: a byte flag written `cl` at 0x100e32b9 and read at 0x100e32c0 - the same 0x100e32xx routine, so a local state byte of that function. |
-| `0x104adde0` | `COW_ADDR_UNK_104ADDE0` | placeholder | layout/addresses.h:124 | layout/addresses.h: the address itself is taken as a value (`mov eax, 0x104adde0` at 0x100dc6d0) and its first dword read at 0x100dc6e4 - a block base passed to |
-| `0x104ca438` | `COW_ADDR_UNK_104CA438` | placeholder | layout/addresses.h:129 | layout/addresses.h: the address is taken as a value twice (0x100f0004, 0x100f0020) and never written: a zeroed block whose address is handed to a callee. |
-| `0x105782a0` | `COW_ADDR_UNK_105782A0` | placeholder | layout/addresses.h:134 | layout/addresses.h: a dword written from eax at 0x1016726a and read at 0x10101350 - a global slot shared between two unrelated functions, zero at rest. |
+| `0x104b1770` | `COW_ADDR_FFXIUSR_SYS_STATE` | guess | layout/addresses.h:119 | layout/addresses.h: the state byte of the ffxiusr.sys registration. Its ONLY writer is f_100e3220 (0x100e32b9: `mov byte ptr [0x104b1770], cl`), whose only stri |
+| `0x104adde0` | `COW_ADDR_UNK_104ADDE0` | placeholder | layout/addresses.h:124 | layout/addresses.h: a block base: `mov eax, 0x104adde0` at 0x100dc6d0 hands the ADDRESS to a callee, and 0x100dc6e4 reads its first dword. Zeroed at rest - a st |
+| `0x104ca438` | `COW_ADDR_UNK_104CA438` | placeholder | layout/addresses.h:129 | layout/addresses.h: a block base: the address itself is loaded twice (0x100f0004 into edx, 0x100f0020 into eax) and passed on; never written. Zeroed at rest. |
+| `0x105782a0` | `COW_ADDR_UNK_105782A0` | placeholder | layout/addresses.h:134 | layout/addresses.h: a dword written from eax at 0x1016726a (f_10167xxx) and read at 0x10101350 - one writer, one reader in two unrelated functions: a hand-off s |
 | `0x104e1708` | `COW_ADDR_UNK_104E1708` | placeholder | layout/addresses.h:139 | layout/addresses.h: STRUCTURE ESTABLISHED, purpose not: a global pointer with a textbook singleton shape. f_1010f8a0 is a pure getter (`mov eax, dword ptr [0x10 |
-| `0x1036cf5c` | `COW_ADDR_UNK_1036CF5C` | placeholder | layout/addresses.h:144 | layout/addresses.h: a byte flag: read `mov al,[X]` at 0x10123ee0, written `mov [X],al` at 0x10123ef4 - a read-modify-write in one function. Zero at rest. |
+| `0x1036cf5c` | `COW_ADDR_UNK_1036CF5C` | placeholder | layout/addresses.h:144 | layout/addresses.h: a byte read at 0x10123ee0 and written back at 0x10123ef4 inside the same function (read-modify-write), zero at rest. A state byte of that ro |
 | `0x1036f854` | `COW_ADDR_UNK_1036F854` | placeholder | layout/addresses.h:149 | layout/addresses.h: the vendor menu-window resource record "menu    iteminfo" in a 20-byte slot, with the next record ("menu    comm...") beginning at +20 - so  |
 | `0x1036fa70` | `COW_ADDR_UNK_1036FA70` | placeholder | layout/addresses.h:154 | layout/addresses.h: the vendor menu-window resource record "menu    iteminfo" in a 20-byte slot followed by zeros, i.e. the tail of its array. HELD AT UNK: 0x10 |
-| `0x10371484` | `COW_ADDR_UNK_10371484` | placeholder | layout/addresses.h:169 | layout/addresses.h: a block base: `mov eax, 0x10371484` at 0x10142710 and 0x10142d90, never written. Its bytes are not printable ASCII, unlike the menu records  |
-| `0x10631ed0` | `COW_ADDR_UNK_10631ED0` | placeholder | layout/addresses.h:194 | layout/addresses.h: a block base: its address is loaded/pushed at 5 sites (0x101773f0, 0x10178baa, 0x10178baf, 0x10178bc9) with one write. Zeroed at rest, in .d |
+| `0x10371484` | `COW_ADDR_UNK_10371484` | placeholder | layout/addresses.h:169 | layout/addresses.h: a block base: `mov eax, 0x10371484` at 0x10142710 and 0x10142d90, never written. Its bytes are not printable ASCII, unlike the menu resource |
+| `0x10631ed0` | `COW_ADDR_UNK_10631ED0` | placeholder | layout/addresses.h:194 | layout/addresses.h: a block base passed to callees at 5 sites (0x101773f0, 0x10178baa/0x10178baf/0x10178bc9 push it) with one write: the static object the 0x101 |
 | `0x1033682c` | `COW_ADDR_XI_ZONE_CLASSINFO` | guess | layout/addresses.h:204 | layout/addresses.h: XiZone class descriptor. word[0] points at the image string "XiZone" at 0x10377c60 and the block has the descriptor shape (word[1]=size 0x1d |
-| `0x10662838` | `COW_ADDR_UNK_10662838` | placeholder | layout/addresses.h:209 | layout/addresses.h: a block base: address taken at 0x101ae5e0/0x101ae79a and cleared with `mov byte ptr [X], 0` at 0x101ae5f0 - a buffer with a leading byte the |
+| `0x10662838` | `COW_ADDR_UNK_10662838` | placeholder | layout/addresses.h:209 | layout/addresses.h: a block base whose leading byte the game clears: `mov eax, 0x10662838` at 0x101ae5e0, `mov byte ptr [X], 0` at 0x101ae5f0, pushed as an argu |
 | `0x10337cc0` | `COW_ADDR_YK_ALBUM_CLASSINFO` | guess | layout/addresses.h:214 | layout/addresses.h: YkAlbum class descriptor. word[0] points at the image string "YkAlbum" at 0x1037ce34 and the block has the descriptor shape (word[1]=size 0x |
 | `0x10337d00` | `COW_ADDR_YK_BITMAP_CLASSINFO` | guess | layout/addresses.h:219 | layout/addresses.h: YkBitmap class descriptor. word[0] points at the image string "YkBitmap" at 0x1037ce70 and the block has the descriptor shape (word[1]=size  |
-| `0x1048098d` | `COW_ADDR_UNK_1048098D` | placeholder | layout/addresses.h:224 | layout/addresses.h: a byte flag: written `bl` at 0x10093793 and a literal 1 at 0x10094346, read at 0x10093e82 and 0x101cc1b0. Zero at rest. Set-once semantics,  |
+| `0x1048098d` | `COW_ADDR_UNK_1048098D` | placeholder | layout/addresses.h:224 | layout/addresses.h: a byte flag in the family that the reset routine f_10093720 clears (0x10093793 writes bl=0 alongside 0x10482f43, 0x10482f44, 0x10487e48, 0x1 |
 | `0x10337d98` | `COW_ADDR_YK_DIARY_CLASSINFO` | guess | layout/addresses.h:229 | layout/addresses.h: YkDiary class descriptor. word[0] points at the image string "YkDiary" at 0x1037d788 and the block has the descriptor shape (word[1]=size 0x |
 | `0x10337dd8` | `COW_ADDR_YK_FURNITURE_CLASSINFO` | guess | layout/addresses.h:234 | layout/addresses.h: YkFurniture class descriptor: word[0] -> name string 0x1037e268, word[1]=size 0xf4, word[2]=parent 0x103515a0 (the parent every Yk*/Ym* desc |
 | `0x10337e4c` | `COW_ADDR_YK_JPG_BIT_CLASSINFO` | guess | layout/addresses.h:239 | layout/addresses.h: YkJpgBit class descriptor. word[0] points at the image string "YkJpgBit" at 0x1037e86c and the block has the descriptor shape (word[1]=size  |

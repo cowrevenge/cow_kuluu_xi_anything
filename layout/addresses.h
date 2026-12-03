@@ -116,7 +116,7 @@
 
 /* A byte the game reads directly at `0x104b1770`. What it holds is not established yet, so the name says so - cow/names.csv carries
    it as confidence=placeholder and docs/cow/NAMES_TODO.md lists it. */
-#define COW_ADDR_UNK_104B1770 0x104B1770u
+#define COW_ADDR_FFXIUSR_SYS_STATE 0x104B1770u
 
 
 /* A static block in the image whose address the game hands out (`mov eax, 0x104adde0` materialises it). What it holds is not established yet, so the name says so - cow/names.csv carries
