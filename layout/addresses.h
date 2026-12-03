@@ -126,7 +126,7 @@
 
 /* A static block in the image whose address the game hands out (`mov eax, 0x104ca438` materialises it). What it holds is not established yet, so the name says so - cow/names.csv carries
    it as confidence=placeholder and docs/cow/NAMES_TODO.md lists it. */
-#define COW_ADDR_UNK_104CA438 0x104CA438u
+#define COW_ADDR_STATIC_STRING_BUFFER 0x104CA438u
 
 
 /* A dword the game reads directly at `0x105782a0`. What it holds is not established yet, so the name says so - cow/names.csv carries

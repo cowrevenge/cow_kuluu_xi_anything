@@ -6,7 +6,7 @@ Every identifier the conversion invented is here until it is backed by evidence 
 through `python tools/cow/rename.py <old> <new> --confirm`. A guess or a placeholder never
 blocks the loop; it only means the name is not proven yet.
 
-- identifiers: **798** (confirmed **266**, guess **512**, placeholder **20**)
+- identifiers: **798** (confirmed **266**, guess **513**, placeholder **19**)
 
 ## function (348)
 
@@ -1015,8 +1015,8 @@ blocks the loop; it only means the name is not proven yet.
 | `0x10330ec8` | `COW_ADDR_XI_SKELETON_ACTOR_RES_CLASSINFO` | guess | layout/addresses.h:109 | layout/addresses.h: CXiSkeletonActorRes class descriptor: word[0] -> name string 0x1035f610, word[1]=size 0x48, word[2]=parent 0x1032c960. It is the second entr |
 | `0x103313d8` | `COW_ADDR_XI_SKELETON_ACTOR2_CLASSINFO` | guess | layout/addresses.h:114 | layout/addresses.h: XiSkeletonActor2 class descriptor. word[0] points at the image string "XiSkeletonActor2" at 0x1035fb80 and the block has the descriptor shap |
 | `0x104b1770` | `COW_ADDR_FFXIUSR_SYS_STATE` | guess | layout/addresses.h:119 | layout/addresses.h: the state byte of the ffxiusr.sys registration. Its ONLY writer is f_100e3220 (0x100e32b9: `mov byte ptr [0x104b1770], cl`), whose only stri |
-| `0x104adde0` | `COW_ADDR_UNK_104ADDE0` | placeholder | layout/addresses.h:124 | layout/addresses.h: a block base: `mov eax, 0x104adde0` at 0x100dc6d0 hands the ADDRESS to a callee, and 0x100dc6e4 reads its first dword. Zeroed at rest - a st |
-| `0x104ca438` | `COW_ADDR_UNK_104CA438` | placeholder | layout/addresses.h:129 | layout/addresses.h: a block base: the address itself is loaded twice (0x100f0004 into edx, 0x100f0020 into eax) and passed on; never written. Zeroed at rest. |
+| `0x104adde0` | `COW_ADDR_UNK_104ADDE0` | placeholder | layout/addresses.h:124 | layout/addresses.h: two accessors and no role. f_100dc6d0 is a getter returning the ADDRESS; f_100dc6e0 reads the dword here and passes it, with two 16-byte buf |
+| `0x104ca438` | `COW_ADDR_STATIC_STRING_BUFFER` | guess | layout/addresses.h:129 | layout/addresses.h: the fixed destination of a strcpy. f_100f0000 does `mov edx, 0x104ca438; sub edx, eax` and then the canonical NUL-terminated byte copy `mov  |
 | `0x104e1708` | `COW_ADDR_UNK_104E1708` | placeholder | layout/addresses.h:139 | layout/addresses.h: STRUCTURE ESTABLISHED, purpose not: a global pointer with a textbook singleton shape. f_1010f8a0 is a pure getter (`mov eax, dword ptr [0x10 |
 | `0x1036cf5c` | `COW_ADDR_UNK_1036CF5C` | placeholder | layout/addresses.h:144 | layout/addresses.h: a byte read at 0x10123ee0 and written back at 0x10123ef4 inside the same function (read-modify-write), zero at rest. A state byte of that ro |
 | `0x1036f854` | `COW_ADDR_UNK_1036F854` | placeholder | layout/addresses.h:149 | layout/addresses.h: the vendor menu-window resource record "menu    iteminfo" in a 20-byte slot, with the next record ("menu    comm...") beginning at +20 - so  |
