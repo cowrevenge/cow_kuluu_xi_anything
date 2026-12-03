@@ -11,13 +11,13 @@
    the thing that decides whether this unit is real. A lift that does not pass cowdiff is not a
    conversion, it is a draft.
 
-   Name: cow_lift_1024c980 (machine guess - no evidence; naming and structs come later, by cluster).
+   Name: dt_15JkJobChangeKindFv (machine guess - no evidence; naming and structs come later, by cluster).
 */
 #include "cow.h"
 #include "lifted_addresses.h"   /* the guest addresses this body mentions - generated, do not hand edit */
 #include "lifted_bridges.h"     /* calls into not-yet-lifted code go through the generated bridges */
 
-void cow_lift_1024c980(Guest* g, CowU32 param_1, CowU32 param_2)
+void dt_15JkJobChangeKindFv(Guest* g, CowU32 param_1, CowU32 param_2)
 {
 /* COW_LIFTED BEGIN - machine translation of the decompiler's output, including its control
    flow. Readability rules do not apply here by design; the file's own header says it is not a
@@ -48,7 +48,7 @@ void cow_adapter_1024c980(Guest* g)
     CowU32 param_2 = rd32((uint32_t)(sp0 + 4u + 0x0u));
     g->esp -= 4u; wr32(g->esp, g->esi); /* 0x1024c980: push esi */
     g->esi = g->ecx;   /* 0x1024c981: the value the entry loaded and the decompiler dropped */
-    cow_lift_1024c980(g, param_1, param_2);
+    dt_15JkJobChangeKindFv(g, param_1, param_2);
 
     { uint32_t v = rd32(g->esp); g->esp += 4u; g->esi = v; } /* pop esi */
     g->esp = sp0; /* where the entry's own `ret` found it: the return-address slot rt_return pops */
