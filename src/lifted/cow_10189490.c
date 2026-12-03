@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=3 */
-void cow_fn_10189490(Guest* g)
+void SetHead__16YmCombineWeatherFP16YmCombineWeather(Guest* g)
 {
     double d19;
     double d23;
@@ -257,7 +257,7 @@ void cow_fn_10189490(Guest* g)
 void cow_adapter_10189490(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_10189490(g);
+    SetHead__16YmCombineWeatherFP16YmCombineWeather(g);
     g->esp = sp0;
     rt_return(g, g->eax, 12u);
 }

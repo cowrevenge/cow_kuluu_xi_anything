@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u32 stack_args=5 */
-uint32_t cow_fn_10083430(Guest* g)
+uint32_t GetTargetAuto__7XiActorFUi(Guest* g)
 {
     double d30;
     uint32_t eax;
@@ -1831,7 +1831,7 @@ int cow_entry_fix_10083430(Guest* g, uint32_t at)
 void cow_adapter_10083430(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    const uint32_t r = cow_fn_10083430(g);
+    const uint32_t r = GetTargetAuto__7XiActorFUi(g);
     g->esp = sp0;
     rt_return(g, r, 0u);
 }
