@@ -1363,6 +1363,16 @@
      "bytes": "&heap+0x1dc040"
     }
    ]
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "keep": "323e1f91675150:4:0",
+   "note": "judge: a state its own search found"
   }
  ],
  "unit": "89d9d14d066f103815f8a8777ebb17f8eec7cb90"

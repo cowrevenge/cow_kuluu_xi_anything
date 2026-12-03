@@ -712,6 +712,26 @@
     "edx": "heap+0x1d8040"
    },
    "keep": "5c0427e8d65b5421:0:1"
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "keep": "323e5e9a6ff8fe:18:0",
+   "note": "judge: a state its own search found"
+  },
+  {
+   "args": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "keep": "323e5e9a6ff8fe:18:0;1,arena+0xe908,-1,4,9f80223b84f727db",
+   "note": "judge: a state its own search found"
   }
  ],
  "unit": "1e629ae14f2c2e3d52cc93d7cc865cc7b9a24629"
