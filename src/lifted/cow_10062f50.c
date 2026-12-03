@@ -10,7 +10,7 @@
 #include "cow_call.h"
 
 /* COW_CONTRACT ret=strict stack_args=0 */
-uint32_t cow_fn_10062f50(Guest* g, uint32_t self, uint32_t arg)
+uint32_t ReleaseTable__8YmSplineFv(Guest* g, uint32_t self, uint32_t arg)
 {
     uint32_t esi = self - 0x34u;
     uint8_t bl = (uint8_t)arg;
@@ -55,7 +55,7 @@ uint32_t cow_fn_10062f50(Guest* g, uint32_t self, uint32_t arg)
 void cow_adapter_10062f50(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t result = cow_fn_10062f50(g, g->ecx, rd32(sp0 + 4u));
+    const uint32_t result = ReleaseTable__8YmSplineFv(g, g->ecx, rd32(sp0 + 4u));
     g->esp = sp0;
     rt_return(g, result, 4u);
 }

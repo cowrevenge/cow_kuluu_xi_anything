@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-uint32_t cow_fn_10071a20(Guest* g)
+uint32_t __dt__14YmSchedulerResFv(Guest* g)
 {
     const uint32_t in_eax = g->eax;
     const uint32_t self = g->ecx;
@@ -21,7 +21,7 @@ uint32_t cow_fn_10071a20(Guest* g)
 void cow_adapter_10071a20(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_10071a20(g);
+    const uint32_t r = __dt__14YmSchedulerResFv(g);
     if (g->esp > sp0)
         return; /* left through a tail call: the callee returned for us */
     g->esp = sp0;

@@ -10,7 +10,7 @@
 #include "cow_call.h"
 
 /* COW_CONTRACT ret=strict stack_args=0 */
-uint32_t cow_fn_101c4cb0(Guest* g, uint32_t self)
+uint32_t unlockEnterKey__18XiTextInputManagerFv(Guest* g, uint32_t self)
 {
     uint32_t new_ecx = rd32(self + 4u);
     return cow_thiscall(g, COW_IMG(0x101c2b50u), new_ecx, 0);
@@ -20,7 +20,7 @@ uint32_t cow_fn_101c4cb0(Guest* g, uint32_t self)
 void cow_adapter_101c4cb0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t result = cow_fn_101c4cb0(g, g->ecx);
+    const uint32_t result = unlockEnterKey__18XiTextInputManagerFv(g, g->ecx);
     g->esp = sp0;
     rt_return(g, result, 8u);   /* target pops 8 */
 }

@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u32 stack_args=0 */
-uint32_t cow_fn_1002c990(Guest* g)
+uint32_t MultiInvGlobalMatrix__9KzElemRefFP5KzSKDP16KzGlobalSkeletonP6KzElem(Guest* g)
 {
     uint32_t eax;
     uint32_t ebx;
@@ -1365,7 +1365,7 @@ int cow_entry_fix_1002c990(Guest* g, uint32_t at)
 void cow_adapter_1002c990(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    const uint32_t r = cow_fn_1002c990(g);
+    const uint32_t r = MultiInvGlobalMatrix__9KzElemRefFP5KzSKDP16KzGlobalSkeletonP6KzElem(g);
     g->esp = sp0;
     rt_return(g, r, 0u);
 }

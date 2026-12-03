@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=f64 stack_args=0 */
-void cow_fn_1005e790(Guest* g)
+void OnDeleteCaster__18PathDriveActorTaskFv(Guest* g)
 {
     const uint32_t self = g->ecx;
 
@@ -20,7 +20,7 @@ void cow_fn_1005e790(Guest* g)
 void cow_adapter_1005e790(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_1005e790(g);
+    OnDeleteCaster__18PathDriveActorTaskFv(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }
