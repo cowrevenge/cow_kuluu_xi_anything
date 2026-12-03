@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=2 */
-void cow_fn_100b4590(Guest* g)
+void CodeMAGICSCHEDULOR_7XiEventFv(Guest* g)
 {
     uint32_t eax;
     uint32_t ecx;
@@ -941,7 +941,7 @@ int cow_entry_fix_100b4590(Guest* g, uint32_t at)
 void cow_adapter_100b4590(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    cow_fn_100b4590(g);
+    CodeMAGICSCHEDULOR_7XiEventFv(g);
     g->esp = sp0;
     rt_return(g, g->eax, 8u);
 }

@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-void cow_fn_100abbd0(Guest* g)
+void OnMove_13XiDancerActorFv(Guest* g)
 {
     uint32_t eax;
     uint32_t ecx;
@@ -200,7 +200,7 @@ int cow_entry_fix_100abbd0(Guest* g, uint32_t at)
 void cow_adapter_100abbd0(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    cow_fn_100abbd0(g);
+    OnMove_13XiDancerActorFv(g);
     if (g->esp > sp0)
         return; /* left through a tail call: the callee returned for us */
     g->esp = sp0;

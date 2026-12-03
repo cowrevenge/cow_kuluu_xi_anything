@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-void cow_fn_100aecc0(Guest* g)
+void EventCharReqDec_Fv(Guest* g)
 {
     double d4;
     uint32_t eax;
@@ -55,7 +55,7 @@ L_100aecdf: ;
 void cow_adapter_100aecc0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_100aecc0(g);
+    EventCharReqDec_Fv(g);
     if (g->esp > sp0)
         return; /* left through a tail call: the callee returned for us */
     g->esp = sp0;

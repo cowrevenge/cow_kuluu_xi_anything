@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=1 */
-void cow_fn_100bc280(Guest* g)
+void ExecProg_7XiEventFs(Guest* g)
 {
     uint32_t t1;
     const uint32_t sp0 = g->esp;
@@ -1114,7 +1114,7 @@ L_100bc957: ;
 void cow_adapter_100bc280(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_100bc280(g);
+    ExecProg_7XiEventFs(g);
     g->esp = sp0;
     rt_return(g, g->eax, 4u);
 }

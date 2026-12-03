@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u32 stack_args=2 */
-uint32_t cow_fn_100cff40(Guest* g)
+uint32_t CollisionMouseCursor_15XiSkeletonActorFPfRf(Guest* g)
 {
     double d100;
     double d101;
@@ -1721,7 +1721,7 @@ int cow_entry_fix_100cff40(Guest* g, uint32_t at)
 void cow_adapter_100cff40(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    const uint32_t r = cow_fn_100cff40(g);
+    const uint32_t r = CollisionMouseCursor_15XiSkeletonActorFPfRf(g);
     g->esp = sp0;
     rt_return(g, r, 8u);
 }

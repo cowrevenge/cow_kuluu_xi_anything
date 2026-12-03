@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u32 stack_args=11 */
-uint32_t cow_fn_100cd920(Guest* g)
+uint32_t SetSystemMotion_15XiSkeletonActorFUiffiffiiff(Guest* g)
 {
     uint32_t cf;
     uint32_t eax;
@@ -2625,7 +2625,7 @@ int cow_entry_fix_100cd920(Guest* g, uint32_t at)
 void cow_adapter_100cd920(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    const uint32_t r = cow_fn_100cd920(g);
+    const uint32_t r = SetSystemMotion_15XiSkeletonActorFUiffiffiiff(g);
     g->esp = sp0;
     rt_return(g, r, 44u);
 }

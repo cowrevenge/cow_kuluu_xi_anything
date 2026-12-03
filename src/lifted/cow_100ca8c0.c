@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-void cow_fn_100ca8c0(Guest* g)
+void BlowBackProc_15XiSkeletonActorFv(Guest* g)
 {
     double d4;
     double d5;
@@ -59,7 +59,7 @@ L_100ca943: ;
 void cow_adapter_100ca8c0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_100ca8c0(g);
+    BlowBackProc_15XiSkeletonActorFv(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }

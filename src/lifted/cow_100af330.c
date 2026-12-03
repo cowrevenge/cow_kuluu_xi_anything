@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=3 */
-void cow_fn_100af330(Guest* g)
+void setworkofs_7XiEventFiii(Guest* g)
 {
     double d5;
     double d6;
@@ -619,7 +619,7 @@ int cow_entry_fix_100af330(Guest* g, uint32_t at)
 void cow_adapter_100af330(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    cow_fn_100af330(g);
+    setworkofs_7XiEventFiii(g);
     g->esp = sp0;
     rt_return(g, g->eax, 12u);
 }

@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=5 */
-void cow_fn_100aa940(Guest* g)
+void SetBlowBack_14XiControlActorFP7XiActorUifff(Guest* g)
 {
     double d24;
     double d30;
@@ -206,7 +206,7 @@ L_100aaad5: ;
 void cow_adapter_100aa940(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_100aa940(g);
+    SetBlowBack_14XiControlActorFP7XiActorUifff(g);
     g->esp = sp0;
     rt_return(g, g->eax, 20u);
 }

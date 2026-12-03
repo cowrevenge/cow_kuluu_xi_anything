@@ -11,13 +11,13 @@
    the thing that decides whether this unit is real. A lift that does not pass cowdiff is not a
    conversion, it is a draft.
 
-   Name: cow_lift_100ae9b0 (machine guess - no evidence; naming and structs come later, by cluster).
+   Name: SetViewMode_Fc (machine guess - no evidence; naming and structs come later, by cluster).
 */
 #include "cow.h"
 #include "lifted_addresses.h"   /* the guest addresses this body mentions - generated, do not hand edit */
 #include "lifted_bridges.h"     /* calls into not-yet-lifted code go through the generated bridges */
 
-int cow_lift_100ae9b0(Guest* g)
+int SetViewMode_Fc(Guest* g)
 {
 /* COW_LIFTED BEGIN - machine translation of the decompiler's output, including its control
    flow. Readability rules do not apply here by design; the file's own header says it is not a
@@ -49,7 +49,7 @@ void cow_adapter_100ae9b0(Guest* g)
 
     { uint32_t A = (uint32_t)(COW_IMG(COW_ADDR_LIFT_10485F7A) + RD); g->eax = (uint32_t)((uint32_t)(int32_t)((int16_t)rd16(A))); }   /* 0x100ae9b0: register eax, replayed as the entry ran it */
     { uint32_t A = (uint32_t)(g->eax * 4 + COW_IMG(COW_ADDR_LIFT_10480AF0) + RD); g->eax = (uint32_t)(rd32(A)); }   /* 0x100ae9b7: register eax, replayed as the entry ran it */
-    if (cow_lift_100ae9b0(g)) {
+    if (SetViewMode_Fc(g)) {
         /* INTRA-BODY TAIL CALL out of 1 site(s): 0x100ae9d8 -> jmp 0x100a8cc0. The target's own `ret` returned for this
            entry, so the pops, the esp restore and rt_return below describe a `ret` this path never
            executed. Returning here is what keeps the frame whole. */

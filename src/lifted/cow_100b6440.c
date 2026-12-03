@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-void cow_fn_100b6440(Guest* g)
+void CodeDEFCAMERA_7XiEventFv(Guest* g)
 {
     double d13;
     double d16;
@@ -423,7 +423,7 @@ int cow_entry_fix_100b6440(Guest* g, uint32_t at)
 void cow_adapter_100b6440(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    cow_fn_100b6440(g);
+    CodeDEFCAMERA_7XiEventFv(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }
