@@ -1,5 +1,5 @@
 {
- "comment": "tools/cow/hunt/thunkseeds.py: the states of the method this adjustor thunk jumps into, with the pointer moved back by what the thunk adds",
+ "comment": "synthesized by tools/cow/rise/seek.py through tools/cow/aim.py - states that take the branches random states do not; regenerated, never hand-edited",
  "states": [
   {
    "note": "thunk: a state 0x1025f950 is proven with, arg0 moved by 4",
@@ -27,5 +27,6 @@
     }
    ]
   }
- ]
+ ],
+ "unit": "8433c46d336710b7f125f091b7147c945954e6ed"
 }

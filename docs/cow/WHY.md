@@ -2,15 +2,15 @@
 
 <!-- written by tools/cow/why_table.py (cycle step 8) - do not edit -->
 
-Judge `bc154ee97832`. Every function on the scoreboard that is not proven, by reason; 161 functions, 1.80% of the code bytes. One row per function: [WHY.csv](WHY.csv).
+Judge `bc154ee97832`. Every function on the scoreboard that is not proven, by reason; 153 functions, 1.77% of the code bytes. One row per function: [WHY.csv](WHY.csv).
 
 | state | reason | functions | % of code bytes |
 | --- | --- | ---: | ---: |
 | parked (no unit) | lifts; the judge used up its budget on the lift (timeout): booked, and it will be asked again only when the lifter writes a different text | 7 | 0.33% |
-| silver | states reach 70-99% of its blocks; rise's own lift: silver | 9 | 0.21% |
+| silver | states reach 70-99% of its blocks; rise's own lift: silver | 8 | 0.19% |
 | parked (no unit) | lifts; judge: memory | 9 | 0.16% |
 | silver | states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 7 | 0.15% |
-| parked (no unit) | lifts; judge: compile_blocked | 21 | 0.12% |
+| parked (no unit) | lifts; judge: compile_blocked | 20 | 0.12% |
 | weak | states reach under 30% of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 2 | 0.09% |
 | parked (no unit) | lifts; the judge used up its budget on the lift (timeout, wall timeout): booked, and it will be asked again only when the lifter writes a different text | 1 | 0.09% |
 | parked (no unit) | lifts; judge: no clean state | 28 | 0.08% |
@@ -39,7 +39,6 @@ Judge `bc154ee97832`. Every function on the scoreboard that is not proven, by re
 | fail | fail: eax | 6 | 0.00% |
 | parked (no unit) | lifts; the judge used up its budget on the lift (fail, no clean state): booked, and it will be asked again only when the lifter writes a different text | 2 | 0.00% |
 | fail | fail: callee-saved register | 1 | 0.00% |
-| fail | fail: fault | 6 | 0.00% |
 | silver | states reach 70-99% of its blocks; rise refuses: verbatim instruction on esp: pushal | 1 | 0.00% |
 | silver | states reach 70-99% of its blocks; rise refuses: verbatim instruction on esp: pushfd | 1 | 0.00% |
 | fail | fail: edx | 2 | 0.00% |
@@ -51,4 +50,4 @@ Every instruction site a weak or silver unit never reached in a clean state, gro
 
 | why | sites | units |
 | --- | ---: | ---: |
-| no site list from this judge yet | 0 | 32 |
+| no site list from this judge yet | 0 | 31 |
