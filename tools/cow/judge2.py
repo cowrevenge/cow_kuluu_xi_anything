@@ -1182,23 +1182,22 @@ def judge_id(root):
 # nothing is carried and everything is judged again, as it always was. The next judge change sets CARRY_FROM to
 # the id this one has, and rewrites carries() for what it changes: a carries() left as it is names the wrong
 # changes, so it is checked against CARRY_FROM before anything is carried.
-CARRY_FROM = "227c90b303ea"
-CARRY_FOR = "judge 21"
+CARRY_FROM = "802b2f38c1a3"
+CARRY_FOR = "judge 22"
 
 
 def carries(index, entry, rec):
-    """Judge 21 changes three things, and each reaches only some verdicts:
-      - the row clock in side B (cowdiff.c): only a row that ended `timeout` ever ran that code;
-      - PIN_STUBS_MAX 32 -> 128: no state on disk answers more than 32 callees (the tools capped them at 32);
-      - no sites behind esp tested for null (_after_esp_test): only a body with that shape.
-    A `no clean state` row is asked again too: the states lanes may have written states for it since (the
-    adjustor thunks' come with this change), and it is a short row."""
-    if (rec.get("tier") or "") == "timeout" or "timeout" in (rec.get("why") or ""):
-        return False
-    if "no clean state" in (rec.get("why") or ""):
-        return False
-    ins = _flow(index, entry)
-    return not (ins and _after_esp_test(index, entry, ins))
+    """Judge 22 changes one thing: THE LAST STRETCH (cowdiff.c), a row that has reached every site with no
+    mismatch and is short only of clean states runs on past its budget. Only such a row ever ran that code: a
+    silver or weak verdict that reached every site. Every other verdict of judge 21 stands (a gold row stopped
+    at its hundredth clean state; an incomplete one stops at the budget as before)."""
+    if (rec.get("tier") or "") not in ("silver", "weak"):
+        return True
+    try:
+        got, total = (int(x) for x in str(rec.get("blocks") or "").split("/"))
+    except ValueError:
+        return True
+    return not (total and got == total)
 
 
 def carry_forward(root, jid, index=None):

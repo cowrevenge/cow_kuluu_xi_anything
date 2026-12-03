@@ -870,9 +870,17 @@ static unsigned g_tick;
    time(NULL) has one-second granularity, which is coarse for a budget measured in tens of seconds and
    exactly right for the 120s it is racing; the alternative is a QueryPerformanceCounter call on a path
    that every memory reference in the image samples. */
+/* THE LAST STRETCH (judge 22). A row that has reached every site, with no mismatch, and is short only of clean
+   states when its CPU budget runs out, runs on for up to STRETCH times the budget, until it has them or that is
+   spent. Slow originals were silver for the count alone: 0x102a3f10 85/85 sites and 67 clean states in its 170,
+   0x10299930 45/45 and 85 in 182, 0x10291190 36/36 and 41 in 81 - every site reached, every state agreeing,
+   and the row's 30 CPU-seconds over before the hundredth clean state. It adds no state of any other kind: a row
+   that is not complete, or has a mismatch, stops at the budget as before. Set between states (row loop). */
+#define STRETCH 3
+static int g_stretch;
 static const char* budget_expired(void)
 {
-    if (g_row_budget && (row_cpu_now() - g_row_start) > g_row_budget)
+    if (g_row_budget && (row_cpu_now() - g_row_start) > (g_stretch ? STRETCH * g_row_budget : g_row_budget))
         return "timeout";
     if (g_row_wall_budget && (time(NULL) - g_row_start_wall) > g_row_wall_budget)
         return "wall timeout";
@@ -3494,8 +3502,10 @@ static EntryRun run_entry(uint32_t seed, uint32_t states, uint32_t nargs, int qu
     g_row_start = row_cpu_now();
     g_row_start_wall = time(NULL);
 
+    g_stretch = 0;
     for (uint32_t st = 0; st < r.total_states; ++st)
     {
+        g_stretch = g_clean_target && !r.mismatches && r.clean && r.clean < g_clean_target && cov_complete();
         const char* blew = budget_expired();
         if (blew && !r.mismatches && r.clean)
         {
