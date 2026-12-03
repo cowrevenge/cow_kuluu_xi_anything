@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-uint32_t cow_fn_100424f0(Guest* g)
+uint32_t GetRuntimeClass__14YmDistProgElemCFv(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
     const uint32_t in_eax = g->eax;
@@ -22,7 +22,7 @@ uint32_t cow_fn_100424f0(Guest* g)
 void cow_adapter_100424f0(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    const uint32_t r = cow_fn_100424f0(g);
+    const uint32_t r = GetRuntimeClass__14YmDistProgElemCFv(g);
     if (g->esp > sp0)
         return; /* left through a tail call: the callee returned for us */
     g->esp = sp0;
