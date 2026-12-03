@@ -10,14 +10,13 @@
    Proven only by: tools/cow/ghidra/lift_proof.py - differential against the generated original, which is
    the thing that decides whether this unit is real. A lift that does not pass cowdiff is not a
    conversion, it is a draft.
-
-   Name: cow_lift_101c3f40 (machine guess - no evidence; naming and structs come later, by cluster).
+   Name: __ct__18XiTextInputContextF14XI_CONTEXTTYPEiPvPF12FS_TEXTINPUTPcPv_vPciii (upstream PS2 symbol for this address, cow/names.csv confidence=upstream-high; the body is still the machine lift).
 */
 #include "cow.h"
 #include "lifted_addresses.h"   /* the guest addresses this body mentions - generated, do not hand edit */
 #include "lifted_bridges.h"     /* calls into not-yet-lifted code go through the generated bridges */
 
-void cow_lift_101c3f40(Guest* g, int32_t param_1, CowU32 param_2, int32_t param_3, CowU32 param_4)
+void __ct__18XiTextInputContextF14XI_CONTEXTTYPEiPvPF12FS_TEXTINPUTPcPv_vPciii(Guest* g, int32_t param_1, CowU32 param_2, int32_t param_3, CowU32 param_4)
 {
 /* COW_LIFTED BEGIN - machine translation of the decompiler's output, including its control
    flow. Readability rules do not apply here by design; the file's own header says it is not a
@@ -66,7 +65,7 @@ void cow_adapter_101c3f40(Guest* g)
     CowU32 param_4 = rd32((uint32_t)(sp0 + 4u + 0x8u));
     { uint32_t A = (uint32_t)(g->ecx + 0x8u); g->eax = (uint32_t)(rd32(A)); }   /* 0x101c3f40: register eax, replayed as the entry ran it */
     { uint32_t a = g->eax; uint32_t b = (uint32_t)0x3u; uint32_t r = (uint32_t)(a - b); g->eax = (uint32_t)(r); }   /* 0x101c3f43: register eax, replayed as the entry ran it */
-    cow_lift_101c3f40(g, param_1, param_2, param_3, param_4);
+    __ct__18XiTextInputContextF14XI_CONTEXTTYPEiPvPF12FS_TEXTINPUTPcPv_vPciii(g, param_1, param_2, param_3, param_4);
 
 
     g->esp = sp0; /* where the entry's own `ret` found it: the return-address slot rt_return pops */

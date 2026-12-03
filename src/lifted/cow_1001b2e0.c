@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=2 */
-void cow_fn_1001b2e0(Guest* g)
+void GetRuntimeClass__5KzQueCFv(Guest* g)
 {
     uint32_t eax;
     uint32_t ebx;
@@ -119,7 +119,7 @@ L_1001b31c: ;
 void cow_adapter_1001b2e0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_1001b2e0(g);
+    GetRuntimeClass__5KzQueCFv(g);
     g->esp = sp0;
     rt_return(g, g->eax, 8u);
 }

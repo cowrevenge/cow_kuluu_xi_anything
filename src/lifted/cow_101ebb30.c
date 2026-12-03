@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=2 */
-uint32_t cow_fn_101ebb30(Guest* g)
+uint32_t RecvGuildOpen__14YkWndGuildMainFP7GC_ZONEP19GP_GAME_PACKET_HEADP14_GP_GUILD_OPEN(Guest* g)
 {
     uint32_t t1;
     uint32_t t2;
@@ -33,7 +33,7 @@ uint32_t cow_fn_101ebb30(Guest* g)
 void cow_adapter_101ebb30(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_101ebb30(g);
+    const uint32_t r = RecvGuildOpen__14YkWndGuildMainFP7GC_ZONEP19GP_GAME_PACKET_HEADP14_GP_GUILD_OPEN(g);
     g->esp = sp0;
     rt_return(g, r, 0u);
 }

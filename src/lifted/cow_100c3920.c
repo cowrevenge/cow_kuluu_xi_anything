@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=1 */
-void cow_fn_100c3920(Guest* g)
+void GetModelNum__11XiLiftActorFv(Guest* g)
 {
     uint32_t edx;
     uint32_t esi;
@@ -77,7 +77,7 @@ L_100c3960: ;
 void cow_adapter_100c3920(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_100c3920(g);
+    GetModelNum__11XiLiftActorFv(g);
     g->esp = sp0;
     rt_return(g, g->eax, 4u);
 }

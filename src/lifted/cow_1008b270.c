@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u32 stack_args=2 */
-uint32_t cow_fn_1008b270(Guest* g)
+uint32_t CheckReadMotion__10XiAtelBuffFi(Guest* g)
 {
     uint32_t edx;
     uint32_t t1;
@@ -44,7 +44,7 @@ L_1008b29b: ;
 void cow_adapter_1008b270(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_1008b270(g);
+    const uint32_t r = CheckReadMotion__10XiAtelBuffFi(g);
     g->esp = sp0;
     rt_return(g, r, 8u);
 }

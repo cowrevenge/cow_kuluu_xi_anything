@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=2 */
-void cow_fn_10035e30(Guest* g)
+void SetEffectVolume__11YmSoundElemFf(Guest* g)
 {
     uint32_t eax;
     uint32_t edx;
@@ -59,7 +59,7 @@ void cow_fn_10035e30(Guest* g)
 void cow_adapter_10035e30(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_10035e30(g);
+    SetEffectVolume__11YmSoundElemFf(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }

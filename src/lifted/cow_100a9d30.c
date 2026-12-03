@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-void cow_fn_100a9d30(Guest* g)
+void SetTarget__14XiControlActorFP7XiActor(Guest* g)
 {
     uint32_t eax;
     uint32_t edi;
@@ -62,7 +62,7 @@ void cow_fn_100a9d30(Guest* g)
 void cow_adapter_100a9d30(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_100a9d30(g);
+    SetTarget__14XiControlActorFP7XiActor(g);
     if (g->esp > sp0)
         return; /* left through a tail call: the callee returned for us */
     g->esp = sp0;

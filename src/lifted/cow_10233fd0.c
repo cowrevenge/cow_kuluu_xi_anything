@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=1 */
-void cow_fn_10233fd0(Guest* g)
+void Calculate_Chances__Fv(Guest* g)
 {
     uint32_t eax;
     uint32_t edx;
@@ -42,7 +42,7 @@ L_10233ffe: ;
 void cow_adapter_10233fd0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_10233fd0(g);
+    Calculate_Chances__Fv(g);
     g->esp = sp0;
     rt_return(g, g->eax, 4u);
 }
