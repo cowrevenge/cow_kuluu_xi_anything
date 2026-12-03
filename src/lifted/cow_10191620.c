@@ -11,13 +11,13 @@
    the thing that decides whether this unit is real. A lift that does not pass cowdiff is not a
    conversion, it is a draft.
 
-   Name: cow_lift_10191620 (machine guess - no evidence; naming and structs come later, by cluster).
+   Name: getRow_10FsCSKLogicFi18fsCSKKeyboardState14fsCSKSelection (machine guess - no evidence; naming and structs come later, by cluster).
 */
 #include "cow.h"
 #include "lifted_addresses.h"   /* the guest addresses this body mentions - generated, do not hand edit */
 #include "lifted_bridges.h"     /* calls into not-yet-lifted code go through the generated bridges */
 
-void cow_lift_10191620(Guest* g, CowU32 param_1, int32_t param_2, CowU32 param_3)
+void getRow_10FsCSKLogicFi18fsCSKKeyboardState14fsCSKSelection(Guest* g, CowU32 param_1, int32_t param_2, CowU32 param_3)
 {
 /* COW_LIFTED BEGIN - machine translation of the decompiler's output, including its control
    flow. Readability rules do not apply here by design; the file's own header says it is not a
@@ -107,7 +107,7 @@ void cow_adapter_10191620(Guest* g)
     CowU32 param_3 = rd32((uint32_t)(sp0 + 4u + 0x8u));
     g->eax = param_3;   /* 0x10191620: the value the entry loaded and the decompiler dropped */
     { { uint32_t a = g->eax; uint32_t r = (uint32_t)(a - 1u); g->eax = (uint32_t)(r); }; }   /* 0x10191624: register eax, replayed as the entry ran it */
-    cow_lift_10191620(g, param_1, param_2, param_3);
+    getRow_10FsCSKLogicFi18fsCSKKeyboardState14fsCSKSelection(g, param_1, param_2, param_3);
 
 
     g->esp = sp0; /* where the entry's own `ret` found it: the return-address slot rt_return pops */

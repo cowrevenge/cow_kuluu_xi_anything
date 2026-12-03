@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-void cow_fn_1018a340(Guest* g)
+void MakeCurrentWeather_16YmCombineWeatherFv(Guest* g)
 {
     double d103;
     uint32_t eax;
@@ -550,7 +550,7 @@ L_1018a757: ;
 void cow_adapter_1018a340(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_1018a340(g);
+    MakeCurrentWeather_16YmCombineWeatherFv(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }

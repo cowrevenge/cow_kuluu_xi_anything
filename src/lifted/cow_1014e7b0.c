@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=2 */
-uint32_t cow_fn_1014e7b0(Guest* g)
+uint32_t OnKeyDown_9CTkSocialFss(Guest* g)
 {
     uint32_t eax;
     uint32_t ecx;
@@ -1065,7 +1065,7 @@ int cow_entry_fix_1014e7b0(Guest* g, uint32_t at)
 void cow_adapter_1014e7b0(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    const uint32_t r = cow_fn_1014e7b0(g);
+    const uint32_t r = OnKeyDown_9CTkSocialFss(g);
     g->esp = sp0;
     rt_return(g, r, 8u);
 }

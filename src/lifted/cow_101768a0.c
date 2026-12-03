@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u32 stack_args=3 */
-uint32_t cow_fn_101768a0(Guest* g)
+uint32_t pc_KO_RectData_SegFaceTest(Guest* g)
 {
     double d1;
     double d10;
@@ -258,7 +258,7 @@ L_10176db7: ;
 void cow_adapter_101768a0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_101768a0(g);
+    const uint32_t r = pc_KO_RectData_SegFaceTest(g);
     g->esp = sp0;
     rt_return(g, r, 12u);
 }

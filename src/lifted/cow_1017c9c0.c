@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=3 */
-void cow_fn_1017c9c0(Guest* g)
+void DrawBGModel_14KO_MapLocationFP6KO_VumR6MATRIXPA4_fi(Guest* g)
 {
     double d10;
     double d11;
@@ -7976,7 +7976,7 @@ int cow_entry_fix_1017c9c0(Guest* g, uint32_t at)
 void cow_adapter_1017c9c0(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    cow_fn_1017c9c0(g);
+    DrawBGModel_14KO_MapLocationFP6KO_VumR6MATRIXPA4_fi(g);
     g->esp = sp0;
     rt_return(g, g->eax, 12u);
 }

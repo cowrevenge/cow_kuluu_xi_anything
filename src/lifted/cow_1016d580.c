@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=4 */
-void cow_fn_1016d580(Guest* g)
+void CollisionDetect_FPvPA4_fPfPA4_fPfiii(Guest* g)
 {
     double d1;
     double d10;
@@ -747,7 +747,7 @@ int cow_entry_fix_1016d580(Guest* g, uint32_t at)
 void cow_adapter_1016d580(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    cow_fn_1016d580(g);
+    CollisionDetect_FPvPA4_fPfPA4_fPfiii(g);
     g->esp = sp0;
     rt_return(g, g->eax, 16u);
 }

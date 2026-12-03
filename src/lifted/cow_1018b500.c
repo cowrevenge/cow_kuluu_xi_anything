@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=1 */
-uint32_t cow_fn_1018b500(Guest* g)
+uint32_t OpenByDvdPos_6XiZoneFi(Guest* g)
 {
     uint32_t eax;
     uint32_t ecx;
@@ -503,7 +503,7 @@ int cow_entry_fix_1018b500(Guest* g, uint32_t at)
 void cow_adapter_1018b500(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    const uint32_t r = cow_fn_1018b500(g);
+    const uint32_t r = OpenByDvdPos_6XiZoneFi(g);
     if (g->esp > sp0)
         return; /* left through a tail call: the callee returned for us */
     g->esp = sp0;

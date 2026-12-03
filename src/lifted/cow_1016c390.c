@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u16 stack_args=2 */
-uint32_t cow_fn_1016c390(Guest* g)
+uint32_t CollisionBBX_FPA4_fPA4_ff(Guest* g)
 {
     double d1;
     double d10;
@@ -147,7 +147,7 @@ L_1016c5b4: ;
 void cow_adapter_1016c390(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_1016c390(g);
+    const uint32_t r = CollisionBBX_FPA4_fPA4_ff(g);
     g->esp = sp0;
     rt_return(g, r, 8u);
 }

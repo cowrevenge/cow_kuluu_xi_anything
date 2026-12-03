@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u32 stack_args=3 */
-uint32_t cow_fn_1018a7a0(Guest* g)
+uint32_t ct_16YmCombineWeatherFP6XiAreaUi10XiDateTime(Guest* g)
 {
     uint32_t eax;
     uint32_t ebp;
@@ -402,7 +402,7 @@ L_1018aa39: ;
 void cow_adapter_1018a7a0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_1018a7a0(g);
+    const uint32_t r = ct_16YmCombineWeatherFP6XiAreaUi10XiDateTime(g);
     g->esp = sp0;
     rt_return(g, r, 12u);
 }

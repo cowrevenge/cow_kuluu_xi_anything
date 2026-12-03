@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=5 */
-void cow_fn_1016dfd0(Guest* g)
+void CheckChips_14KO_MapLocationFiiPfPA4_fPf(Guest* g)
 {
     double d1;
     double d10;
@@ -463,7 +463,7 @@ L_1016e50e: ;
 void cow_adapter_1016dfd0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_1016dfd0(g);
+    CheckChips_14KO_MapLocationFiiPfPA4_fPf(g);
     g->esp = sp0;
     rt_return(g, g->eax, 20u);
 }

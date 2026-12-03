@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=1 */
-uint32_t cow_fn_10188190(Guest* g)
+uint32_t ColorCorrect_6XiAreaFP9XiWeather(Guest* g)
 {
     double d10;
     double d101;
@@ -562,7 +562,7 @@ L_10188857: ;
 void cow_adapter_10188190(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_10188190(g);
+    const uint32_t r = ColorCorrect_6XiAreaFP9XiWeather(g);
     g->esp = sp0;
     rt_return(g, r, 4u);
 }

@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=1 */
-uint32_t cow_fn_1018b010(Guest* g)
+uint32_t SetDefault_9XiWeatherFP9XiWeather(Guest* g)
 {
     uint32_t eax;
     uint32_t ecx;
@@ -163,7 +163,7 @@ L_1018b0a3: ;
 void cow_adapter_1018b010(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_1018b010(g);
+    const uint32_t r = SetDefault_9XiWeatherFP9XiWeather(g);
     if (g->esp > sp0)
         return; /* left through a tail call: the callee returned for us */
     g->esp = sp0;

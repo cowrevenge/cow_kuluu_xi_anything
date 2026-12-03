@@ -10,7 +10,7 @@
 #include "cow_call.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-void cow_fn_1018c4d0(Guest* g)
+void EnableGameTimer_10XiDateTimeFv(Guest* g)
 {
     wr8(COW_IMG(0x10377c6cu), (uint8_t)1u);
 
@@ -27,7 +27,7 @@ void cow_fn_1018c4d0(Guest* g)
 void cow_adapter_1018c4d0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_1018c4d0(g);
+    EnableGameTimer_10XiDateTimeFv(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }

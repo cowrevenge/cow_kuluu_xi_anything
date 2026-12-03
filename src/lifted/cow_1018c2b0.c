@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-void cow_fn_1018c2b0(Guest* g)
+void SysMove_10XiDateTimeFv(Guest* g)
 {
     double d29;
     double d34;
@@ -235,7 +235,7 @@ L_1018c421: ;
 void cow_adapter_1018c2b0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_1018c2b0(g);
+    SysMove_10XiDateTimeFv(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }

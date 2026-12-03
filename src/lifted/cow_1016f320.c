@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=2 */
-void cow_fn_1016f320(Guest* g)
+void InterpolatePosition_FPfPfPfPf(Guest* g)
 {
     double d10;
     double d11;
@@ -359,7 +359,7 @@ L_1016f6b1: ;
 void cow_adapter_1016f320(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_1016f320(g);
+    InterpolatePosition_FPfPfPfPf(g);
     g->esp = sp0;
     rt_return(g, g->eax, 8u);
 }

@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=1 */
-void cow_fn_10187720(Guest* g)
+void SetSunMoonTime_6XiAreaF10XiDateTime(Guest* g)
 {
     double d1;
     double d148;
@@ -2923,7 +2923,7 @@ int cow_entry_fix_10187720(Guest* g, uint32_t at)
 void cow_adapter_10187720(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    cow_fn_10187720(g);
+    SetSunMoonTime_6XiAreaF10XiDateTime(g);
     g->esp = sp0;
     rt_return(g, g->eax, 4u);
 }
