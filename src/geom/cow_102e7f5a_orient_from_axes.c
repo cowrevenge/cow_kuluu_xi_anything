@@ -43,10 +43,14 @@
                                 NULL passed when it is. NaN is unordered, hence even parity, hence it
                                 RUNS the block - which is why the predicate is written as a comparison
                                 against the image's own zero and not as a bit test on the sign
-   - the trig is of the NEGATED angle, and both calls get the same value .. `fld [0x1032a3d0]` (which is
-                                0xbf800000, -1.0f) then `fmul st(1)` (0x102e7fb0) - side A's own line is
+   - the trig is of MINUS HALF the angle, and both calls get the same value .. `fld [0x1032a3d0]` (which
+                                is 0xbf000000, -0.5f, read out of the image rather than assumed) then
+                                `fmul st(1)` (0x102e7fb0) - side A's own line is
                                 `x87_s0 = fr_cw(x87_cw, x87_s0 * x87_s1)`, i.e. st(0)*st(1), so the
-                                product is -1.0f*angle and NOT an angle scaled by some constant - then
+                                product IS a scaled angle: -0.5f*angle, the half angle with its sign
+                                turned. An earlier reading here said the constant was -1.0f and the
+                                product therefore unscaled; the bytes at the loaded address say
+                                otherwise - then
                                 `fld st(0)` (0x102e7fb2) so `fsin` (0x102e7fb4) and `fcos` (0x102e7fb9)
                                 see one value, stored at [ebp-0x2c] and [ebp-0x28] with the two zeros at
                                 [ebp-0x34] and [ebp-0x30]. The angle itself is left on the stack by the
@@ -102,10 +106,11 @@
 #include "cow.h"
 
 /* The trig group the entry writes when the angle is not zero: two zeros, then the sine and the cosine
-   of the angle negated by the image's own -1.0f, in the order [ebp-0x34,-0x30,-0x2c,-0x28]. Returns 0
-   when the group must not exist at all, which is also when the entry passes NULL for it - the same
-   comparison, read twice. */
-int cow_orient_trig_group(float angle, float zero, float neg_one, float trig[4])
+   of HALF the angle, negated - the multiplier is the image's own -0.5f at 0x1032a3d0, not a -1.0f, so
+   the entry is building from the half angle (sin(t/2), cos(t/2)). In the order
+   [ebp-0x34,-0x30,-0x2c,-0x28]. Returns 0 when the group must not exist at all, which is also when the
+   entry passes NULL for it - the same comparison, read twice. */
+int cow_orient_trig_group(float angle, float zero, float neg_half, float trig[4])
 {
     if (angle == zero) {
         /* +0.0f and -0.0f both compare equal, which is the single case whose C3/C2 popcount is odd and
@@ -113,7 +118,7 @@ int cow_orient_trig_group(float angle, float zero, float neg_one, float trig[4])
            the group IS produced - as it is in the original, where unordered leaves both bits set. */
         return 0;
     }
-    const double t = (double)neg_one * (double)angle; /* 0x102e7faa-0x102e7fb0, exact in double */
+    const double t = (double)neg_half * (double)angle; /* 0x102e7faa-0x102e7fb0, exact in double */
     trig[0] = 0.0f; /* 0x102e7fa0-0x102e7fa2: `fldz`/`fstp` - a positive zero, not a negated one */
     trig[1] = 0.0f; /* 0x102e7fa5-0x102e7fa7 */
     trig[2] = (float)sin(t); /* 0x102e7fb4-0x102e7fb6; side A calls the same CRT sin, at the same width */
@@ -172,9 +177,9 @@ void cow_adapter_102e7f5a(Guest* g)
        entry loads it, and the two tests on it are the same test. */
     const float angle = rdf32((uint32_t)(g->ebp + 0x1cu)); /* 0x102e7f90: fld [ebp+0x1c] */
     const float zero = rdf32(COW_ADDR_FLOAT_ZERO_103295D8); /* 0x103295d8: the guard, +0.0f */
-    const float neg_one = rdf32(COW_ADDR_FLOAT_NEG_ONE); /* 0x1032a3d0: -1.0f, the negation */
+    const float neg_half = rdf32(COW_ADDR_FLOAT_NEG_ONE_HALF); /* 0x1032a3d0: -0.5f, the half-angle scale */
     float trig[4];
-    const int have_trig = cow_orient_trig_group(angle, zero, neg_one, trig);
+    const int have_trig = cow_orient_trig_group(angle, zero, neg_half, trig);
     if (have_trig) { /* 0x102e7fa0-0x102e7fbb, in the order the stores happen */
         wrf32((uint32_t)(g->ebp - 0x34u), trig[0]);
         wrf32((uint32_t)(g->ebp - 0x30u), trig[1]);

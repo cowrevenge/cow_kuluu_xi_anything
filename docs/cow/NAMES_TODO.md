@@ -6,7 +6,7 @@ Every identifier the conversion invented is here until it is backed by evidence 
 through `python tools/cow/rename.py <old> <new> --confirm`. A guess or a placeholder never
 blocks the loop; it only means the name is not proven yet.
 
-- identifiers: **798** (confirmed **530**, guess **251**, placeholder **17**)
+- identifiers: **894** (confirmed **625**, guess **250**, placeholder **19**)
 
 ## function (348)
 
@@ -43,7 +43,7 @@ blocks the loop; it only means the name is not proven yet.
 | `0x102d9502` | `cow_plane_offset_from_apex` | guess | src/geom/cow_102d9502_plane_from_three_points.c:160 | src/geom/cow_102d9502_plane_from_three_points.c - minus the dot product of the vector the OBJECT holds with the apex, summed z then y then x (0x102d9585-0x102d9 |
 | `0x102da2b2` | `cow_reflection_matrix_from_plane` | guess | src/geom/cow_102da2b2_reflection_matrix_from_plane.c:81 | I - 2nn^T with -2dn in the fourth column and 1.0f at +0x3c is the mirror in the plane n.x + d = 0 and nothing else; the four floats it reads are the ones f_102d |
 | `0x102da1d8` | `cow_matrix_from_plane_and_vector` | guess | src/geom/cow_102da1d8_matrix_from_plane_and_vector.c:100 | (q.e)I - q e^T annihilates q, and with e = q a unit vector it is the projection onto the plane perpendicular to q - the shape of the matrix built at 0x102da227- |
-| `0x102e7f5a` | `cow_orient_from_axes` | guess | src/geom/cow_102e7f5a_orient_from_axes.c:96 | three optional caller pairs of floats each with an immediate third component, an angle turned into sin(-angle) and cos(-angle), a 72-byte buffer filled by the g |
+| `0x102e7f5a` | `cow_orient_from_axes` | guess | src/geom/cow_102e7f5a_orient_from_axes.c:100 | three optional caller pairs of floats each with an immediate third component, an angle turned into sin(-angle) and cos(-angle), a 72-byte buffer filled by the g |
 | `0x102d7ef1` | `cow_transform_from_scale_and_orientation` | guess | src/geom/cow_102d7ef1_transform_from_scale_and_orientation.c:93 | a 4x4 float matrix cleared to a uniform scale on the diagonal (one fld of [ebp+0xc] feeding the stores at +0x00, +0x14, +0x28) with 1.0f at +0x3c, its translati |
 | `0x102d7c47` | `cow_rotation_matrix_from_axis_angle` | guess | src/geom/cow_102d7c47_rotation_matrix_from_axis_angle.c:141 | sixteen float stores at [arg0] forming the row-vector rotation matrix about the caller's axis, weighted by (1-cos) with a sine skew of opposite sign either side |
 | `0x102d8019` | `cow_view_matrix_from_eye_at_up` | guess | src/geom/cow_102d8019_view_matrix_from_eye_at_up.c:106 | sixteen float stores at [arg0]: the upper-left 3x3 is [n \| u \| d] where d = normalise(eye - at), n = normalise(up x d) and u = d x n, the fourth column is +0. |
@@ -217,7 +217,7 @@ blocks the loop; it only means the name is not proven yet.
 | `0x102d9502` | `cow_plane_offset_from_apex` | guess | src/geom/cow_102d9502_plane_from_three_points.c:160 | src/geom/cow_102d9502_plane_from_three_points.c - minus the dot product of the vector the OBJECT holds with the apex, summed z then y then x (0x102d9585-0x102d9 |
 | `0x102da2b2` | `cow_reflection_matrix_from_plane` | guess | src/geom/cow_102da2b2_reflection_matrix_from_plane.c:81 | I - 2nn^T with -2dn in the fourth column and 1.0f at +0x3c is the mirror in the plane n.x + d = 0 and nothing else; the four floats it reads are the ones f_102d |
 | `0x102da1d8` | `cow_matrix_from_plane_and_vector` | guess | src/geom/cow_102da1d8_matrix_from_plane_and_vector.c:100 | (q.e)I - q e^T annihilates q, and with e = q a unit vector it is the projection onto the plane perpendicular to q - the shape of the matrix built at 0x102da227- |
-| `0x102e7f5a` | `cow_orient_from_axes` | guess | src/geom/cow_102e7f5a_orient_from_axes.c:96 | three optional caller pairs of floats each with an immediate third component, an angle turned into sin(-angle) and cos(-angle), a 72-byte buffer filled by the g |
+| `0x102e7f5a` | `cow_orient_from_axes` | guess | src/geom/cow_102e7f5a_orient_from_axes.c:100 | three optional caller pairs of floats each with an immediate third component, an angle turned into sin(-angle) and cos(-angle), a 72-byte buffer filled by the g |
 | `0x102d7ef1` | `cow_transform_from_scale_and_orientation` | guess | src/geom/cow_102d7ef1_transform_from_scale_and_orientation.c:93 | a 4x4 float matrix cleared to a uniform scale on the diagonal (one fld of [ebp+0xc] feeding the stores at +0x00, +0x14, +0x28) with 1.0f at +0x3c, its translati |
 | `0x102d7c47` | `cow_rotation_matrix_from_axis_angle` | guess | src/geom/cow_102d7c47_rotation_matrix_from_axis_angle.c:141 | sixteen float stores at [arg0] forming the row-vector rotation matrix about the caller's axis, weighted by (1-cos) with a sine skew of opposite sign either side |
 | `0x102d8019` | `cow_view_matrix_from_eye_at_up` | guess | src/geom/cow_102d8019_view_matrix_from_eye_at_up.c:106 | sixteen float stores at [arg0]: the upper-left 3x3 is [n \| u \| d] where d = normalise(eye - at), n = normalise(up x d) and u = d x n, the fourth column is +0. |
@@ -384,14 +384,12 @@ blocks the loop; it only means the name is not proven yet.
 | `0x102d7d56` | `cow_call_scale_rot_from_table` | guess | layout/calls.c:256 | the table thunk 0x102d7d56 (`jmp dword ptr [0x103cc4a8]`), reached from f_102d7ef1 at 0x102d7f59 with the caller's rotation pointer and a frame scratch slot pus |
 | `0x102d6f23` | `cow_call_orient_from_table` | guess | layout/calls.c:266 | the table thunk 0x102d6f23 (`jmp dword ptr [0x103cc41c]`), reached from f_102d7ef1 at BOTH 0x102d7f86 and 0x102d7fa7 with the scratch slot and the matrix pointe |
 
-## field (4)
+## field (2)
 
 | id | name | confidence | where | evidence |
 | --- | --- | --- | --- | --- |
 | `CowCountedObj+0x00` | `opaque_00` | placeholder | layout/structs.h:17 | 28 bytes no conversion has read; kept as an array so nothing can use them by accident |
-| `0x10492e08` | `tick_ms` | guess | layout/structs.h:760 | f_100dc1f0 (at 100dc207) `mov dword ptr [ecx+0x50], eax` where eax is what the call at 0x100dc1fc returned - the winmm timeGetTime tick (iat_slot.py on the thun |
 | `CowCountedObj+0x00` | `opaque_00` | placeholder | layout/structs.h:17 | 28 bytes no conversion has read; kept as an array so nothing can use them by accident |
-| `0x10492e08` | `tick_ms` | guess | layout/structs.h:760 | f_100dc1f0 (at 100dc207) `mov dword ptr [ecx+0x50], eax` where eax is what the call at 0x100dc1fc returned - the winmm timeGetTime tick (iat_slot.py on the thun |
 
 ## enum (12)
 
@@ -468,7 +466,7 @@ blocks the loop; it only means the name is not proven yet.
 | `CowCounter` | `CowCounter` | guess | layout/cow_types.h:23 | a uint32_t tally passed by pointer (arg1 of f_100083b0, incremented in place) |
 | `CowCounter` | `CowCounter` | guess | layout/cow_types.h:23 | a uint32_t tally passed by pointer (arg1 of f_100083b0, incremented in place) |
 
-## layout (45)
+## layout (47)
 
 | id | name | confidence | where | evidence |
 | --- | --- | --- | --- | --- |
@@ -516,7 +514,9 @@ blocks the loop; it only means the name is not proven yet.
 | `0x10314f31` | `COW_ADDR_OS_VERSION_ANSWER_FN` | guess | layout/addresses.h:432 | layout/addresses.h: the OS query f_100dbe30 calls at 0x100dbe32 with its out-parameter left 0; builds a block through two imports, compares it against the cache |
 | `0x100dbf20` | `COW_ADDR_NET_CLOCK_ADVANCE_MS_FN` | guess | layout/addresses.h:452 | layout/addresses.h: the converted f_100dbf20, called by the pump f_100dbeb0 at 0x100dbeb0 |
 | `0x103cc410` | `COW_ADDR_QUAT_FUNCTION_TABLE` | guess | src/geom/cow_102d8be9_quaternion_from_axis_angle.c:36 | layout/addresses.h: the 0x39-dword table whose slot 7 the axis thunk jumps through, restored from its pristine copy at 0x103cc4f8 by the unconverted 0x102e7670  |
-| `0x10311c6c` | `COW_ADDR_DOUBLE_TO_INT64_FN` | guess | layout/addresses.h:651 | layout/addresses.h: the game's truncating double->int64 conversion (fnstcw / or ah,0xc / fldcw / fistp qword / fldcw at 0x10311c73-0x10311c88), called by f_100d |
+| `0x10311c6c` | `COW_ADDR_DOUBLE_TO_INT64_FN` | guess | layout/addresses.h:656 | layout/addresses.h: the game's truncating double->int64 conversion (fnstcw / or ah,0xc / fldcw / fistp qword / fldcw at 0x10311c73-0x10311c88), called by f_100d |
+| `0x1047d4cc` | `COW_ADDR_UNK_1047D4CC` | placeholder | layout/addresses.h:22 | layout/addresses.h \| named for its address alone, which is what `placeholder` means in this ledger; nothing is in the file there (the zero-filled tail of its s |
+| `0x10330684` | `COW_ADDR_UNK_10330684` | placeholder | layout/addresses.h:94 | layout/addresses.h \| named for its address alone, which is what `placeholder` means in this ledger; the dword there is 0x1035d674 in .rdata, a value inside the |
 
 ## type (8)
 

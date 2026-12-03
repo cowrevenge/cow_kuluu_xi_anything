@@ -553,12 +553,17 @@
                                                     (which pops it), and both `test ah,0x44 / jnp` take on
                                                     EQUAL only - unordered has C2 and C3 both set and so has
                                                     even parity. So NaN is NOT the skipped case: zero is */
-#define COW_ADDR_FLOAT_NEG_ONE 0x1032A3D0u         /* the dword 0xbf800000 = -1.0f, loaded at 0x102e7faa and
-                                                    multiplied into the angle by the `fmul st(1)` at
-                                                    0x102e7fb0, which side A confirms is st(0)*st(1) - so
-                                                    what fsin and fcos are given at 0x102e7fb4/0x102e7fb9 is
-                                                    -angle, ONE value used by both through the `fld st(0)`
-                                                    at 0x102e7fb2, and not a scaled angle */
+#define COW_ADDR_FLOAT_NEG_ONE_HALF 0x1032A3D0u    /* the dword 0xbf000000 = -0.5f, read out of the image at
+                                                    the address the entry actually loads (0x102e7faa
+                                                    `fld [0x1032a3d0]`). The `fmul st(1)` at 0x102e7fb0
+                                                    multiplies it into the angle, so what fsin and fcos are
+                                                    given at 0x102e7fb4/0x102e7fb9 is MINUS HALF the angle -
+                                                    ONE value used by both through the `fld st(0)` at
+                                                    0x102e7fb2. It was called NEG_ONE on the assumption that
+                                                    the only thing a `fmul` before fsin/fcos could be doing
+                                                    is negating; the bytes say the entry takes the half
+                                                    angle, which is what an orientation build wants anyway
+                                                    (sin(t/2), cos(t/2)), and the name now says that */
 #define COW_ADDR_SCALE_ROT_THUNK 0x102D7D56u       /* `jmp dword ptr [0x103cc4a8]`, in the same function
                                                     table as COW_ADDR_AXES_THUNK. Reached from f_102d7ef1
                                                     at 0x102d7f59 with two words pushed - the caller's
