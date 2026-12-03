@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=1 */
-void cow_fn_10036170(Guest* g)
+void SendData__11YmSoundElemFP8YmSepRes(Guest* g)
 {
     double d2;
     uint32_t ecx;
@@ -51,7 +51,7 @@ L_100361cd: ;
 void cow_adapter_10036170(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_10036170(g);
+    SendData__11YmSoundElemFP8YmSepRes(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }

@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-void cow_fn_101ba1c0(Guest* g)
+void getEntryList__16FsWordCompletionFP11FsWordEntryPi(Guest* g)
 {
     uint32_t eax;
     uint32_t ecx;
@@ -53,7 +53,7 @@ L_101ba1f0: ;
 void cow_adapter_101ba1c0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_101ba1c0(g);
+    getEntryList__16FsWordCompletionFP11FsWordEntryPi(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }

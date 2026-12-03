@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u32 stack_args=3 */
-uint32_t cow_fn_100aab30(Guest* g)
+uint32_t SetActorMove__14XiControlActorFff(Guest* g)
 {
     double d3;
     double d4;
@@ -48,7 +48,7 @@ L_100aab6a: ;
 void cow_adapter_100aab30(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_100aab30(g);
+    const uint32_t r = SetActorMove__14XiControlActorFff(g);
     g->esp = sp0;
     rt_return(g, r, 0u);
 }

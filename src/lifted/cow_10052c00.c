@@ -10,14 +10,13 @@
    Proven only by: tools/cow/ghidra/lift_proof.py - differential against the generated original, which is
    the thing that decides whether this unit is real. A lift that does not pass cowdiff is not a
    conversion, it is a draft.
-
-   Name: cow_lift_10052c00 (machine guess - no evidence; naming and structs come later, by cluster).
+   Name: __dt__16YmVuDistProgElemFv (upstream PS2 symbol for this address, cow/names.csv confidence=upstream-medium; the body is still the machine lift).
 */
 #include "cow.h"
 #include "lifted_addresses.h"   /* the guest addresses this body mentions - generated, do not hand edit */
 #include "lifted_bridges.h"     /* calls into not-yet-lifted code go through the generated bridges */
 
-void cow_lift_10052c00(Guest* g, CowU32 param_1, CowU32 param_2)
+void __dt__16YmVuDistProgElemFv(Guest* g, CowU32 param_1, CowU32 param_2)
 {
 /* COW_LIFTED BEGIN - machine translation of the decompiler's output, including its control
    flow. Readability rules do not apply here by design; the file's own header says it is not a
@@ -50,7 +49,7 @@ void cow_adapter_10052c00(Guest* g)
     g->esp -= 4u; wr32(g->esp, g->esi); /* 0x10052c00: push esi */
     g->esi = g->ecx;   /* 0x10052c01: the value the entry loaded and the decompiler dropped */
     { g->ecx = (uint32_t)((uint32_t)(g->esi + 0x194u)); }   /* 0x10052c03: register ecx, replayed as the entry ran it */
-    cow_lift_10052c00(g, param_1, param_2);
+    __dt__16YmVuDistProgElemFv(g, param_1, param_2);
 
     { uint32_t v = rd32(g->esp); g->esp += 4u; g->esi = v; } /* pop esi */
     g->esp = sp0; /* where the entry's own `ret` found it: the return-address slot rt_return pops */

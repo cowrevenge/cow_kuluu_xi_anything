@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u32 stack_args=5 */
-uint32_t cow_fn_100727f0(Guest* g)
+uint32_t __dt__18YmLoadResourceTaskFv(Guest* g)
 {
     uint32_t t1;
     uint32_t t2;
@@ -42,7 +42,7 @@ L_10072819: ;
 void cow_adapter_100727f0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_100727f0(g);
+    const uint32_t r = __dt__18YmLoadResourceTaskFv(g);
     g->esp = sp0;
     rt_return(g, r, 20u);
 }

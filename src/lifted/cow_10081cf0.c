@@ -10,14 +10,13 @@
    Proven only by: tools/cow/ghidra/lift_proof.py - differential against the generated original, which is
    the thing that decides whether this unit is real. A lift that does not pass cowdiff is not a
    conversion, it is a draft.
-
-   Name: cow_lift_10081cf0 (machine guess - no evidence; naming and structs come later, by cluster).
+   Name: GetDepthScale__7XiActorFv (upstream PS2 symbol for this address, cow/names.csv confidence=upstream-medium; the body is still the machine lift).
 */
 #include "cow.h"
 #include "lifted_addresses.h"   /* the guest addresses this body mentions - generated, do not hand edit */
 #include "lifted_bridges.h"     /* calls into not-yet-lifted code go through the generated bridges */
 
-void cow_lift_10081cf0(Guest* g, CowU32 param_1)
+void GetDepthScale__7XiActorFv(Guest* g, CowU32 param_1)
 {
 /* COW_LIFTED BEGIN - machine translation of the decompiler's output, including its control
    flow. Readability rules do not apply here by design; the file's own header says it is not a
@@ -48,7 +47,7 @@ void cow_adapter_10081cf0(Guest* g)
     const CowU32 cow_in_esi = g->esi;   /* esi as the entry was called with */
     g->esp -= 4u; wr32(g->esp, g->esi); /* 0x10081cf0: push esi */
     g->esi = g->ecx;   /* 0x10081cf1: the value the entry loaded and the decompiler dropped */
-    cow_lift_10081cf0(g, param_1);
+    GetDepthScale__7XiActorFv(g, param_1);
 
     { uint32_t v = rd32(g->esp); g->esp += 4u; g->esi = v; } /* pop esi */
     g->esi = cow_in_esi;   /* every ret of the entry hands esi back as it got it */

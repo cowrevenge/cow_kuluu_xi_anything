@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=f64 stack_args=0 */
-void cow_fn_1004e530(Guest* g)
+void ElemDie__11YmGeneraterFP6YmElem(Guest* g)
 {
     uint32_t eax;
     uint32_t edx;
@@ -49,7 +49,7 @@ L_1004e55e: ;
 void cow_adapter_1004e530(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_1004e530(g);
+    ElemDie__11YmGeneraterFP6YmElem(g);
     if (g->esp > sp0)
         return; /* left through a tail call: the callee returned for us */
     g->esp = sp0;

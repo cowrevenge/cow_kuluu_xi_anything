@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u32 stack_args=0 */
-uint32_t cow_fn_100f9d70(Guest* g)
+uint32_t gcZoneProc(Guest* g)
 {
     uint32_t eax;
     uint32_t t1;
@@ -35,7 +35,7 @@ L_100f9d7c: ;
 void cow_adapter_100f9d70(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_100f9d70(g);
+    const uint32_t r = gcZoneProc(g);
     g->esp = sp0;
     rt_return(g, r, 0u);
 }
