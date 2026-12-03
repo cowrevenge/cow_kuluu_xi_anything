@@ -2,19 +2,19 @@
 
 <!-- written by tools/cow/conveyor.py status - do not edit -->
 
-Judge `802b2f38c1a3`. Universe: 21038 functions, 3140766 bytes of original code (non-thunk, at most 32768 bytes each).
+Judge `82bce0956856`. Universe: 21038 functions, 3140766 bytes of original code (non-thunk, at most 32768 bytes each).
 
 | line | functions | % | code bytes | % |
 | --- | ---: | ---: | ---: | ---: |
-| **PROVEN C** (gold under judge v2) | 20860 | 99.15% | 3073177 | **97.85%** |
-| of which CLEAN C (model-written, no machine residue) | 12896 | 61.30% | 2809000 | 89.44% |
+| **PROVEN C** (gold under judge v2) | 20863 | 99.17% | 3073678 | **97.86%** |
+| of which CLEAN C (model-written, no machine residue) | 12899 | 61.31% | 2809501 | 89.45% |
 | hand units and table rows not gold under this judge | 17 | 0.08% | 1131 | 0.04% |
 
 Everything else, by what the judge last said:
 
 | state | functions | code bytes | meaning |
 | --- | ---: | ---: | --- |
-| silver | 27 | 22242 | passes; not enough clean states or coverage to call it proven |
+| silver | 24 | 21741 | passes; not enough clean states or coverage to call it proven |
 | weak | 11 | 6860 | passes where it ran; it barely ran |
 | fail | 39 | 4830 | a real mismatch |
 | timeout | 2 | 770 | ran out of its time budget |
@@ -45,7 +45,7 @@ Everything else, by what the judge last said:
 | 2026-11-30 | 19667 | 2992092 | 95.266% | +0.000 | 401ff8958bf8 |
 | 2026-12-01 | 19489 | 2829493 | 90.089% | +90.089 | c7dd3964c3ff |
 | 2026-12-02 | 20585 | 3019216 | 96.130% | +96.130 | 227c90b303ea |
-| 2026-12-03 | 20860 | 3073177 | 97.848% | +97.848 | 802b2f38c1a3 |
+| 2026-12-03 | 20863 | 3073678 | 97.864% | +97.864 | 82bce0956856 |
 
 ## Is the judge still a judge
 

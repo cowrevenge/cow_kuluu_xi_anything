@@ -2,7 +2,7 @@
 
 <!-- written by tools/cow/why_table.py (cycle step 8) - do not edit -->
 
-Judge `802b2f38c1a3`. Every function on the scoreboard that is not proven, by reason; 167 functions, 2.12% of the code bytes. One row per function: [WHY.csv](WHY.csv).
+Judge `82bce0956856`. Every function on the scoreboard that is not proven, by reason; 164 functions, 2.11% of the code bytes. One row per function: [WHY.csv](WHY.csv).
 
 | state | reason | functions | % of code bytes |
 | --- | --- | ---: | ---: |
@@ -32,15 +32,12 @@ Judge `802b2f38c1a3`. Every function on the scoreboard that is not proven, by re
 | weak | states reach 30-70% of its blocks; rise's own lift: weak | 3 | 0.01% |
 | silver | states reach 70-99% of its blocks; rise's own lift: callee-saved register | 1 | 0.01% |
 | fail | fail: call args | 1 | 0.01% |
-| silver | states reach all of its blocks; rise's own lift: call args | 1 | 0.01% |
 | parked (no unit) | lifts; judge: compile_error | 1 | 0.01% |
 | hand unit in progress | a hand unit, not finished | 6 | 0.01% |
 | no unit yet | lifts; judge: compile_blocked | 1 | 0.01% |
 | silver | states reach 70-99% of its blocks; rise's own lift: compile_blocked | 1 | 0.00% |
-| silver | states reach all of its blocks; rise's own lift: compile_blocked | 1 | 0.00% |
 | fail | fail: eax | 6 | 0.00% |
 | parked (no unit) | lifts; the judge used up its budget on the lift (fail, no clean state): booked, and it will be asked again only when the lifter writes a different text | 2 | 0.00% |
-| silver | states reach all of its blocks; rise's own lift: silver | 1 | 0.00% |
 | fail | fail: callee-saved register | 1 | 0.00% |
 | fail | fail: fault | 6 | 0.00% |
 | silver | states reach 70-99% of its blocks; rise refuses: verbatim instruction on esp: pushal | 1 | 0.00% |
@@ -54,5 +51,4 @@ Every instruction site a weak or silver unit never reached in a clean state, gro
 
 | why | sites | units |
 | --- | ---: | ---: |
-| no site list from this judge yet | 0 | 37 |
-| no site list yet (judged before the aim) | 0 | 1 |
+| no site list from this judge yet | 0 | 35 |

@@ -55,7 +55,6 @@ entry,bytes,state,reason,detail
 10128507,285,parked (no unit),lifts; judge: no clean state,
 1013fe70,282,fail,fail: call args,"10 mismatch(es), first at state 129 (call args) fault 0/0 @00000001 db2f638d/00cc3fdc x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00cc37d4/00cc37d4 clean=148 afault=280 as"
 102e70d7,272,silver,states reach 70-99% of its blocks; rise's own lift: weak,"blocks 80/106, clean 827"
-102a3f10,255,silver,states reach all of its blocks; rise's own lift: call args,"blocks 85/85, clean 67"
 103121ee,232,no unit yet,lifts; judge: call args,
 10118db0,223,weak,states reach 30-70% of its blocks; rise's own lift: weak,"blocks 41/76, clean 735"
 10305638,221,fail,fail: memory,"10 mismatch(es), first at state 17 (memory) fault 0/0 @00cc37e0 00000000/00991074 x1 stack store=missing A:2/00000018 B:0/00000000 reg=- 00000000/00000000 esp=00cc37d4/00cc37d4 clean=0 afault=82 asym="
@@ -76,13 +75,11 @@ entry,bytes,state,reason,detail
 102153a0,160,parked (no unit),lifts; judge: no clean state,
 102bc97e,140,parked (no unit),lifts; judge: no clean state,
 100160c0,138,silver,states reach 70-99% of its blocks; rise's own lift: compile_blocked,"blocks 44/47, clean 1977"
-10299930,137,silver,states reach all of its blocks; rise's own lift: compile_blocked,"blocks 45/45, clean 85"
 10118e90,128,weak,states reach 30-70% of its blocks; rise's own lift: weak,"blocks 30/48, clean 697"
 102bcb20,124,parked (no unit),lifts; judge: no clean state,
 103213bc,123,parked (no unit),lifts; judge: compile_blocked,
 10323f62,120,parked (no unit),lifts; judge: compile_blocked,
 10152150,110,parked (no unit),lifts; judge: memory,
-10291190,109,silver,states reach all of its blocks; rise's own lift: silver,"blocks 36/36, clean 41"
 10326a91,107,parked (no unit),lifts; judge: compile_blocked,
 102e755d,95,parked (no unit),lifts; judge: no clean state,
 1031b616,93,parked (no unit),lifts; judge: compile_blocked,
