@@ -263,12 +263,22 @@ def render_chunk(entries, name):
         pins = []
         if JUDGE >= 2:
             listed = {t for t, _p in rewrite}
+            # judge 23: an import, named by its slot of the import address table, with the bytes it pops
+            imps = getattr(judge2, "import_pops", lambda: {})()
             for _note, cmd in cowdiff.load_seeds(entry)[:1536]:   # cowdiff.c PIN_STATES_MAX (judge 17)
                 pairs = list(zip(cmd[0::2], cmd[1::2]))
-                # a stub names a callee on the rewrite list, or an address that is no function at all
-                # (seek.FAKE_LO up: a vtable slot pointed there, reached only through the runtime's seam)
-                if any(o == '--stub' and int(v.split('=')[0], 16) not in listed
-                       and not 0xC0DE0000 <= int(v.split('=')[0], 16) < 0xC0DF0000 for o, v in pairs):
+                # a stub names a callee on the rewrite list, an address that is no function at all
+                # (seek.FAKE_LO up: a vtable slot pointed there, reached only through the runtime's seam), or
+                # an import's slot with that import's own cleanup (both sides reach it through cow_native)
+                def _ok(v):
+                    t = int(v.split('=')[0], 16)
+                    if t in listed or 0xC0DE0000 <= t < 0xC0DF0000:
+                        return True
+                    try:
+                        return t in imps and int(v.split(',')[1], 16) == imps[t]
+                    except (IndexError, ValueError):
+                        return False
+                if any(o == '--stub' and not _ok(v) for o, v in pairs):
                     continue
                 pins += [x for o, v in pairs if o in PIN_OPTS for x in (o, v)]
         if pins:

@@ -97,7 +97,15 @@ def main():
             r = json.load(open(os.path.join(WORK, 'B', e, 'result.json'), encoding='utf-8'))
         except (OSError, ValueError):
             return False
-        return r.get('tier') == 'gold' or (r.get('ver') == 9 and r.get('tier') is not None)
+        if r.get('tier') == 'gold':
+            return True
+        # version 9 was hunted without import answers (judge 23): done unless it calls an import that can be answered
+        if r.get('ver') == 9 and r.get('tier') is not None:
+            return not judge2.pin_import_list(_IDX, e)
+        return r.get('ver') == 10 and r.get('tier') is not None
+    sys.path.insert(0, os.path.join(ROOT, 'tools', 'cow')); sys.path.insert(0, os.path.join(ROOT, 'tools', 'cow', 'ghidra'))
+    import judge2, trivial_audit
+    _IDX = trivial_audit.body_index()
     left = [t for t in todo if not done(t[0])]
     print('hunt: %d functions, %d already done, %d at a time' % (len(todo), len(todo) - len(left), a.slots), flush=True)
     lock, t0, n = threading.Lock(), time.time(), [0, 0]

@@ -48,6 +48,19 @@ import judge2,trivial_audit
 _ok=dict(judge2.pin_stub_list(trivial_audit.body_index(),e,open(os.environ['HUNT_TEXT'],encoding='utf-8').read()))
 cal={c:_ok[c] for c in list(cal) if c in _ok}
 cal=dict(list(cal.items())[:20])
+# THE IMPORTS NEAR WHAT IS MISSED (judge 23): `call dword ptr [slot]` answered by its slot, with the import's own
+# cleanup (judge2.import_pops). The sandbox's shims fail what touches the world (CreateFileA, RegQueryValueExA,
+# LoadTypeLib), so the success branch behind such a call was reached by no state: 0x102e71e7's last site.
+_imp=getattr(judge2,'import_pops',lambda:{})()
+for m in M:
+    k=pos.get(m)
+    if k is None: continue
+    for j in range(max(0,k-32),min(len(ins),k+9)):
+        i=ins[j]
+        if i.mnemonic=='call' and i.operands[0].type==x86.X86_OP_MEM and not i.operands[0].mem.base \
+                and not i.operands[0].mem.index:
+            t=i.operands[0].mem.disp&0xffffffff
+            if t in _imp and t not in cal and len(cal)<28: cal[t]=_imp[t]
 print('stubbing',{hex(k):v for k,v in cal.items()})
 if not cal: sys.exit(1)
 S=[]
@@ -56,9 +69,12 @@ for p in srcs:
 N=[]
 # what the code compares the callee's answer with right after the call: each is an answer worth giving
 EV=['0x0','0x1','heap+0x170040']
+if any(c in _imp for c in cal): EV.append('0xffffffff')     # the failure an import says with -1 (INVALID_HANDLE_VALUE, WAIT_FAILED)
 for c in cal:
     for k,i in enumerate(ins):
-        if i.mnemonic=='call' and i.operands[0].type==x86.X86_OP_IMM and (i.operands[0].imm&0xffffffff)==c:
+        if i.mnemonic=='call' and ((i.operands[0].type==x86.X86_OP_IMM and (i.operands[0].imm&0xffffffff)==c) or
+                                   (i.operands[0].type==x86.X86_OP_MEM and not i.operands[0].mem.base and
+                                    not i.operands[0].mem.index and (i.operands[0].mem.disp&0xffffffff)==c)):
             for j in ins[k+1:k+12]:
                 if j.mnemonic in ('cmp','sub','test') and len(j.operands)==2 and j.operands[1].type==x86.X86_OP_IMM \
                         and j.operands[0].type==x86.X86_OP_REG and j.reg_name(j.operands[0].reg) in ('eax','ax','al'):

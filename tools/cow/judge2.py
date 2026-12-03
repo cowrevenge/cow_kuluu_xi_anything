@@ -898,6 +898,83 @@ def pin_stub_list(index, entry, unit_text=""):
     return out
 
 
+_W_IMPCALL = re.compile(r"^\s*/\* ([0-9a-f]{8}): call dword ptr \[(0x[0-9a-f]+)\] \*/\s*$")
+_IMP_POPS = None
+
+
+def import_pops(root=None):
+    """{import address table slot: bytes the import pops} for every slot whose import's shim pops one count
+    (the shims' RET(value, nargs), runtime/portable; the same reading rise makes, tools/cow/rise/rise.py
+    import_args) or that the judge answers itself (judge_import_pops.h)."""
+    global _IMP_POPS
+    if _IMP_POPS is not None:
+        return _IMP_POPS
+    root = root or os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+    counts, table = {}, {}
+    for d, _sub, files in os.walk(os.path.join(root, "runtime")):
+        for f in files:
+            if not f.endswith(".c"):
+                continue
+            with open(os.path.join(d, f), encoding="utf-8", errors="replace") as fh:
+                t = fh.read()
+            for m in re.finditer(r"static void (sh_\w+)\(Guest\* g\)\s*\{", t):
+                depth, k = 1, m.end()
+                while depth and k < len(t):
+                    depth += {"{": 1, "}": -1}.get(t[k], 0)
+                    k += 1
+                ns = {int(x) for x in re.findall(r"\bRET\([^;]*,\s*(\d+)\)\s*;", t[m.end():k])}
+                if ns:
+                    counts[m.group(1)] = ns
+            for m in re.finditer(r'\{\s*"([\w.]+)",\s*"(\w+)",\s*(sh_\w+)\s*\}', t):
+                table[(m.group(1).lower(), m.group(2))] = m.group(3)
+    words = {k: next(iter(counts[v])) for k, v in table.items() if len(counts.get(v, ())) == 1}
+    try:
+        with open(os.path.join(root, "tools", "cow", "judge_import_pops.h"), encoding="utf-8") as fh:
+            for m in re.finditer(r'\{ "([\w.]+)!(\w+)", (\d+)u \}', fh.read()):
+                words.setdefault((m.group(1).lower(), m.group(2)), int(m.group(3)))
+    except OSError:
+        pass
+    out = {}
+    try:
+        import pefile
+        pe = pefile.PE(os.path.join(root, "generated", "FFXiMain.unpacked.dll"), fast_load=True)
+        pe.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_IMPORT"]])
+        for d in getattr(pe, "DIRECTORY_ENTRY_IMPORT", ()):
+            dll = d.dll.decode("ascii", "replace").lower()
+            for i in d.imports:
+                if i.name is None:
+                    continue
+                w = words.get((dll, i.name.decode("ascii", "replace")))
+                if w is not None:
+                    out[i.address & 0xFFFFFFFF] = 4 * w
+    except Exception:           # no image here (a test): no import is answerable
+        out = {}
+    _IMP_POPS = out
+    return out
+
+
+def pin_import_list(index, entry, root=None):
+    """THE IMPORTS A PINNED STATE MAY ANSWER (judge 23): [(import address table slot, bytes the import pops)]
+    for every `call dword ptr [slot]` in the entry whose import's cleanup is known. The sandbox answers an
+    import with what its shim does, and its shims fail what touches the world (CreateFileA, RegQueryValueExA,
+    LoadTypeLib, WaitForMultipleObjects come back with an error), so the branch a success takes was a site no
+    state reached: 0x102e71e7's `cmp eax, -1; jne` after CreateFileA, 0x100160c0's after RegQueryValueExA,
+    0x1000fa80's after LoadTypeLib, and 0x1026be74, a wait loop that ends only when the wait fails. A state's
+    --stub may name the slot: cowdiff.c answers the import the slot holds instead of running its shim, on both
+    sides (cow_native, before the shim), with the import's own cleanup; the call is logged as any other."""
+    pops = import_pops(root)
+    out, seen = [], set()
+    for line in index.get(entry) or ():
+        m = _W_IMPCALL.match(line)
+        if not m:
+            continue
+        slot = int(m.group(2), 16)
+        if slot in pops and slot not in seen:
+            seen.add(slot)
+            out.append((slot, pops[slot]))
+    return out
+
+
 # ------------------------------------------------------------------------------------ Ghidra's signature
 
 _GHIDRA_RET = (
@@ -1182,22 +1259,17 @@ def judge_id(root):
 # nothing is carried and everything is judged again, as it always was. The next judge change sets CARRY_FROM to
 # the id this one has, and rewrites carries() for what it changes: a carries() left as it is names the wrong
 # changes, so it is checked against CARRY_FROM before anything is carried.
-CARRY_FROM = "802b2f38c1a3"
-CARRY_FOR = "judge 22"
+CARRY_FROM = "82bce0956856"
+CARRY_FOR = "judge 23"
 
 
 def carries(index, entry, rec):
-    """Judge 22 changes one thing: THE LAST STRETCH (cowdiff.c), a row that has reached every site with no
-    mismatch and is short only of clean states runs on past its budget. Only such a row ever ran that code: a
-    silver or weak verdict that reached every site. Every other verdict of judge 21 stands (a gold row stopped
-    at its hundredth clean state; an incomplete one stops at the budget as before)."""
-    if (rec.get("tier") or "") not in ("silver", "weak"):
-        return True
-    try:
-        got, total = (int(x) for x in str(rec.get("blocks") or "").split("/"))
-    except ValueError:
-        return True
-    return not (total and got == total)
+    """Judge 23 changes one thing: a pinned state may answer an import, named by its slot of the import address
+    table (cowdiff.c stub_for, pin_import_list). Before it, lift_proof kept no state that named one, and no
+    state on disk does (searched on 2026-12-03: none in cow/seeds or cow/seeds_auto), so no verdict of judge 22
+    was given on a state the change reaches: every one is carried. The states that answer imports come after
+    it, and are judged with their unit."""
+    return True
 
 
 def carry_forward(root, jid, index=None):

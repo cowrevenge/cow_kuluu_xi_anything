@@ -477,9 +477,18 @@ static const Stub* stub_for(uint32_t target)
        that state another state's answer, which is the bug this function exists to fix. */
     if (g_active_pin && g_active_pin->nstub > 0)
     {
+        /* AN IMPORT, NAMED BY ITS SLOT (judge 23): a state answers an import the way it answers a callee. The
+           slot of the import address table holds the import's thunk once the image is bound, and every call
+           to an import, on either side and from any depth, comes here with that thunk before its shim runs:
+           the same answer on both sides, with the import's own cleanup (judge2.pin_import_list, and
+           lift_proof keeps no state whose cleanup for the slot is another). */
+        const int imp = thunk_name(target) != NULL;
         for (int i = 0; i < g_active_pin->nstub; ++i)
-            if (g_active_pin->stub[i].target == target)
+        {
+            const uint32_t t = g_active_pin->stub[i].target;
+            if (t == target || (imp && t >= 0x10000000u && t < 0xC0DE0000u && rd32(t) == target))
                 return (const Stub*)&g_active_pin->stub[i];
+        }
         return NULL;
     }
     for (int i = 0; i < g_nstubs; ++i)
