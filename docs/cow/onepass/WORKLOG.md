@@ -4011,3 +4011,90 @@ untouched; the ledger, `layout/`, `generated/`, `runtime/`, the 26 duplicate fil
 three sources, uncontested address. The whole-image host build was not used as evidence because it is
 already red for the pre-existing 943 `COW_TRIVIAL_ROW` duplicates; per-unit compilation and byte comparison
 came from the judge itself, which every renamed unit passed.
+## The 102 pinned PS2 names that gate A could never pass were adjudicated; 65 became shipped identifiers (2026-12-04)
+
+Follows the entry above. `names_carry.py` sorts each carried name into `unique` (the content token occurs
+once in each build) or `pinned` (the token is shared, so the candidate is pinned between two established
+identities and must be the only entry with that token in the window). `names_adopt.py` gate A then demanded
+`ambiguity_count == 1` of every proposal - and for a pinned row `names_carry.py:509` sets that number to the
+token's **global** new-build count, `ambiguity = C.cnt_new.get(C.T_old[a], 0)`. A row is only pinned
+*because* its token is shared, so the demand was unsatisfiable by construction and all 102 died on it, gate
+J asking for the same global uniqueness twice more. They are 102 names the tier held out at **124 correct /
+0 WRONG / 34 refused, precision 100.0%** (`build/names_carry_report.md`). Result now: **65 adopted, 37
+refused**, in 14 batches over 15 gate rounds, **0 batches reverted, 0 units needing the deep re-prove**, and
+gold **19,914 fn / 3,085,103 B / 98.228% - exactly where it started**. `cow/names.csv` 734 clean rows ->
+**799 clean rows**, `checknames.py` exit 0 after every single registration.
+
+**The replacement rule, and the one it did not replace.** A pinned row is admissible only if, on top of
+every existing gate, the bracket *proves* its identity unique rather than the carry asserting it: both
+bracketing identities must themselves be adopted-and-verified, the candidate must be the only old-build
+entry in the bracket with that content token, the same uniqueness must hold against the current metadata in
+the target region, and the survivor count after the bracket constraint must be exactly 1 - if the bracket
+still leaves two, refuse. The old rule was wrong to reject every pinned row; it was not wrong to want one
+survivor. Gate **I was left exactly as it was** on purpose: it fires when the old build had a *different*
+function at our target address, which is the silhouette of the 230-name disaster of 2026-12-03, and the
+bracket says nothing about that, so all 10 contested rows stayed refused. The 25 refused on the bracket
+itself are refused because their anchors were never established by anything except another pinned row.
+
+**Anchors are read off the tree, never off a build/ artefact** - the vendored blob names the old address,
+`cow/names.csv` ships that normalised name at the new one, both are real function entries in their build's
+metadata, the token and size recomputed *here* are equal on both sides, and the unit is gold *now* under the
+frozen judge; plus the 52 cross-build pairs a human stated in `meta/builds.json` (206 anchors at the start,
+271 at the end). Because of that the run is a **proof DAG in rounds, not one pass**: a row proven in round 3
+cannot bracket a row in round 1, since the driver re-reads the anchor set from disk and an anchor only
+exists once its rename is committed and its record is gold again. The gate's admissible set ran
+31, 27, 24, 20, 13, 8, 4, 3, 2, 2, 2, 2, 1, 1, 0 over the 15 rounds (a round's number is what is provable
+*at that moment*, so it falls both because rows ship and because new anchors unlock their neighbours);
+batches were capped at 8 units each - 8, 8, 8, 8, 8, 8, 4, 3, 2, 2, 2, 2, 1, 1.
+
+**Gate B now reads the vendored blob, not the gitignored cache** - `meta/FFXiMain.2025-11-12.names.json`,
+hash-checked against `upstream/main:recomp/meta/FFXiMain.2025-11-12.names.json` on every run: both
+`b3f5357a11929303231417cd9153588bece836d9`, byte-identical True, 1,641 records. The size test was recomputed
+from `meta/FFXiMain.2025-11-12.meta.json` against `ledger/functions.csv` as integers and **all 65 agree to
+the byte** - the 708-byte-`main`-against-16-bytes shape that made the original import wrong. Gate F refused
+2 more (`0x1003c890` is owned by `src/tables/cow_trivial.c`, `0x1018add0` is a thunk), which is correct:
+they are not our units to rename.
+
+**What is weak here is written into the rows, not smoothed over.** 63 of the 65 tokens are `size|nrange||` -
+no tail-jump and no switch data - so their content claim is a size. The gate arms a call-graph veto for
+those (every callee upstream's `evidence` cites whose identity is established must actually be called, per
+the decompiler's own `build/cycle/merged.jsonl`), but **on this set it passed vacuously: all 65 record
+`callee veto: no established callee cited`.** So those rows stand on bracket geometry, exact size equality
+and an independently recomputed token alignment that agrees and round-trips - a real test (a wrong pair
+needs two same-size functions inside a <=24-entry window, on the wrong side of an alignment that agrees,
+with both neighbours already gold and token-equal), but not a content match, and that is why every one of
+them is `confidence=guess` and none is `confirmed`. If the old build's `.text` ever reaches this box,
+`tools/newbuild.py`'s byte matcher settles all 63 at once.
+
+Nothing else moved. `judge2.py`/`cowdiff.c` untouched (judge `bc154ee97832`, ~21k verdicts intact);
+`lift.py`/`gen_model.py`/`ghidra_c.py`/`ret_model.py` untouched, so no lifter stamp moved and nothing was
+re-lifted; `cow_adapter_<addr>` untouched everywhere (only `cow_fn_`/`cow_lift_`, two lines per unit);
+ledger, `layout/`, `generated/`, `runtime/` untouched; the cycle, relay and panel were never restarted; the
+pre-existing red whole-image build and `gate.ps1` were left alone. The cycle's own writes
+(`cow/conveyor/*`, `cow/lift_proof_all.json`, `README`, the `docs/cow` regenerations, and the two units it
+was editing under `src/lifted`) were never staged - `build/pin_driver.py` selects a batch *before* renaming
+precisely so a unit the cycle holds dirty cannot be dragged into my commit, and it re-proves only its own
+units via the new `--only` flag on `build/reprove_stale.py`. Commits by explicit path: `96207d477`
+`e50eb0b83` `07e02def5` `f1a62ceef` `646828901` `4aaf37d78` `dac772029` `9b434d7a1` `527d5ede9`
+`27e004f5b` `e790571be` `8b3471395` `95265db80` `2c3d9696c`, plus the tool change in `tools/cow/names_adopt.py`
+(the bracket rule lives in `names_adopt.py` itself - `Bracket.prove()` - rather than in a forked second
+adopter). Report `build/names_pinned_adopt_report.md`; per-item evidence `build/names_adopt_gate_pinned.json`
+and the rows of `cow/names.csv`; refusals with their reasons
+`build/names_adopt_rejected_pinned.json`; round log `build/names_pinned_rounds.json`.
+## Correction: the pinned-adopt entry said "two lines per unit"; it is 2 in 52 units and 3 in 13 (2026-12-04)
+
+The entry above (`## The 102 pinned PS2 names that gate A could never pass...`) justified leaving
+`cow_adapter_<addr>` alone with "**two lines per unit**". Measured with `git show --numstat` across the 14
+pinned-tier commits: **52 of the 65 renamed units changed 2 lines, 13 changed 3** - a unit whose worker
+identifier appears twice in its own body (definition plus two call sites) takes the third. The substantive
+claim is unaffected and re-checked: the changed lines are all the worker `cow_fn_<addr>`/`cow_lift_<addr>`
+and nothing else, `cow_adapter_<addr>` is byte-identical in all 65, and `genwraps.py`/`wraps.json` were
+never touched. `build/names_pinned_adopt_report.md` was regenerated with the correct figures, and the
+entry file on disk (`build/worklog_entry_pinned.md`) now says 2-in-52 / 3-in-13; the worklog keeps the
+original wording plus this correction, because it is append-only and a correction is how this file records
+being wrong.
+
+The other load-bearing numbers in that entry were re-derived from source before this correction was written,
+not re-quoted: independently recomputing each adopted row's size from `meta/FFXiMain.2025-11-12.meta.json`
+against `ledger/functions.csv` gives **0 mismatches over 65 rows** (exact equality, not the 10% tolerance),
+gold is still **19,914 fn / 3,085,103 B / 98.228%**, and `checknames.py` still exits 0 on 799 rows.
