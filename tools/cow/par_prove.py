@@ -528,6 +528,15 @@ def judge_rest(repo, jid, workers):
     """Everything in src/lifted that has no verdict of this judge: 40 to a chunk, then what came back with no
     answer 6 to a chunk. No third pass: three times the time never once turned a timeout into an answer."""
     fold_leftovers(repo)
+    # a judge change that names its scope carries the verdicts it cannot change (judge2.carry_forward)
+    if os.path.join(repo, "tools", "cow") not in sys.path:
+        sys.path.insert(0, os.path.join(repo, "tools", "cow"))
+    import judge2 as J
+    if hasattr(J, "carry_forward"):
+        carried, again = J.carry_forward(repo, jid)
+        if carried or again:
+            print("judge %s: %d verdicts of judge %s carried (%s cannot change them), %d asked again"
+                  % (jid, carried, J.CARRY_FROM, J.CARRY_FOR, again))
     shas = units(repo)
     led = read_ledger(repo)
     # A timeout of THIS judge for THIS text that is already in the ledger came out of an earlier run, which

@@ -498,7 +498,7 @@ def dead_sites(index, entry):
     ins = _flow(index, entry)
     if ins is None:
         return set()
-    nulls = _after_null_read(index, entry, ins)
+    nulls = _after_null_read(index, entry, ins) | _after_esp_test(index, entry, ins)
     if _longjmp(ins):
         return nulls
     w = _walk(index, entry, 0)
@@ -540,6 +540,40 @@ def dead_sites(index, entry):
     if keep:
         out.update(run)
     return out | nulls
+
+
+_W_ESPCOPY = re.compile(r"^mov (e[a-z]{2}), esp$")
+
+
+def _after_esp_test(index, entry, ins):
+    """THE STACK POINTER TESTED FOR NULL (judge 21). `_alloca` and the ATL conversion macros check what they
+    got: `mov eax, esp; test eax, eax; jne ok`, then the `return E_FAIL` run (0x1000f1d3 in 0x1000ef30:
+    `mov eax, 0x80004005` and the epilogue). esp is never 0 in a running thread, so the jump is always taken
+    and the run behind it, up to the next instruction a jump leads to, runs in no state: 0x1000ef30 (902
+    bytes) sat at silver with 320 of 328 for those 8. Only that exact shape: the copy, the test of the copy
+    with itself, and a `jne`."""
+    labels = set()
+    for ln in index.get(entry) or ():
+        m = _W_LABEL.match(ln)
+        if m:
+            labels.add(int(m.group(1), 16))
+    out = set()
+    for k in range(len(ins) - 3):
+        m = _W_ESPCOPY.match(ins[k][1])
+        if not m:
+            continue
+        r = m.group(1)
+        if ins[k + 1][1] != "test %s, %s" % (r, r) or not ins[k + 2][1].startswith("jne 0x"):
+            continue
+        if ins[k + 1][0] in labels or ins[k + 2][0] in labels:
+            continue
+        j = k + 3
+        while j < len(ins) and ins[j][0] not in labels:
+            out.add(ins[j][0])
+            if ins[j][1].startswith(("jmp", "ret")):
+                break
+            j += 1
+    return out
 
 
 _W_NULLED = re.compile(r"^xor (e[a-z]{2}), (e[a-z]{2})$")
@@ -1139,6 +1173,63 @@ def judge_id(root):
     return h.hexdigest()[:12]
 
 
+# THE SCOPE OF A JUDGE CHANGE (judge 21). The judge id is a hash of the judge files, so every change to them
+# sent the whole ledger back to the judge: 21,000 units, two hours of provers, to hear 20,900 verdicts again that
+# the change could not have touched. A change now names the judge it follows (CARRY_FROM) and says which of that
+# judge's verdicts it can change (carries). Every other verdict of that judge goes to the new id as it stands,
+# with `carried_from` naming the judge that gave it; what it can change is judged again. When the ledger's
+# verdicts are not CARRY_FROM's (a judge change that did not say its scope, or a ledger from an older judge),
+# nothing is carried and everything is judged again, as it always was. The next judge change sets CARRY_FROM to
+# the id this one has, and rewrites carries() for what it changes: a carries() left as it is names the wrong
+# changes, so it is checked against CARRY_FROM before anything is carried.
+CARRY_FROM = "227c90b303ea"
+CARRY_FOR = "judge 21"
+
+
+def carries(index, entry, rec):
+    """Judge 21 changes three things, and each reaches only some verdicts:
+      - the row clock in side B (cowdiff.c): only a row that ended `timeout` ever ran that code;
+      - PIN_STUBS_MAX 32 -> 128: no state on disk answers more than 32 callees (the tools capped them at 32);
+      - no sites behind esp tested for null (_after_esp_test): only a body with that shape.
+    A `no clean state` row is asked again too: the states lanes may have written states for it since (the
+    adjustor thunks' come with this change), and it is a short row."""
+    if (rec.get("tier") or "") == "timeout" or "timeout" in (rec.get("why") or ""):
+        return False
+    if "no clean state" in (rec.get("why") or ""):
+        return False
+    ins = _flow(index, entry)
+    return not (ins and _after_esp_test(index, entry, ins))
+
+
+def carry_forward(root, jid, index=None):
+    """CARRY_FROM's verdicts that this judge cannot change, moved to `jid` in the ledger. Returns (carried, asked
+    again); (0, 0) when the ledger holds no verdict of CARRY_FROM."""
+    path = os.path.join(root, "cow", "lift_proof_all.json")
+    if jid == CARRY_FROM or not os.path.isfile(path):
+        return 0, 0
+    with open(path, encoding="utf-8") as fh:
+        led = json.load(fh)
+    old = {e: r for e, r in led.items() if r.get("judge") == CARRY_FROM}
+    if not old:
+        return 0, 0
+    if index is None:
+        here = os.path.dirname(os.path.abspath(__file__))
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import trivial_audit
+        index = trivial_audit.body_index()
+    changes = {}
+    for e, r in old.items():
+        if carries(index, e, r):
+            x = dict(r)
+            x["judge"] = jid
+            x["carried_from"] = CARRY_FROM
+            changes[e] = x
+    if changes:
+        update_ledger(path, changes)
+    return len(changes), len(old) - len(changes)
+
+
 def make_record(res, src_sha, jid, label="strict", note=""):
     """What the proof ledger keeps for one unit. `pass` is True ONLY for gold, so every older reader of the
     ledger that counts `pass` now counts proven units and nothing else."""
@@ -1403,6 +1494,20 @@ def _selftest():
     check(dead_sites(idx, "10004000") == set(), "dead sites: the register was loaded again before the read")
     check(dead_sites(idx, "10005000") == set(), "dead sites: a label between the xor and the read")
     check(dead_sites(idx, "10006000") == {0x1000600c, 0x1000600d}, "dead sites: a read through null in a switch")
+    esp_idx = {
+        # judge 21: the run behind `mov eax, esp; test eax, eax; jne` (an alloca's null check)
+        "1000a000": body("1000a000: mov eax, esp", "1000a002: test eax, eax", "1000a004: jne 0x1000a010",
+                         "1000a006: mov eax, 0x80004005", "1000a00b: ret ", "1000a010:", "1000a010: xor eax, eax",
+                         "1000a012: ret "),
+        # not that: another register is tested, or the run behind the jump is a jump target
+        "1000b000": body("1000b000: mov eax, esp", "1000b002: test ecx, ecx", "1000b004: jne 0x1000b010",
+                         "1000b006: mov eax, 1", "1000b00b: ret ", "1000b010:", "1000b010: ret "),
+        "1000c000": body("1000c000: mov eax, esp", "1000c002: test eax, eax", "1000c004: jne 0x1000c010",
+                         "1000c006:", "1000c006: mov eax, 1", "1000c00b: ret ", "1000c010:", "1000c010: ret "),
+    }
+    check(dead_sites(esp_idx, "1000a000") == {0x1000a006, 0x1000a00b}, "dead sites: behind esp tested for null")
+    check(dead_sites(esp_idx, "1000b000") == set(), "dead sites: a register that is not the copy of esp")
+    check(dead_sites(esp_idx, "1000c000") == set(), "dead sites: a label behind the jne")
     _noret_cache.clear()
     # ---- judge 20: an entry every path of which ends in a software interrupt never returns, and its callers
     # do not come back past the call

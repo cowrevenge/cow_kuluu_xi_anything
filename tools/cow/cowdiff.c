@@ -344,7 +344,9 @@ static int g_total_a, g_total_b; /* including what did not fit in the log */
    fuzzed states are what is left of STATES_MAX (2000), never fewer than 464. */
 #define PIN_STATES_MAX 1536
 #define PIN_WRITES_MAX 256
-#define PIN_STUBS_MAX 32
+#define PIN_STUBS_MAX 128   /* judge 21: 32 held no path through 0x10011a00 (112 direct callees, 52 virtual
+                               calls): a block start that answered the 22 callees and 10 table slots on its way to
+                               a missed site had no room left for the next call, and ended in a call to no code */
 #define PIN_ANSWERS_MAX 64
 #define PIN_SRC_MAX 49152    /* option/value pairs of all the row's states together (3x, with PIN_STATES_MAX) */
 
@@ -3641,6 +3643,7 @@ static EntryRun run_entry(uint32_t seed, uint32_t states, uint32_t nargs, int qu
         cow_b_ntrace = 0;
         run_side(g_side_a, gg, &oa);
         g_tracing = 0;
+        const clock_t a_spent = row_cpu_now() - g_state_start;   /* what the original took on this state */
         g_crash_acc[0] = g_last_acc[0];
         g_state_capped = 0;
         g_rec_reads = 0;
@@ -3740,10 +3743,26 @@ static EntryRun run_entry(uint32_t seed, uint32_t states, uint32_t nargs, int qu
         g_crash_acc[1] = g_last_acc[1];
         g_state_capped = 0;
         g_logging_b = 0;
+        if (g_state_abort == 2 && (a_capped || row_cpu_now() - g_state_start <= a_spent))
+        {
+            /* THE ROW'S CLOCK, NOT THE LIFT (judge 21). The row budget ran out inside our side, but on a state
+               the original did not finish either (its state cap cut it short), or before our side had taken
+               as long as the original took: where the clock happened to stop says nothing about the lift. It
+               is the state rule 2 cuts short in side A: discarded, it compared nothing, and the row is graded
+               on the states it did compare. 0x102480e0 and 0x100575a0 (3.5 KB) had 181 and 201 clean states
+               that all agreed, and were booked `timeout` because the budget ended in side B of a state whose
+               original had already spun to its cap. */
+            g_state_abort = 0;
+            gwin_cow_heal();
+            if (g_grade_contract)
+                cov_restore();
+            continue;               /* the loop top sees the row budget and stops */
+        }
         if (g_state_abort == 2)
         {
-            /* the row ran out of time inside OUR side, on a state the original finished: that is the lift
-               being slower (or stuck) where the original is not, so the row stays a timeout, as before */
+            /* the row ran out of time inside OUR side, on a state the original finished, after our side had
+               already taken longer than the original did: that is the lift being slower (or stuck) where the
+               original is not, so the row stays a timeout, as before */
             g_state_abort = 0;
             gwin_cow_heal();
             if (g_grade_contract)

@@ -950,7 +950,7 @@ def _reg_answered(path, st):
                 continue
             regs[reg] = "0x%08x" % FLOAT_LEAF[pop]
         else:
-            if len(x.get("stubs") or []) >= 32:
+            if len(x.get("stubs") or []) >= ANSWERED_MAX:
                 continue
             regs[reg] = "0x%08x" % fake
             x.setdefault("stubs", []).append({"target": "0x%08x" % fake, "eax": "0",
@@ -1007,7 +1007,7 @@ def _call_answered(path, e, st, target):
                     continue                     # the unit takes a float back there: no stub gives one
                 for eax in ["0"] + (["heap+0x%x" % (free[0] * _OBJ + 0x40)] if free else []):
                     x = json.loads(json.dumps(new_))
-                    if len(x.get("stubs") or []) >= 32:
+                    if len(x.get("stubs") or []) >= ANSWERED_MAX:
                         return out
                     x.setdefault("stubs", []).append({"target": "0x%08x" % target, "eax": eax,
                                                       "pop": "0x%x" % pop, "nargs": pop // 4})
@@ -1521,7 +1521,7 @@ def entry_states(e, sites, every=None, can=None):
     return out
 
 
-ANSWERED_MAX = 32               # the callees one state may answer (cowdiff.c PIN_STUBS_MAX)
+ANSWERED_MAX = 128              # the callees one state may answer (cowdiff.c PIN_STUBS_MAX, judge 21)
 _BODIES = []
 
 
@@ -1948,6 +1948,12 @@ def run(workers, jid, hours=24.0, run_live=None, publish=None, rise_noclean=None
     freed_this_pass = set()       # units the release sweep put back on their own text this pass;
                                     # to_newer does not hand them straight back to rise's text
     new_gold, fails, noclean, rnd = 0, [], [], 0
+    # A ROUND THAT MOVED NOTHING, TWICE OVER THE SAME UNITS, ENDS THE AIM. The stall rule sets a unit aside
+    # after its rounds, but a near-parity unit whose site list is found stale is re-armed (memo cleared) at
+    # the top of every round, so it is never set aside: on 2026-12-03 the same 6 units were aimed in rounds 2
+    # to 23, every one of them `0 of 6 moved up a tier (none); 0 reach more of their sites; NEW GOLD 0`, for
+    # five hours. The second such round over the same units asks the questions the first already answered.
+    dead_round = None
     while time.time() < t_end:
         outc = {}                             # what this round did with each unit (why_table reads it back)
         led = P.read_ledger(ROOT)
@@ -2357,6 +2363,11 @@ def run(workers, jid, hours=24.0, run_live=None, publish=None, rise_noclean=None
         if not got:
             _memo(memo)
             _outcome(outc)
+            if dead_round == ("none", tuple(sorted(todo))):
+                _say("aim round %d: no states for the same %d units as the round before: the aim ends here "
+                     "(the next round would ask the same questions)" % (rnd, len(todo)))
+                break
+            dead_round = ("none", tuple(sorted(todo)))
             continue
 
         _try_stat = {}          # what each merged try actually holds, for build/try_shortfall.py
@@ -2660,6 +2671,7 @@ def run(workers, jid, hours=24.0, run_live=None, publish=None, rise_noclean=None
                  "did (%d such sites thrown away with them; %d of the %d kept their tier, so keeping those "
                  "states could not have demoted anything; names in build/aim/outcome)"
                  % (rnd, regret, regret_sites, regret_safe, regret))
+        fails, noclean = list(dict.fromkeys(fails)), list(dict.fromkeys(noclean))
         with open(os.path.join(AIM, "fails.txt"), "w", encoding="utf-8", newline="\n") as fh:
             fh.write("\n".join(fails) + ("\n" if fails else ""))
         with open(os.path.join(AIM, "noclean.txt"), "w", encoding="utf-8", newline="\n") as fh:
@@ -2675,6 +2687,14 @@ def run(workers, jid, hours=24.0, run_live=None, publish=None, rise_noclean=None
                  "never compared, so nothing about the unit - the states' lane, not the lifter's" % len(noclean))
         if keep and publish:
             publish()
+        if not sum(moves.values()) and not grew and not n:
+            if dead_round == ("moved", tuple(sorted(ents))):
+                _say("aim round %d: the same %d units moved nothing two rounds running: the aim ends here (the "
+                     "next round would ask the same questions)" % (rnd, len(ents)))
+                break
+            dead_round = ("moved", tuple(sorted(ents)))
+        else:
+            dead_round = None
     else:
         _say("the aim's %.0f hours are used: the next run goes on from here" % hours)
     _say("NEW GOLD from the aim: %d" % new_gold)

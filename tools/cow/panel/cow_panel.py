@@ -24,6 +24,7 @@ Every button is a command you could type yourself. Nothing is reset, stashed, re
 import argparse
 import json
 import os
+import re
 import queue
 import subprocess
 import sys
@@ -174,6 +175,47 @@ def drops():
         if kind:
             out.append((p, f, kind, os.path.getmtime(os.path.join(p, nm))))
     return sorted(out, key=lambda x: -x[3])
+
+
+def judge_scope(repo, zpath, top):
+    """A DROP THAT CHANGES THE JUDGE MUST NAME ITS SCOPE. Every file in tools/cow/judge2.py's JUDGE_FILES is part
+    of the judge's id; a drop that carries one changes the id, and every verdict in the ledger is then stale. Since
+    judge 21 a judge change names the judge it follows (judge2.CARRY_FROM) and which of its verdicts it can change
+    (judge2.carries), and the verdicts it cannot change are carried to the new id instead of judged again. One that
+    does not name it sends all 21,000 units back to the judge for hours, for the same answers. Returns (ok, what
+    to say): ok when the drop touches no judge file, or its judge2 carries from the judge on disk now."""
+    try:
+        with zipfile.ZipFile(zpath) as z:
+            names = z.namelist()
+            pre = top + "/files/"
+            rels = {n[len(pre):] for n in names if n.startswith(pre) and not n.endswith("/")}
+            j2_drop = z.read(pre + "tools/cow/judge2.py").decode("utf-8", "replace") \
+                if "tools/cow/judge2.py" in rels else None
+    except (OSError, zipfile.BadZipFile, KeyError) as exc:
+        return False, "could not read %s: %s" % (os.path.basename(zpath), exc)
+    try:
+        with open(os.path.join(repo, "tools", "cow", "judge2.py"), encoding="utf-8") as fh:
+            j2_repo = fh.read()
+    except OSError:
+        return True, ""
+    def judge_files(src):
+        m = re.search(r"^JUDGE_FILES = \[(.*?)\]", src or "", re.S | re.M)
+        return set(re.findall(r'"([^"]+)"', m.group(1))) if m else set()
+    touched = sorted(rels & (judge_files(j2_repo) | judge_files(j2_drop)))
+    if not touched:
+        return True, ""
+    rc, out = run([PY, os.path.join("tools", "cow", "judge2.py"), "--judge-id"], repo)
+    now = (out or [""])[-1].strip() if not rc else ""
+    src = j2_drop if j2_drop is not None else j2_repo
+    m = re.search(r'^CARRY_FROM = "([0-9a-f]{12})"', src, re.M)
+    has = "def carry_forward(" in src and "def carries(" in src
+    if m and has and len(now) == 12 and m.group(1) == now:
+        return True, "judge change (%s): carries from judge %s, only what it can change is judged again" % (
+            ", ".join(touched), now)
+    why = ("its judge2.py names no scope (no CARRY_FROM / carries)" if not (m and has)
+           else "it carries from judge %s, and the judge on disk is %s" % (m.group(1), now or "unknown"))
+    return False, ("%s changes the judge (%s), and %s: every unit would be judged again." % (
+        os.path.basename(zpath), ", ".join(touched), why))
 
 
 class Model:
@@ -477,6 +519,10 @@ class Panel:
         self.drop_box.pack(side="left", padx=(0, 6))
         ttk.Button(dropf, text="Run drop", command=self.run_drop).pack(side="left", padx=(0, 6))
         ttk.Button(dropf, text="Stop drop", command=self.stop_drop).pack(side="left", padx=(0, 6))
+        # the force pass for a judge change that would send every unit back to the judge (judge_scope); it is
+        # cleared after every run, so it never stays on for the next drop
+        self.force_var = tk.BooleanVar(value=False)
+        ttk.Checkbutton(dropf, text="Force full re-judge", variable=self.force_var).pack(side="left", padx=(6, 0))
         self.drop_map = {}
 
         btns = ttk.Frame(root, padding=(10, 6, 10, 6))
@@ -529,6 +575,20 @@ class Panel:
             self.status.configure(text="Pick a drop first")
             return
         zpath, top, inst, _m = sel
+        forced = bool(self.force_var.get())
+        self.force_var.set(False)
+        if inst != "PANEL" and not inst.startswith("AGENT") and zpath.lower().endswith(".zip"):
+            ok, said = judge_scope(self.m.repo, zpath, top)
+            if not ok and not forced:
+                messagebox.showerror("Run drop", "REJECTED: %s\n\nNothing was extracted or run. To run it anyway, "
+                                     "tick 'Force full re-judge' and press Run drop again." % said)
+                self.status.configure(text="Rejected %s: a judge change with no scope" % os.path.basename(zpath))
+                return
+            if not ok and not messagebox.askyesno("Run drop", "FORCED: %s\n\nRun it and judge every unit again?"
+                                                  % said, default="no"):
+                return
+            if ok and said:
+                self.status.configure(text=said)
         if inst != "PANEL" and self.m.get().get("installer_pids"):
             if not messagebox.askyesno("Run drop", "Another installer is running (%s). Start %s anyway? It "
                                        "will wait for the other one where it needs to."

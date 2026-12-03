@@ -92,7 +92,7 @@ def _near_first(S,cap):
         if len(out)>=cap: break
         if id(s) not in ids: out.append(s)
     return out
-if len(S)*len(EV)>1400: S=_near_first(S,1400//len(EV))
+if len(S)*len(EV)>1000: S=_near_first(S,1000//len(EV))
 # WHAT AN ANSWERED OBJECT HOLDS. A callee answered with an object hands the code memory, and the code then walks it
 # and compares what it finds: `cmp word ptr [ecx], 0x27` in a copy loop (0x1000d83e) is reached only where the string
 # the callee made holds an apostrophe. The object gets a run of the values the code near what is missed compares
@@ -110,13 +110,33 @@ FILL=[]
 if CMPS:
     sz_=CMPS[0][0]; run=[0x41]+[v for z,v in CMPS if z==sz_]+[0x42]+[v for z,v in CMPS if z==sz_]+[0]
     FILL=[{'where':'heap','off':'0x170040','bytes':b''.join(x.to_bytes(sz_,'little') for x in run).hex()}]
+# ONE CALLEE AT A TIME. The rounds below give every callee near what is missed the same answer at once, so a
+# branch on ONE callee's answer is only ever taken together with every other callee answering alike: 0x10011a00's
+# `call 0x100da6a0; test al, al; jne 0x10011f0b` (4 sites, the last of 1425) wants that one callee to say yes
+# and the ones before it (a sprintf, a lookup) to keep the answers the state already has, which reach the call.
+# So each callee is also flipped on its own: the state keeps its own stubs, and only that callee's is set.
+ONE=[]
+for c in cal:
+    for ev in EV:
+        if ev=='heap+0x170040': continue
+        ONE.append((c,ev))
+S1=_near_first(S,max(1,500//max(1,len(ONE)))) if ONE else []
+for c,ev in ONE:
+    for s in S1:
+        t=json.loads(json.dumps(s))
+        for x in ('_mends','_g','_dep'): t.pop(x,None)
+        st=[u for u in t.get('stubs',[]) if int(u['target'],16)!=c]
+        if len(st)>=127: continue
+        st.append({'target':'0x%08x'%c,'eax':ev,'pop':'0x%x'%cal[c],'nargs':cal[c]//4})
+        t['stubs']=st; t['note']=(t.get('note','')+' autostub2 one 0x%08x=%s'%(c,ev)).strip()
+        N.append(t)
 for ev in EV:
     for s in S:
         t=json.loads(json.dumps(s))
         for x in ('_mends','_g','_dep'): t.pop(x,None)
         st=[u for u in t.get('stubs',[]) if int(u['target'],16) not in cal]
         for c,pop in cal.items(): st.append({'target':'0x%08x'%c,'eax':ev,'pop':'0x%x'%pop,'nargs':pop//4})
-        t['stubs']=st[-31:]; t['note']=(t.get('note','')+' autostub2 '+ev).strip()
+        t['stubs']=st[-127:]; t['note']=(t.get('note','')+' autostub2 '+ev).strip()
         if ev=='heap+0x170040' and FILL:
             t['mem']=[x for x in t.get('mem',[]) if not(x.get('where')=='heap' and x.get('off')=='0x170040')]+FILL
         N.append(t)

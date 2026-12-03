@@ -103,6 +103,7 @@ import judge2,trivial_audit
 try: _txt=open(os.environ['HUNT_TEXT'],encoding='utf-8').read()
 except (KeyError,OSError): _txt=open(os.path.join(tree,'cow_%s.c'%e),encoding='utf-8').read() if os.path.isfile(os.path.join(tree,'cow_%s.c'%e)) else ''
 STUB_OK={t for t,_p in judge2.pin_stub_list(trivial_audit.body_index(),e,_txt)}
+STUBS_MAX=127      # the answers one state may hold (cowdiff.c PIN_STUBS_MAX 128, judge 21), one kept free
 def _stub_fine(u):
     t=int(u['target'],16); return t in STUB_OK or 0xC0DE0000<=t<0xC0DF0000
 p=os.path.join(sd,e+'.json')
@@ -222,7 +223,7 @@ for it in range(int(os.environ.get('IT','25'))):
             if isinstance(sr,tuple) and sr[:2]==('reg','esp'): continue
             if what=='callee':
                 if sr not in STUB_OK: continue       # the judge drops a state that answers any other callee
-                if any(int(u['target'],16)==sr for u in s.get('stubs',[])) or len(s.get('stubs',[]))>=31: continue
+                if any(int(u['target'],16)==sr for u in s.get('stubs',[])) or len(s.get('stubs',[]))>=STUBS_MAX: continue
                 s.setdefault('stubs',[]).append({'target':'0x%08x'%sr,'eax':'0x0','pop':'0x%x'%x_[2],'nargs':x_[2]//4})
                 n_+=1; xr+=1; continue
             if what=='slot':
@@ -232,7 +233,7 @@ for it in range(int(os.environ.get('IT','25'))):
                 if not val or 'heap+' not in val: continue
                 o=int(val.split('heap+')[1],16)+x_[3]
                 t=0xC0DEF100+4*len(s.get('stubs',[]))
-                if len(s.get('stubs',[]))>=31: continue
+                if len(s.get('stubs',[]))>=STUBS_MAX: continue
                 s.setdefault('stubs',[]).append({'target':'0x%08x'%t,'eax':'0x0','pop':'0x%x'%x_[4],'nargs':x_[2]})
                 s['mem']=[x for x in s.get('mem',[]) if not(x['where']=='heap' and int(str(x['off']),16)==o)]+[{'where':'heap','off':'0x%x'%o,'bytes':t.to_bytes(4,'little').hex()}]
                 n_+=1; xr+=1; continue
