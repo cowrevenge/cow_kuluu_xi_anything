@@ -877,7 +877,7 @@ blocks the loop; it only means the name is not proven yet.
 | `CowUiIdleGate+0x68` | `word_68` | guess | layout/structs.h:167 | cmp word ptr [eax+0x68],0 at 0x1015ee45: nonzero aborts the menu open; meaning not established; layout/structs.h:671 + COW_ASSERT_OFFSET(CowUiIdleGate, word_68, |
 | `CowUiIdleGate+0xc4` | `dword_c4` | guess | layout/structs.h:673 | test [eax+0xc4] at 0x1015ee5b: nonzero aborts the menu open; meaning not established; layout/structs.h:673 + COW_ASSERT_OFFSET(CowUiIdleGate, dword_c4, 0xc4) at |
 | `CowUiSecondGate+0x1c` | `word_1c` | guess | layout/structs.h:422 | cmp word ptr [eax+0x1c],0 at 0x1015ee75: nonzero aborts; meaning not established; layout/structs.h:685 + COW_ASSERT_OFFSET(CowUiSecondGate, word_1c, 0x1c) at :6 |
-| `0x10492e08` | `tick_ms` | guess | layout/structs.h:760 | f_100dc207 `mov dword ptr [ecx+0x50], eax` where eax is what the call at 0x100dc1fc returned - the winmm timeGetTime tick (iat_slot.py on the thunk slot 0x10329 |
+| `0x10492e08` | `tick_ms` | guess | layout/structs.h:760 | f_100dc1f0 (at 100dc207) `mov dword ptr [ecx+0x50], eax` where eax is what the call at 0x100dc1fc returned - the winmm timeGetTime tick (iat_slot.py on the thun |
 | `CowCountedObj+0x00` | `opaque_00` | placeholder | layout/structs.h:17 | 28 bytes no conversion has read; kept as an array so nothing can use them by accident |
 | `CowCountedObj+0x1c` | `flags_1c` | guess | layout/enums.h:6 | generated/all/funcs_000.c:55121 - test byte ptr [eax + 0x1c], 1 |
 | `CowWordObj_0c+0x0c` | `word_0c` | guess | layout/structs.h:31 | generated/all: mov eax, dword ptr [ecx + 0xc] in f_10060950 |
@@ -923,7 +923,7 @@ blocks the loop; it only means the name is not proven yet.
 | `CowUiIdleGate+0x68` | `word_68` | guess | layout/structs.h:167 | cmp word ptr [eax+0x68],0 at 0x1015ee45: nonzero aborts the menu open; meaning not established; layout/structs.h:671 + COW_ASSERT_OFFSET(CowUiIdleGate, word_68, |
 | `CowUiIdleGate+0xc4` | `dword_c4` | guess | layout/structs.h:673 | test [eax+0xc4] at 0x1015ee5b: nonzero aborts the menu open; meaning not established; layout/structs.h:673 + COW_ASSERT_OFFSET(CowUiIdleGate, dword_c4, 0xc4) at |
 | `CowUiSecondGate+0x1c` | `word_1c` | guess | layout/structs.h:422 | cmp word ptr [eax+0x1c],0 at 0x1015ee75: nonzero aborts; meaning not established; layout/structs.h:685 + COW_ASSERT_OFFSET(CowUiSecondGate, word_1c, 0x1c) at :6 |
-| `0x10492e08` | `tick_ms` | guess | layout/structs.h:760 | f_100dc207 `mov dword ptr [ecx+0x50], eax` where eax is what the call at 0x100dc1fc returned - the winmm timeGetTime tick (iat_slot.py on the thunk slot 0x10329 |
+| `0x10492e08` | `tick_ms` | guess | layout/structs.h:760 | f_100dc1f0 (at 100dc207) `mov dword ptr [ecx+0x50], eax` where eax is what the call at 0x100dc1fc returned - the winmm timeGetTime tick (iat_slot.py on the thun |
 
 ## enum (12)
 
@@ -1041,7 +1041,7 @@ blocks the loop; it only means the name is not proven yet.
 | `0x103367dc` | `COW_ADDR_YM_COMBINE_WEATHER_CLASSINFO` | guess | layout/addresses.h:199 | layout/addresses.h: YmCombineWeather class descriptor. word[0] points at the image string "YmCombineWeather" at 0x103779ec and the block has the descriptor shap |
 | `0x1015e350` | `COW_ADDR_UI_SHOW_WINDOW_FN` | guess | layout/addresses.h:283 | layout/addresses.h: called at 0x1015ee8a on ecx=0x10621838 with (0x10371b4c, 1, 0), where 0x10371b4c is the menu resource record "menu    menuwind". The whole 1 |
 | `0x10492e10` | `COW_ADDR_FRAME_NET_CLOCK_PTR` | guess | src/net/cow_100dbe50_net_clock_stand_up.c:90 | layout/addresses.h: the global holding the connection clock; named frame_net_clock by upstream (meta/builds.json 2026-10-05, host/frame.c:293, tools/frame_sites |
-| `0x10492db8` | `COW_ADDR_FRAME_NET_CLOCK_OBJ` | guess | src/net/cow_100dbe50_net_clock_stand_up.c:11 | layout/addresses.h: the static object published into it by f_100dbe5d (mov edi,0x10492db8 / rep stosd of 0x16 dwords) |
+| `0x10492db8` | `COW_ADDR_FRAME_NET_CLOCK_OBJ` | guess | src/net/cow_100dbe50_net_clock_stand_up.c:11 | layout/addresses.h: the static object published into it by f_100dbe50 (at 100dbe5d) (mov edi,0x10492db8 / rep stosd of 0x16 dwords) |
 | `0x100dbe00` | `COW_ADDR_TIMEGETTIME_THUNK` | guess | layout/addresses.h:369 | layout/addresses.h: one instruction `jmp dword ptr [0x10329400]`, called at 0x100dc1fc; the ledger books it thunk=true, so it is bridged |
 | `0x10329400` | `COW_ADDR_TIMEGETTIME_IAT` | guess | layout/addresses.h:370 | layout/addresses.h: the import slot the thunk jumps through; tools/cow/iat_slot.py reads the hint/name record behind it and answers timeGetTime |
 | `0x100dbe30` | `COW_ADDR_NET_CLOCK_RESET_ACCUM_FN` | guess | layout/addresses.h:425 | layout/addresses.h: f_100dbe50's reset callee, called at 0x100dbe77 |
