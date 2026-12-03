@@ -187,19 +187,25 @@ def build_table(rows, caches, verbose=True):
 
 
 _UNIT_ADAPTERS = None
+_ADAPTER_OWNERS = None
 _DEF_RX = re.compile(r'\bvoid\s+cow_adapter_([0-9a-fA-F]{6,8})\s*\(\s*Guest\s*\*\s*g\s*\)')
 
 
-def unit_adapter_index():
-    """Every `void cow_adapter_<hex>(Guest* g)` DEFINITION in our own sources, once.
+def adapter_owners():
+    """entry -> the source files that DEFINE `void cow_adapter_<entry>(Guest* g)`.
 
-    One pass, not one pass per row: src/ alone carries 21,668 .c files and the table has 943 rows, so a
-    per-row walk is ~20 million reads and does not finish. src/tables is skipped - that is where the table
-    mints its adapters, and counting it would make every lookup true.
+    One pass, not one pass per row: src/ alone carries 21,668 .c files, so a per-row walk is ~20 million
+    reads and does not finish. src/tables is skipped - that is where the table mints its adapters, and
+    counting it would make every lookup true.
+
+    The map, not just the set, is the point: `unit_defines_adapter` only has to know that somebody owns it,
+    but grow has to know whether anybody ELSE does. If entry e is defined by src/net/cow_e_x.c and also by
+    src/lifted/cow_e.c, a flat set says "e has a unit", which is precisely the case that must be refused -
+    two definitions of one symbol is LNK2005, and it is what happened on 2026-12-04.
     """
-    global _UNIT_ADAPTERS
-    if _UNIT_ADAPTERS is None:
-        _UNIT_ADAPTERS = set()
+    global _ADAPTER_OWNERS
+    if _ADAPTER_OWNERS is None:
+        _ADAPTER_OWNERS = {}
         for top in ('src', 'layout'):
             for dirpath, dirs, files in os.walk(os.path.join(ROOT, top)):
                 if os.path.basename(dirpath) == 'tables':
@@ -208,13 +214,33 @@ def unit_adapter_index():
                 for f in files:
                     if not f.endswith('.c'):
                         continue
+                    p = os.path.relpath(os.path.join(dirpath, f), ROOT).replace('\\', '/')
                     try:
                         with open(os.path.join(dirpath, f), encoding='utf-8', errors='replace') as fh:
                             t = fh.read()
                     except OSError:
                         continue
-                    _UNIT_ADAPTERS.update(m.lower() for m in _DEF_RX.findall(t))
+                    for m in _DEF_RX.findall(t):
+                        _ADAPTER_OWNERS.setdefault(m.lower(), []).append(p)
+    return _ADAPTER_OWNERS
+
+
+def unit_adapter_index():
+    """Every entry with a cow_adapter_ definition in our own sources (the flat view of adapter_owners)."""
+    global _UNIT_ADAPTERS
+    if _UNIT_ADAPTERS is None:
+        _UNIT_ADAPTERS = set(adapter_owners())
     return _UNIT_ADAPTERS
+
+
+def foreign_adapter_owners():
+    """Entries whose adapter is defined by a file OTHER than the canonical src/lifted/cow_<hex>.c.
+
+    That is what "already has a unit" means when a station is deciding whether to add one: the hand and
+    model units live in src/net, src/geom, src/unsorted and more, their ledger `file` is that path, and a
+    second file minting the same adapter breaks the image link and steals the shipped file's verdict.
+    """
+    return {e for e, ps in adapter_owners().items() if any(p != 'src/lifted/cow_%s.c' % e for p in ps)}
 
 
 def unit_defines_adapter(entry):
@@ -226,6 +252,25 @@ def unit_defines_adapter(entry):
     dispatcher call without voiding the proof.
     """
     return entry.lower() in unit_adapter_index()
+
+
+def table_minted_rows():
+    """Every entry whose row is spelled COW_TRIVIAL_ROW: the TABLE mints that adapter, so no unit file may.
+
+    Read from the .def itself, which is the same fact row_macro() writes and --check enforces. CARRIED here
+    is what a grow run must not lift a unit for: an entry the table already owns is not a function "that has
+    no unit", it is a function whose unit is a row, and adding a file for it is LNK2005 (tools/cow/cycle.py
+    step 2, 2026-12-04, re-added the three retired 10323f5e / 10326a8d / 10326afc drafts this way).
+    """
+    out = set()
+    try:
+        with open(os.path.join(ROOT, TABLE_DEF), encoding='utf-8', errors='replace') as fh:
+            for line in fh:
+                if line.startswith('COW_TRIVIAL_ROW('):
+                    out.add(line[len('COW_TRIVIAL_ROW('):len('COW_TRIVIAL_ROW(') + 8].lower())
+    except OSError:
+        pass
+    return out
 
 
 def row_macro(entry):

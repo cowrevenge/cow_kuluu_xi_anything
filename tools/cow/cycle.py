@@ -47,6 +47,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 import par_prove as P                                    # noqa: E402
 import layout_merge                                      # noqa: E402
+import mktable as MK                                      # noqa: E402  unit_adapter_index, table_minted_rows
 
 LIFT = "tools/cow/ghidra/lift.py"
 RISE = "tools/cow/rise/rise.py"
@@ -1465,12 +1466,24 @@ def main():
     sizes = {k[2:].zfill(8): int(d.get("body_count") or 0) for k, d in recs.items()}
     src = os.path.join(ROOT, "src", "lifted")
     have = {f[4:12] for f in os.listdir(src) if f.startswith("cow_") and f.endswith(".c")}
+    # "has no unit" must mean "nobody mints its adapter", not "nobody mints it in src/lifted". 975
+    # entries ship their unit from src/net, src/geom or src/unsorted and their ledger `file` is that
+    # path, and 3 rows are owned by the table itself: a second translation unit for the same entry is
+    # a second definition of `void cow_adapter_<hex>(Guest* g)` - LNK2005 each, LNK1169 for the image.
+    # It did exactly that on 2026-12-04 (the net-clock family, 102e7f5a, 102d8161, and the three
+    # retired table-owned drafts re-added), and each duplicate also robs the shipped file of its
+    # verdict, because state_of hashes src/lifted/cow_<hex>.c.
+    # foreign_adapter_owners, not the flat index: when src/net/cow_e_x.c AND src/lifted/cow_e.c both
+    # define e, the flat set contains e and `have` contains e, so subtracting hides the duplicate -
+    # the one case this filter exists for. The question is who defines it, not whether anybody does.
+    minted = MK.foreign_adapter_owners() | MK.table_minted_rows()
     # what an earlier cycle added and had to remove (no answer, no compile) is not tried again until the
     # lifter or the judge is another one
     rej_key = "%s/%s" % (lifter_stamp(), jid)
     rejected = set(state().get("rejected", {}).get(rej_key, []))
     cands = sorted(k for k, d in recs.items()
                    if k[2:].zfill(8) not in have and k[2:].zfill(8) not in rejected
+                   and k[2:].zfill(8) not in minted
                    and not d.get("is_thunk") and not d.get("external"))
     lifted, got, _out = lift(merged, cands, "grow")
     fresh = [e for e in got if e not in have]
