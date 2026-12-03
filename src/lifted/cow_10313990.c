@@ -1,185 +1,276 @@
-/* f_0x10313990 - MACHINE-LIFTED from Ghidra 12.2 decompilation by tools/cow/ghidra/lift.py.
+/* f_0x10313990 - CONVEYOR UNIT. COW_OWNER: conveyor   station: draft   attempt: 3
 
-   This is not a reading. It is what the decompiler said, put into cow's shape: the computation in a
-   named function, the guest-facing plumbing in the COW_ADAPTER block, and every guest address behind
-   layout/lifted_addresses.h. The frame, the argument convention, the call sites and the stack cleanup
-   were NOT taken from the decompiler (it does not know them) but read back off generated/all/funcs_*.c,
-   the recompiler's own translation of the same bytes. Nothing here has been reasoned about, so it carries
-   no Evidence block and asserts nothing about what the function is for.
+   parses a signed/unsigned integer string with the given base, storing the end pointer and returning the converted value.
 
-   Proven only by: tools/cow/ghidra/lift_proof.py - differential against the generated original, which is
-   the thing that decides whether this unit is real. A lift that does not pass cowdiff is not a
-   conversion, it is a draft.
-
-   Name: cow_lift_10313990 (machine guess - no evidence; naming and structs come later, by cluster).
+   Written by the local model from the original's instructions and kept ONLY because judge v2
+   proved it (tools/cow/conveyor.py, docs/cow/SYSTEM2.md). This is not a reading with evidence: the
+   summary above and every name below are the model's guess. Naming and structs come later.
 */
 #include "cow.h"
-#include "lifted_addresses.h"   /* the guest addresses this body mentions - generated, do not hand edit */
-#include "lifted_bridges.h"     /* calls into not-yet-lifted code go through the generated bridges */
+#include "cow_call.h"
+#include "cow_rise.h"
 
-void cow_lift_10313990(Guest* g, CowU32 param_1, CowU32 param_2, CowU32 param_3, CowU32 param_4)
+/* COW_CONTRACT ret=strict stack_args=4 */
+uint32_t cow_fn_10313990(Guest* g, uint32_t param1, uint32_t param2, uint32_t param3, uint32_t param4)
 {
-/* COW_LIFTED BEGIN - machine translation of the decompiler's output, including its control
-   flow. Readability rules do not apply here by design; the file's own header says it is not a
-   reading, and cowdiff against the generated original is what decides whether it is real. */
-    CowU32 pbVar1;
-    CowU32 uVar2;
-    CowU32 uVar3;
-    int iVar4;
-    CowU32 puVar5;
-    CowU8 bVar6;
-    CowU32 uVar7;
-    CowU32 local_c;
-    CowU32 local_8;
-    local_c = 0;
-      bVar6 = rd8((uint32_t)param_1);
-      pbVar1 = param_1;
-      while( 1 ) {
-        local_8 = pbVar1 + 1;
-        if (rd32(COW_IMG(COW_ADDR_LIFT_103D023C)) < 2) {
-          uVar2 = (CowU8)rd32((uint32_t)(rd32(COW_IMG(COW_ADDR_LIFT_103D0030)) + 4u * (uint32_t)((CowU32)bVar6 * 2))) & 8;
+    uint32_t value = 0u;
+    uint32_t p = param1;
+    uint32_t q = param1 + 1u;
+    uint32_t ch = (uint32_t)rd8(p);
+    uint32_t table;
+    uint32_t global_flag;
+    uint32_t classval;
+    uint32_t quotient_max;
+    uint32_t remainder_max;
+    uint32_t digit_val;
+    uint32_t tmp;
+    uint32_t errptr;
+    int loop;
+
+    /* Skip whitespace using table bit 8 or the helper. */
+    for (;;)
+    {
+        global_flag = rd32(COW_IMG(0x103d023cu));
+        if ((int32_t)global_flag > 1)
+        {
+            classval = cow_cdecl(g, COW_IMG(0x10315180u), 2, ch & 0xFFu, 8u);
         }
-        else {
-          uVar2 = cow_bridge_10315180(g, COW_IMG(COW_ADDR_LIFT_103139BC), 2u, (const CowU32[]){ bVar6, 8 }, g->ecx, g->edx, g->eax, 0u);
+        else
+        {
+            table = rd32(COW_IMG(0x103d0030u));
+            classval = (uint32_t)(rd8(table + (ch & 0xFFu) * 2u)) & 8u;
         }
-        if (uVar2 == 0) break;
-        bVar6 = rd8((uint32_t)local_8);
-        pbVar1 = local_8;
-      }
-      if (bVar6 == 0x2d) {
-        param_4 = param_4 | 2;
-    L_103139eb:
-        bVar6 = rd8((uint32_t)local_8);
-        local_8 = pbVar1 + 2;
-      }
-      else if (bVar6 == 0x2b) goto L_103139eb;
-      if ((((int)param_3 < 0) || (param_3 == 1)) || (0x24 < (int)param_3)) {
-        if (param_2 != (CowU32)0x0) {
-          wr32((uint32_t)param_2, (int)param_1);
+        if (classval == 0u)
+            break;
+        ch = (uint32_t)rd8(q);
+        p = q;
+        q = p + 1u;
+    }
+
+    /* Optional sign. */
+    if ((ch & 0xFFu) == 0x2Du)
+    {
+        param4 |= 2u;
+        ch = (uint32_t)rd8(q);
+        p = q;
+        q = p + 1u;
+    }
+    else if ((ch & 0xFFu) == 0x2Bu)
+    {
+        ch = (uint32_t)rd8(q);
+        p = q;
+        q = p + 1u;
+    }
+
+    /* Validate base. */
+    if (((int32_t)param3 < 0) || (param3 == 1u) || ((int32_t)param3 > 0x24))
+    {
+        if (param2 != 0u)
+            wr32(param2, param1);
+        /* edx is whatever the original leaves here: input edx, or the last call's edx. */
+        return 0u;
+    }
+
+    /* Auto-detect base. */
+    if (param3 == 0u)
+    {
+        if ((ch & 0xFFu) != 0x30u)
+        {
+            param3 = 10u;
         }
-        g->eax = (CowU32)(0); return;
-      }
-      if (param_3 == 0) {
-        if (bVar6 != 0x30) {
-          param_3 = 10;
-          goto L_10313a55;
+        else
+        {
+            tmp = (uint32_t)rd8(q);
+            if (((tmp & 0xFFu) == 0x78u) || ((tmp & 0xFFu) == 0x58u))
+                param3 = 16u;
+            else
+                param3 = 8u;
         }
-        if ((rd8((uint32_t)local_8) != 0x78) && (rd8((uint32_t)local_8) != 0x58)) {
-          param_3 = 8;
-          goto L_10313a55;
+    }
+
+    /* Skip "0x"/"0X" for hexadecimal. */
+    if ((param3 == 16u) && ((ch & 0xFFu) == 0x30u))
+    {
+        tmp = (uint32_t)rd8(q);
+        if (((tmp & 0xFFu) == 0x78u) || ((tmp & 0xFFu) == 0x58u))
+        {
+            ch = (uint32_t)rd8(q + 1u);
+            q = q + 2u;
+            p = q;
         }
-        param_3 = 0x10;
-      }
-      if (((param_3 == 0x10) && (bVar6 == 0x30)) && ((rd8((uint32_t)local_8) == 0x78 || (rd8((uint32_t)local_8) == 0x58)))) {
-        bVar6 = rd8((uint32_t)(local_8 + 1u * (uint32_t)(1)));
-        local_8 = local_8 + 2;
-      }
-    L_10313a55:
-      uVar2 = (CowU32)(0xffffffff / (uint64_t)param_3);
-      do {
-        uVar7 = (CowU32)bVar6;
-        if (rd32(COW_IMG(COW_ADDR_LIFT_103D023C)) < 2) {
-          uVar3 = (CowU8)rd32((uint32_t)(rd32(COW_IMG(COW_ADDR_LIFT_103D0030)) + 4u * (uint32_t)(uVar7 * 2))) & 4;
+    }
+
+    /*
+       10313a55:
+         or  eax, -1
+         xor edx, edx
+         div dword [ebp+0x10]
+       This sets edx = 0xFFFFFFFF % base.
+    */
+    quotient_max = cow_divu(g, 0xFFFFFFFFu, param3);
+    remainder_max = cow_modu(g, 0xFFFFFFFFu, param3);
+    g->edx = remainder_max;
+
+    /* Main digit loop. */
+    loop = 1;
+    while (loop)
+    {
+        global_flag = rd32(COW_IMG(0x103d023cu));
+
+        /* Is digit? bit 4. */
+        if ((int32_t)global_flag > 1)
+        {
+            classval = cow_cdecl(g, COW_IMG(0x10315180u), 2, ch & 0xFFu, 4u);
         }
-        else {
-          uVar3 = cow_bridge_10315180(g, COW_IMG(COW_ADDR_LIFT_10313A79), 2u, (const CowU32[]){ uVar7, 4 }, g->ecx, g->edx, g->eax, 0u);
+        else
+        {
+            table = rd32(COW_IMG(0x103d0030u));
+            classval = (uint32_t)(rd8(table + (ch & 0xFFu) * 2u)) & 4u;
         }
-        if (uVar3 == 0) {
-          if (rd32(COW_IMG(COW_ADDR_LIFT_103D023C)) < 2) {
-            uVar7 = rd16((uint32_t)(rd32(COW_IMG(COW_ADDR_LIFT_103D0030)) + uVar7 * 2)) & 0x103;
-          }
-          else {
-            uVar7 = cow_bridge_10315180(g, COW_IMG(COW_ADDR_LIFT_10313AA4), 2u, (const CowU32[]){ uVar7, 0x103 }, g->ecx, g->edx, g->eax, 0u);
-          }
-          if (uVar7 == 0) {
-    L_10313b01:
-            local_8 = local_8 + -1;
-            if ((param_4 & 8) == 0) {
-              if (param_2 != (CowU32)0x0) {
-                local_8 = param_1;
-              }
-              local_c = 0;
+
+        if (classval != 0u)
+        {
+            digit_val = (uint32_t)((int32_t)(int8_t)(uint8_t)ch - 0x30);
+        }
+        else
+        {
+            /* Is alphabetic digit? bit mask 0x103. */
+            if ((int32_t)global_flag > 1)
+            {
+                classval = cow_cdecl(g, COW_IMG(0x10315180u), 2, ch & 0xFFu, 0x103u);
             }
-            else if (((param_4 & 4) != 0) ||
-                    (((param_4 & 1) == 0 &&
-                     ((((param_4 & 2) != 0 && (0x80000000 < local_c)) ||
-                      (((param_4 & 2) == 0 && (0x7fffffff < local_c)))))))) {
-              puVar5 = (CowU32)cow_bridge_10319c89(g, COW_IMG(COW_ADDR_LIFT_10313B47), 0u, (const CowU32[]){ 0u }, g->ecx, g->edx, g->eax, 0u);
-              wr32((uint32_t)puVar5, 0x22);
-              if ((param_4 & 1) == 0) {
-                local_c = ((param_4 & 2) != 0) + 0x7fffffff;
-              }
-              else {
-                local_c = 0xffffffff;
-              }
+            else
+            {
+                table = rd32(COW_IMG(0x103d0030u));
+                classval = (uint32_t)(rd16(table + (ch & 0xFFu) * 2u)) & 0x103u;
             }
-            if (param_2 != (CowU32)0x0) {
-              wr32((uint32_t)param_2, (int)local_8);
+
+            if (classval == 0u)
+            {
+                /* Fall through to the end-of-parse block. */
+                break;
             }
-            if ((param_4 & 2) != 0) {
-              local_c = -local_c;
+
+            /*
+               10313ab7:
+                 movsx eax, bl
+                 push eax
+                 call 0x10313bb4
+                 pop ecx
+                 mov ecx, eax
+                 sub ecx, 0x37
+            */
+            tmp = cow_cdecl(g, COW_IMG(0x10313bb4u), 1, (uint32_t)(int32_t)(int8_t)(uint8_t)ch);
+            digit_val = (uint32_t)(tmp - 0x37u);
+        }
+
+        /* 10313ac6: cmp ecx, [ebp+0x10]; jae end */
+        if (digit_val >= param3)
+        {
+            break;
+        }
+
+        /*
+           10313acb:
+             mov esi, [ebp-8]
+             or [ebp+0x14], 8
+             cmp esi, [ebp-0xc]
+             jb accumulate
+             jne overflow
+             or eax, -1
+             xor edx, edx
+             div dword [ebp+0x10]
+             cmp ecx, edx
+             jbe accumulate
+             or [ebp+0x14], 4
+        */
+        param4 |= 8u;
+
+        if (value < quotient_max)
+        {
+            value = value * param3 + digit_val;
+        }
+        else if (value == quotient_max)
+        {
+            /* Recompute edx exactly as the original div would: edx = 0xFFFFFFFF % base. */
+            remainder_max = cow_modu(g, 0xFFFFFFFFu, param3);
+            g->edx = remainder_max;
+
+            if (digit_val <= remainder_max)
+            {
+                value = value * param3 + digit_val;
             }
-            g->eax = (CowU32)(local_c); return;
-          }
-          iVar4 = cow_bridge_10313bb4(g, COW_IMG(COW_ADDR_LIFT_10313AC0), 1u, (const CowU32[]){ (int)(char)bVar6 }, g->ecx, g->edx, g->eax, 0u);
-          uVar7 = iVar4 - 0x37;
+            else
+            {
+                param4 |= 4u;
+            }
         }
-        else {
-          uVar7 = (int)(char)bVar6 - 0x30;
+        else
+        {
+            param4 |= 4u;
         }
-        if (param_3 <= uVar7) goto L_10313b01;
-        if ((local_c < uVar2) ||
-           ((local_c == uVar2 && (uVar7 <= (CowU32)(0xffffffff % (uint64_t)param_3))))) {
-          local_c = local_c * param_3 + uVar7;
-          param_4 = param_4 | 8;
+
+        ch = (uint32_t)rd8(q);
+        q = q + 1u;
+        p = q;
+    }
+
+    /* LAB_10313b01 */
+    q = q - 1u;
+
+    if ((param4 & 8u) == 0u)
+    {
+        if (param2 != 0u)
+            q = param1;
+        value = 0u;
+    }
+    else if (((param4 & 4u) != 0u) ||
+             (((param4 & 1u) == 0u) &&
+              (((param4 & 2u) != 0u && value > 0x80000000u) ||
+               ((param4 & 2u) == 0u && value > 0x7FFFFFFFu))))
+    {
+        errptr = cow_cdecl(g, COW_IMG(0x10319c89u), 0);
+        wr32(errptr, 0x22u);
+
+        if ((param4 & 1u) == 0u)
+        {
+            /*
+               mov eax, [ebp+0x14]
+               and al, 2
+               neg al
+               sbb eax, eax
+               neg eax
+               add eax, esi(0x7fffffff)
+            */
+            value = 0x7FFFFFFFu + ((param4 & 2u) != 0u ? 1u : 0u);
         }
-        else {
-          param_4 = param_4 | 0xc;
+        else
+        {
+            value |= 0xFFFFFFFFu;
         }
-        bVar6 = rd8((uint32_t)local_8);
-        local_8 = local_8 + 1;
-      } while( 1 );
-/* COW_LIFTED END */
+    }
+
+    if (param2 != 0u)
+        wr32(param2, q);
+
+    if ((param4 & 2u) != 0u)
+        value = (uint32_t)(-(int32_t)value);
+
+    return value;
 }
 
-
-/* COW_ADAPTER BEGIN - machine-lifted; the readability rules do not apply to this block by design,
-   because it is generated guest translation rather than a human's argument.
-   Convention: thiscall/fastcall(ecx), cdecl, 4 parameter(s), cleanup 0 bytes.
-   Frame, pops and cleanup read back off the entry's generated body: 0 push(es) [-], frame pointer no, 0 locals, pops [edi, esi, ebx], ret 0.
-   Arguments: 1 register argument(s) [ecx], 3 stack word(s).
-   The argument reads come FIRST: they are reads of the caller's frame at the esp the entry arrived with
-   (sp0), which no push can move, so their position cannot change what they see - and the prologue below
-   may name one of them, because an entry that loads its argument into eax before storing it returns that
-   argument in eax and the lift has to say so. */
+/* COW_ADAPTER BEGIN */
 void cow_adapter_10313990(Guest* g)
 {
-    uint32_t sp0 = g->esp; /* the caller's esp, before this entry touched it: where the args live */
-    CowU32 param_1 = g->ecx;   /* ecx argument */
-    CowU32 param_2 = rd32((uint32_t)(sp0 + 4u + 0x0u));
-    CowU32 param_3 = rd32((uint32_t)(sp0 + 4u + 0x4u));
-    CowU32 param_4 = rd32((uint32_t)(sp0 + 4u + 0x8u));
-    const CowU32 cow_in_ebx = g->ebx;   /* ebx as the entry was called with */
-    const CowU32 cow_in_esi = g->esi;   /* esi as the entry was called with */
-    const CowU32 cow_in_edi = g->edi;   /* edi as the entry was called with */
-    const CowU32 cow_in_ebp = g->ebp;   /* ebp as the entry was called with */
-    g->esp -= 4u; wr32(g->esp, g->ebp); /* 0x10313990: push ebp */
-    g->ebp = g->esp;                       /* 0x10313991: mov ebp, esp */
-    g->esp -= 0xcu;                      /* 0x10313993: 12 bytes of locals */
-    g->esp -= 4u; wr32(g->esp, g->ebx); /* 0x10313996: push ebx */
-    cow_lift_10313990(g, param_1, param_2, param_3, param_4);
+    const uint32_t sp0 = g->esp;
+    const uint32_t param1 = rd32(sp0 + 4u);
+    const uint32_t param2 = rd32(sp0 + 8u);
+    const uint32_t param3 = rd32(sp0 + 12u);
+    const uint32_t param4 = rd32(sp0 + 16u);
 
-    { uint32_t v = rd32(g->esp); g->esp += 4u; g->edi = v; } /* pop edi */
-    { uint32_t v = rd32(g->esp); g->esp += 4u; g->esi = v; } /* pop esi */
-    { uint32_t v = rd32(g->esp); g->esp += 4u; g->ebx = v; } /* pop ebx */
-    { g->esp = g->ebp; g->ebp = rd32(g->esp); g->esp += 4u; } /* leave */
-    g->ebx = cow_in_ebx;   /* every ret of the entry hands ebx back as it got it */
-    g->esi = cow_in_esi;   /* every ret of the entry hands esi back as it got it */
-    g->edi = cow_in_edi;   /* every ret of the entry hands edi back as it got it */
-    g->ebp = cow_in_ebp;   /* every ret of the entry hands ebp back as it got it */
-    g->esp = sp0; /* where the entry's own `ret` found it: the return-address slot rt_return pops */
-    rt_return(g, g->eax, 0u);
+    const uint32_t result = cow_fn_10313990(g, param1, param2, param3, param4);
+
+    g->esp = sp0;
+    rt_return(g, result, 0u);
 }
 /* COW_ADAPTER END */
-
-/* NOTE(machine): this entry also pushes 4 word(s) in the middle of its body that Ghidra turned into a local; the lift does not reproduce that stack write, and cowdiff is what says whether it mattered. */
