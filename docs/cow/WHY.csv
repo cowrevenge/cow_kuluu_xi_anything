@@ -1,5 +1,4 @@
 entry,bytes,state,reason,detail
-10011a00,5355,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 1266/1425, clean 622"
 1026be74,3548,parked (no unit),"lifts; the judge used up its budget on the lift (timeout): booked, and it will be asked again only when the lifter writes a different text",lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)
 102b9520,3375,silver,states reach 70-99% of its blocks; rise's own lift: silver,"blocks 882/916, clean 683"
 101c4d80,2689,parked (no unit),"lifts; the judge used up its budget on the lift (timeout, wall timeout): booked, and it will be asked again only when the lifter writes a different text",lift on disk: build/cycle/rise_tree (cycle.settle_unanswered asks the judge)

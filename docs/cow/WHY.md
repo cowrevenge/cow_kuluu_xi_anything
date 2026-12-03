@@ -2,12 +2,12 @@
 
 <!-- written by tools/cow/why_table.py (cycle step 8) - do not edit -->
 
-Judge `bc154ee97832`. Every function on the scoreboard that is not proven, by reason; 162 functions, 1.97% of the code bytes. One row per function: [WHY.csv](WHY.csv).
+Judge `bc154ee97832`. Every function on the scoreboard that is not proven, by reason; 161 functions, 1.80% of the code bytes. One row per function: [WHY.csv](WHY.csv).
 
 | state | reason | functions | % of code bytes |
 | --- | --- | ---: | ---: |
-| silver | states reach 70-99% of its blocks; rise's own lift: silver | 10 | 0.39% |
 | parked (no unit) | lifts; the judge used up its budget on the lift (timeout): booked, and it will be asked again only when the lifter writes a different text | 7 | 0.33% |
+| silver | states reach 70-99% of its blocks; rise's own lift: silver | 9 | 0.21% |
 | parked (no unit) | lifts; judge: memory | 9 | 0.16% |
 | silver | states reach 70-99% of its blocks; rise's own lift has no verdict, and the queue did not answer for it | 7 | 0.15% |
 | parked (no unit) | lifts; judge: compile_blocked | 21 | 0.12% |
@@ -51,4 +51,4 @@ Every instruction site a weak or silver unit never reached in a clean state, gro
 
 | why | sites | units |
 | --- | ---: | ---: |
-| no site list from this judge yet | 0 | 33 |
+| no site list from this judge yet | 0 | 32 |

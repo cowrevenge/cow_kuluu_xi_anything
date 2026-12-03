@@ -6012,17 +6012,17 @@
   "why": ""
  },
  "10011a00": {
-  "afault": 1925,
+  "afault": 632,
   "asym": 0,
-  "blocks": "1266/1425",
-  "clean": 622,
+  "blocks": "1425/1425",
+  "clean": 301,
   "contract": "u8",
   "grade": "contract",
   "judge": "bc154ee97832",
-  "pass": false,
+  "pass": true,
   "src": "79271115d4e4b4de77ce33d7af795a2073f0bd63",
-  "states": 2547,
-  "tier": "silver",
+  "states": 933,
+  "tier": "gold",
   "verdict": "pass",
   "why": ""
  },

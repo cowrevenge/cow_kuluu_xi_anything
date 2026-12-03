@@ -6,15 +6,15 @@ Judge `bc154ee97832`. Universe: 21038 functions, 3140766 bytes of original code 
 
 | line | functions | % | code bytes | % |
 | --- | ---: | ---: | ---: | ---: |
-| **PROVEN C** (gold under judge v2) | 20865 | 99.18% | 3077904 | **98.00%** |
-| of which CLEAN C (model-written, no machine residue) | 12901 | 61.32% | 2813727 | 89.59% |
+| **PROVEN C** (gold under judge v2) | 20866 | 99.18% | 3083259 | **98.17%** |
+| of which CLEAN C (model-written, no machine residue) | 12902 | 61.33% | 2819082 | 89.76% |
 | hand units and table rows not gold under this judge | 17 | 0.08% | 1131 | 0.04% |
 
 Everything else, by what the judge last said:
 
 | state | functions | code bytes | meaning |
 | --- | ---: | ---: | --- |
-| silver | 22 | 17515 | passes; not enough clean states or coverage to call it proven |
+| silver | 21 | 12160 | passes; not enough clean states or coverage to call it proven |
 | weak | 11 | 6860 | passes where it ran; it barely ran |
 | fail | 36 | 2387 | a real mismatch |
 | timeout | 2 | 770 | ran out of its time budget |
@@ -46,7 +46,7 @@ Everything else, by what the judge last said:
 | 2026-11-30 | 19667 | 2992092 | 95.266% | +0.000 | 401ff8958bf8 |
 | 2026-12-01 | 19489 | 2829493 | 90.089% | +90.089 | c7dd3964c3ff |
 | 2026-12-02 | 20585 | 3019216 | 96.130% | +96.130 | 227c90b303ea |
-| 2026-12-03 | 20865 | 3077904 | 97.999% | +97.999 | bc154ee97832 |
+| 2026-12-03 | 20866 | 3083259 | 98.169% | +98.169 | bc154ee97832 |
 
 ## Is the judge still a judge
 
