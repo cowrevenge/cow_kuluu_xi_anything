@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-void cow_fn_100d6550(Guest* g)
+void ExitWater_15XiSkeletonActorFv(Guest* g)
 {
     uint32_t eax;
     uint32_t ecx;
@@ -259,7 +259,7 @@ int cow_entry_fix_100d6550(Guest* g, uint32_t at)
 void cow_adapter_100d6550(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    cow_fn_100d6550(g);
+    ExitWater_15XiSkeletonActorFv(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }
