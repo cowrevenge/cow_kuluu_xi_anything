@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-uint32_t cow_fn_10245670(Guest* g)
+uint32_t LobbyMainTask_Fv(Guest* g)
 {
     uint32_t eax;
     uint32_t ecx;
@@ -2220,7 +2220,7 @@ int cow_entry_fix_10245670(Guest* g, uint32_t at)
 void cow_adapter_10245670(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    const uint32_t r = cow_fn_10245670(g);
+    const uint32_t r = LobbyMainTask_Fv(g);
     if (g->esp > sp0)
         return; /* left through a tail call: the callee returned for us */
     g->esp = sp0;

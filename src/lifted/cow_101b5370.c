@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=1 */
-uint32_t cow_fn_101b5370(Guest* g)
+uint32_t onSoftKeyEvent_11FsTextInputFUiUiUi(Guest* g)
 {
     uint32_t eax;
     uint32_t edx;
@@ -47,7 +47,7 @@ L_101b5395: ;
 void cow_adapter_101b5370(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_101b5370(g);
+    const uint32_t r = onSoftKeyEvent_11FsTextInputFUiUiUi(g);
     g->esp = sp0;
     rt_return(g, r, 12u);
 }

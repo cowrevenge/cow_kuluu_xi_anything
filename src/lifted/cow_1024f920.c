@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=1 */
-void cow_fn_1024f920(Guest* g)
+void StAvatarLightingUpdate_FP8StAvatar(Guest* g)
 {
     double d15;
     double d16;
@@ -619,7 +619,7 @@ int cow_entry_fix_1024f920(Guest* g, uint32_t at)
 void cow_adapter_1024f920(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    cow_fn_1024f920(g);
+    StAvatarLightingUpdate_FP8StAvatar(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }

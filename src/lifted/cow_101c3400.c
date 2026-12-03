@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u32 stack_args=0 */
-uint32_t cow_fn_101c3400(Guest* g)
+uint32_t readNumFile_10XiFileImplFv(Guest* g)
 {
     uint32_t cf;
     uint32_t eax;
@@ -2249,7 +2249,7 @@ int cow_entry_fix_101c3400(Guest* g, uint32_t at)
 void cow_adapter_101c3400(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    const uint32_t r = cow_fn_101c3400(g);
+    const uint32_t r = readNumFile_10XiFileImplFv(g);
     g->esp = sp0;
     rt_return(g, r, 0u);
 }

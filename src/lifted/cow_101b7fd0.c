@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-uint32_t cow_fn_101b7fd0(Guest* g)
+uint32_t OnDrawPrimitive_18FsTextInputDisplayFv(Guest* g)
 {
     uint32_t eax;
     uint32_t ebp;
@@ -362,7 +362,7 @@ L_101b8288: ;
 void cow_adapter_101b7fd0(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    const uint32_t r = cow_fn_101b7fd0(g);
+    const uint32_t r = OnDrawPrimitive_18FsTextInputDisplayFv(g);
     g->esp = sp0;
     rt_return(g, r, 0u);
 }

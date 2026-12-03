@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u32 stack_args=0 */
-uint32_t cow_fn_10239720(Guest* g)
+uint32_t CharMakeProcess_Fv(Guest* g)
 {
     unsigned af;
     unsigned cf;
@@ -12940,7 +12940,7 @@ int cow_entry_fix_10239720(Guest* g, uint32_t at)
 void cow_adapter_10239720(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    const uint32_t r = cow_fn_10239720(g);
+    const uint32_t r = CharMakeProcess_Fv(g);
     g->esp = sp0;
     rt_return(g, r, 0u);
 }

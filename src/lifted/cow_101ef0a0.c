@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=1 */
-void cow_fn_101ef0a0(Guest* g)
+void OnDrawCalc_10YkWndImageFc(Guest* g)
 {
     double d103;
     double d104;
@@ -4572,7 +4572,7 @@ int cow_entry_fix_101ef0a0(Guest* g, uint32_t at)
 void cow_adapter_101ef0a0(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    cow_fn_101ef0a0(g);
+    OnDrawCalc_10YkWndImageFc(g);
     g->esp = sp0;
     rt_return(g, g->eax, 4u);
 }

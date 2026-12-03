@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=3 */
-void cow_fn_102364e0(Guest* g)
+void Get_Next_Syllables_M_FPcPci(Guest* g)
 {
     unsigned af;
     unsigned cf;
@@ -7323,7 +7323,7 @@ int cow_entry_fix_102364e0(Guest* g, uint32_t at)
 void cow_adapter_102364e0(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    cow_fn_102364e0(g);
+    Get_Next_Syllables_M_FPcPci(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }

@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=1 */
-uint32_t cow_fn_1024c730(Guest* g)
+uint32_t OnKeyDown_15JkJobChangeRootFss(Guest* g)
 {
     double d12;
     double d16;
@@ -821,7 +821,7 @@ int cow_entry_fix_1024c730(Guest* g, uint32_t at)
 void cow_adapter_1024c730(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    const uint32_t r = cow_fn_1024c730(g);
+    const uint32_t r = OnKeyDown_15JkJobChangeRootFss(g);
     g->esp = sp0;
     rt_return(g, r, 8u);
 }

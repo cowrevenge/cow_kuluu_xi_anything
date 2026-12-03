@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=0 */
-void cow_fn_101e3b40(Guest* g)
+void MakeList_14YkWndClinkItemFv(Guest* g)
 {
     uint32_t eax;
     uint32_t ebp;
@@ -2015,7 +2015,7 @@ int cow_entry_fix_101e3b40(Guest* g, uint32_t at)
 void cow_adapter_101e3b40(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    cow_fn_101e3b40(g);
+    MakeList_14YkWndClinkItemFv(g);
     g->esp = sp0;
     rt_return(g, g->eax, 0u);
 }

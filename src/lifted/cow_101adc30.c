@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=void stack_args=2 */
-void cow_fn_101adc30(Guest* g)
+void setHeader_11FsPreParserFPc12FS_CMD_INDEX(Guest* g)
 {
     uint32_t eax;
     uint32_t ecx;
@@ -227,7 +227,7 @@ L_101add7c: ;
 void cow_adapter_101adc30(Guest* g)
 {
     const uint32_t sp0 = g->esp;
-    cow_fn_101adc30(g);
+    setHeader_11FsPreParserFPc12FS_CMD_INDEX(g);
     g->esp = sp0;
     rt_return(g, g->eax, 8u);
 }

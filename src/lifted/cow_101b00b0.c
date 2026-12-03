@@ -8,7 +8,7 @@
 #include "cow_rise.h"
 
 /* COW_CONTRACT ret=u8 stack_args=5 */
-uint32_t cow_fn_101b00b0(Guest* g)
+uint32_t handleKeyboardInputs_14FsPs2TextInputFcccc(Guest* g)
 {
     uint32_t eax;
     uint32_t ebp;
@@ -13102,7 +13102,7 @@ int cow_entry_fix_101b00b0(Guest* g, uint32_t at)
 void cow_adapter_101b00b0(Guest* g)
 {
     const uint32_t sp0 = COW_ENTRY_SP0(g);
-    const uint32_t r = cow_fn_101b00b0(g);
+    const uint32_t r = handleKeyboardInputs_14FsPs2TextInputFcccc(g);
     g->esp = sp0;
     rt_return(g, r, 16u);
 }
