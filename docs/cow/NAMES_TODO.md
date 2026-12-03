@@ -6,7 +6,7 @@ Every identifier the conversion invented is here until it is backed by evidence 
 through `python tools/cow/rename.py <old> <new> --confirm`. A guess or a placeholder never
 blocks the loop; it only means the name is not proven yet.
 
-- identifiers: **798** (confirmed **440**, guess **341**, placeholder **17**)
+- identifiers: **798** (confirmed **530**, guess **251**, placeholder **17**)
 
 ## function (348)
 
@@ -384,198 +384,13 @@ blocks the loop; it only means the name is not proven yet.
 | `0x102d7d56` | `cow_call_scale_rot_from_table` | guess | layout/calls.c:256 | the table thunk 0x102d7d56 (`jmp dword ptr [0x103cc4a8]`), reached from f_102d7ef1 at 0x102d7f59 with the caller's rotation pointer and a frame scratch slot pus |
 | `0x102d6f23` | `cow_call_orient_from_table` | guess | layout/calls.c:266 | the table thunk 0x102d6f23 (`jmp dword ptr [0x103cc41c]`), reached from f_102d7ef1 at BOTH 0x102d7f86 and 0x102d7fa7 with the scratch slot and the matrix pointe |
 
-## struct (92)
-
-| id | name | confidence | where | evidence |
-| --- | --- | --- | --- | --- |
-| `CowCountedObj` | `CowCountedObj` | guess | layout/enums.h:6 | only +0x1c has been read; the object arg0 of f_100083b0 |
-| `CowWordObj_0c` | `CowWordObj_0c` | guess | layout/structs.h:28 | layout/structs.h: only +0x0c has been read (f_10060950 mov eax,[ecx+0xc]); the 12 bytes below it are opaque |
-| `CowWordObj_00` | `CowWordObj_00` | guess | layout/structs.h:47 | layout/structs.h: only +0x00 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx] / ret in f_1004e2e0 (tools/cow/ |
-| `CowWordObj_30` | `CowWordObj_30` | guess | layout/structs.h:58 | layout/structs.h: only +0x30 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x30] / ret in f_1001a840 (too |
-| `CowWordObj_34` | `CowWordObj_34` | guess | layout/structs.h:113 | layout/structs.h: only +0x34 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x34] / ret in f_1004e3a0 (too |
-| `CowWordObj_2c` | `CowWordObj_2c` | guess | layout/structs.h:138 | layout/structs.h: only +0x2c has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x2c] / ret in f_1005e0e0 (too |
-| `CowWordObj_70` | `CowWordObj_70` | guess | layout/structs.h:151 | layout/structs.h: only +0x70 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x70] / ret in f_1005e2e0 (too |
-| `CowWordObj_68` | `CowWordObj_68` | guess | layout/structs.h:164 | layout/structs.h: only +0x68 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x68] / ret in f_1005e310 (too |
-| `CowWordObj_74` | `CowWordObj_74` | guess | layout/structs.h:177 | layout/structs.h: only +0x74 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x74] / ret in f_1005e4e0 (too |
-| `CowWordObj_38` | `CowWordObj_38` | guess | layout/structs.h:190 | layout/structs.h: only +0x38 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x38] / ret in f_1005e640 (too |
-| `CowWordObj_18` | `CowWordObj_18` | guess | layout/structs.h:209 | layout/structs.h: only +0x18 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x18] / ret in f_100643f0 (too |
-| `CowWordObj_40` | `CowWordObj_40` | guess | layout/structs.h:234 | layout/structs.h: only +0x40 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x40] / ret in f_100c30e0 (too |
-| `CowWordObj_50` | `CowWordObj_50` | guess | layout/structs.h:247 | layout/structs.h: only +0x50 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x50] / ret in f_100c3130 (too |
-| `CowWordObj_54` | `CowWordObj_54` | guess | layout/structs.h:260 | layout/structs.h: only +0x54 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x54] / ret in f_10110b10 (too |
-| `CowWordObj_08` | `CowWordObj_08` | guess | layout/structs.h:273 | layout/structs.h: only +0x08 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 8] / ret in f_1011b310 (tools/ |
-| `CowWordObj_04` | `CowWordObj_04` | guess | layout/structs.h:286 | layout/structs.h: only +0x04 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 4] / ret in f_10126510 (tools/ |
-| `CowWordObj_20` | `CowWordObj_20` | guess | layout/structs.h:299 | layout/structs.h: only +0x20 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x20] / ret in f_1012a4e0 (too |
-| `CowWordObj_10` | `CowWordObj_10` | guess | layout/structs.h:312 | layout/structs.h: only +0x10 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x10] / ret in f_10131ac0 (too |
-| `CowWordObj_24` | `CowWordObj_24` | guess | layout/structs.h:343 | layout/structs.h: only +0x24 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x24] / ret in f_10156470 (too |
-| `CowWordObj_28` | `CowWordObj_28` | guess | layout/structs.h:356 | layout/structs.h: only +0x28 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x28] / ret in f_10156480 (too |
-| `CowWordObj_14` | `CowWordObj_14` | guess | layout/structs.h:369 | layout/structs.h: only +0x14 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x14] / ret in f_10156b30 (too |
-| `CowWordObj_7c` | `CowWordObj_7c` | guess | layout/structs.h:388 | layout/structs.h: only +0x7c has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x7c] / ret in f_101578c0 (too |
-| `CowWordObj_1c` | `CowWordObj_1c` | guess | layout/structs.h:419 | layout/structs.h: only +0x1c has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x1c] / ret in f_101bae30 (too |
-| `CowWordObj_48` | `CowWordObj_48` | guess | layout/structs.h:432 | layout/structs.h: only +0x48 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x48] / ret in f_10221da0 (too |
-| `CowFloatObj_08` | `CowFloatObj_08` | guess | layout/structs.h:445 | layout/structs.h: only +0x08 has been read in this build; the bytes around it are opaque. generated/all: fld dword ptr [ecx + 8] / ret in f_10019230 (tools/cow/ |
-| `CowByteObj_01` | `CowByteObj_01` | guess | layout/structs.h:458 | layout/structs.h: only +0x01 has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx + 1] / ret in f_1005e290 (tools/c |
-| `CowByteObj_00` | `CowByteObj_00` | guess | layout/structs.h:477 | layout/structs.h: only +0x00 has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx] / ret in f_101abe40 (tools/cow/m |
-| `CowFloatObj_2c` | `CowFloatObj_2c` | guess | layout/structs.h:488 | layout/structs.h: only +0x2c has been read in this build; the bytes around it are opaque. generated/all: fld dword ptr [ecx + 0x2c] / ret in f_100196b0 (tools/c |
-| `CowFloatObj_24` | `CowFloatObj_24` | guess | layout/structs.h:501 | layout/structs.h: only +0x24 has been read in this build; the bytes around it are opaque. generated/all: fld dword ptr [ecx + 0x24] / ret in f_1001a830 (tools/c |
-| `CowByteObj_02` | `CowByteObj_02` | guess | layout/structs.h:520 | layout/structs.h: only +0x02 has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx + 2] / ret in f_1005e2a0 (tools/c |
-| `CowByteObj_04` | `CowByteObj_04` | guess | layout/structs.h:533 | layout/structs.h: only +0x04 has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx + 4] / ret in f_1005e2b0 (tools/c |
-| `CowByteObj_07` | `CowByteObj_07` | guess | layout/structs.h:546 | layout/structs.h: only +0x07 has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx + 7] / ret in f_1005e2c0 (tools/c |
-| `CowByteObj_0e` | `CowByteObj_0e` | guess | layout/structs.h:559 | layout/structs.h: only +0x0e has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx + 0xe] / ret in f_1005e2d0 (tools |
-| `CowByteObj_47` | `CowByteObj_47` | guess | layout/structs.h:572 | layout/structs.h: only +0x47 has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx + 0x47] / ret in f_100c3120 (tool |
-| `CowByteObj_09` | `CowByteObj_09` | guess | layout/structs.h:585 | layout/structs.h: only +0x09 has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx + 9] / ret in f_1012a410 (tools/c |
-| `CowByteObj_75` | `CowByteObj_75` | guess | layout/structs.h:598 | layout/structs.h: only +0x75 has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx + 0x75] / ret in f_10157880 (tool |
-| `CowByteObj_76` | `CowByteObj_76` | guess | layout/structs.h:611 | layout/structs.h: only +0x76 has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx + 0x76] / ret in f_10157890 (tool |
-| `CowByteObj_77` | `CowByteObj_77` | guess | layout/structs.h:624 | layout/structs.h: only +0x77 has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx + 0x77] / ret in f_101578a0 (tool |
-| `CowByteObj_5a` | `CowByteObj_5a` | guess | layout/structs.h:637 | layout/structs.h: only +0x5a has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx + 0x5a] / ret in f_10161880 (tool |
-| `CowByteObj_54` | `CowByteObj_54` | guess | layout/structs.h:650 | layout/structs.h: only +0x54 has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx + 0x54] / ret in f_1019ed00 (tool |
-| `0x1057876c` | `CowUiIdleGate` | guess | layout/structs.h:666 | layout/structs.h: object behind [0x1057876c]; f_1015ee40 reads word+0x68/byte+0x59/dword+0xc4 as abort gates; byte+0x59 set to 1 by handler at 0x1012be1e |
-| `0x106631d4` | `CowUiSecondGate` | guess | layout/structs.h:682 | layout/structs.h: optional object behind [0x106631d4]; f_1015ee40 aborts when word+0x1c nonzero |
-| `0x10662d40` | `CowUiModeObject` | guess | layout/structs.h:693 | layout/structs.h: the object behind [0x10662d40]; 0x101b5c90 (the gate-4 query) reads exactly its dword at +0xf108 and answers true for 4 and 5 |
-| `0x10492db8` | `CowFrameNetClock` | guess | layout/structs.h:722 | layout/structs.h: the 0x58-byte object f_100dbe50 zeroes (mov edi,0x10492db8 / mov ecx,0x16 / rep stosd) and publishes in [0x10492e10]; meta/builds.json names t |
-| `CowImeWindowOwner` | `CowImeWindowOwner` | guess | layout/structs.h:705 | layout/structs.h: the object behind COW_ADDR_IME_OWNER_PTR, known only by the window handle at +0x18 that f_101b41a0 passes to ImmGetContext/ImmReleaseContext;  |
-| `CowExceptionRecord` | `CowExceptionRecord` | guess | layout/structs.h:832 | layout/structs.h: the exception record f_103162e8 passes as RtlUnwind's third parameter and then cleans - exception_code +0x00 and exception_flags +0x04 are wri |
-| `CowCountedObj` | `CowCountedObj` | guess | layout/enums.h:6 | only +0x1c has been read; the object arg0 of f_100083b0 |
-| `CowWordObj_0c` | `CowWordObj_0c` | guess | layout/structs.h:28 | layout/structs.h: only +0x0c has been read (f_10060950 mov eax,[ecx+0xc]); the 12 bytes below it are opaque |
-| `CowWordObj_00` | `CowWordObj_00` | guess | layout/structs.h:47 | layout/structs.h: only +0x00 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx] / ret in f_1004e2e0 (tools/cow/ |
-| `CowWordObj_30` | `CowWordObj_30` | guess | layout/structs.h:58 | layout/structs.h: only +0x30 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x30] / ret in f_1001a840 (too |
-| `CowWordObj_34` | `CowWordObj_34` | guess | layout/structs.h:113 | layout/structs.h: only +0x34 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x34] / ret in f_1004e3a0 (too |
-| `CowWordObj_2c` | `CowWordObj_2c` | guess | layout/structs.h:138 | layout/structs.h: only +0x2c has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x2c] / ret in f_1005e0e0 (too |
-| `CowWordObj_70` | `CowWordObj_70` | guess | layout/structs.h:151 | layout/structs.h: only +0x70 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x70] / ret in f_1005e2e0 (too |
-| `CowWordObj_68` | `CowWordObj_68` | guess | layout/structs.h:164 | layout/structs.h: only +0x68 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x68] / ret in f_1005e310 (too |
-| `CowWordObj_74` | `CowWordObj_74` | guess | layout/structs.h:177 | layout/structs.h: only +0x74 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x74] / ret in f_1005e4e0 (too |
-| `CowWordObj_38` | `CowWordObj_38` | guess | layout/structs.h:190 | layout/structs.h: only +0x38 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x38] / ret in f_1005e640 (too |
-| `CowWordObj_18` | `CowWordObj_18` | guess | layout/structs.h:209 | layout/structs.h: only +0x18 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x18] / ret in f_100643f0 (too |
-| `CowWordObj_40` | `CowWordObj_40` | guess | layout/structs.h:234 | layout/structs.h: only +0x40 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x40] / ret in f_100c30e0 (too |
-| `CowWordObj_50` | `CowWordObj_50` | guess | layout/structs.h:247 | layout/structs.h: only +0x50 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x50] / ret in f_100c3130 (too |
-| `CowWordObj_54` | `CowWordObj_54` | guess | layout/structs.h:260 | layout/structs.h: only +0x54 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x54] / ret in f_10110b10 (too |
-| `CowWordObj_08` | `CowWordObj_08` | guess | layout/structs.h:273 | layout/structs.h: only +0x08 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 8] / ret in f_1011b310 (tools/ |
-| `CowWordObj_04` | `CowWordObj_04` | guess | layout/structs.h:286 | layout/structs.h: only +0x04 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 4] / ret in f_10126510 (tools/ |
-| `CowWordObj_20` | `CowWordObj_20` | guess | layout/structs.h:299 | layout/structs.h: only +0x20 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x20] / ret in f_1012a4e0 (too |
-| `CowWordObj_10` | `CowWordObj_10` | guess | layout/structs.h:312 | layout/structs.h: only +0x10 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x10] / ret in f_10131ac0 (too |
-| `CowWordObj_24` | `CowWordObj_24` | guess | layout/structs.h:343 | layout/structs.h: only +0x24 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x24] / ret in f_10156470 (too |
-| `CowWordObj_28` | `CowWordObj_28` | guess | layout/structs.h:356 | layout/structs.h: only +0x28 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x28] / ret in f_10156480 (too |
-| `CowWordObj_14` | `CowWordObj_14` | guess | layout/structs.h:369 | layout/structs.h: only +0x14 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x14] / ret in f_10156b30 (too |
-| `CowWordObj_7c` | `CowWordObj_7c` | guess | layout/structs.h:388 | layout/structs.h: only +0x7c has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x7c] / ret in f_101578c0 (too |
-| `CowWordObj_1c` | `CowWordObj_1c` | guess | layout/structs.h:419 | layout/structs.h: only +0x1c has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x1c] / ret in f_101bae30 (too |
-| `CowWordObj_48` | `CowWordObj_48` | guess | layout/structs.h:432 | layout/structs.h: only +0x48 has been read in this build; the bytes below it are opaque. generated/all: mov eax, dword ptr [ecx + 0x48] / ret in f_10221da0 (too |
-| `CowFloatObj_08` | `CowFloatObj_08` | guess | layout/structs.h:445 | layout/structs.h: only +0x08 has been read in this build; the bytes around it are opaque. generated/all: fld dword ptr [ecx + 8] / ret in f_10019230 (tools/cow/ |
-| `CowByteObj_01` | `CowByteObj_01` | guess | layout/structs.h:458 | layout/structs.h: only +0x01 has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx + 1] / ret in f_1005e290 (tools/c |
-| `CowByteObj_00` | `CowByteObj_00` | guess | layout/structs.h:477 | layout/structs.h: only +0x00 has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx] / ret in f_101abe40 (tools/cow/m |
-| `CowFloatObj_2c` | `CowFloatObj_2c` | guess | layout/structs.h:488 | layout/structs.h: only +0x2c has been read in this build; the bytes around it are opaque. generated/all: fld dword ptr [ecx + 0x2c] / ret in f_100196b0 (tools/c |
-| `CowFloatObj_24` | `CowFloatObj_24` | guess | layout/structs.h:501 | layout/structs.h: only +0x24 has been read in this build; the bytes around it are opaque. generated/all: fld dword ptr [ecx + 0x24] / ret in f_1001a830 (tools/c |
-| `CowByteObj_02` | `CowByteObj_02` | guess | layout/structs.h:520 | layout/structs.h: only +0x02 has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx + 2] / ret in f_1005e2a0 (tools/c |
-| `CowByteObj_04` | `CowByteObj_04` | guess | layout/structs.h:533 | layout/structs.h: only +0x04 has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx + 4] / ret in f_1005e2b0 (tools/c |
-| `CowByteObj_07` | `CowByteObj_07` | guess | layout/structs.h:546 | layout/structs.h: only +0x07 has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx + 7] / ret in f_1005e2c0 (tools/c |
-| `CowByteObj_0e` | `CowByteObj_0e` | guess | layout/structs.h:559 | layout/structs.h: only +0x0e has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx + 0xe] / ret in f_1005e2d0 (tools |
-| `CowByteObj_47` | `CowByteObj_47` | guess | layout/structs.h:572 | layout/structs.h: only +0x47 has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx + 0x47] / ret in f_100c3120 (tool |
-| `CowByteObj_09` | `CowByteObj_09` | guess | layout/structs.h:585 | layout/structs.h: only +0x09 has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx + 9] / ret in f_1012a410 (tools/c |
-| `CowByteObj_75` | `CowByteObj_75` | guess | layout/structs.h:598 | layout/structs.h: only +0x75 has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx + 0x75] / ret in f_10157880 (tool |
-| `CowByteObj_76` | `CowByteObj_76` | guess | layout/structs.h:611 | layout/structs.h: only +0x76 has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx + 0x76] / ret in f_10157890 (tool |
-| `CowByteObj_77` | `CowByteObj_77` | guess | layout/structs.h:624 | layout/structs.h: only +0x77 has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx + 0x77] / ret in f_101578a0 (tool |
-| `CowByteObj_5a` | `CowByteObj_5a` | guess | layout/structs.h:637 | layout/structs.h: only +0x5a has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx + 0x5a] / ret in f_10161880 (tool |
-| `CowByteObj_54` | `CowByteObj_54` | guess | layout/structs.h:650 | layout/structs.h: only +0x54 has been read in this build; the bytes around it are opaque. generated/all: mov al, byte ptr [ecx + 0x54] / ret in f_1019ed00 (tool |
-| `0x1057876c` | `CowUiIdleGate` | guess | layout/structs.h:666 | layout/structs.h: object behind [0x1057876c]; f_1015ee40 reads word+0x68/byte+0x59/dword+0xc4 as abort gates; byte+0x59 set to 1 by handler at 0x1012be1e |
-| `0x106631d4` | `CowUiSecondGate` | guess | layout/structs.h:682 | layout/structs.h: optional object behind [0x106631d4]; f_1015ee40 aborts when word+0x1c nonzero |
-| `0x10662d40` | `CowUiModeObject` | guess | layout/structs.h:693 | layout/structs.h: the object behind [0x10662d40]; 0x101b5c90 (the gate-4 query) reads exactly its dword at +0xf108 and answers true for 4 and 5 |
-| `0x10492db8` | `CowFrameNetClock` | guess | layout/structs.h:722 | layout/structs.h: the 0x58-byte object f_100dbe50 zeroes (mov edi,0x10492db8 / mov ecx,0x16 / rep stosd) and publishes in [0x10492e10]; meta/builds.json names t |
-| `CowImeWindowOwner` | `CowImeWindowOwner` | guess | layout/structs.h:705 | layout/structs.h: the object behind COW_ADDR_IME_OWNER_PTR, known only by the window handle at +0x18 that f_101b41a0 passes to ImmGetContext/ImmReleaseContext;  |
-| `CowExceptionRecord` | `CowExceptionRecord` | guess | layout/structs.h:832 | layout/structs.h: the exception record f_103162e8 passes as RtlUnwind's third parameter and then cleans - exception_code +0x00 and exception_flags +0x04 are wri |
-
-## field (92)
+## field (4)
 
 | id | name | confidence | where | evidence |
 | --- | --- | --- | --- | --- |
 | `CowCountedObj+0x00` | `opaque_00` | placeholder | layout/structs.h:17 | 28 bytes no conversion has read; kept as an array so nothing can use them by accident |
-| `CowCountedObj+0x1c` | `flags_1c` | guess | layout/enums.h:6 | generated/all/funcs_000.c:55121 - test byte ptr [eax + 0x1c], 1 |
-| `CowWordObj_0c+0x0c` | `word_0c` | guess | layout/structs.h:31 | generated/all: mov eax, dword ptr [ecx + 0xc] in f_10060950 |
-| `CowWordObj_00+0x00` | `word_00` | guess | layout/structs.h:49 | generated/all: mov eax, dword ptr [ecx] / ret in f_1004e2e0 (tools/cow/mkaccessor.py) |
-| `CowWordObj_30+0x30` | `word_30` | guess | layout/structs.h:61 | generated/all: mov eax, dword ptr [ecx + 0x30] / ret in f_1001a840 (tools/cow/mkaccessor.py) |
-| `CowWordObj_34+0x34` | `word_34` | guess | layout/structs.h:116 | generated/all: mov eax, dword ptr [ecx + 0x34] / ret in f_1004e3a0 (tools/cow/mkaccessor.py) |
-| `CowWordObj_2c+0x2c` | `word_2c` | guess | layout/structs.h:141 | generated/all: mov eax, dword ptr [ecx + 0x2c] / ret in f_1005e0e0 (tools/cow/mkaccessor.py) |
-| `CowWordObj_70+0x70` | `word_70` | guess | layout/structs.h:154 | generated/all: mov eax, dword ptr [ecx + 0x70] / ret in f_1005e2e0 (tools/cow/mkaccessor.py) |
-| `CowWordObj_68+0x68` | `word_68` | guess | layout/structs.h:167 | generated/all: mov eax, dword ptr [ecx + 0x68] / ret in f_1005e310 (tools/cow/mkaccessor.py) |
-| `CowWordObj_74+0x74` | `word_74` | guess | layout/structs.h:180 | generated/all: mov eax, dword ptr [ecx + 0x74] / ret in f_1005e4e0 (tools/cow/mkaccessor.py) |
-| `CowWordObj_38+0x38` | `word_38` | guess | layout/structs.h:193 | generated/all: mov eax, dword ptr [ecx + 0x38] / ret in f_1005e640 (tools/cow/mkaccessor.py) |
-| `CowWordObj_18+0x18` | `word_18` | guess | layout/structs.h:212 | generated/all: mov eax, dword ptr [ecx + 0x18] / ret in f_100643f0 (tools/cow/mkaccessor.py) |
-| `CowWordObj_40+0x40` | `word_40` | guess | layout/structs.h:237 | generated/all: mov eax, dword ptr [ecx + 0x40] / ret in f_100c30e0 (tools/cow/mkaccessor.py) |
-| `CowWordObj_50+0x50` | `word_50` | guess | layout/structs.h:250 | generated/all: mov eax, dword ptr [ecx + 0x50] / ret in f_100c3130 (tools/cow/mkaccessor.py) |
-| `CowWordObj_54+0x54` | `word_54` | guess | layout/structs.h:263 | generated/all: mov eax, dword ptr [ecx + 0x54] / ret in f_10110b10 (tools/cow/mkaccessor.py) |
-| `CowWordObj_08+0x08` | `word_08` | guess | layout/structs.h:276 | generated/all: mov eax, dword ptr [ecx + 8] / ret in f_1011b310 (tools/cow/mkaccessor.py) |
-| `CowWordObj_04+0x04` | `word_04` | guess | layout/structs.h:289 | generated/all: mov eax, dword ptr [ecx + 4] / ret in f_10126510 (tools/cow/mkaccessor.py) |
-| `CowWordObj_20+0x20` | `word_20` | guess | layout/structs.h:302 | generated/all: mov eax, dword ptr [ecx + 0x20] / ret in f_1012a4e0 (tools/cow/mkaccessor.py) |
-| `CowWordObj_10+0x10` | `word_10` | guess | layout/structs.h:315 | generated/all: mov eax, dword ptr [ecx + 0x10] / ret in f_10131ac0 (tools/cow/mkaccessor.py) |
-| `CowWordObj_24+0x24` | `word_24` | guess | layout/structs.h:346 | generated/all: mov eax, dword ptr [ecx + 0x24] / ret in f_10156470 (tools/cow/mkaccessor.py) |
-| `CowWordObj_28+0x28` | `word_28` | guess | layout/structs.h:359 | generated/all: mov eax, dword ptr [ecx + 0x28] / ret in f_10156480 (tools/cow/mkaccessor.py) |
-| `CowWordObj_14+0x14` | `word_14` | guess | layout/structs.h:372 | generated/all: mov eax, dword ptr [ecx + 0x14] / ret in f_10156b30 (tools/cow/mkaccessor.py) |
-| `CowWordObj_7c+0x7c` | `word_7c` | guess | layout/structs.h:391 | generated/all: mov eax, dword ptr [ecx + 0x7c] / ret in f_101578c0 (tools/cow/mkaccessor.py) |
-| `CowWordObj_1c+0x1c` | `word_1c` | guess | layout/structs.h:422 | generated/all: mov eax, dword ptr [ecx + 0x1c] / ret in f_101bae30 (tools/cow/mkaccessor.py) |
-| `CowWordObj_48+0x48` | `word_48` | guess | layout/structs.h:435 | generated/all: mov eax, dword ptr [ecx + 0x48] / ret in f_10221da0 (tools/cow/mkaccessor.py) |
-| `CowFloatObj_08+0x08` | `float_08` | guess | layout/structs.h:448 | generated/all: fld dword ptr [ecx + 8] / ret in f_10019230 (tools/cow/mkaccessor.py) |
-| `CowByteObj_01+0x01` | `byte_01` | guess | layout/structs.h:461 | generated/all: mov al, byte ptr [ecx + 1] / ret in f_1005e290 (tools/cow/mkaccessor.py) |
-| `CowByteObj_00+0x00` | `byte_00` | guess | layout/structs.h:479 | generated/all: mov al, byte ptr [ecx] / ret in f_101abe40 (tools/cow/mkaccessor.py) |
-| `CowFloatObj_2c+0x2c` | `float_2c` | guess | layout/structs.h:491 | generated/all: fld dword ptr [ecx + 0x2c] / ret in f_100196b0 (tools/cow/mkaccessor.py) |
-| `CowFloatObj_24+0x24` | `float_24` | guess | layout/structs.h:504 | generated/all: fld dword ptr [ecx + 0x24] / ret in f_1001a830 (tools/cow/mkaccessor.py) |
-| `CowByteObj_02+0x02` | `byte_02` | guess | layout/structs.h:523 | generated/all: mov al, byte ptr [ecx + 2] / ret in f_1005e2a0 (tools/cow/mkaccessor.py) |
-| `CowByteObj_04+0x04` | `byte_04` | guess | layout/structs.h:536 | generated/all: mov al, byte ptr [ecx + 4] / ret in f_1005e2b0 (tools/cow/mkaccessor.py) |
-| `CowByteObj_07+0x07` | `byte_07` | guess | layout/structs.h:549 | generated/all: mov al, byte ptr [ecx + 7] / ret in f_1005e2c0 (tools/cow/mkaccessor.py) |
-| `CowByteObj_0e+0x0e` | `byte_0e` | guess | layout/structs.h:562 | generated/all: mov al, byte ptr [ecx + 0xe] / ret in f_1005e2d0 (tools/cow/mkaccessor.py) |
-| `CowByteObj_47+0x47` | `byte_47` | guess | layout/structs.h:575 | generated/all: mov al, byte ptr [ecx + 0x47] / ret in f_100c3120 (tools/cow/mkaccessor.py) |
-| `CowByteObj_09+0x09` | `byte_09` | guess | layout/structs.h:588 | generated/all: mov al, byte ptr [ecx + 9] / ret in f_1012a410 (tools/cow/mkaccessor.py) |
-| `CowByteObj_75+0x75` | `byte_75` | guess | layout/structs.h:601 | generated/all: mov al, byte ptr [ecx + 0x75] / ret in f_10157880 (tools/cow/mkaccessor.py) |
-| `CowByteObj_76+0x76` | `byte_76` | guess | layout/structs.h:614 | generated/all: mov al, byte ptr [ecx + 0x76] / ret in f_10157890 (tools/cow/mkaccessor.py) |
-| `CowByteObj_77+0x77` | `byte_77` | guess | layout/structs.h:627 | generated/all: mov al, byte ptr [ecx + 0x77] / ret in f_101578a0 (tools/cow/mkaccessor.py) |
-| `CowByteObj_5a+0x5a` | `byte_5a` | guess | layout/structs.h:640 | generated/all: mov al, byte ptr [ecx + 0x5a] / ret in f_10161880 (tools/cow/mkaccessor.py) |
-| `CowByteObj_54+0x54` | `byte_54` | guess | layout/structs.h:653 | generated/all: mov al, byte ptr [ecx + 0x54] / ret in f_1019ed00 (tools/cow/mkaccessor.py) |
-| `CowUiIdleGate+0x59` | `byte_59` | guess | layout/structs.h:669 | set to 1 by 0x1012be1e/0x1012be28 on like objects; f_1015ee40 aborts when nonzero; layout/structs.h:669 + COW_ASSERT_OFFSET(CowUiIdleGate, byte_59, 0x59) at :67 |
-| `CowUiIdleGate+0x68` | `word_68` | guess | layout/structs.h:167 | cmp word ptr [eax+0x68],0 at 0x1015ee45: nonzero aborts the menu open; meaning not established; layout/structs.h:671 + COW_ASSERT_OFFSET(CowUiIdleGate, word_68, |
-| `CowUiIdleGate+0xc4` | `dword_c4` | guess | layout/structs.h:673 | test [eax+0xc4] at 0x1015ee5b: nonzero aborts the menu open; meaning not established; layout/structs.h:673 + COW_ASSERT_OFFSET(CowUiIdleGate, dword_c4, 0xc4) at |
-| `CowUiSecondGate+0x1c` | `word_1c` | guess | layout/structs.h:422 | cmp word ptr [eax+0x1c],0 at 0x1015ee75: nonzero aborts; meaning not established; layout/structs.h:685 + COW_ASSERT_OFFSET(CowUiSecondGate, word_1c, 0x1c) at :6 |
 | `0x10492e08` | `tick_ms` | guess | layout/structs.h:760 | f_100dc1f0 (at 100dc207) `mov dword ptr [ecx+0x50], eax` where eax is what the call at 0x100dc1fc returned - the winmm timeGetTime tick (iat_slot.py on the thun |
 | `CowCountedObj+0x00` | `opaque_00` | placeholder | layout/structs.h:17 | 28 bytes no conversion has read; kept as an array so nothing can use them by accident |
-| `CowCountedObj+0x1c` | `flags_1c` | guess | layout/enums.h:6 | generated/all/funcs_000.c:55121 - test byte ptr [eax + 0x1c], 1 |
-| `CowWordObj_0c+0x0c` | `word_0c` | guess | layout/structs.h:31 | generated/all: mov eax, dword ptr [ecx + 0xc] in f_10060950 |
-| `CowWordObj_00+0x00` | `word_00` | guess | layout/structs.h:49 | generated/all: mov eax, dword ptr [ecx] / ret in f_1004e2e0 (tools/cow/mkaccessor.py) |
-| `CowWordObj_30+0x30` | `word_30` | guess | layout/structs.h:61 | generated/all: mov eax, dword ptr [ecx + 0x30] / ret in f_1001a840 (tools/cow/mkaccessor.py) |
-| `CowWordObj_34+0x34` | `word_34` | guess | layout/structs.h:116 | generated/all: mov eax, dword ptr [ecx + 0x34] / ret in f_1004e3a0 (tools/cow/mkaccessor.py) |
-| `CowWordObj_2c+0x2c` | `word_2c` | guess | layout/structs.h:141 | generated/all: mov eax, dword ptr [ecx + 0x2c] / ret in f_1005e0e0 (tools/cow/mkaccessor.py) |
-| `CowWordObj_70+0x70` | `word_70` | guess | layout/structs.h:154 | generated/all: mov eax, dword ptr [ecx + 0x70] / ret in f_1005e2e0 (tools/cow/mkaccessor.py) |
-| `CowWordObj_68+0x68` | `word_68` | guess | layout/structs.h:167 | generated/all: mov eax, dword ptr [ecx + 0x68] / ret in f_1005e310 (tools/cow/mkaccessor.py) |
-| `CowWordObj_74+0x74` | `word_74` | guess | layout/structs.h:180 | generated/all: mov eax, dword ptr [ecx + 0x74] / ret in f_1005e4e0 (tools/cow/mkaccessor.py) |
-| `CowWordObj_38+0x38` | `word_38` | guess | layout/structs.h:193 | generated/all: mov eax, dword ptr [ecx + 0x38] / ret in f_1005e640 (tools/cow/mkaccessor.py) |
-| `CowWordObj_18+0x18` | `word_18` | guess | layout/structs.h:212 | generated/all: mov eax, dword ptr [ecx + 0x18] / ret in f_100643f0 (tools/cow/mkaccessor.py) |
-| `CowWordObj_40+0x40` | `word_40` | guess | layout/structs.h:237 | generated/all: mov eax, dword ptr [ecx + 0x40] / ret in f_100c30e0 (tools/cow/mkaccessor.py) |
-| `CowWordObj_50+0x50` | `word_50` | guess | layout/structs.h:250 | generated/all: mov eax, dword ptr [ecx + 0x50] / ret in f_100c3130 (tools/cow/mkaccessor.py) |
-| `CowWordObj_54+0x54` | `word_54` | guess | layout/structs.h:263 | generated/all: mov eax, dword ptr [ecx + 0x54] / ret in f_10110b10 (tools/cow/mkaccessor.py) |
-| `CowWordObj_08+0x08` | `word_08` | guess | layout/structs.h:276 | generated/all: mov eax, dword ptr [ecx + 8] / ret in f_1011b310 (tools/cow/mkaccessor.py) |
-| `CowWordObj_04+0x04` | `word_04` | guess | layout/structs.h:289 | generated/all: mov eax, dword ptr [ecx + 4] / ret in f_10126510 (tools/cow/mkaccessor.py) |
-| `CowWordObj_20+0x20` | `word_20` | guess | layout/structs.h:302 | generated/all: mov eax, dword ptr [ecx + 0x20] / ret in f_1012a4e0 (tools/cow/mkaccessor.py) |
-| `CowWordObj_10+0x10` | `word_10` | guess | layout/structs.h:315 | generated/all: mov eax, dword ptr [ecx + 0x10] / ret in f_10131ac0 (tools/cow/mkaccessor.py) |
-| `CowWordObj_24+0x24` | `word_24` | guess | layout/structs.h:346 | generated/all: mov eax, dword ptr [ecx + 0x24] / ret in f_10156470 (tools/cow/mkaccessor.py) |
-| `CowWordObj_28+0x28` | `word_28` | guess | layout/structs.h:359 | generated/all: mov eax, dword ptr [ecx + 0x28] / ret in f_10156480 (tools/cow/mkaccessor.py) |
-| `CowWordObj_14+0x14` | `word_14` | guess | layout/structs.h:372 | generated/all: mov eax, dword ptr [ecx + 0x14] / ret in f_10156b30 (tools/cow/mkaccessor.py) |
-| `CowWordObj_7c+0x7c` | `word_7c` | guess | layout/structs.h:391 | generated/all: mov eax, dword ptr [ecx + 0x7c] / ret in f_101578c0 (tools/cow/mkaccessor.py) |
-| `CowWordObj_1c+0x1c` | `word_1c` | guess | layout/structs.h:422 | generated/all: mov eax, dword ptr [ecx + 0x1c] / ret in f_101bae30 (tools/cow/mkaccessor.py) |
-| `CowWordObj_48+0x48` | `word_48` | guess | layout/structs.h:435 | generated/all: mov eax, dword ptr [ecx + 0x48] / ret in f_10221da0 (tools/cow/mkaccessor.py) |
-| `CowFloatObj_08+0x08` | `float_08` | guess | layout/structs.h:448 | generated/all: fld dword ptr [ecx + 8] / ret in f_10019230 (tools/cow/mkaccessor.py) |
-| `CowByteObj_01+0x01` | `byte_01` | guess | layout/structs.h:461 | generated/all: mov al, byte ptr [ecx + 1] / ret in f_1005e290 (tools/cow/mkaccessor.py) |
-| `CowByteObj_00+0x00` | `byte_00` | guess | layout/structs.h:479 | generated/all: mov al, byte ptr [ecx] / ret in f_101abe40 (tools/cow/mkaccessor.py) |
-| `CowFloatObj_2c+0x2c` | `float_2c` | guess | layout/structs.h:491 | generated/all: fld dword ptr [ecx + 0x2c] / ret in f_100196b0 (tools/cow/mkaccessor.py) |
-| `CowFloatObj_24+0x24` | `float_24` | guess | layout/structs.h:504 | generated/all: fld dword ptr [ecx + 0x24] / ret in f_1001a830 (tools/cow/mkaccessor.py) |
-| `CowByteObj_02+0x02` | `byte_02` | guess | layout/structs.h:523 | generated/all: mov al, byte ptr [ecx + 2] / ret in f_1005e2a0 (tools/cow/mkaccessor.py) |
-| `CowByteObj_04+0x04` | `byte_04` | guess | layout/structs.h:536 | generated/all: mov al, byte ptr [ecx + 4] / ret in f_1005e2b0 (tools/cow/mkaccessor.py) |
-| `CowByteObj_07+0x07` | `byte_07` | guess | layout/structs.h:549 | generated/all: mov al, byte ptr [ecx + 7] / ret in f_1005e2c0 (tools/cow/mkaccessor.py) |
-| `CowByteObj_0e+0x0e` | `byte_0e` | guess | layout/structs.h:562 | generated/all: mov al, byte ptr [ecx + 0xe] / ret in f_1005e2d0 (tools/cow/mkaccessor.py) |
-| `CowByteObj_47+0x47` | `byte_47` | guess | layout/structs.h:575 | generated/all: mov al, byte ptr [ecx + 0x47] / ret in f_100c3120 (tools/cow/mkaccessor.py) |
-| `CowByteObj_09+0x09` | `byte_09` | guess | layout/structs.h:588 | generated/all: mov al, byte ptr [ecx + 9] / ret in f_1012a410 (tools/cow/mkaccessor.py) |
-| `CowByteObj_75+0x75` | `byte_75` | guess | layout/structs.h:601 | generated/all: mov al, byte ptr [ecx + 0x75] / ret in f_10157880 (tools/cow/mkaccessor.py) |
-| `CowByteObj_76+0x76` | `byte_76` | guess | layout/structs.h:614 | generated/all: mov al, byte ptr [ecx + 0x76] / ret in f_10157890 (tools/cow/mkaccessor.py) |
-| `CowByteObj_77+0x77` | `byte_77` | guess | layout/structs.h:627 | generated/all: mov al, byte ptr [ecx + 0x77] / ret in f_101578a0 (tools/cow/mkaccessor.py) |
-| `CowByteObj_5a+0x5a` | `byte_5a` | guess | layout/structs.h:640 | generated/all: mov al, byte ptr [ecx + 0x5a] / ret in f_10161880 (tools/cow/mkaccessor.py) |
-| `CowByteObj_54+0x54` | `byte_54` | guess | layout/structs.h:653 | generated/all: mov al, byte ptr [ecx + 0x54] / ret in f_1019ed00 (tools/cow/mkaccessor.py) |
-| `CowUiIdleGate+0x59` | `byte_59` | guess | layout/structs.h:669 | set to 1 by 0x1012be1e/0x1012be28 on like objects; f_1015ee40 aborts when nonzero; layout/structs.h:669 + COW_ASSERT_OFFSET(CowUiIdleGate, byte_59, 0x59) at :67 |
-| `CowUiIdleGate+0x68` | `word_68` | guess | layout/structs.h:167 | cmp word ptr [eax+0x68],0 at 0x1015ee45: nonzero aborts the menu open; meaning not established; layout/structs.h:671 + COW_ASSERT_OFFSET(CowUiIdleGate, word_68, |
-| `CowUiIdleGate+0xc4` | `dword_c4` | guess | layout/structs.h:673 | test [eax+0xc4] at 0x1015ee5b: nonzero aborts the menu open; meaning not established; layout/structs.h:673 + COW_ASSERT_OFFSET(CowUiIdleGate, dword_c4, 0xc4) at |
-| `CowUiSecondGate+0x1c` | `word_1c` | guess | layout/structs.h:422 | cmp word ptr [eax+0x1c],0 at 0x1015ee75: nonzero aborts; meaning not established; layout/structs.h:685 + COW_ASSERT_OFFSET(CowUiSecondGate, word_1c, 0x1c) at :6 |
 | `0x10492e08` | `tick_ms` | guess | layout/structs.h:760 | f_100dc1f0 (at 100dc207) `mov dword ptr [ecx+0x50], eax` where eax is what the call at 0x100dc1fc returned - the winmm timeGetTime tick (iat_slot.py on the thun |
 
 ## enum (12)
