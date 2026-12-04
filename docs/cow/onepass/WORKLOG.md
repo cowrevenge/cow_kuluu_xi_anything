@@ -4487,3 +4487,52 @@ prototype to test the successor to theory 3, not as a fix to ship.
 
 The three rows stay not-gold. Three confident mechanisms have just been falsified by reading the source; a
 fourth bought by shipping would have cost the ~21k verdicts that a pop-semantics change touches.
+
+
+### The callee-saved question hits an instrumentation wall - it needs a judge file, so it stops here
+
+Two of the three open branches were closed today by reading, at no risk:
+
+  - **State 430 is an entry state, not a block state.** `cow/seeds/102e84df.json` does not exist, so all 2,000
+    states come from the deterministic fuzz stream (`--states 2000 --args 8 --seed 12345`) and none carries a
+    pinned `entry`. That retires the `cow_entry_fix` / rise.py:6042 absolute-slot suspicion: it only applies
+    to pinned block starts. The path the state took is visible in the trace and is exactly the call-free one:
+
+        trace: 102e84ee: jne 0x102e84fa
+        trace: 102e84fa: push ebx
+        trace: 102e84fb: mov ebx, dword ptr [ebp + 8]
+        trace: 102e84fe: cmp dword ptr [ebx + 0x30], edi
+        trace: 102e8501: jne 0x102e870d
+        trace: 102e870d: mov eax, 0x80004005
+        trace: 102e8712: pop ebx
+
+  - **The remaining question is a single number**: esp on the `push ebx` line versus esp on the `pop ebx`
+    line, per side. Everything else is settled - same slot, no call between them, `A made 0, B made 0`.
+
+Why it cannot be answered today, checked rather than assumed - every knob the harness has:
+
+    COWDIFF_CALLS  COWDIFF_KEEP  COWDIFF_PINS  COWDIFF_ROW_CPU_SECS  COWDIFF_ROW_WALL_SECS
+    COWDIFF_TRACE  COWDIFF_TRACE_STATE  COWDIFF_UNREACHED  COWDIFF_WATCH_CHECK  COWDIFF_WATCH_LOG
+
+  - `COWDIFF_TRACE` prints the site NAME only - `printf("   trace: %s\n", g_sites[k])` - and it is gated on
+    `pin &&` (cowdiff.c:3659), so it is a pinned-state facility; no esp, no registers.
+  - `COWDIFF_TRACE_STATE` prints one summary line per side (`A %s esp=... last=...`), which is what
+    build/repro_row.py already gives us; it is the END of the state, not the path through it.
+  - `COWDIFF_WATCH_LOG` / `WATCH_CHECK` are the prover's **page-granular** write-tracking hooks
+    (`watch_note(const char* what, uint32_t page)`, `g_ww[65536]`), not a dword watchpoint. They cannot tell
+    who wrote the ebx save slot.
+  - The only per-instruction register dump in the harness is the recomp's FATAL handler, which fires on the
+    `afault` states and not on this clean one.
+
+So getting esp at those two instructions means adding a field to the trace in `tools/cow/cowdiff.c` - a
+JUDGE_FILE. That is decision #2 (the scoped judge-id batch) and it is the user's call: it invalidates the
+~21k existing verdicts, and I will not spend 4.3 KB to find that out.
+
+What is NOT blocked, and is the cheaper path if the number is ever wanted without a judge change: build a
+standalone reproduction outside the harness - lift 102e84df's call-free path into a difftest (`difftest.c` is
+the one-thread, no-bridge harness the runtime mentions) and step the guest with the recompiler's own trace.
+That reads the same bytes without touching what decides gold.
+
+Status of the three rows: 1000e250 (2,611 B), 102d481d (960 B), 102e84df (570 B) stay not-gold, with the
+mechanism named down to one unobserved number and three falsified theories recorded above. PROVEN C stands at
+19,959 / 3,098,647 B / 98.659%, judge bc154ee97832, tree clean.
