@@ -4818,3 +4818,56 @@ translator), not of a stale or guessed unit. Consequences:
 `build/neargold.py` and `build/probe_judge.py` are the two tools this run used; both are read-only with respect
 to the repo, and `probe_judge` grading from `--src` is the safe way to price a relift before anyone decides
 whether to install it.
+
+
+### 101bc100 (888 B, `edx`): read to a narrowed cause in three calls, callee hypothesis tested and KILLED
+
+Went at this row with the rule that finally broke 102e84df open - read the blamed state's VALUES before
+theorising. `build/raw_row.py 101bc100 build/lift_ng2/lift_ng2c000.exe` gave it in one run:
+
+    10 mismatch(es), first at state 85 (edx)   reg=edx 00000000/7552dd00   esp=00cc37e0/00cc37e0
+    in=eax:1078df8c,ecx:00993518,edx:000000fa,ebx:00cc3fcc,esi:00cc3c04,edi:80000000,ebp:ffffffff,esp:00cc37d0
+    args=00000001,10215409,13131313,1030db93
+
+The site is `COW_AT(101bc20b)`: `g->edx = rd32(esi); t24 = rd32(esi);` - the machine's `mov edx,[esi]` reads
+**0** where the lift reads a fuzzed word `0x7552dd00`. `esi` there is the unit's own `t22 = eax * 0x1f0u + self
++ 0x22cu`, i.e. the address of a `0x1f0`-stride element, and the word at `[t22]` is what the two sides disagree
+about. esp matched, eax matched (checked first), so this is not a pop/esp drift and not the 102e84df defect.
+
+**The obvious hypothesis was a callee effect, and it is dead.** The call immediately before that load is
+`cow_thiscall(g, COW_IMG(0x101bc9b0u), t22, 0)` - a `this`-in-ecx call on exactly the object whose first word is
+read next, so a constructor zeroing that word would explain everything. It does not:
+
+    101bc9b0  8b 41 08   mov eax, dword ptr [ecx + 8]
+    101bc9b3  c3         ret
+
+4 bytes, a pure getter, touches no memory, preserves `esi`, and its own lift (`src/lifted/cow_101bc9b0.c`,
+`hand=True`, gold 3/3, clean=100) is a faithful `g->eax = rd32(ecx+8)` with an adapter that replays the entry
+read. **Do not re-propose "the callee writes it"** - the bytes settle it.
+
+**What is left, stated as a next read rather than a theory.** The disagreement is about the CONTENT of `[t22]`,
+so something earlier in the function wrote that word on one side and not the other - and this unit has a prime
+suspect two instructions later, the tail copy:
+
+    294:  while (ecx) { wr32(edi, rd32(esi)); esi += (g->df ? -4 : 4u); edi += (g->df ? -4 : 4u); ecx--; }
+    296:  while (ecx) { wr8(edi, rd8(esi));  ... }                    /* rep movsd / rep movsb */
+
+`ecx = ebx >> 2` then `ebx & 3`, with `esi = eax`, `edi = arg2`. A df-sensitive direction and a count derived
+from a register that only has to agree at EXIT (the function returns `ebx`, and eax agrees) is exactly the shape
+that can move a word at `t22` on one side. So the next read is **the harness's own memory diff at that address**
+- `why=memory` records `x_addr/x_a/x_b` (`cowdiff.c:3839-3843`), and `store=missing A:0/00000000 B:0/00000000`
+in this row's line means the store side did not even get consulted. Get the `memory` mismatch's address for
+state 85 and compare it against `t22` and against `arg2`: if the copy wrote to `arg2` where the machine wrote to
+`t22`, this is one wrong destination in the model, and it is in my lane.
+
+**Caveat on that next read, checked against the source before anyone burns a run on it:** `x_addr/x_a/x_b` are
+only assigned inside the `else if (md.n_any)` branch at `cowdiff.c:3839-3843`, and this row is blamed on `edx`,
+which is tested EARLIER in the same chain (`cowdiff.c:3829`). So for THIS row the harness computes the memory
+diff and then **throws the address away** - there is no `memory` address to read out of state 85 as it stands.
+Either the `edx` divergence is fixed first (then the memory branch reports), or the row needs the esp/
+per-instrument field work in `cowdiff.c` that is already queued as a user decision. This row is therefore NOT a
+cheap autonomous win, and the honest status is: cause narrowed to "an earlier write to [t22], prime suspect the
+df-sensitive `rep movsd/movsb` tail at 101bc214", one hypothesis killed, no gold.
+
+No judge file touched, no lifter file touched, nothing installed (this was all graded from `build/rise_ng2`,
+which is gitignored), `git status --porcelain` empty, HEAD unchanged at the time of writing.
