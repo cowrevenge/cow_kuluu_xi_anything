@@ -5945,3 +5945,36 @@ command that produced each is:
     $env:COWDIFF_TRACE_STATE='<N>' ; python tools/cow/cow_row_values.py <e>                 # N from 'first at state N'
 
 and the run must say `rows=1` before anything it prints is believed.
+
+
+## 102bb630: the NaN-payload theory, falsified in one self-reverting run - and what "other" actually means
+
+I took the trace's lead seriously instead of writing the row off. The row's single divergence is
+
+    @00ab0278 A=ffc00000 B=fffffffd x1 other  store=value A:15/ffc00000 B:15/fffffffd
+
+and both of those words are NaN (exponent 0xFF, non-zero mantissa), so payload propagation was the obvious
+suspect - especially since this unit already routes the *popping* form through `cow_faddp` seven times while
+lowering the memory form with bare C at lines 434/436/438. `layout/x87.h:47 cow_fadd_m` exists for exactly this
+form and its rule is measured ("with two NaNs the reference hands back the operand that was NOT in st(0)"), so
+I routed the three stores of that one x87 chain through it.
+
+**Result: nothing changed at all** - same state 117, same address, same values, `clean=522`. The unit was
+restored by the script itself (`git checkout`, tree verified clean). So the two-NaN rule is not what this site
+needs, which is consistent with the warning printed in x87.h:49: routing `fadd m32` through the helper was
+already measured once, "failed two proven gold units on st0 and fixed nothing... The choice is made per site by
+the compiler, so a rule measured at one site does not license every site." That warning earned its place.
+
+Remaining candidates for this row, in the order I'd try them: the double-vs-extended-precision difference (the
+unit keeps intermediates in `double`, 53-bit, while x87 holds 64-bit mantissa until the `fstp` rounds, with
+`fr(g, ...)` doing the single-precision rounding at each step), then the multiplication's operand order. Both are
+arithmetic-model questions inside the unit, and the row has 522 clean states with exactly one mismatch - so it is
+one expression, not a missing feature.
+
+**The incidental finding is worth more than the experiment:** `cowdiff.c:2161 region_class` labels a differing
+word as image / arena / stack - and has **no case for the REPAIR heap**, so anything in `REPAIR_LO` is reported
+as `"other"`. `0x00ab0278` is `heap+0x100278` (heap base 0x009b0000, confirmed twice today by `last=009b2000` and
+by `PINFIX ... heap=009b0000`). So when a memory diff says `other`, it is saying *"the harness's own repaired
+memory"* - a materially different diagnosis from "some mystery region", and it changes which of the 6,316 B of
+memory rows are unit bugs versus repair-synthesised-state artifacts. Fixing it is a one-line `region_class`
+case in cowdiff.c, which is a JUDGE_FILE - so it is an ask, not a patch.
