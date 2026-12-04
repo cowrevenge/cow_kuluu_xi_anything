@@ -320131,6 +320131,23 @@
   "verdict": "pass",
   "why": ""
  },
+ "102d8f9b": {
+  "afault": 2000,
+  "asym": 0,
+  "blocks": "0/0",
+  "clean": 0,
+  "contract": "void",
+  "detail": "1 mismatch(es), first at state 0 (no clean state) fault 0/0 @# #/# x0 - store=missing A:0/# B:0/# reg=- #/# esp=#/# clean=0 afault=# asym=0 judge=2 call=0:#/# in=eax:#,ecx:#,edx:#,ebx:#,esi:#,edi:#,ebp:#,esp:# args=#,#,#,#",
+  "grade": "none",
+  "judge": "bc154ee97832",
+  "pass": false,
+  "raw": "1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 asym=0 judge=2 call=0:00000000/00000000 in=eax:00000000,ecx:00000000,edx:00000000,ebx:00000000,esi:00000000,edi:00000000,ebp:00000000,esp:00000000 args=00000000,00000000,00000000,00000000",
+  "src": "0293f7479bd78aa1e1a6c9d3819d73ffb674e34b",
+  "states": 0,
+  "tier": "fail",
+  "verdict": "fail",
+  "why": "no clean state"
+ },
  "102d8fa1": {
   "afault": 132,
   "asym": 0,
@@ -320147,6 +320164,23 @@
   "tier": "gold",
   "verdict": "pass",
   "why": ""
+ },
+ "102d902c": {
+  "afault": 2000,
+  "asym": 0,
+  "blocks": "0/0",
+  "clean": 0,
+  "contract": "void",
+  "detail": "1 mismatch(es), first at state 0 (no clean state) fault 0/0 @# #/# x0 - store=missing A:0/# B:0/# reg=- #/# esp=#/# clean=0 afault=# asym=0 judge=2 call=0:#/# in=eax:#,ecx:#,edx:#,ebx:#,esi:#,edi:#,ebp:#,esp:# args=#,#,#,#",
+  "grade": "none",
+  "judge": "bc154ee97832",
+  "pass": false,
+  "raw": "1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 asym=0 judge=2 call=0:00000000/00000000 in=eax:00000000,ecx:00000000,edx:00000000,ebx:00000000,esi:00000000,edi:00000000,ebp:00000000,esp:00000000 args=00000000,00000000,00000000,00000000",
+  "src": "b82ddc6969b0e8aa6dfee31b873eeb8e64881606",
+  "states": 0,
+  "tier": "fail",
+  "verdict": "fail",
+  "why": "no clean state"
  },
  "102d9032": {
   "afault": 130,
@@ -321257,6 +321291,24 @@
   "tier": "gold",
   "verdict": "pass",
   "why": ""
+ },
+ "102dc580": {
+  "afault": 2000,
+  "asym": 0,
+  "blocks": "0/0",
+  "clean": 0,
+  "contract": "strict",
+  "detail": "1 mismatch(es), first at state 0 (no clean state) fault 0/0 @# #/# x0 - store=missing A:0/# B:0/# reg=- #/# esp=#/# clean=0 afault=# asym=0 judge=2 call=0:#/# in=eax:#,ecx:#,edx:#,ebx:#,esi:#,edi:#,ebp:#,esp:# args=#,#,#,#",
+  "grade": "none",
+  "judge": "bc154ee97832",
+  "note": "no direct caller to witness the return contract",
+  "pass": false,
+  "raw": "1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 asym=0 judge=2 call=0:00000000/00000000 in=eax:00000000,ecx:00000000,edx:00000000,ebx:00000000,esi:00000000,edi:00000000,ebp:00000000,esp:00000000 args=00000000,00000000,00000000,00000000",
+  "src": "b4fa7c7d70a6df6de8164f4c8bd5e259b93cf678",
+  "states": 0,
+  "tier": "fail",
+  "verdict": "fail",
+  "why": "no clean state"
  },
  "102dc58d": {
   "afault": 229,
@@ -339080,6 +339132,15 @@
   "verdict": "pass",
   "why": ""
  },
+ "10315136": {
+  "detail": "the chunk process returned without ever reporting this row",
+  "judge": "bc154ee97832",
+  "pass": false,
+  "src": "fa97ca76a2e55060076c58e9ab283ee1652d3e4c",
+  "tier": "error",
+  "verdict": "none",
+  "why": "no_row_output"
+ },
  "10315180": {
   "afault": 8,
   "asym": 0,
@@ -339537,6 +339598,15 @@
   "tier": "gold",
   "verdict": "pass",
   "why": ""
+ },
+ "10315da2": {
+  "detail": "the chunk process returned without ever reporting this row",
+  "judge": "bc154ee97832",
+  "pass": false,
+  "src": "fed19f3b424ac1fa050549e3bbe0dc2de7cfd7a0",
+  "tier": "error",
+  "verdict": "none",
+  "why": "no_row_output"
  },
  "10315ddf": {
   "afault": 16,
@@ -340052,6 +340122,15 @@
   "tier": "gold",
   "verdict": "pass",
   "why": ""
+ },
+ "10316dae": {
+  "detail": "the chunk process returned without ever reporting this row",
+  "judge": "bc154ee97832",
+  "pass": false,
+  "src": "19a4139b79ac0f005a02b53ea0dab1843997f36f",
+  "tier": "error",
+  "verdict": "none",
+  "why": "no_row_output"
  },
  "10316dd0": {
   "afault": 223,
@@ -342884,21 +342963,13 @@
   "why": ""
  },
  "1031de3a": {
-  "afault": 1004,
-  "asym": 0,
-  "blocks": "0/0",
-  "clean": 994,
-  "contract": "void",
-  "detail": "2 mismatch(es), first at state 401 (callee-saved register) fault 0/0 @# #/# x0 - store=missing A:0/# B:0/# reg=esi #/# esp=#/# clean=994 afault=# asym=0 judge=2 call=0:#/# in=eax:#,ecx:#,edx:#,ebx:#,esi:#,edi:#,ebp:#,esp:# args=#,#,#,#",
-  "grade": "none",
+  "detail": "the chunk process returned without ever reporting this row",
   "judge": "bc154ee97832",
   "pass": false,
-  "raw": "2 mismatch(es), first at state 401 (callee-saved register) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=esi 00993f40/00998ca4 esp=00cc37d4/00cc37d4 clean=994 afault=1004 asym=0 judge=2 call=0:00000000/00000000 in=eax:00cc3f58,ecx:00000003,edx:10c14ff8,ebx:107c708a,esi:00998ca4,edi:00cc3b4c,ebp:00cc383c,esp:00cc37d0 args=000000ff,0000000b,00000004,00999dbc",
   "src": "b48555e813ac30d64fac3589fe886eaf4739501d",
-  "states": 0,
-  "tier": "fail",
-  "verdict": "fail",
-  "why": "callee-saved register"
+  "tier": "error",
+  "verdict": "none",
+  "why": "no_row_output"
  },
  "1031df6b": {
   "afault": 248,
@@ -345020,6 +345091,15 @@
   "verdict": "pass",
   "why": ""
  },
+ "10321738": {
+  "detail": "the chunk process returned without ever reporting this row",
+  "judge": "bc154ee97832",
+  "pass": false,
+  "src": "ba4f42167a06985bf24371902f50f4e55ebb6c4b",
+  "tier": "error",
+  "verdict": "none",
+  "why": "no_row_output"
+ },
  "10321796": {
   "afault": 50,
   "asym": 0,
@@ -345036,6 +345116,15 @@
   "tier": "gold",
   "verdict": "pass",
   "why": ""
+ },
+ "1032179f": {
+  "detail": "the chunk process returned without ever reporting this row",
+  "judge": "bc154ee97832",
+  "pass": false,
+  "src": "aa5abde4bc23398889118330618c16ce633d9895",
+  "tier": "error",
+  "verdict": "none",
+  "why": "no_row_output"
  },
  "103217a7": {
   "afault": 230,
@@ -345153,22 +345242,13 @@
   "why": ""
  },
  "10321bf1": {
-  "afault": 0,
-  "asym": 0,
-  "blocks": "0/0",
-  "clean": 1999,
-  "contract": "u32",
-  "detail": "1 mismatch(es), first at state 60 (memory) fault 0/0 @# #/# x2 other store=missing A:1/# B:0/# reg=- #/# esp=#/# clean=# afault=0 asym=0 judge=2 call=0:#/# in=eax:#,ecx:#,edx:#,ebx:#,esi:#,edi:#,ebp:#,esp:# args=#,#,#,#",
-  "grade": "none",
+  "detail": "the chunk process returned without ever reporting this row",
   "judge": "bc154ee97832",
   "pass": false,
-  "raw": "1 mismatch(es), first at state 60 (memory) fault 0/0 @005c0010 00000002/00000000 x2 other store=missing A:1/00000002 B:0/00000000 reg=- 00000000/00000000 esp=00cc37d4/00cc37d4 clean=1999 afault=0 asym=0 judge=2 call=0:00000000/00000000 in=eax:00000000,ecx:00000003,edx:b53b6e59,ebx:0099fffc,esi:10c14ff8,edi:ffffffff,ebp:00cc3e64,esp:00cc37d0 args=10c14ff8,0099fffc,1099ae99,10c14ff8",
-  "self": "memory",
   "src": "9a85b5cb47a2cf52d2ddd6bb25ce4e250909c36a",
-  "states": 0,
-  "tier": "noisy",
-  "verdict": "fail",
-  "why": "memory"
+  "tier": "error",
+  "verdict": "none",
+  "why": "no_row_output"
  },
  "10321d23": {
   "afault": 1,
@@ -346383,22 +346463,13 @@
   "why": ""
  },
  "10324742": {
-  "afault": 440,
-  "asym": 0,
-  "blocks": "0/0",
-  "clean": 127,
-  "contract": "strict",
-  "detail": "10 mismatch(es), first at state 5 (esp) fault 0/0 @# #/# x0 - store=missing A:0/# B:0/# reg=esp #/# esp=#/# clean=127 afault=440 asym=0 judge=2 call=0:#/# in=eax:#,ecx:#,edx:#,ebx:#,esi:#,edi:#,ebp:#,esp:# args=#,#,#,#",
-  "grade": "none",
+  "detail": "the chunk process returned without ever reporting this row",
   "judge": "bc154ee97832",
-  "note": "no direct caller to witness the return contract",
   "pass": false,
-  "raw": "10 mismatch(es), first at state 5 (esp) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=esp 0099b604/00cc37d4 esp=0099b604/00cc37d4 clean=127 afault=440 asym=0 judge=2 call=0:00000000/00000000 in=eax:80000000,ecx:10b78588,edx:00cc3fdc,ebx:10301794,esi:00008001,edi:d4443e2d,ebp:0099b5fc,esp:00cc37d0 args=0099cd9c,00000001,00000001,0000000e",
   "src": "ba7b333658ee52648a91ddf8c8af3421dfd38aed",
-  "states": 0,
-  "tier": "fail",
-  "verdict": "fail",
-  "why": "esp"
+  "tier": "error",
+  "verdict": "none",
+  "why": "no_row_output"
  },
  "103249c0": {
   "afault": 2000,

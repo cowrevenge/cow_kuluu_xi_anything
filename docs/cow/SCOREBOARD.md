@@ -6,20 +6,20 @@ Judge `bc154ee97832`. Universe: 21038 functions, 3140766 bytes of original code 
 
 | line | functions | % | code bytes | % |
 | --- | ---: | ---: | ---: | ---: |
-| **PROVEN C** (gold under judge v2) | 20847 | 99.09% | 3070121 | **97.75%** |
-| of which CLEAN C (model-written, no machine residue) | 12887 | 61.26% | 2806416 | 89.35% |
+| **PROVEN C** (gold under judge v2) | 20868 | 99.19% | 3090664 | **98.40%** |
+| of which CLEAN C (model-written, no machine residue) | 12907 | 61.35% | 2826608 | 90.00% |
 | hand units and table rows not gold under this judge | 35 | 0.17% | 3421 | 0.11% |
 
 Everything else, by what the judge last said:
 
 | state | functions | code bytes | meaning |
 | --- | ---: | ---: | --- |
-| silver | 18 | 5919 | passes; not enough clean states or coverage to call it proven |
-| weak | 11 | 6860 | passes where it ran; it barely ran |
-| fail | 34 | 5002 | a real mismatch |
+| silver | 13 | 3917 | passes; not enough clean states or coverage to call it proven |
+| weak | 10 | 7808 | passes where it ran; it barely ran |
+| fail | 32 | 4885 | a real mismatch |
+| hang | 2 | 854 | does not return |
 | timeout | 2 | 770 | ran out of its time budget |
-| stale | 13 | 17958 | has a unit, not yet judged by THIS judge (run the baseline) |
-| parked (no unit) | 78 | 30715 | three attempts failed; waiting for a better prompt or judge |
+| parked (no unit) | 76 | 28447 | three attempts failed; waiting for a better prompt or judge |
 
 ## Day by day
 
@@ -45,7 +45,7 @@ Everything else, by what the judge last said:
 | 2026-12-01 | 19489 | 2829493 | 90.089% | +90.089 | c7dd3964c3ff |
 | 2026-12-02 | 20585 | 3019216 | 96.130% | +96.130 | 227c90b303ea |
 | 2026-12-03 | 20860 | 3088079 | 98.322% | +98.322 | bc154ee97832 |
-| 2026-12-04 | 20847 | 3070121 | 97.751% | -0.571 | bc154ee97832 |
+| 2026-12-04 | 20868 | 3090664 | 98.405% | +0.083 | bc154ee97832 |
 
 ## Is the judge still a judge
 
