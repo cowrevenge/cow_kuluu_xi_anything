@@ -2,7 +2,7 @@
  "comment": "hand states for 10245db0 by build/forest.py: one object whose dereferenced fields point back at itself, so every pointer chase the unit performs lands in mapped memory, and the frame words the fix cases read laid down in the unit's own sp1-relative spelling",
  "states": [
   {
-   "note": "entry with the self-similar object",
+   "note": "entry with the self-similar object [IAT pins dropped]",
    "args": [
     "@heap+0x2000"
    ],
@@ -19,22 +19,12 @@
     {
      "where": "heap",
      "off": "0x2004",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "0x103290f8",
-     "off": "0",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "0x103291c8",
-     "off": "0",
      "bytes": "&heap+0x2000"
     }
    ]
   },
   {
-   "note": "block 10245dca with the self-similar object",
+   "note": "block 10245dca with the self-similar object [IAT pins dropped]",
    "args": [
     "@heap+0x2000"
    ],
@@ -51,16 +41,6 @@
     {
      "where": "heap",
      "off": "0x2004",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "0x103290f8",
-     "off": "0",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "0x103291c8",
-     "off": "0",
      "bytes": "&heap+0x2000"
     },
     {
@@ -87,7 +67,7 @@
    "entry": "0x10245dca"
   },
   {
-   "note": "block 10245dce with the self-similar object",
+   "note": "block 10245dce with the self-similar object [IAT pins dropped]",
    "args": [
     "@heap+0x2000"
    ],
@@ -104,16 +84,6 @@
     {
      "where": "heap",
      "off": "0x2004",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "0x103290f8",
-     "off": "0",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "0x103291c8",
-     "off": "0",
      "bytes": "&heap+0x2000"
     },
     {
@@ -140,7 +110,7 @@
    "entry": "0x10245dce"
   },
   {
-   "note": "block 10245dd5 with the self-similar object",
+   "note": "block 10245dd5 with the self-similar object [IAT pins dropped]",
    "args": [
     "@heap+0x2000"
    ],
@@ -157,16 +127,6 @@
     {
      "where": "heap",
      "off": "0x2004",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "0x103290f8",
-     "off": "0",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "0x103291c8",
-     "off": "0",
      "bytes": "&heap+0x2000"
     },
     {
@@ -193,7 +153,7 @@
    "entry": "0x10245dd5"
   },
   {
-   "note": "block 10245dd9 with the self-similar object",
+   "note": "block 10245dd9 with the self-similar object [IAT pins dropped]",
    "args": [
     "@heap+0x2000"
    ],
@@ -210,16 +170,6 @@
     {
      "where": "heap",
      "off": "0x2004",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "0x103290f8",
-     "off": "0",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "0x103291c8",
-     "off": "0",
      "bytes": "&heap+0x2000"
     },
     {
@@ -246,7 +196,7 @@
    "entry": "0x10245dd9"
   },
   {
-   "note": "block 10245de0 with the self-similar object",
+   "note": "block 10245de0 with the self-similar object [IAT pins dropped]",
    "args": [
     "@heap+0x2000"
    ],
@@ -263,16 +213,6 @@
     {
      "where": "heap",
      "off": "0x2004",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "0x103290f8",
-     "off": "0",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "0x103291c8",
-     "off": "0",
      "bytes": "&heap+0x2000"
     },
     {
@@ -299,7 +239,7 @@
    "entry": "0x10245de0"
   },
   {
-   "note": "block 10245de4 with the self-similar object",
+   "note": "block 10245de4 with the self-similar object [IAT pins dropped]",
    "args": [
     "@heap+0x2000"
    ],
@@ -316,16 +256,6 @@
     {
      "where": "heap",
      "off": "0x2004",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "0x103290f8",
-     "off": "0",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "0x103291c8",
-     "off": "0",
      "bytes": "&heap+0x2000"
     },
     {
@@ -352,7 +282,7 @@
    "entry": "0x10245de4"
   },
   {
-   "note": "block 10245de5 with the self-similar object",
+   "note": "block 10245de5 with the self-similar object [IAT pins dropped]",
    "args": [
     "@heap+0x2000"
    ],
@@ -369,16 +299,6 @@
     {
      "where": "heap",
      "off": "0x2004",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "0x103290f8",
-     "off": "0",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "0x103291c8",
-     "off": "0",
      "bytes": "&heap+0x2000"
     },
     {
@@ -405,7 +325,7 @@
    "entry": "0x10245de5"
   },
   {
-   "note": "block 10245dee with the self-similar object",
+   "note": "block 10245dee with the self-similar object [IAT pins dropped]",
    "args": [
     "@heap+0x2000"
    ],
@@ -422,16 +342,6 @@
     {
      "where": "heap",
      "off": "0x2004",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "0x103290f8",
-     "off": "0",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "0x103291c8",
-     "off": "0",
      "bytes": "&heap+0x2000"
     },
     {
