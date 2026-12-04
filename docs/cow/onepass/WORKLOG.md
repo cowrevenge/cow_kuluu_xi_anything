@@ -6016,3 +6016,43 @@ with `eax=00cc3a30` (a stack address) and `last=1001e42b` - i.e. B **executing i
 on the stack (`last=00cc37bc`), with both sides storing once to that code word and disagreeing on its value
 (0 vs 5). That is a pointer/arithmetic divergence in a control-flow position, which is the most interesting kind
 of bug in this corpus and the next thing I would read.
+
+
+## 102d2440 narrowed to one expression, and it is NOT the expression I first pointed at
+
+Following the corrected trace reading (previous entry), side A's last executed sites put the divergence here:
+
+    102d25e0 and eax, 0x4100        ; matches the FAIL's A eax=00004100
+    102d25e5 jne 0x102d25f2
+    102d25f2 fdiv dword ptr [esp + 0x1c]
+    102d25f6 fmul dword ptr [0x10337190]
+    102d25fc fadd dword ptr [0x10343990]
+    102d2602 fstp dword ptr [esp + 0x24]
+    102d2606 mov edx, dword ptr [esp + 0x24]      ; the FLOAT BITS reinterpreted as an integer
+    102d260a and edx, 7                            ; ...and only the LOW THREE MANTISSA BITS are used
+    102d260d add edx, ecx
+    102d260f mov dword ptr [edi + 0xb8c], edx      ; the differing store: A wrote 0, B wrote 5
+
+That explains the odd-looking symptom without any phantom: the stored word is `(float_bits & 7) + ecx`, so a
+**one-ULP** difference in the float flips `& 7` (0 vs 5) while everything else - `esp`, `top`, even `st0` at the
+moments the trace samples - can still agree. It also explains why the address is in `.text`: `edi` is whatever
+the state left it, and both sides agree on the address; only the value differs.
+
+Side by side, unit vs reference (`generated/all/funcs_048.c` body lines 800-823):
+
+    REF   x87_s0 = fr_cw(x87_cw, x87_s0 / rdf32(esp+0x1c));
+          x87_s0 = fr_cw(x87_cw, x87_s0 * rdf32(0x10337190));
+          x87_s0 = fr_cw(x87_cw, x87_s0 + rdf32(0x10343990));
+          wrf32(esp+0x24, (float)X87_POP());  edx = rd32(esp+0x24);  edx &= 7;  edx += ecx;
+    UNIT  d15 = fr(g, fr(g, fr(g, x0 / loc_4_f) * (double)rdf32(COW_IMG(0x10337190u)))
+                            + (double)rdf32(COW_IMG(0x10343990u)));          // :236
+
+**Same three roundings, same nesting, same operands.** So the expression at the divergence is faithful, and the
+1 ULP is coming from *upstream* - the provenance of `x0` (the x87 value at this point) or of `loc_4_f`, which the
+unit carries as a variable (`:222 d14 = (double)(float)fr(g, x1 + x0)`, stored into `loc_4_f` at :226/:230) where
+the reference writes it to `[esp+0x1c]` with `fstp` and reads it back as a float32.
+
+That is where to look next: replay the chain backwards from `x0`/`loc_4_f` for one clean state and find the first
+point where the unit's value differs by 1 ULP - not this line. Both memory rows with units are now reduced to
+"one upstream float value differs in the last bits": 102bb630 (969 B, `@00ab0278`) and 102d2440 (477 B,
+`(bits&7)+ecx`). 1,446 B, same shape, and the reading - not the probing - is what it takes.
