@@ -185,6 +185,104 @@ uint32_t cow_fn_102f4c8d(Guest* g)
     case 0x102f4ce0u: eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f4ce0;
     case 0x102f4ce9u: eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f4ce9;
     case 0x102f4cffu: eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f4cff;
+    case 0x102f4d0du: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_c = rd32(sp0 - 0xcu); goto E_102f4d0d;
+    case 0x102f4d24u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f4d24;
+    case 0x102f4d37u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_128 = rd32(sp0 - 0x128u); loc_124 = rd32(sp0 - 0x124u); loc_120 = rd32(sp0 - 0x120u); loc_8 = rd32(sp0 - 8u); loc_4 = rd32(sp0 - 4u); goto E_102f4d37;
+    case 0x102f4d54u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f4d54;
+    case 0x102f4d5fu: sp2 = sp0 - 0x18000u; eax = g->eax; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f4d5f;
+    case 0x102f4d61u: sp2 = sp0 - 0x18000u; eax = g->eax; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f4d61;
+    case 0x102f4d7fu: sp2 = sp0 - 0x18000u; edx = g->edx; self = g->ebx; edi = g->edi; cf = g->cf; goto E_102f4d7f;
+    case 0x102f4d85u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; edi = g->edi; cf = g->cf; goto E_102f4d85;
+    case 0x102f4d87u: sp2 = sp0 - 0x18000u; edx = g->edx; self = g->ebx; edi = g->edi; cf = g->cf; goto E_102f4d87;
+    case 0x102f4d8du: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; edi = g->edi; cf = g->cf; goto E_102f4d8d;
+    case 0x102f4db4u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_10 = rd32(sp0 - 0x10u); goto E_102f4db4;
+    case 0x102f4dbfu: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_10 = rd32(sp0 - 0x10u); goto E_102f4dbf;
+    case 0x102f4dc4u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_10 = rd32(sp0 - 0x10u); goto E_102f4dc4;
+    case 0x102f4dccu: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_10 = rd32(sp0 - 0x10u); goto E_102f4dcc;
+    case 0x102f4dcfu: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_10 = rd32(sp0 - 0x10u); goto E_102f4dcf;
+    case 0x102f4dd3u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_10 = rd32(sp0 - 0x10u); goto E_102f4dd3;
+    case 0x102f4dd8u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_10 = rd32(sp0 - 0x10u); goto E_102f4dd8;
+    case 0x102f4de0u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_10 = rd32(sp0 - 0x10u); goto E_102f4de0;
+    case 0x102f4de3u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_10 = rd32(sp0 - 0x10u); loc_8 = rd32(sp0 - 8u); goto E_102f4de3;
+    case 0x102f4de9u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_10 = rd32(sp0 - 0x10u); loc_8 = rd32(sp0 - 8u); goto E_102f4de9;
+    case 0x102f4df8u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_10 = rd32(sp0 - 0x10u); loc_8 = rd32(sp0 - 8u); goto E_102f4df8;
+    case 0x102f4e00u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_10 = rd32(sp0 - 0x10u); loc_8 = rd32(sp0 - 8u); goto E_102f4e00;
+    case 0x102f4e07u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_10 = rd32(sp0 - 0x10u); loc_8 = rd32(sp0 - 8u); goto E_102f4e07;
+    case 0x102f4e0fu: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_30 = rd32(sp0 - 0x30u); loc_10 = rd32(sp0 - 0x10u); loc_8 = rd32(sp0 - 8u); goto E_102f4e0f;
+    case 0x102f4e15u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_30 = rd32(sp0 - 0x30u); loc_10 = rd32(sp0 - 0x10u); loc_8 = rd32(sp0 - 8u); goto E_102f4e15;
+    case 0x102f4e24u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_30 = rd32(sp0 - 0x30u); loc_10 = rd32(sp0 - 0x10u); loc_8 = rd32(sp0 - 8u); goto E_102f4e24;
+    case 0x102f4e2du: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_30 = rd32(sp0 - 0x30u); loc_10 = rd32(sp0 - 0x10u); loc_8 = rd32(sp0 - 8u); goto E_102f4e2d;
+    case 0x102f4e34u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_30 = rd32(sp0 - 0x30u); loc_10 = rd32(sp0 - 0x10u); loc_8 = rd32(sp0 - 8u); goto E_102f4e34;
+    case 0x102f4e3cu: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_30 = rd32(sp0 - 0x30u); loc_2c = rd32(sp0 - 0x2cu); loc_10 = rd32(sp0 - 0x10u); loc_8 = rd32(sp0 - 8u); goto E_102f4e3c;
+    case 0x102f4e42u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; esi = g->esi; edi = g->edi; cf = g->cf; loc_30 = rd32(sp0 - 0x30u); loc_2c = rd32(sp0 - 0x2cu); loc_10 = rd32(sp0 - 0x10u); loc_8 = rd32(sp0 - 8u); goto E_102f4e42;
+    case 0x102f4e4eu: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_30 = rd32(sp0 - 0x30u); loc_2c = rd32(sp0 - 0x2cu); loc_10 = rd32(sp0 - 0x10u); loc_8 = rd32(sp0 - 8u); goto E_102f4e4e;
+    case 0x102f4e56u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_30 = rd32(sp0 - 0x30u); loc_2c = rd32(sp0 - 0x2cu); loc_10 = rd32(sp0 - 0x10u); loc_8 = rd32(sp0 - 8u); goto E_102f4e56;
+    case 0x102f4e62u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_30 = rd32(sp0 - 0x30u); loc_2c = rd32(sp0 - 0x2cu); loc_10 = rd32(sp0 - 0x10u); loc_8 = rd32(sp0 - 8u); goto E_102f4e62;
+    case 0x102f4e72u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_6c = rd32(sp0 - 0x6cu); goto E_102f4e72;
+    case 0x102f4e7au: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_6c = rd32(sp0 - 0x6cu); goto E_102f4e7a;
+    case 0x102f4e7fu: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_6c = rd32(sp0 - 0x6cu); goto E_102f4e7f;
+    case 0x102f4e84u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_6c = rd32(sp0 - 0x6cu); loc_68 = rd32(sp0 - 0x68u); goto E_102f4e84;
+    case 0x102f4e8cu: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_6c = rd32(sp0 - 0x6cu); loc_68 = rd32(sp0 - 0x68u); goto E_102f4e8c;
+    case 0x102f4e91u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_6c = rd32(sp0 - 0x6cu); loc_68 = rd32(sp0 - 0x68u); goto E_102f4e91;
+    case 0x102f4eaau: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; edi = g->edi; cf = g->cf; goto E_102f4eaa;
+    case 0x102f4eb0u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; esi = g->esi; edi = g->edi; cf = g->cf; loc_128 = rd32(sp0 - 0x128u); loc_124 = rd32(sp0 - 0x124u); loc_120 = rd32(sp0 - 0x120u); loc_4 = rd32(sp0 - 4u); goto E_102f4eb0;
+    case 0x102f4eb7u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; edi = g->edi; cf = g->cf; goto E_102f4eb7;
+    case 0x102f4ec4u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f4ec4;
+    case 0x102f4ed2u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; edi = g->edi; cf = g->cf; goto E_102f4ed2;
+    case 0x102f4ee9u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_30 = rd32(sp0 - 0x30u); loc_2c = rd32(sp0 - 0x2cu); loc_10 = rd32(sp0 - 0x10u); loc_8 = rd32(sp0 - 8u); goto E_102f4ee9;
+    case 0x102f4f18u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_30 = rd32(sp0 - 0x30u); loc_2c = rd32(sp0 - 0x2cu); loc_10 = rd32(sp0 - 0x10u); loc_c = rd32(sp0 - 0xcu); loc_8 = rd32(sp0 - 8u); goto E_102f4f18;
+    case 0x102f4f33u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_30 = rd32(sp0 - 0x30u); loc_2c = rd32(sp0 - 0x2cu); loc_10 = rd32(sp0 - 0x10u); loc_c = rd32(sp0 - 0xcu); loc_8 = rd32(sp0 - 8u); goto E_102f4f33;
+    case 0x102f4f38u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_30 = rd32(sp0 - 0x30u); loc_2c = rd32(sp0 - 0x2cu); loc_10 = rd32(sp0 - 0x10u); loc_c = rd32(sp0 - 0xcu); loc_8 = rd32(sp0 - 8u); goto E_102f4f38;
+    case 0x102f4f4eu: sp2 = sp0 - 0x18000u; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_30 = rd32(sp0 - 0x30u); loc_2c = rd32(sp0 - 0x2cu); loc_10 = rd32(sp0 - 0x10u); loc_c = rd32(sp0 - 0xcu); loc_8 = rd32(sp0 - 8u); goto E_102f4f4e;
+    case 0x102f4f54u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f4f54;
+    case 0x102f4f56u: sp2 = sp0 - 0x18000u; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_30 = rd32(sp0 - 0x30u); loc_2c = rd32(sp0 - 0x2cu); loc_10 = rd32(sp0 - 0x10u); loc_c = rd32(sp0 - 0xcu); loc_8 = rd32(sp0 - 8u); goto E_102f4f56;
+    case 0x102f4f5cu: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f4f5c;
+    case 0x102f4f65u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f4f65;
+    case 0x102f4f70u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f4f70;
+    case 0x102f4f73u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f4f73;
+    case 0x102f4f78u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f4f78;
+    case 0x102f4f88u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f4f88;
+    case 0x102f4f8cu: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f4f8c;
+    case 0x102f4f97u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f4f97;
+    case 0x102f4fa1u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_c = rd32(sp0 - 0xcu); goto E_102f4fa1;
+    case 0x102f4fa8u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_c = rd32(sp0 - 0xcu); goto E_102f4fa8;
+    case 0x102f4fb6u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_c = rd32(sp0 - 0xcu); goto E_102f4fb6;
+    case 0x102f4fc3u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_c = rd32(sp0 - 0xcu); goto E_102f4fc3;
+    case 0x102f4fc9u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_c = rd32(sp0 - 0xcu); goto E_102f4fc9;
+    case 0x102f4fd4u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; edi = g->edi; cf = g->cf; loc_c = rd32(sp0 - 0xcu); goto E_102f4fd4;
+    case 0x102f4fdcu: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f4fdc;
+    case 0x102f4fdfu: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_c = rd32(sp0 - 0xcu); goto E_102f4fdf;
+    case 0x102f4fe9u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_c = rd32(sp0 - 0xcu); goto E_102f4fe9;
+    case 0x102f4fecu: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_c = rd32(sp0 - 0xcu); goto E_102f4fec;
+    case 0x102f5011u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_40 = rd32(sp0 - 0x40u); loc_3c = rd32(sp0 - 0x3cu); loc_c = rd32(sp0 - 0xcu); goto E_102f5011;
+    case 0x102f5044u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f5044;
+    case 0x102f504cu: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f504c;
+    case 0x102f5051u: sp2 = sp0 - 0x18000u; eax = g->eax; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_40 = rd32(sp0 - 0x40u); loc_3c = rd32(sp0 - 0x3cu); loc_c = rd32(sp0 - 0xcu); goto E_102f5051;
+    case 0x102f505fu: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_40 = rd32(sp0 - 0x40u); loc_3c = rd32(sp0 - 0x3cu); loc_c = rd32(sp0 - 0xcu); goto E_102f505f;
+    case 0x102f5068u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_40 = rd32(sp0 - 0x40u); loc_3c = rd32(sp0 - 0x3cu); loc_c = rd32(sp0 - 0xcu); goto E_102f5068;
+    case 0x102f5071u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_40 = rd32(sp0 - 0x40u); loc_3c = rd32(sp0 - 0x3cu); loc_c = rd32(sp0 - 0xcu); goto E_102f5071;
+    case 0x102f5079u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f5079;
+    case 0x102f5081u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f5081;
+    case 0x102f50a5u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_10 = rd32(sp0 - 0x10u); goto E_102f50a5;
+    case 0x102f50b2u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_10 = rd32(sp0 - 0x10u); goto E_102f50b2;
+    case 0x102f50cau: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f50ca;
+    case 0x102f50cdu: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_10 = rd32(sp0 - 0x10u); goto E_102f50cd;
+    case 0x102f50ecu: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_10 = rd32(sp0 - 0x10u); goto E_102f50ec;
+    case 0x102f50efu: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_10 = rd32(sp0 - 0x10u); goto E_102f50ef;
+    case 0x102f50fcu: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f50fc;
+    case 0x102f510bu: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; x0 = ST(0); g->top = (g->top + 1u) & 7u; goto E_102f510b;
+    case 0x102f5111u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; x0 = ST(0); g->top = (g->top + 1u) & 7u; goto E_102f5111;
+    case 0x102f5123u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; x0 = ST(0); g->top = (g->top + 1u) & 7u; goto E_102f5123;
+    case 0x102f5129u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; x0 = ST(0); g->top = (g->top + 1u) & 7u; goto E_102f5129;
+    case 0x102f5151u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f5151;
+    case 0x102f5155u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f5155;
+    case 0x102f515bu: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f515b;
+    case 0x102f5165u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; goto E_102f5165;
+    case 0x102f5171u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_c = rd32(sp0 - 0xcu); goto E_102f5171;
+    case 0x102f5180u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_c = rd32(sp0 - 0xcu); goto E_102f5180;
+    case 0x102f5186u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; self = g->ebx; esi = g->esi; edi = g->edi; cf = g->cf; loc_c = rd32(sp0 - 0xcu); goto E_102f5186;
+    case 0x102f518du: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; esi = g->esi; edi = g->edi; cf = g->cf; loc_c = rd32(sp0 - 0xcu); goto E_102f518d;
+    case 0x102f5190u: sp2 = sp0 - 0x18000u; eax = g->eax; ecx = g->ecx; edx = g->edx; esi = g->esi; edi = g->edi; cf = g->cf; loc_128 = rd32(sp0 - 0x128u); loc_124 = rd32(sp0 - 0x124u); loc_120 = rd32(sp0 - 0x120u); loc_c = rd32(sp0 - 0xcu); loc_4 = rd32(sp0 - 4u); goto E_102f5190;
     default: break;
     }
 #endif
@@ -1297,109 +1395,2379 @@ int cow_entry_fix_102f4c8d(Guest* g, uint32_t at)
         (void)sp0;
         return 1;
     }
+    case 0x102f4d0du:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_c = rd32(sp0 - 0xcu);
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4d24u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4d37u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_120;
+        uint32_t loc_124;
+        uint32_t loc_128;
+        uint32_t loc_4;
+        uint32_t loc_8;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_128 = rd32(sp0 - 0x128u);
+        loc_124 = rd32(sp0 - 0x124u);
+        loc_120 = rd32(sp0 - 0x120u);
+        loc_8 = rd32(sp0 - 8u);
+        loc_4 = rd32(sp0 - 4u);
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4d54u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4d5fu:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        eax = g->eax;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18000u;
+        g->ecx = self + 0xa8u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4d61u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        eax = g->eax;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18000u;
+        g->ecx = self + 0xa8u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4d7fu:
+    {
+        uint32_t cf;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t self;
+        edx = g->edx;
+        self = g->ebx;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18014u;
+        g->eax = sp0 - 0x20u;
+        g->ecx = self + 0xa8u;
+        g->ebp = sp0 - 0x60u;
+        g->esi = 0x400u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4d85u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        g->esi = 0x400u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4d87u:
+    {
+        uint32_t cf;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t self;
+        edx = g->edx;
+        self = g->ebx;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18014u;
+        g->eax = sp0 - 0x20u;
+        g->ecx = self + 0xa8u;
+        g->ebp = sp0 - 0x60u;
+        g->esi = 0x400u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4d8du:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        g->esi = 0x400u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4db4u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_10 = rd32(sp0 - 0x10u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4dbfu:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_10 = rd32(sp0 - 0x10u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4dc4u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_10 = rd32(sp0 - 0x10u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4dccu:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_10 = rd32(sp0 - 0x10u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4dcfu:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_10 = rd32(sp0 - 0x10u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4dd3u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_10 = rd32(sp0 - 0x10u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4dd8u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_10 = rd32(sp0 - 0x10u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4de0u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_10 = rd32(sp0 - 0x10u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4de3u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        uint32_t loc_8;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_10 = rd32(sp0 - 0x10u);
+        loc_8 = rd32(sp0 - 8u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4de9u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        uint32_t loc_8;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_10 = rd32(sp0 - 0x10u);
+        loc_8 = rd32(sp0 - 8u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4df8u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        uint32_t loc_8;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_10 = rd32(sp0 - 0x10u);
+        loc_8 = rd32(sp0 - 8u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4e00u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        uint32_t loc_8;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_10 = rd32(sp0 - 0x10u);
+        loc_8 = rd32(sp0 - 8u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4e07u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        uint32_t loc_8;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_10 = rd32(sp0 - 0x10u);
+        loc_8 = rd32(sp0 - 8u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4e0fu:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        uint32_t loc_30;
+        uint32_t loc_8;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_30 = rd32(sp0 - 0x30u);
+        loc_10 = rd32(sp0 - 0x10u);
+        loc_8 = rd32(sp0 - 8u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4e15u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        uint32_t loc_30;
+        uint32_t loc_8;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_30 = rd32(sp0 - 0x30u);
+        loc_10 = rd32(sp0 - 0x10u);
+        loc_8 = rd32(sp0 - 8u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4e24u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        uint32_t loc_30;
+        uint32_t loc_8;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_30 = rd32(sp0 - 0x30u);
+        loc_10 = rd32(sp0 - 0x10u);
+        loc_8 = rd32(sp0 - 8u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4e2du:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        uint32_t loc_30;
+        uint32_t loc_8;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_30 = rd32(sp0 - 0x30u);
+        loc_10 = rd32(sp0 - 0x10u);
+        loc_8 = rd32(sp0 - 8u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4e34u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        uint32_t loc_30;
+        uint32_t loc_8;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_30 = rd32(sp0 - 0x30u);
+        loc_10 = rd32(sp0 - 0x10u);
+        loc_8 = rd32(sp0 - 8u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4e3cu:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        uint32_t loc_2c;
+        uint32_t loc_30;
+        uint32_t loc_8;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_30 = rd32(sp0 - 0x30u);
+        loc_2c = rd32(sp0 - 0x2cu);
+        loc_10 = rd32(sp0 - 0x10u);
+        loc_8 = rd32(sp0 - 8u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4e42u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t loc_10;
+        uint32_t loc_2c;
+        uint32_t loc_30;
+        uint32_t loc_8;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_30 = rd32(sp0 - 0x30u);
+        loc_2c = rd32(sp0 - 0x2cu);
+        loc_10 = rd32(sp0 - 0x10u);
+        loc_8 = rd32(sp0 - 8u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4e4eu:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        uint32_t loc_2c;
+        uint32_t loc_30;
+        uint32_t loc_8;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_30 = rd32(sp0 - 0x30u);
+        loc_2c = rd32(sp0 - 0x2cu);
+        loc_10 = rd32(sp0 - 0x10u);
+        loc_8 = rd32(sp0 - 8u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4e56u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        uint32_t loc_2c;
+        uint32_t loc_30;
+        uint32_t loc_8;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_30 = rd32(sp0 - 0x30u);
+        loc_2c = rd32(sp0 - 0x2cu);
+        loc_10 = rd32(sp0 - 0x10u);
+        loc_8 = rd32(sp0 - 8u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4e62u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        uint32_t loc_2c;
+        uint32_t loc_30;
+        uint32_t loc_8;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_30 = rd32(sp0 - 0x30u);
+        loc_2c = rd32(sp0 - 0x2cu);
+        loc_10 = rd32(sp0 - 0x10u);
+        loc_8 = rd32(sp0 - 8u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18008u, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4e72u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_6c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_6c = rd32(sp0 - 0x6cu);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4e7au:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_6c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_6c = rd32(sp0 - 0x6cu);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4e7fu:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_6c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_6c = rd32(sp0 - 0x6cu);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4e84u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_68;
+        uint32_t loc_6c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_6c = rd32(sp0 - 0x6cu);
+        loc_68 = rd32(sp0 - 0x68u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4e8cu:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_68;
+        uint32_t loc_6c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_6c = rd32(sp0 - 0x6cu);
+        loc_68 = rd32(sp0 - 0x68u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4e91u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_68;
+        uint32_t loc_6c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_6c = rd32(sp0 - 0x6cu);
+        loc_68 = rd32(sp0 - 0x68u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4eaau:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        g->esi = 0u;
+        wr32(sp0 - 0x18028u, sp0 - 0x70u);
+        wr32(sp0 - 0x18020u, sp0 + 4u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4eb0u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t loc_120;
+        uint32_t loc_124;
+        uint32_t loc_128;
+        uint32_t loc_4;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_128 = rd32(sp0 - 0x128u);
+        loc_124 = rd32(sp0 - 0x124u);
+        loc_120 = rd32(sp0 - 0x120u);
+        loc_4 = rd32(sp0 - 4u);
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4eb7u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        g->esi = 0u;
+        wr32(sp0 - 0x18028u, sp0 - 0x70u);
+        wr32(sp0 - 0x18020u, sp0 + 4u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4ec4u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18028u, sp0 - 0x70u);
+        wr32(sp0 - 0x18020u, sp0 + 4u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4ed2u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        g->esi = self + 0x98u;
+        wr32(sp0 - 0x18028u, sp0 - 0x70u);
+        wr32(sp0 - 0x18020u, sp0 + 4u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4ee9u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        uint32_t loc_2c;
+        uint32_t loc_30;
+        uint32_t loc_8;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_30 = rd32(sp0 - 0x30u);
+        loc_2c = rd32(sp0 - 0x2cu);
+        loc_10 = rd32(sp0 - 0x10u);
+        loc_8 = rd32(sp0 - 8u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4f18u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        uint32_t loc_2c;
+        uint32_t loc_30;
+        uint32_t loc_8;
+        uint32_t loc_c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_30 = rd32(sp0 - 0x30u);
+        loc_2c = rd32(sp0 - 0x2cu);
+        loc_10 = rd32(sp0 - 0x10u);
+        loc_c = rd32(sp0 - 0xcu);
+        loc_8 = rd32(sp0 - 8u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4f33u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        uint32_t loc_2c;
+        uint32_t loc_30;
+        uint32_t loc_8;
+        uint32_t loc_c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_30 = rd32(sp0 - 0x30u);
+        loc_2c = rd32(sp0 - 0x2cu);
+        loc_10 = rd32(sp0 - 0x10u);
+        loc_c = rd32(sp0 - 0xcu);
+        loc_8 = rd32(sp0 - 8u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4f38u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        uint32_t loc_2c;
+        uint32_t loc_30;
+        uint32_t loc_8;
+        uint32_t loc_c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_30 = rd32(sp0 - 0x30u);
+        loc_2c = rd32(sp0 - 0x2cu);
+        loc_10 = rd32(sp0 - 0x10u);
+        loc_c = rd32(sp0 - 0xcu);
+        loc_8 = rd32(sp0 - 8u);
+        g->esp = sp0 - 0x18014u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4f4eu:
+    {
+        uint32_t cf;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        uint32_t loc_2c;
+        uint32_t loc_30;
+        uint32_t loc_8;
+        uint32_t loc_c;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_30 = rd32(sp0 - 0x30u);
+        loc_2c = rd32(sp0 - 0x2cu);
+        loc_10 = rd32(sp0 - 0x10u);
+        loc_c = rd32(sp0 - 0xcu);
+        loc_8 = rd32(sp0 - 8u);
+        g->esp = sp0 - 0x18028u;
+        g->eax = sp0 - 0x20u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x1801cu, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4f54u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18028u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x1801cu, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4f56u:
+    {
+        uint32_t cf;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        uint32_t loc_2c;
+        uint32_t loc_30;
+        uint32_t loc_8;
+        uint32_t loc_c;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_30 = rd32(sp0 - 0x30u);
+        loc_2c = rd32(sp0 - 0x2cu);
+        loc_10 = rd32(sp0 - 0x10u);
+        loc_c = rd32(sp0 - 0xcu);
+        loc_8 = rd32(sp0 - 8u);
+        g->esp = sp0 - 0x18028u;
+        g->eax = sp0 - 0x20u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x1801cu, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4f5cu:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18028u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x1801cu, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4f65u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18028u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x1801cu, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4f70u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18028u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x1801cu, sp0 - 0x20u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4f73u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18028u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4f78u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18028u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4f88u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18028u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4f8cu:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18028u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4f97u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18028u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4fa1u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_c = rd32(sp0 - 0xcu);
+        g->esp = sp0 - 0x18028u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4fa8u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_c = rd32(sp0 - 0xcu);
+        g->esp = sp0 - 0x18028u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4fb6u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_c = rd32(sp0 - 0xcu);
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4fc3u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_c = rd32(sp0 - 0xcu);
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4fc9u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_c = rd32(sp0 - 0xcu);
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4fd4u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t self;
+        uint32_t loc_c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        edi = g->edi;
+        cf = g->cf;
+        loc_c = rd32(sp0 - 0xcu);
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        g->esi = 0u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4fdcu:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4fdfu:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_c = rd32(sp0 - 0xcu);
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4fe9u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_c = rd32(sp0 - 0xcu);
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f4fecu:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_c = rd32(sp0 - 0xcu);
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f5011u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_3c;
+        uint32_t loc_40;
+        uint32_t loc_c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_40 = rd32(sp0 - 0x40u);
+        loc_3c = rd32(sp0 - 0x3cu);
+        loc_c = rd32(sp0 - 0xcu);
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f5044u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f504cu:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f5051u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_3c;
+        uint32_t loc_40;
+        uint32_t loc_c;
+        eax = g->eax;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_40 = rd32(sp0 - 0x40u);
+        loc_3c = rd32(sp0 - 0x3cu);
+        loc_c = rd32(sp0 - 0xcu);
+        g->esp = sp0 - 0x18000u;
+        g->ecx = 0u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f505fu:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_3c;
+        uint32_t loc_40;
+        uint32_t loc_c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_40 = rd32(sp0 - 0x40u);
+        loc_3c = rd32(sp0 - 0x3cu);
+        loc_c = rd32(sp0 - 0xcu);
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f5068u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_3c;
+        uint32_t loc_40;
+        uint32_t loc_c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_40 = rd32(sp0 - 0x40u);
+        loc_3c = rd32(sp0 - 0x3cu);
+        loc_c = rd32(sp0 - 0xcu);
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f5071u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_3c;
+        uint32_t loc_40;
+        uint32_t loc_c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_40 = rd32(sp0 - 0x40u);
+        loc_3c = rd32(sp0 - 0x3cu);
+        loc_c = rd32(sp0 - 0xcu);
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f5079u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f5081u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f50a5u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_10 = rd32(sp0 - 0x10u);
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f50b2u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_10 = rd32(sp0 - 0x10u);
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f50cau:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f50cdu:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_10 = rd32(sp0 - 0x10u);
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f50ecu:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_10 = rd32(sp0 - 0x10u);
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f50efu:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_10;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_10 = rd32(sp0 - 0x10u);
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f50fcu:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f510bu:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        double x0;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        x0 = ST(0);
+        g->top = (g->top + 1u) & 7u;
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f5111u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        double x0;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        x0 = ST(0);
+        g->top = (g->top + 1u) & 7u;
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f5123u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        double x0;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        x0 = ST(0);
+        g->top = (g->top + 1u) & 7u;
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f5129u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        double x0;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        x0 = ST(0);
+        g->top = (g->top + 1u) & 7u;
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f5151u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18018u, sp0 - 0x48u);
+        wr32(sp0 - 0x18008u, sp0 - 0x78u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f5155u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18018u, sp0 - 0x48u);
+        wr32(sp0 - 0x18008u, sp0 - 0x78u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f515bu:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        wr32(sp0 - 0x18018u, sp0 - 0x48u);
+        wr32(sp0 - 0x18008u, sp0 - 0x78u);
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f5165u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f5171u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_c = rd32(sp0 - 0xcu);
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f5180u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_c = rd32(sp0 - 0xcu);
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f5186u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t self;
+        uint32_t loc_c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        self = g->ebx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_c = rd32(sp0 - 0xcu);
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f518du:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t loc_c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_c = rd32(sp0 - 0xcu);
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
+    case 0x102f5190u:
+    {
+        uint32_t cf;
+        uint32_t eax;
+        uint32_t ecx;
+        uint32_t edi;
+        uint32_t edx;
+        uint32_t esi;
+        uint32_t loc_120;
+        uint32_t loc_124;
+        uint32_t loc_128;
+        uint32_t loc_4;
+        uint32_t loc_c;
+        eax = g->eax;
+        ecx = g->ecx;
+        edx = g->edx;
+        esi = g->esi;
+        edi = g->edi;
+        cf = g->cf;
+        loc_128 = rd32(sp0 - 0x128u);
+        loc_124 = rd32(sp0 - 0x124u);
+        loc_120 = rd32(sp0 - 0x120u);
+        loc_c = rd32(sp0 - 0xcu);
+        loc_4 = rd32(sp0 - 4u);
+        g->esp = sp0 - 0x18000u;
+        g->ebp = sp0 - 0x60u;
+        (void)sp0;
+        return 1;
+    }
     }
     return 0;
 }
-/* blocks no state can start at, and why (the gittable lists their sites):
-     102f4d0d: esp rebased (sp2)
-     102f4d24: esp rebased (sp2)
-     102f4d37: esp rebased (sp2)
-     102f4d54: esp rebased (sp2)
-     102f4d5f: esp rebased (sp2)
-     102f4d61: esp rebased (sp2)
-     102f4d7f: esp rebased (sp2)
-     102f4d85: esp rebased (sp2)
-     102f4d87: esp rebased (sp2)
-     102f4d8d: esp rebased (sp2)
-     102f4db4: esp rebased (sp2)
-     102f4dbf: esp rebased (sp2)
-     102f4dc4: esp rebased (sp2)
-     102f4dcc: esp rebased (sp2)
-     102f4dcf: esp rebased (sp2)
-     102f4dd3: esp rebased (sp2)
-     102f4dd8: esp rebased (sp2)
-     102f4de0: esp rebased (sp2)
-     102f4de3: esp rebased (sp2)
-     102f4de9: esp rebased (sp2)
-     102f4df8: esp rebased (sp2)
-     102f4e00: esp rebased (sp2)
-     102f4e07: esp rebased (sp2)
-     102f4e0f: esp rebased (sp2)
-     102f4e15: esp rebased (sp2)
-     102f4e24: esp rebased (sp2)
-     102f4e2d: esp rebased (sp2)
-     102f4e34: esp rebased (sp2)
-     102f4e3c: esp rebased (sp2)
-     102f4e42: esp rebased (sp2)
-     102f4e4e: esp rebased (sp2)
-     102f4e56: esp rebased (sp2)
-     102f4e62: esp rebased (sp2)
-     102f4e72: esp rebased (sp2)
-     102f4e7a: esp rebased (sp2)
-     102f4e7f: esp rebased (sp2)
-     102f4e84: esp rebased (sp2)
-     102f4e8c: esp rebased (sp2)
-     102f4e91: esp rebased (sp2)
-     102f4eaa: esp rebased (sp2)
-     102f4eb0: esp rebased (sp2)
-     102f4eb7: esp rebased (sp2)
-     102f4ec4: esp rebased (sp2)
-     102f4ed2: esp rebased (sp2)
-     102f4ee9: esp rebased (sp2)
-     102f4f18: esp rebased (sp2)
-     102f4f33: esp rebased (sp2)
-     102f4f38: esp rebased (sp2)
-     102f4f4e: esp rebased (sp2)
-     102f4f54: esp rebased (sp2)
-     102f4f56: esp rebased (sp2)
-     102f4f5c: esp rebased (sp2)
-     102f4f65: esp rebased (sp2)
-     102f4f70: esp rebased (sp2)
-     102f4f73: esp rebased (sp2)
-     102f4f78: esp rebased (sp2)
-     102f4f88: esp rebased (sp2)
-     102f4f8c: esp rebased (sp2)
-     102f4f97: esp rebased (sp2)
-     102f4fa1: esp rebased (sp2)
-     102f4fa8: esp rebased (sp2)
-     102f4fb6: esp rebased (sp2)
-     102f4fc3: esp rebased (sp2)
-     102f4fc9: esp rebased (sp2)
-     102f4fd4: esp rebased (sp2)
-     102f4fdc: esp rebased (sp2)
-     102f4fdf: esp rebased (sp2)
-     102f4fe9: esp rebased (sp2)
-     102f4fec: esp rebased (sp2)
-     102f5011: esp rebased (sp2)
-     102f5044: esp rebased (sp2)
-     102f504c: esp rebased (sp2)
-     102f5051: esp rebased (sp2)
-     102f505f: esp rebased (sp2)
-     102f5068: esp rebased (sp2)
-     102f5071: esp rebased (sp2)
-     102f5079: esp rebased (sp2)
-     102f5081: esp rebased (sp2)
-     102f50a5: esp rebased (sp2)
-     102f50b2: esp rebased (sp2)
-     102f50ca: esp rebased (sp2)
-     102f50cd: esp rebased (sp2)
-     102f50ec: esp rebased (sp2)
-     102f50ef: esp rebased (sp2)
-     102f50fc: esp rebased (sp2)
-     102f510b: esp rebased (sp2)
-     102f5111: esp rebased (sp2)
-     102f5123: esp rebased (sp2)
-     102f5129: esp rebased (sp2)
-     102f5151: esp rebased (sp2)
-     102f5155: esp rebased (sp2)
-     102f515b: esp rebased (sp2)
-     102f5165: esp rebased (sp2)
-     102f5171: esp rebased (sp2)
-     102f5180: esp rebased (sp2)
-     102f5186: esp rebased (sp2)
-     102f518d: esp rebased (sp2)
-     102f5190: esp rebased (sp2)
-*/
 #endif
 
 /* COW_ADAPTER BEGIN */
