@@ -1,11 +1,11 @@
 <a href="https://discord.gg/4vUKPgyvEp"><img src="screenshots/discord_banner.webp" alt="XI on Anything: join the community on Discord"></a>
 
 <!-- COW-STATUS:BEGIN -->
-## 98.40% of FFXiMain is proven C
+## 98.52% of FFXiMain is proven C
 
-**3,090,664 of 3,140,766 code bytes** (20,868 of 21,038 functions) are C that the judge has shown to be equal to the original. Today: **+0.08%**, goal +1.00% a day (not yet). At the goal pace the rest takes 2 days.
+**3,094,435 of 3,140,766 code bytes** (20,878 of 21,038 functions) are C that the judge has shown to be equal to the original. Today: **+0.20%**, goal +1.00% a day (not yet). At the goal pace the rest takes 2 days.
 
-**Line: finished its queue.** Judge check: recheck ok, audit ok (2026-12-04). Updated 2026-12-04 17:04 UTC+9; this block is rewritten with every push, about every 30 minutes while the line runs. <!-- now -->
+**Line: finished its queue.** Judge check: recheck ok, audit ok (2026-12-04). Updated 2026-12-04 17:17 UTC+9; this block is rewritten with every push, about every 30 minutes while the line runs. <!-- now -->
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/cow/progress-dark.svg">
@@ -14,17 +14,17 @@
 
 | | functions | code bytes | share of the code |
 | :-- | --: | --: | --: |
-| **Proven C**: the judge found it equal to the original | 20,868 | 3,090,664 | **98.40%** |
-| &nbsp;&nbsp;&nbsp;of which rewritten as clean C by the model | 12,907 | 2,826,608 | 90.00% |
+| **Proven C**: the judge found it equal to the original | 20,878 | 3,094,435 | **98.52%** |
+| &nbsp;&nbsp;&nbsp;of which rewritten as clean C by the model | 12,917 | 2,830,379 | 90.12% |
 | Hand-written units and table rows, proven earlier | 35 | 3,421 | 0.11% |
-| Written, not proven: the judge found a difference or could not finish | 59 | 18,234 | 0.58% |
+| Written, not proven: the judge found a difference or could not finish | 49 | 14,463 | 0.46% |
 | Written, waiting for the judge | 0 | 0 | 0.00% |
 | Not written yet | 76 | 28,447 | 0.91% |
 | All of FFXiMain | 21,038 | 3,140,766 | 100% |
 
 | day | proven C | change | goal +1.00% |
 | :-- | --: | --: | :-- |
-| 2026-12-04 | 98.41% | +0.08% | not yet |
+| 2026-12-04 | 98.53% | +0.20% | not yet |
 | 2026-12-03 | 98.32% | +98.32% | met |
 
 <details>
@@ -37,7 +37,7 @@
 - **trivial (awaiting a row): 915** more entries the meta calls <=8 bytes, still `todo`: same kind of shape, not yet classified by `tools/cow/mktable.py`. Kept out of the 19,190 so the denominator is only functions with logic; listed here so they stay visible.
 - Our own C: 5,243,033 lines in 21,404 files under `src/` and `layout/`; machine lift: 21,355 units written, 21,300 proven.
 - Names: 625 confirmed, 250 guess, 19 placeholder.
-- This block: commit `2ea373574`, gold: 1031efb2 - a block past the frame's rebase gets a frame of its own
+- This block: commit `0ef79d3cb`, cow: scoreboard - 20878 gold in all, 98.525% of code bytes
 - [STATUS](docs/cow/STATUS.md) · [MAP](docs/cow/map.svg) · [NAMES_TODO](docs/cow/NAMES_TODO.md) · [LOOP](docs/cow/LOOP.md) · [STYLE](docs/cow/STYLE.md) · [MACHINERY](docs/cow/MACHINERY.md) · [SETUP](docs/cow/SETUP_REPORT.md)
 
 </details>
