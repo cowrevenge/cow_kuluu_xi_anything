@@ -166,6 +166,7 @@ uint32_t cow_fn_102e84df(Guest* g)
         eax = rd32(sp0 + 8u);
     COW_AT(102e84fa)
         wr32(sp0 - 0x30u, in_ebx);
+        g->esp = sp0 - 0x30u;   /* the machine's esp after `push ebx`, so the epilogue pops below have a live esp even on the call-free exit */
         t1 = rd32(rd32(sp0 + 4u) + 0x30u);
         if (t1 != 0u)
         {
@@ -247,6 +248,14 @@ L_102e8566: ;
         loc_30 = rd32(sp0 - 0x30u);
 L_102e8712: ;
     COW_AT(102e8712)
+        /* `pop ebx / pop edi / pop esi` read [esp], and esp here is whatever the callee's `ret N` left it
+           at, not the slot the push wrote: on the state the judge blames (430) the callee popped 4 where the
+           caller pushed 8, so the machine pops ebx from sp0-0x34 and gets the out-param address. The lift
+           read the fixed slot sp0-0x30 and got in_ebx. `pop ebp` is not affected: `leave` re-anchors esp to
+           ebp, which this body never writes, so loc_4 = [sp0-4] stays right. */
+        loc_30 = rd32(g->esp);
+        loc_2c = rd32(g->esp + 4u);
+        loc_28 = rd32(g->esp + 8u);
         ebx = loc_30;
     }
     else
