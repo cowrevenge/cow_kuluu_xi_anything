@@ -5905,3 +5905,43 @@ instruments the **original** body from `trivial_audit.body_index()` and emits it
 unit's x87 stack *agreed bit-for-bit* (`st0=-177077.1357421875` both sides) while one stored word did not, with
 15 stores to that address on each side. That is the shape of the remaining 6,316 B: not missing features, not
 missing states, but one wrong value per row, now visible.
+
+
+## Two memory rows traced - the shape of the remaining 6,316 B, per word
+
+With `COWDIFF_TRACE_STATE` working (previous entry), the three memory rows that have a unit and no seed now have
+concrete divergences instead of a label. Neither of them is "float precision" hand-waving; both are ONE word.
+
+**102bb630 (969 B) - state 117**
+
+    A clean esp=00cc37d4 eax=00000008 last=00cc3754 / B clean esp=00cc37d4 eax=00000008 last=00cc3750
+    x87 in top=1, A top=1 st0=-177077.1357421875 / B top=1 st0=-177077.1357421875
+    @00ab0278 A=ffc00000 B=fffffffd x1 other store=value A:15/ffc00000 B:15/fffffffd
+
+esp equal, eax equal, x87 top and st0 identical to the last bit - so the FPU state is NOT the problem. One word,
+written 15 times by each side, one value wrong, in the region the harness calls `other` (0x00ab0278 sits between
+arena 0x00990000 and stack 0x00cc0000). The tail of side A's trace is an x87 store chain over `[esi+4]`/`[esi+8]`
+(`fmul [ebx+0xb0] ; fadd [esi+8] ; fstp [esi+8]`), so the suspect is the ordering of a read-modify-write the unit
+fused - `fadd m32` must read the memory operand *before* the `fstp` overwrites it.
+
+**102d2440 (477 B) - state 14**
+
+    A clean esp=00cc37d4 eax=00004100 last=00cc37bc / B clean esp=00cc37d4 eax=00cc3a30 last=1001e42b
+    x87 in top=0, A top=0 st0=-524288 / B top=0 st0=-524288
+    @1001e428 A=00042444 B=05042444 x1 image store=value A:1/00000000 B:1/00000005
+
+Again x87 agrees exactly. Here the differing word is at an **image** address (0x1001e428, inside the mapped code
+section), one byte apart (00 vs 05), stored once by each side - and side B's `eax` is **0x00cc3a30, a stack
+address**, while A's is 0x4100. A side ending up with a stack pointer in eax and a byte written into the image is
+the same family as the 10151e40 note in my earlier records ("A writing a STACK address"). It is not a missing
+feature and not a coverage gap: it is one expression the unit evaluates differently, in a place where the
+difference lands on a byte of the mapped image.
+
+Both rows are `fail` with plenty of clean states (522 and 260) and NO SEED, so this is unit-reading work - the
+lane where authorship does not matter and the target is human-readable C that agrees with the machine. The trace
+command that produced each is:
+
+    python tools/cow/ghidra/lift_proof.py --entries <e> --out build/scratch.json --rerun    # build its exe
+    $env:COWDIFF_TRACE_STATE='<N>' ; python tools/cow/cow_row_values.py <e>                 # N from 'first at state N'
+
+and the run must say `rows=1` before anything it prints is believed.
