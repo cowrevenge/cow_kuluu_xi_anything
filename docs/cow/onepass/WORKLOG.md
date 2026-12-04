@@ -5171,3 +5171,53 @@ is decision #1, not a read.
 only regenerated `README.md` / `STATUS.md` / progress SVGs. The `Add-Content` that was supposed to append this
 entry died on escaped quotes and wrote nothing, and the commit went ahead on the regenerated files. Re-doing it
 with a Python script, per the standing rule to write `.py` files rather than fight PowerShell quoting.
+
+
+### `1000e250` (2,611 B) carries the same judge label as `102e84df` but a THIRD mechanism - and this is the one
+### that argues against shipping the gated rise fix as currently specified
+
+Swept it with the current rise (`real_each.py e250 1000e250 --blocks 120`), which is legitimate now that
+`sp2_convention` is shipped - **my earlier note calling the sp2 refusal open was stale**: that gate was fixed in
+`2ea373574`, and the row now has ~604 fix cases, so its blocker is coverage, not the gate. Result:
+
+    1000e250  fail (was weak)  seed=dropped  1 mismatch(es), first at state 104 (callee-saved register)
+
+One mismatch, seed correctly dropped, tree clean. Then the un-quiet row gave the values:
+
+    reg=ebx 37187821/009b2000   esp=00cc37e4/00cc37e4   clean=777
+    in=eax:00000000,ecx:009b2000,edx:00000000,ebx:009b2000,esi:009b2000,edi:009b2000,ebp:00cc37cc,esp:00cc37d0
+    args=009b2000,009b2000,009b2000,009b2000
+
+Side B returned `009b2000` = `in_ebx` (the remembered value); side A ended with `37187821` (junk). Same *shape* as
+`102e84df`: **A popped a shifted word, B popped the slot it remembered.** So the temptation is to apply the
+verified edit and bank 2,611 B. Two facts say no, not yet:
+
+1. The pops here are `g->ebx = rd32(sp0 - 0x2234u);` at lines **2591** and **2623** - that address is the
+   **rebased frame** (`sp2 = sp0 - 0x223cu`, the very value `sp2_convention` exists to place), not the entry's
+   frame. Whether `g->esp` even holds a live, meaningful value at those points is unverified, and reading it there
+   is a different claim from reading it at `102e84df`'s `L_102e8712`.
+2. **There is no matching push.** Grepping the whole unit finds no `wr32(sp0 - 0xNNu, in_ebx)` - rise elided the
+   save push (`push_only = is_save and not self.guest`) but the epilogue still reads that word from guest memory.
+   So the unit pops a word nothing in the unit wrote: its value comes from whatever the harness left in the deep
+   region. That is an internal inconsistency in the save/restore lowering, and it is *not* fixed by
+   "read `rd32(g->esp)` instead" - in the elided case there is no guest word to read, which was the original
+   objection to that idea and it still applies here.
+
+**Why this matters more than the one row:** the label `callee-saved register` now demonstrably covers at least
+**three distinct mechanisms**:
+
+| row | mechanism | status |
+|---|---|---|
+| `102e84df` 570 B | pop reads a fixed slot; push **was** emitted; straddles a call with unbalanced `ret N` | **verified, fixed** (fail -> weak) |
+| `102d481d` 960 B | same report, but the caller's `g->esp` was already balanced - the extra word is produced inside a called helper (`102db00c`, itself gold) | tested and ruled out |
+| `1000e250` 2,611 B | fixed-slot pop **with the push elided** - the unit reads a word it never wrote, in the rebased frame | open |
+
+**So the gated rise fix should not be shipped as currently specified.** "Pop callee-saved registers from the live
+esp" is correct for row 1 and *unsound* for row 3 (no word to read), and it does nothing for row 2. Shipping it
+means churning the lifter stamp across ~21,000 units to fix a subset, while the scoreboard gain is the subset only.
+Before anyone asks for that run, the fix needs to be **conditioned on the push actually being emitted** - and the
+elided case needs its own answer (either emit the push, or stop reading memory for that restore). That is a
+lifter-design question with a cost attached, and it is now stated with one instead of a vibe.
+
+Nothing was modified: the sweep seed was auto-dropped by `real_each`, `git status --porcelain` was empty, all reads
+were against `src/lifted` and the gitignored `build/` trees, and judge `bc154ee97832` was never touched.
