@@ -1,56 +1,45 @@
-/* f_0x10320f99 - CONVEYOR UNIT. COW_OWNER: conveyor   station: draft   attempt: 1
+/* f_0x10320f99 - RISE UNIT. COW_OWNER: conveyor   station: rise
 
-   SEH-style epilogue that restores saved registers, clears the local SEH slot, restores fs:[0], and returns.
-
-   Written by the local model from the original's instructions and kept ONLY because judge v2
-   proved it (tools/cow/conveyor.py, docs/cow/SYSTEM2.md). This is not a reading with evidence: the
-   summary above and every name below are the model's guess. Naming and structs come later.
+   Lifted from the instructions by tools/cow/rise/rise.py and kept ONLY because the judge proved it.
+   Names are the machine's (registers, stack offsets); naming and structs come later.
 */
 #include "cow.h"
 #include "cow_call.h"
+#include "cow_rise.h"
 
-/* COW_CONTRACT ret=strict stack_args=0 */
-uint32_t cow_fn_10320f99(Guest* g, uint32_t ebp)
+/* COW_CONTRACT ret=u32 stack_args=0 */
+uint32_t cow_fn_10320f99(Guest* g)
 {
-    const uint32_t base = rd32(ebp - 0x18u);
+    uint32_t sp2;
+    uint32_t sp2_10320faf;
+    uint32_t t1;
+    uint32_t t2;
+    const uint32_t sp0 = COW_ENTRY_SP0(g);
+    const uint32_t in_ebp = g->ebp;
+    cow_frame(g, sp0, 4u);
 
-    /* xor eax, eax */
-    const uint32_t eax = 0u;
-
-    /* or dword ptr [ebp - 4], 0xffffffff */
-    wr32(ebp - 4u, rd32(ebp - 4u) | 0xFFFFFFFFu);
-
-    /* mov ecx, dword ptr [ebp - 0x10] */
-    const uint32_t ecx = rd32(ebp - 0x10u);
-
-    /* mov dword ptr fs:[0], ecx */
-    wr32(g->fs_base, ecx);
-
-    /* pop edi / pop esi / pop ebx */
-    g->edi = rd32(base);
-    g->esi = rd32(base + 4u);
-    g->ebx = rd32(base + 8u);
-
-    /* leave: esp = ebp; ebp = [esp]; esp += 4 */
-    const uint32_t saved_ebp = rd32(ebp);
-    g->ebp = saved_ebp;
-
-    /* ret 4: the return address is at the current esp before ret.
-       Set g->esp to that address so rt_return(..., 4) performs the final pop/add. */
-    g->esp = ebp + 4u;
-
-    /* edx is untouched by the original; leave it as it was on entry. */
-    return eax;
+    COW_AT(10320f99)
+    sp2 = rd32(in_ebp - 0x18u);
+    t1 = rd32(in_ebp - 4u);
+    wr32(in_ebp - 4u, 0xffffffffu);
+    t2 = rd32(in_ebp - 0x10u);
+    wr32(g->fs_base, t2);
+    sp2_10320faf = sp2;
+    sp2 = in_ebp;
+    if (sp2 + 4u != sp0) rt_fatal(g, COW_IMG(0x10320fb0u), "returns from another frame");
+    g->ebx = rd32(sp2_10320faf + 8u);
+    g->esi = rd32(sp2_10320faf + 4u);
+    g->edi = rd32(sp2_10320faf);
+    g->ebp = rd32(sp2);
+    return 0u;
 }
 
 /* COW_ADAPTER BEGIN */
 void cow_adapter_10320f99(Guest* g)
 {
-    const uint32_t sp0 = g->esp;
-    (void)sp0;
-
-    const uint32_t result = cow_fn_10320f99(g, g->ebp);
-
-    rt_return(g, result, 4u);
+    const uint32_t sp0 = COW_ENTRY_SP0(g);
+    const uint32_t r = cow_fn_10320f99(g);
+    g->esp = sp0;
+    rt_return(g, r, 4u);
 }
 /* COW_ADAPTER END */
