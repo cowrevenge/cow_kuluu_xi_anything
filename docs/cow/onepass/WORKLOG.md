@@ -6491,3 +6491,139 @@ Rule for whoever picks this up: every one of these would have been caught by pri
 for ONE known case before trusting a count. The 4-row / 2,631 B figure came from the fixed splitter
 and still stands as a *shape* count; what does not stand is any claim that loading the frame locals
 in the fix case is the cure.
+
+
+## 2026-12-05 (late): WHY 103246d8 cannot reach its last two sites - the instrumented ORIGINAL stops there
+
+The open question I had committed to answering before inventing another theory was: for a BLOCK-START
+state, is side A really starting where the state says? It is. And answering it closed the row.
+
+**Which side is which, settled from the source (cowdiff.c:11, cowdiff_batch.h:22).** Side A is the
+INSTRUMENTED ORIGINAL (`cow_a_<hex>`, generated into the batch TU by lift_proof from the recomp body,
+with `cow_tick(&cow_cov_<e>[k])` before every site and a block-entry switch at its head); side B is
+`cow_adapter_<hex>`, "the adapter src/tables/cow_trivial.c minted from the row", which calls our lifted
+unit in src/lifted. So `A:` is the machine and `B:` is us, everywhere, always. `COWDIFF TABLE ... pinned=N`
+counts `g_pinned_calls` (answered imports), NOT pin states - it reads 0 on a row whose 6 hand states all
+ran, and the old "states == 2000 means every pin was dropped" tell is the only pin-drop signal.
+
+**The measurement** (`python tools/cow/cow_reached.py 103246d8` then COWDIFF_TRACE_STATE=0 on the row's own
+exe). State 0 is one of the 6 hand block-start states at 0x10324962, and both sides really do start at
+the block (A's trace is exactly 3 ticks: the pre-switch `entry` tick, then 10324962, then 1032496e):
+
+    COWDIFF TRACESTATE 0 A fault esp=00cc3760 last=10324970 / B fault esp=00cc3758 last=1032496e
+    [recomp] FATAL at 10324970: jump to an address with no translation      <- A, the ORIGINAL
+    [recomp] FATAL at 1032496e: no way on                                    <- B, our unit's refusal
+
+**The cause is in the generated original** (build/lift/lift_target_c000.c:2418-2425):
+
+    L_1032496e: ;
+    CE_1032496e: ;
+        cow_tick(&cow_cov_103246d8[205]);
+        /* 1032496e: push 9 */
+        { uint32_t v = 0x9u; esp -= 4; wr32(esp, v); }
+        RT_BADJUMP(0x10324970u);
+
+The instrumented copy of 103246d8 ENDS at `push 9`. The three instructions that follow -
+`10324970 pop eax / 10324971 dec edi / 10324972 jmp 0x1032472f` - are not in its site list at all
+(`cow_sites_103246d8` jumps from `1032496e: push 9` straight to `10324977: cmp bl, 0x30`).
+
+**Why: the metadata splits this one machine function across five entries**
+(`python tools/cow/cow_row_ranges.py 103246d8 10324742`):
+
+    entry 0x103246d8 ranges: ...0x10324812..0x10324970, 0x10324977..0x103249a8...
+    entry 0x10324742 ranges: 0x10324742..0x10324791, 0x1032480b..0x10324812,
+                             0x10324970..0x10324977, 0x103249a8..0x103249ae, 0x103249b2..0x103249c0
+
+The 7 orphaned bytes `0x10324970..0x10324977` belong to entry **0x10324742** (638 B, tier=error,
+why=no_row_output). 0x10324970 is not an entry, so recomp/x86c.py:272 `goto()` - which resolves a target
+to a label if inside, to a tail call `f_<target>` if it is an ENTRY, and otherwise to RT_BADJUMP - has
+nothing to emit but the badjump. `add_branch_entries` (recomp.py:145) creates entries for branch TARGETS;
+a FALL-THROUGH off the end of a range is not a branch target, so nobody ever makes one here.
+
+**Consequence, and it is final for state work**: every state that reaches 1032496e faults the original,
+so it is afault, so its coverage is discarded (cowdiff.c:3219-3232 snapshots/restores per state). The two
+sites can never count. 103246d8 is STRUCTURALLY capped at 273/275 - not by the missing unit implementation
+(I implemented the three instructions last turn, correctly, and it changed nothing, exactly as this
+explains), not by the seed, not by the jump-table word. It is 888 B of gold blocked on the recompiler's
+entry set, alongside its sibling row 10324742 (638 B).
+
+**The class, priced** (`python tools/cow/cow_badjump_class.py`, scans all 23,067 instrumented bodies in
+generated/all/funcs_*.c for an RT_BADJUMP naming the address the previous instruction would have fallen
+through to - NOT the switch-table default, which names its own site):
+
+    4 rows, 911 B:   103246d8 888 B (silver 273/275) -> 0x10324970
+                     10317251 23 B (no record)        -> 0x10317268
+                     10324a4b  0 B (fragment)         -> 0x10324970
+                     1032472f  0 B (fragment)         -> 0x10324970
+
+Three of the four are the same knot around the same 7 bytes. The ask that unlocks them is small and
+specific: a recomp pass that, for each range end landing on an instruction boundary inside another
+entry's range, adds that address as an entry with the host's ranges - precisely the treatment
+add_data_entries already gives a folded function (recomp.py:69-73, "A folded one becomes an entry with
+its host's ranges"). It lives in recomp/recomp.py or recomp/x86c.py, both in judge2.JUDGE_FILES, so it
+moves the judge id and re-derives every stored verdict: a whole-ledger re-proof, which is the user's
+call, not mine.
+
+## The x87 value gap, re-priced on the row that shows it: 1031b269 (163 B, silver 45/58, clean 2445)
+
+13 unreached sites in two blocks (1031b29d; 1031b2e3..1031b302). Read the original
+(`python build/dis_at.py 1031b269 176`): it is the x87 FP classification prologue -
+
+    1031b26c fst qword ptr [esp] / 1031b26f mov eax,[esp+4] / 1031b276 and eax,0x7ff00000
+    1031b27b je 1031b2ba            (exponent 0: zero/denormal)
+    1031b282 je 1031b2e3            (exponent 0x7ff: INF/NAN)   <- unreached block
+    1031b295 fnstsw ax / 1031b297 and ax,0x20 / 1031b29b je 1031b2b5
+    1031b29d mov eax, 8                                         <- unreached
+
+Both blocks need ST0 to be a specific KIND of value (an infinity/NaN, and a status word with bit 0x20
+set after fabs/fcomp). `--pin-reg` accepts ONLY the seven GPRs (cowdiff.c: `static const char* const
+names[] = { "eax", "ecx", "edx", "ebx", "esi", "edi", "ebp" }`); `g->top` is fuzzed and no state field
+can name an st register value. So x87-KIND-gated branches are unreachable by any state a seed can
+express. Same root as the 1,667 B x87 memory class and the CPUID/EFLAGS-ID class (953 B): the state
+language has no floats. Unlock = st0/top (and the fcw/sw) in `--pin-reg`, a cowdiff.c change - judge
+file, so also an ask.
+
+## seek.py on the four near-parity rows: 3 states, 0 new sites (the lane is not free)
+
+`python tools/cow/cow_reached.py <rows>` (grade through lift_proof, then COWDIFF_UNREACHED=1, write
+build/reached/<entry>.txt) and one bounded foreground `seek.py --reached` run over
+1031b269 (13 sites) / 10323f62 (7) / 100e5fc0 (4) / 1000de80 (7), jobs capped to 3 by free memory:
+
+    1031b269  cannot send the branch that way (1031b29d, 1031b2e3)   - both x87, above
+    10323f62  cannot send the branch that way (1000df04)
+    1000de80  cannot send the branch that way
+    100e5fc0  2 states written, 10323f62 1 state written
+
+Both written seeds were graded through the committed path with the stale chunk dropped
+(`tools/cow/cow_try_seed.py`, which restores the tracked seed when the blocks count does not move). They RAN
+(states 2000 -> 2002 and 2010 -> 2011) and reached nothing: the states arrive at their block in a state
+the judge discards. Tree verified clean afterwards, seeds restored with the script's own restore path.
+"Run seek on the near-parity rows" is therefore not a route to gold on its own: seek has already spent
+its search on these and reports what it cannot send.
+
+## Third confirmation: a fresh lift does not move the no-unit rows (1,249 B, 0 gold)
+
+`build/relift_parked.py 10324742 10321bf1 1031de3a --out build/rise_frag` lifted 3 of 3; graded through
+the committed path with the units staged into src/lifted (then removed, tree clean):
+
+    10324742  fail / esp                     clean 127   (recorded before: no_row_output)
+    10321bf1  noisy / memory  clean 1999     (identical to its stored verdict)
+    1031de3a  fail / callee-saved register esi  clean 994 (identical to its stored verdict)
+
+Two of the three reproduce their recorded failures EXACTLY and the third joins the fail class. With the
+earlier 9 no-unit relifts (0 B) that is 12 fresh lifts and 0 gold: the no-unit pool is not waiting on
+the lifter. 10321bf1 stays the closest row in the ledger to a pass - one state (60), one word
+`@005c0010 A:1/00000002 B:0/00000000`, an out-of-region store the ORIGINAL makes through a pointer a
+callee received from the dropped `mov dword ptr [esp + 0x34], eax` (10321c80). Localising it needs the
+per-site store log (ask #2); the 306 B is not worth a hand-guessed store that could pass this row while
+corrupting the proof elsewhere.
+
+## Board, unchanged by this turn (build/proven_c.py, judge bc154ee97832)
+
+    gold 19961 functions / 3,102,266 B / 98.774% of 3,140,766 B;  gap 38,500 B
+    parked (no unit) 62 fn 20,005 B | weak 9 fn 7,820 B | hand 975 fn 6,213 B | fail 17 fn 1,976 B
+    silver 6 fn 1,448 B | hang 2 fn 854 B | hand unit in progress 6 fn 184 B
+
+What this turn changed is not the number, it is the map: 103246d8's 888 B (the largest single gold in
+reach) now has a proven root cause in the recompiler's entry set with a 4-row / 911 B price and a
+one-pass fix named, and the x87 rows have a named missing capability instead of "no clean state".
