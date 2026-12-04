@@ -2,7 +2,7 @@
  "comment": "hand states for 10245db0 by build/forest.py: one object whose dereferenced fields point back at itself, so every pointer chase the unit performs lands in mapped memory, and the frame words the fix cases read laid down in the unit's own sp1-relative spelling",
  "states": [
   {
-   "note": "entry with the self-similar object [IAT pins dropped]",
+   "note": "entry: the wait is answered WAIT_TIMEOUT then WAIT_OBJECT_0, so one state enters the retry loop at 10245dce (push ebx / mov ebx,[Sleep]) and leaves it at 10245de4; the sequence form is cowdiff.c's own --stub parser, | separated answers",
    "args": [
     "@heap+0x2000"
    ],
@@ -20,6 +20,20 @@
      "where": "heap",
      "off": "0x2004",
      "bytes": "&heap+0x2000"
+    }
+   ],
+   "stubs": [
+    {
+     "target": "0x103291c8",
+     "eax": "0x102|0x0",
+     "pop": "0x8",
+     "nargs": 2
+    },
+    {
+     "target": "0x103290f8",
+     "eax": "0x0",
+     "pop": "0x4",
+     "nargs": 1
     }
    ]
   },

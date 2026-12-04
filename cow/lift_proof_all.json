@@ -262190,17 +262190,17 @@
   "why": ""
  },
  "10245db0": {
-  "afault": 1539,
+  "afault": 301,
   "asym": 0,
-  "blocks": "29/30",
-  "clean": 470,
+  "blocks": "30/30",
+  "clean": 100,
   "contract": "void",
   "grade": "contract",
   "judge": "bc154ee97832",
-  "pass": false,
+  "pass": true,
   "src": "99913da22f851c7a9576fe01d4f0e74a9d88eaa5",
-  "states": 2009,
-  "tier": "silver",
+  "states": 401,
+  "tier": "gold",
   "verdict": "pass",
   "why": ""
  },
