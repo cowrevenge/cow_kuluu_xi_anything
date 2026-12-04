@@ -6056,3 +6056,38 @@ That is where to look next: replay the chain backwards from `x0`/`loc_4_f` for o
 point where the unit's value differs by 1 ULP - not this line. Both memory rows with units are now reduced to
 "one upstream float value differs in the last bits": 102bb630 (969 B, `@00ab0278`) and 102d2440 (477 B,
 `(bits&7)+ecx`). 1,446 B, same shape, and the reading - not the probing - is what it takes.
+
+
+## Third theory on 102d2440, also dead: the dropped `xor ecx, ecx` was not it
+
+I read the machine zeroing `ecx` unconditionally at `102d25ce` (before `fcompp`) while the unit zeroes it only
+inside the `if ((cow_fsw(g, x0, x1, 1u) & 0x4100u) != 0u)` branch, and concluded rise had folded away a load that
+is only dead on one side of a data-dependent compare. It was a tidy story with a real defect shape behind it.
+
+**Test:** restored `ecx = 0u;` between `wr32(edi + 0xb88u, t13);` and `d14 = ...` with an asserted-unique anchor,
+graded through the committed path:
+
+    BASE     fail / why=memory / clean=260
+    PATCHED  fail / why=memory / clean=260        <-- byte-identical outcome; unit reverted
+
+So in the mismatching state both sides already had `ecx = 0` (the compare branch *was* taken - consistent with
+the trace's `A eax=00004100`, the surviving `and eax, 0x4100`), which means `A:1/00000000 B:1/00000005` is
+`(bits & 7) + 0` on both sides: the unit's float really does differ in the low mantissa bits.
+
+Three hypotheses have now been put to this pair of rows and killed with evidence, not opinion:
+
+| row | theory | test | verdict |
+|---|---|---|---|
+| 102bb630 | NaN payload propagation | route the chain through `layout/x87.h cow_fadd_m` | identical failure |
+| 102bb630 | stale FPU control word (`fr(g,·)` live `g->fcw` vs the model's frozen local) | `fldcw`/`fnstcw`/`x87_cw=`/`g->fcw` in the original and all three callees | zero events - cannot fire |
+| 102d2440 | rise folded away an unconditional `xor ecx, ecx` | restore it, re-grade | identical failure |
+
+What is left is the thing the tooling is weakest at: **a one-ULP float difference whose origin is upstream of
+every observable**. Pinning it needs per-site x87 value logging (what `x87_s0..s7` and `loc_4_f` held at each
+site, on both sides), and the harness gives me the values only at the *comparison point*, where both sides
+already agree. That is a real instrument ask - smaller than the "per-instruction memory field" I asked for
+earlier and more targeted: a `COWDIFF_TRACE_VALUES=<st>` that records the x87 stack per site, not per state.
+
+I am stopping the dive there rather than spend more of your turn generating hypotheses this pair can swallow
+whole. Both rows stay exactly where they were - `fail / why=memory`, 969 B and 477 B, no unit or seed modified -
+and the four files involved are byte-clean against HEAD.
