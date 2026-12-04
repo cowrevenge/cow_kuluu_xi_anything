@@ -6459,3 +6459,35 @@ Two independent problems, neither of which is the bug being chased:
 Nothing was shipped, nothing was booked, `tools/cow/rise/rise.py` is byte-identical to HEAD and the
 tree is clean. The 2,631 B stays an ask with a named line, now also with a failed approach recorded
 against it so the next attempt starts from the two mistakes above.
+
+
+### The rise-liveness theory is REFUTED as the fix for 102e84df - three measurement bugs on the way, recorded
+
+Attempt 2 was mechanically sound: pristine-current-rise vs patched-current-rise into two scratch
+trees, and the diff was **case-only** on all four rows (-61/+61, -67/+67, -54/+54, -8/+8), so the
+frame loads really were added to every case that lacked them. `rise.py` verified IDENTICAL to HEAD
+afterwards, tree CLEAN, nothing booked.
+
+Then the payoff measurement on the row with the proven symptom:
+
+    patched lift of 102e84df + forest's 13 states  ->  tier=fail, why='callee-saved register', blocks 0/0
+
+Same mismatch class as before the change. Adding the frame loads to the fix cases did not remove
+`ebx = 2229ef35`, so whatever feeds that register is **not** (only) the `loc_*` loads this patch
+covers - the fall-through-into-`ebx = loc_30` story was a plausible mechanism that the row itself
+rejected. The 2,631 B therefore stays an open question, not a solved one waiting on a relift.
+
+Three measurement bugs in one thread, all the same species - a regex that quietly matches less than
+intended and produces a confident wrong number:
+
+1. `case 0x..u:` matched with a single-line pattern found 0 cases in a file with 57 (multi-line
+   braced bodies) -> survey said "no rows affected" about a bug in the file being read;
+2. the token format assumed inside `support[a][0]` did not exist -> an empty union that looked like
+   a fix with no effect;
+3. `case 0x[0-9a-f]+u:.*?;` truncated at the FIRST semicolon, so all 57 cases looked "naked" in both
+   the committed unit and the patched candidate, hiding the very effect the diff proved had happened.
+
+Rule for whoever picks this up: every one of these would have been caught by printing the raw match
+for ONE known case before trusting a count. The 4-row / 2,631 B figure came from the fixed splitter
+and still stands as a *shape* count; what does not stand is any claim that loading the frame locals
+in the fix case is the cure.
