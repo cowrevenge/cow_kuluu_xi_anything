@@ -5221,3 +5221,40 @@ lifter-design question with a cost attached, and it is now stated with one inste
 
 Nothing was modified: the sweep seed was auto-dropped by `real_each`, `git status --porcelain` was empty, all reads
 were against `src/lifted` and the gitignored `build/` trees, and judge `bc154ee97832` was never touched.
+
+
+### 10323f62 iteration 3: a `frame` pin **above** `sp0` is silently ignored - caller words can only be set through
+### `args`, and that is the whole reason iteration 1 moved anything
+
+I tried to give `10323f7d`'s doubled index (`mov ecx,[ebp+0x10] ; lea edi,[ecx+ecx]`) a heap-relative value by
+pinning the frame word instead of the argument list. Chose the number carefully and corroborated it twice -
+`last=01364000` from iteration 1 gives `2*(heap+0x2000) = 0x1364000` so heap base = `0x9b0000`, and the same state's
+own regs print `heap+0x2000 == 0x009b2000`, agreeing - so `ecx` must be `0x9b0000/2 = 0x4d8000`.
+
+**It did nothing.** All three states went straight back to `afault code=c0000005 last=00000000` and the row graded
+identically to baseline (`silver 36/43`, `clean=585`). The pin never landed.
+
+**Why, and this is the rule to keep:** frame offsets are spelled from the entry's `sp0` **downwards** - the working
+form is `frame+0x1000-N` for `sp0-N` (`sp0-0xN = frame+0x1000-N`, per the state-authoring recipe). With
+`ebp = frame+0xffc`, the word the block reads is `[ebp+0x10] = sp0+0xc = frame+0x100c` - **above** `sp0`. That is
+outside what the frame region will accept, and the harness does not complain about it; it just does not apply the
+bytes. Compare iteration 1, which set the same word by naming it in `args` and immediately moved `last` from
+`00000000` to `01364000`. Same word, two mechanisms, only one of which exists.
+
+So:
+
+- **A word at `sp0+` anything is a caller argument. There is exactly one way to set it: the `args` list.** A
+  `--pin-mem` against a `frame` offset above `sp0` is a silent no-op, which is the worst kind of failure because
+  the state still reports and the tier still looks like the baseline.
+- The remaining question for this row is therefore narrow and concrete: **what is the correct spelling of a NUMERIC
+  argument?** Iteration 2 used a bare `'4d8000'` in `args` and the row collapsed (`afault=2000`, every register
+  zeroed - the dropped-all-pins signature). Registers accept bare hex (`'eax':'0'`), so the guess that args do too
+  was reasonable and was wrong. Before a fourth attempt, copy the exact form from a seed that ships a numeric arg
+  (start with `cow/seeds/102153a0.json`, the known-good reference) rather than guessing the token format again -
+  three iterations in, the cost of guessing this one has exceeded the row's 120 B, which is worth saying out loud.
+- The seed is clean: the run self-restored with `git checkout` and `git status --porcelain` is empty. Nothing
+  unproven was left in `cow/seeds`, and the row is exactly where it was (`silver 36/43`).
+
+This is a small row. It is written up because the **rule** generalises to every block-start state I or the next
+window will author, and because "the pin silently did not apply" is a failure mode that presents as "my idea
+didn't work" rather than as "my idea never ran".
