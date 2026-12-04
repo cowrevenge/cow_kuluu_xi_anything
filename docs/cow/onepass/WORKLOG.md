@@ -5385,3 +5385,16 @@ What survives, and it is what the next attempt needs:
 
 CONCRETE NEXT STEP: scan the image for a function ending in the bytes c2 08 00 (ret 8) and another ending in c2 04 00 (ret 4), confirm each only touches mapped memory, then re-run build/mk_10245db0_lean.py pointed at those instead of 0x101bc9b0. Until then 10245db0 is not blocked and not broken - it is simply not yet measured honestly. Seed reverted, tree clean, booked silver 29/30 stands.
 
+
+### Leaf hunt for 10245db0: one safe ret 4 target found, NO safe ret 8 target - and the byte source is not the file everyone assumes
+
+Two corrections to how I have been reading this image, both of which produced false results before I caught them. First, generated/FFXiMain.retail.dll is a reconstructed stub: its .text has SizeOfRawData == 0, so pefile get_data returns 0 bytes and any scan over it prints none found - a false negative that looks like a fact about the image. The real bytes come from generated/FFXiMain.unpacked.dll via build/rawread (find_dll, sections, bytesat), and bytesat opens the MODULE GLOBAL rawread.DLL, so you must assign rawread.DLL = rawread.find_dll() first or it dies inside open(). Scanner lives at build/find_leaf2.py (gitignored; the numbers below are the durable part).
+
+WHAT 10245db0 NEEDS, restated because a wrong target makes the verdict meaningless: the call sites 10245dd7 (call ebx, 1 stack word) and 10245dde (call edi, 2 stack words) have NO add esp afterwards, so the callee must pop its own args - the targets must end in ret 4 and ret 8. Using a bare-ret leaf produced the esp delta 0x14 = 4*(2+1+2) and a fake model defect (see the two corrections above).
+
+SAFE TARGET FOUND for the 1-word call: 0x10005080, rva 1c76, 16 bytes: 8b442404 3d00020000 7c05 33c0 c20400 = mov eax,[esp+4] ; cmp eax,0x200 ; jl +5 ; xor eax,eax ; ret 4. It reads only its own stack argument, writes nothing, and makes no calls. That is the one to put in the slot feeding call ebx at 10245dd7.
+
+NO SAFE TARGET FOUND for the 2-word call, and the near misses are instructive - the filter needs to reject more than writes. Of the six ret 8 candidates: 0x1000a4dc is a ret sitting in ALIGNMENT PADDING (not a function at all); 0x100098c5 begins MID-INSTRUCTION with d0 00 = sal byte ptr [eax],cl, which is a WRITE that my store-opcode list missed; 0x10018fb1 and 0x10001c76 dereference eax (unknown pointer, will fault); 0x10015b00 does call [0x103294b8] (through the IAT), 0x1000a290 does a near call, and 0x100058d7 does call [ecx+0xc] - all three transfer control somewhere unverified. So before anyone sets a ret 8 target, the scanner must also reject bodies containing 0xFF (call/jmp through memory), 0x5e and 0x5f (a pop with no matching push means we started mid-prologue), 0xD0-D3 (shifts to memory are writes), and require the first byte to be a plausible prologue rather than the tail of a previous instruction.
+
+DO NOT set LEAF to any ret 8 address listed above. A bad target reproduces exactly the artifact I have already written two corrections about, and the row would then book a verdict about the pin instead of the unit. 10245db0 stays at the booked silver 29/30 (1293fa24f), one site from gold, waiting on a properly filtered ret 8 leaf. Tree clean, judge bc154ee97832 untouched, nothing launched, no judge or lifter file edited.
+
