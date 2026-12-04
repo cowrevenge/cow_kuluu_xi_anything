@@ -215,8 +215,13 @@ def cmd_rec(entry):
             rec = recs[k]
             print({x: rec.get(x) for x in KEYS[:-1]})
             src = rec.get('src')
-            disk = judge2.file_sha(os.path.join('src', 'lifted', 'cow_%s.c' % entry))
-            print('record src == file on disk:', bool(src) and src == disk)
+            unit = os.path.join('src', 'lifted', 'cow_%s.c' % entry)
+            if not os.path.isfile(unit):
+                # a row can hold a record and have no unit (the relift pool); that is the answer,
+                # not an exception - and proven_c skips such rows for exactly this reason
+                print('NO UNIT at %s - the record cannot be trusted by proven_c' % unit)
+                return 0
+            print('record src == file on disk:', bool(src) and src == judge2.file_sha(unit))
             return 0
     print('NOT IN STORE')
     return 1
