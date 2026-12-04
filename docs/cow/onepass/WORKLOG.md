@@ -4568,3 +4568,60 @@ Unchanged after all of it: 1000e250 / 102d481d / 102e84df (4,141 B, plus the nin
 still not-gold with the mechanism narrowed to that one observable. Nothing was booked, the probe seed was
 erased (`Test-Path cow/seeds/102e84df.json` -> False), the tree is clean, no judge file or lifter file was
 touched, PROVEN C is 19,959 / 3,098,647 B / 98.659% under judge bc154ee97832.
+
+
+### Sentinel probe RESULT: T-A (esp displacement between push ebx and pop ebx) is REFUTED
+
+The probe finally executed properly, and it answered the question.
+
+**How to run a pinned-state probe at all** - five null results went by before this was understood, and all
+five trace back to one fact: pins are not passed on the command line, they are **compiled into the row exe**
+at link time. `tools/cow/ghidra/lift_proof.py` builds `static const char* const cow_pins_<entry>[]` from
+`cowdiff.load_seeds(entry)[:1536]` (line 268) translated into the `PIN_OPTS` pairs `--pin-args --pin-reg
+--pin-mem --pin-answer --stub --pin-call --pin-entry` (line 323). Therefore:
+
+  - `build/repro_row.py` reporting `pinned=0` meant its exe **predated the seed file**, not that the state was
+    malformed. Nothing it prints can speak about pins unless it relinks first.
+  - `build/why_states.py` printing `1 pinned states seen by the harness` was **itself** reading `cow/seeds`
+    (its line 34) - a file count, not the harness confirming the pin. Do not accept it as evidence.
+  - `lift_proof.py` WITHOUT `--out` does not grade at all: it prints `REFUSING to write 1 lifted entries into
+    the HAND proof record ... pass --out cow/lift_proof_all.json` and exits. Two "silent" runs were this.
+  - So the only path that relinks (picking the pins up) and grades is `lift_proof --out`, which WRITES the
+    store. The safe procedure is: write the probe seed, run with `--out`, capture the verdict, then
+    `python build/mk_102e84df_sentinel.py erase` **and** `git checkout -- cow/lift_proof_all.json` in the same
+    call, and confirm with `git status --porcelain` + `build/store_peek.py <entry>` that the committed record
+    is back. Verified restored: `fail clean=888 src=7792fcbc...`, tree clean, PROVEN C unchanged.
+
+**The experiment.** One authored entry state: ebx = `0x11111111` (a value the function never computes), and
+the ebx save slot `[sp0-0x30]` (frame 0xfd0, with `frame+0x1000 == sp0`) pinned to the sentinel `0x22222222`;
+`[ebp+0xc]` non-zero so `push ebx` at 102e84fa executes, and `[ebp+8] = P` with `[P+0x30] != 0` so the path
+exits at 102e870d and reaches `pop ebx` at 102e8712 without ever touching the indirect call.
+
+  - If side A's esp were displaced by 4 between the push and the pop (T-A), A's `pop ebx` would read the
+    NEIGHBOURING slot while B answered from its bookkeeping, so the two would disagree and the judge would
+    blame the pinned state.
+  - If both sides' push/pop are consistent with the register (T-B), the sentinel is simply overwritten by the
+    push and both sides return `0x11111111`: agreement.
+
+**Result: `1 mismatch(es), first at state 431` - still the same fuzz state, not the pinned one.** The blamed
+index moved 430 -> 431, i.e. exactly +1, twice over, which is what a prepended pinned state does to the fuzz
+numbering. So the pinned state ran and did NOT mismatch.
+
+**Therefore T-A is dead.** A plain pinned state exercising the very push/pop in question agrees perfectly
+between the two sides. The callee-saved pop/push modelling - which every theory in this section was built to
+repair - is not where the 102e84df divergence lives.
+
+What that leaves, stated precisely: the disagreement is a property of THAT fuzz state (index 430/431, whose
+registers were `in=eax:0099998c,ecx:00cc396c,edx:8876086b,ebx:00cc3adc,esi:80000000,edi:00000078,
+ebp:fb050dcd,esp:00cc37d0`) - note `ebp:fb050dcd` and `edx:8876086b`, the latter adjacent to the
+`0x8876086c` this function writes on its `eax == 0` exit. The next read is that single state's own pin data,
+not another theory about pop semantics.
+
+Caveat to falsify first, because the conclusion rests on it: the +1 index shift is strong but indirect
+evidence that pinned states sort BEFORE fuzz states. If a future run shows pins appended after the fuzz
+stream, this result is uninformative and T-A returns. Settle it by pinning a state that is *guaranteed* to
+mismatch (e.g. sentinel + a deliberately wrong `--pin-reg`) and confirming it becomes the blamed state.
+
+The three rows are unchanged: 1000e250 (2,611 B), 102d481d (960 B), 102e84df (570 B) still not-gold. Nothing
+was booked - the store was rolled back and verified. Judge bc154ee97832, tree clean, no judge file or lifter
+file touched.
