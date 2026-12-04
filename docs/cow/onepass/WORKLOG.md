@@ -5659,3 +5659,70 @@ Net for the session: the last two lanes I could open without a decision are now 
 budget that punishes every repair, and an esp/convention disagreement on the relift side - rather than to my
 effort. Gold is unchanged at 19959 / 3,098,647 B / 98.659%; the only booked gain this leg remains
 1032104e 52/150 -> 69/150 (clean 98 -> 437).
+
+
+## 10323f62: the last block is already authored, the state is already clean, and the sites still do not mark
+
+Three of my inherited claims about the small-miss rows did not survive a fresh site list
+(`lift_proof ... COW_SITES_DIR=build/mysites COWDIFF_UNREACHED=1` then `build/blocks_missing.py`):
+
+    1031b269  13 sites: 12 in block 1031b2e3 marked **no case**, 1 in 1031b29d **no case**
+    102f5979   4 sites: **no case**, sites are `mov eax,1 | cpuid`
+    10323f62   7 sites: ALL SEVEN in one block, 10323f7d, which is **START-ABLE**
+
+`no case` means rise emits no `cow_entry_fix` case for that block, so **no state can start there** - which
+retires the "needs --pin-st / an x87 input" story for 1031b269 and the CPUID-only story for 102f5979: both are
+gated on the lifter as well as on the shim. 10323f62 (120 B) was the one genuine target, so I went at it.
+
+**The world that block asks for, read off the bytes** (build/dis_at.py 10323f7d):
+
+    10323f7d mov ecx,[ebp+0x10]      10323f80 lea edi,[ecx+ecx]
+    10323f83 lea esi,[edi+ebx]       <-- the address is t3*2 **+ ebx**
+    10323f86 or [esi],0xffff         10323f8b or [esi-2],0xffff
+    10323f91 push ebx  f92 push [ebp-0x28]  f95 push [ebp-0x2c]  f98 push [ebp+8]  f9b push eax
+    10323f9c call [0x103292c4]                  ; kernel32!GetStringTypeA
+
+and off the unit (src/lifted/cow_10323f62.c:76-97), which stores at `t3*2` and `t3*2-2` and passes
+`cchStr = t5`, `lpwCharType = 0`:
+
+- the old "needs heap_base/2, inexpressible" note was **wrong**: `mem.bytes` takes plain little-endian hex
+  (forest's own `b4()` writes it), so `[ebp+0x10] = 0x004DA800` - half of 0x009b5000, inside REPAIR's heap -
+  is expressible. Fragile (all guest regions come from one `gwin_alloc` sequence: `REPAIR_LO`, `ARENA_LO`,
+  `STACK_FLOOR`), but it is the same determinism forest's `0x009b2000` object already leans on.
+- `[ebp-0x28]` (cchStr) **must** be 0: runtime/portable/k32.c:string_type writes `n` words at `out`, and the
+  guest passes `out = 0`, so any `n > 0` stores through NULL. `n = 0` runs no loop at all.
+- `ebx` **must** be 0, because the unit silently drops the machine's `+ ebx` and is only faithful when it is 0.
+  (That dropped `+ebx` across four stores is itself worth a look as a lift-correctness question.)
+
+**None of it moved the row: 36/43 -> 36/43, clean 585 -> 586, and the seed was reverted.** The reason is not my
+reasoning - the state is doing what I built it to do. `COWDIFF_PINS=1 COWDIFF_TRACE=1` prints, for that very
+state:
+
+    COWDIFF PINSTATE 10323f62 3 clean bad=00000000? eax=00000000 code=00000000 last=009b2000
+       trace: 10323f92: push dword ptr [ebp - 0x28]
+       trace: 10323f95: push dword ptr [ebp - 0x2c]
+       trace: 10323f98: push dword ptr [ebp + 8]
+       trace: 10323f9b: push eax
+       trace: 10323f9c: call dword ptr [0x103292c4]
+
+Those are five of the seven "unreached" sites, executed, in a state the harness itself reports clean, in a row
+whose verdict is `pass`. So this is not a seed problem and not a state-authoring problem: it is a **coverage
+accounting** question. The candidates are all inside the harness (tools/cow/cowdiff.c): the counters live in the
+instrumented ORIGINAL body (`cowdiff.instrument`, which puts `cow_tick(&cov[k])` before each instruction comment
+of `trivial_audit.body_index()`'s body, not of the unit's), `g_cov` is snapshotted and restored around states
+(cowdiff.c:3219-3232), and `blocks` is the union over the run (3628). Whoever owns the judge should decide
+whether a pinned state's side-A trace is allowed to mark sites it demonstrably walked.
+
+**Two mechanisms I did not know existed, both sanctioned and both relevant to the remaining rows** - the seed
+schema (tools/cow/cowdiff.py:99 `_seed_states`) supports:
+
+- `"stubs": [{"target","eax","pop","nargs"}]` - answer a guest callee instead of running it, **from one table
+  both sides read** (`--stub`), for exactly the case "the path ends in a call into state the launcher never
+  initialised". 10323f62's own state already uses one (`0x10314a10`, eax = the object, nargs 3).
+- `"answers": ["0x2000"]` - name what a pinned *import* returns in eax, which is how a clock- or import-dependent
+  branch is covered **on purpose** rather than by luck. That is the right shape for several rows I had written
+  off as needing shim changes.
+
+**A trap to record:** hand-running the row's exe with `cowdiff.load_seeds()`'s arguments is *not* the prover's
+invocation - mine died with `bad --stub 0x10314a10` because the routed-callee list (`judge2.pin_stub_list`) is
+baked into the exe at build time. Isolate a single state through the prover, not by hand.
