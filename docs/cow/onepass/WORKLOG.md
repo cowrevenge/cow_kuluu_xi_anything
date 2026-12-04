@@ -5258,3 +5258,16 @@ So:
 This is a small row. It is written up because the **rule** generalises to every block-start state I or the next
 window will author, and because "the pin silently did not apply" is a failure mode that presents as "my idea
 didn't work" rather than as "my idea never ran".
+
+### 10245db0: the last site is blocked by the row CPU budget, not by state authoring - plus three seed facts worth keeping
+
+Follow-up on the one row that reached 29/30 this session (seed booked in 1293fa24f), now one site from gold.
+
+WHAT WORKED - pinning the two image words to a real executable leaf. The form is legal and it applies: where=image, off=0x3291c8, bytes=&image+0x1bc9b0. Reused target 0x101bc9b0 (mov eax,[ecx+8] then ret), a 4-byte lifted GOLD row: no callee-saved writes, reads only mapped memory, and BOTH sides execute it - internal callees are executed, never stubbed, because a one-sided stub changes which calls exist and fails the row on call count. Register-held call targets need the no-& form: regs edi = image+0x1bc9b0 (the & form is only for --pin-mem bytes). Result: all nine pinned states clean, up from 5 of 9. Also required: arg1 and self must be DIFFERENT objects, because line 54 zeroes [arg1+8] and the getter reads [ecx+8] - pinning them to the same object makes eax always 0 and makes the whole branch, including the missing site, dead code. That is why 29/30 was the ceiling before this.
+
+WHY IT STILL DID NOT GOLD: clean states that run deeper cost CPU. With 9 of 9 clean the row booked timeout at state 802 - strictly worse than the booked silver 29/30 - so it was reverted and the booked record stands. This rows blocker is now ROW_CPU_SECS=30 against the 2,000-state fuzz stream, not state authoring.
+
+TRAP THAT COST ONE RUN: trimming the seed by rebuilding its state list collapsed everything - fail, no clean state, afault=2000, every register printed zero - which is the signature of the harness dropping ALL pinned states rather than a genuine model failure. A seed state list is load-bearing in ways the file format does not document. Do not hand-prune it; change one state at a time and grade between edits.
+
+NEXT IDEA, untried: keep all nine states but make the deep ones cheaper - the two getter calls are not the suspected cost, walking the branch deeper into the function is. A state that reaches call edi and then exits early is the version worth trying before concluding this row needs the budget raised.
+
