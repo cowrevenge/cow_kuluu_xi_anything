@@ -5761,3 +5761,52 @@ series of graded guesses.
 If it lands, this removes 3,548 B from the "needs a user decision" column and puts it in the seed lane - the
 largest such block on the board. The same shape is worth checking against `102e8a03` (343 B) and `10030f30`
 (78 B), the other two rows I had priced as write-carrying-stub cases.
+
+
+## The ebp anchor is NOT inert - I over-generalised from one row, and 1026be74 (3,548 B) proves it
+
+Correction first. Earlier today I measured the `g->ebp` anchor on **100575a0** (280/429 identical, seed already
+carried its own ebp), concluded "mechanically perfect and worth zero, do not relift 21k units for it", and
+restored rise.py. That conclusion was about that row, not about the change. On the row whose states actually
+*depend* on ebp, the same patch moves the number:
+
+    1026be74   BASE   silver pass  blocks 1017/1021  clean 205
+    1026be74   PATCHED           blocks 1019/1021  clean 188   (+2 of the 4 missing sites)
+
+The candidate carries **292 `g->ebp =` anchor lines** (rise --out build/rise_probe_ebp2 after
+build/patch_rise_ebp.py apply; rise.py restored to clean afterwards, verified `git status` empty).
+
+**The chain that made this row look shim-gated, end to end:**
+
+1. The only unreached sites are the two instructions after `call [0x10329414]` (WS2_32!recv) and the two after
+   `call [0x10329418]` (WS2_32!send), both in START-ABLE blocks that already have hand-authored states
+   (seed indices 303 and 304, 21 `stubs` each).
+2. `--pin-answer` cannot help: `g_pinned_imports` (cowdiff.c:441) is a fixed five-entry list - timeGetTime,
+   GetTickCount, time, clock, rand. Answers only exist for clock/random imports.
+3. A state's `stubs` CAN answer an import (judge 23, cowdiff.c:480: the slot holds the thunk once the image is
+   bound, so `rd32(t) == target`), and `judge2.pin_import_list(1026be74)` lists **both** slots as answerable,
+   each popping 16 - so `{"target":"0x10329418","eax":"0x4","pop":"0x10","nargs":4}` is exactly right. `recv`
+   and `send` were never the blocker.
+4. The blocker was two instructions earlier: `1026ca8d mov edx,[ebp-0x3c]` then `1026ca90 mov eax,[edx+0x10]`.
+   Both states died there with `c0000005`. Pinning the word itself (frame+0xfc0, since ebp = frame+0xffc) and
+   heap+0x2010 changed **nothing** - identical `bad=` values - because the harness mutates pinned states and
+   nothing re-anchors ebp, so `[ebp-0x3c]` is read at a mutated ebp. That is the guard's own rationale, and the
+   only place it can be fixed is the lift.
+5. With the anchor installed, both states come alive: 304 now executes `1026ca93 push eax` (a needed site), and
+   303 runs to 1026c8e1 and hands back a fresh recipe - `PINFIX mem=00cc21b8 span=8 frame=00cc27d0
+   heap=009b0000`, which is a `deep` pin (0xcc21b8 is below the frame base): `deep+0x7eae8 = &heap+0x2000`. It
+   also confirms the heap base my `t3 = heap/2` literal in the 10323f62 note depends on.
+
+**What still keeps the row at 1019/1021:** state 304 dies at the send call with `e000000e` even with its stub
+declared (the side-A rewrite seam, `judge2.pin_stub_list`, is baked into the exe at build time), and state 303
+needs more of the chain past 1026c8e1. Both are seam/accounting questions, not more pins of the same kind.
+
+**A variance caveat that matters for anything ±2:** on this heavy row the *same* seed graded 1017/1021 clean=205
+states=1114 and 1017/1021 clean=197 states=1084, so a two-site difference must be reproduced before it is
+believed - let alone before a unit is booked. Nothing here was booked; src/lifted and cow/seeds are byte-clean
+against HEAD.
+
+**For the relift decision:** the anchor is the missing counterpart of the line rise already emits unconditionally
+for esp (rise.py:6028), it is provably additive (A/B: only added `g->ebp =` lines), and it now has a measured
+payoff row. That is the evidence to weigh when deciding whether to spend the gated relift - not the earlier
+"worth zero", which was wrong.
