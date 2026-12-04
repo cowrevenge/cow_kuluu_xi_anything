@@ -242307,17 +242307,17 @@
   "why": ""
  },
  "102153a0": {
-  "afault": 1522,
+  "afault": 293,
   "asym": 0,
-  "blocks": "48/55",
-  "clean": 486,
+  "blocks": "55/55",
+  "clean": 100,
   "contract": "void",
   "grade": "contract",
   "judge": "bc154ee97832",
-  "pass": false,
+  "pass": true,
   "src": "5b075ed4bad95a7acdc351fe34bb4d574899b2b7",
-  "states": 2008,
-  "tier": "silver",
+  "states": 393,
+  "tier": "gold",
   "verdict": "pass",
   "why": ""
  },
