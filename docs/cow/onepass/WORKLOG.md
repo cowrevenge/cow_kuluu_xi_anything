@@ -5357,3 +5357,31 @@ THE CAVEAT THAT MUST BE CHECKED FIRST, because it could make this measurement me
 
 Seed reverted (git checkout), tree clean, the booked silver 29/30 stands. The lean 4-state seed is preserved as build/mk_10245db0_lean.py with the token bug fixed, so reproducing this takes one command.
 
+
+### CORRECTION to the entry immediately above: the bytes say the unit is NOT wrong, and my 4-state experiment was invalid
+
+That entry concluded the defect is the caller-vs-callee cleanup convention on the three cow_thiscall calls. I have now read the call sites, and it does not hold. The bytes 10245dce to 10245de4:
+
+    push ebx
+    mov  ebx, dword ptr [0x103290f8]
+  10245dd5 push 1
+         call ebx                      <- 1 stack arg
+         mov  ecx, dword ptr [esi]
+         push 0
+         push ecx
+         call edi                      <- 2 stack args
+         test eax, eax
+         jne  0x10245dd5               <- LOOP back
+         pop  ebx
+
+There is NO add esp after either call, so the callee cleans its own arguments: cow_thiscall (callee pops) is the CORRECT convention and the unit is not obviously wrong there. The esp delta still describes the symptom, but the cause is my own substituted target. I pointed both slots at 0x101bc9b0, whose terminator is a bare ret that pops nothing, while the real occupants of 0x103290f8 and 0x103291c8 must end in ret 4 and ret 8 - they receive 1 and 2 stack arguments and nobody else pops them. A target with the wrong stack effect makes both sides drift by a multiple of how many times that jne loop runs, so the 0x14 difference is an artifact of my pin, not evidence about the unit.
+
+Therefore the 4-state result (fail, no clean state) must NOT be read as a model defect. That experiment was invalid, and the entry above it should be read as superseded.
+
+What survives, and it is what the next attempt needs:
+  - reaching call edi does require eax != 0, which does require arg1 != self (line 54 zeroes [arg1+8] and the getter reads [ecx+8]). Established, and preserved in build/mk_10245db0_lean.py.
+  - that jne at 10245de2 is a LOOP back to the two calls, so the chosen target controls how long the state runs. That is very likely why the 9-state version exhausted ROW_CPU_SECS and booked timeout: each iteration of a wrongly-cleaning callee piles up drift and work.
+  - the row needs, per slot, a target whose ret N matches its argument count: ret 4 for the 1-arg call and ret 8 for the 2-arg call. Only with those is a verdict on 10245db0 meaningful.
+
+CONCRETE NEXT STEP: scan the image for a function ending in the bytes c2 08 00 (ret 8) and another ending in c2 04 00 (ret 4), confirm each only touches mapped memory, then re-run build/mk_10245db0_lean.py pointed at those instead of 0x101bc9b0. Until then 10245db0 is not blocked and not broken - it is simply not yet measured honestly. Seed reverted, tree clean, booked silver 29/30 stands.
+
