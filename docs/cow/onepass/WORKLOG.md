@@ -6392,3 +6392,36 @@ Why this matters beyond one row:
 
 `cow_forest`'s register pairing (287a86c2e) is the state-side half of this problem and is now
 correct; this is the unit-side half, and it is the lifter's to fix.
+
+
+### Priced: 2,631 B of the remaining gap sits behind that one rise liveness defect
+
+`tools/cow/cow_liveness_survey.py` counts units that (a) assign a callee-saved register from a local
+(`ebx = loc_30`) and (b) contain at least one `cow_entry_fix` case that loads **no** local at all.
+
+    already gold : 601   (their fuzz states never start mid-function, so the naked case is never used)
+    not gold     : 4     = 2,631 B
+      102d481d   weak    960 B   31 naked cases / 102
+      102e0ad0   weak    930 B   17 / 67
+      102e84df   weak    570 B   54 / 57
+      1000de80   silver  171 B    3 / 3
+
+Read it honestly, in both directions:
+
+* The shape is **not** by itself a defect - 601 gold rows have it and are fine, because no state ever
+  enters them mid-function. The survey finds candidates, not guilty rows; the confirmation is what
+  happened on `102e84df`, where the candidate produced a real `ebx = 2229ef35` mismatch the moment a
+  block-start state used the case.
+* Three of these four are rows this session could not move any other way: `102d481d` (the deep-state
+  blame chain I attributed to rise's fixed-slot push/pop model - this is a second, independent
+  candidate for the same failures), `102e0ad0` (29/320, big forest seeds blow its budget), and
+  `102e84df` (proven directly). The fourth, `1000de80`, is separately gated on `IsDBCSLeadByte`.
+* So the state lane's ceiling is not "build better states": **a seed cannot initialise a C local.**
+  Until rise loads every frame-read local in the fix case (or initialises the locals at the top of
+  the unit), block-start states are unsound on these rows, and block-start states are how forest,
+  `rise/seek.py` and the cycle's keep-states reach deep blocks at all.
+
+That makes this a **2,631 B ask with a named file and line** - `tools/cow/rise/rise.py`, the same
+change that moves the lifter stamp and belongs to the supervised relift. The survey exists so the
+decision is made against a number instead of a feeling; `build/` is gitignored, so it is kept at
+`tools/cow/cow_liveness_survey.py`.
