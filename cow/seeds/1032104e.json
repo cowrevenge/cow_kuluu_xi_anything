@@ -1,0 +1,117 @@
+{
+ "comment": "hand states for 1032104e (the C++ exception unwinder's cleanup, the 0xe06d7363 / 0x19930520 family). Its 103 unreached sites sit in blocks the fuzz can never START in a shape that gets anywhere: the path is gated on the exception record being a MSVC one ([esi]=0xe06d7363, [esi+0x10]=3, [esi+0x14]=0x19930520, [esi+0x1c]=0) and then walks a table the unit's frame points at through ebp. So the state is the frame: ebp is the entry's own frame (frame+0xffc, which is what the unit's `ebp - 0x18` and the original's `[ebp-0x18]` both mean), the counter/pointer/bound words the loop tests are laid in it, the caller's words come as args, and 0x1031652b (the routine that hands back the entry table) is answered with a heap table so the walk runs on both sides.",
+ "states": [
+  {
+   "note": "hand: starts at 1032118f - the half of the walk the counter skips",
+   "entry": "0x1032118f",
+   "args": [
+    "@heap+0x9d00",
+    "0",
+    "@heap+0x9e00",
+    "0"
+   ],
+   "regs": {
+    "eax": "0",
+    "ecx": "0",
+    "edx": "0",
+    "ebx": "heap+0x9800",
+    "esi": "heap+0x9000",
+    "edi": "1",
+    "ebp": "frame+0xffc"
+   },
+   "stubs": [
+    {
+     "target": "0x1031652b",
+     "eax": "heap+0x9800",
+     "pop": "0",
+     "nargs": 5
+    },
+    {
+     "target": "0x1031a04d",
+     "eax": "heap+0x9f00",
+     "pop": "0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10321740",
+     "eax": "0",
+     "pop": "8",
+     "nargs": 2
+    },
+    {
+     "target": "0x10324c86",
+     "eax": "1",
+     "pop": "0",
+     "nargs": 2
+    }
+   ],
+   "mem": [
+    {
+     "where": "heap",
+     "off": "0x9000",
+     "bytes": "63736de0"
+    },
+    {
+     "where": "heap",
+     "off": "0x9010",
+     "bytes": "03000000"
+    },
+    {
+     "where": "heap",
+     "off": "0x9014",
+     "bytes": "20059319"
+    },
+    {
+     "where": "heap",
+     "off": "0x901c",
+     "bytes": "00000000"
+    },
+    {
+     "where": "heap",
+     "off": "0x9800",
+     "bytes": "01000000"
+    },
+    {
+     "where": "heap",
+     "off": "0x9804",
+     "bytes": "02000000"
+    },
+    {
+     "where": "heap",
+     "off": "0x9810",
+     "bytes": "&heap+0x9800"
+    },
+    {
+     "where": "frame",
+     "off": "0xff8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "01000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe4",
+     "bytes": "03000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe8",
+     "bytes": "&heap+0x9a00"
+    },
+    {
+     "where": "frame",
+     "off": "0xff0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    }
+   ]
+  }
+ ]
+}
