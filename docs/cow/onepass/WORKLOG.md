@@ -4926,3 +4926,71 @@ SECOND candidate, not the first.
 Budget ran out at exactly this point: the two `dis_at` reads and the edit are the next window's first calls.
 Nothing was modified this entry (all reads; the scratch tree is `build/rise_ng2`, gitignored), `git status
 --porcelain` empty, judge `bc154ee97832` untouched, HEAD unchanged.
+
+
+### PROVEN, and it is bigger than one row: `src/lifted/cow_1016fa20.c` is **GOLD** (112/112, clean=100) yet
+### **omits its own out-param stores** - the bytes end with a through-pointer struct copy
+
+Closing the `1016e930` (1,967 B, `memory`) thread. Both hypotheses I had been carrying are now settled from the
+bytes, and the survivor is a genuine lifter defect.
+
+- **The "arguments are reversed" candidate is DEAD.** `1016fa20` opens `sub esp,0x58`, so the args sit at
+  `[esp+0x5c..0x68]`. The lift declares `arg4 = rd32(g->esp + 0x10u)` and uses `rd32(sp0 + 0xcu)` inline, which
+  is exactly `[esp+0x68]`/`[esp+0x64]` after the rebase. The translations are correct. Do not re-propose it.
+- **The "float fidelity / denormal" candidate is DEMOTED, not confirmed.** `A=00ffc000` / `B=007fc000` straddle
+  the normal/denormal exponent boundary, which is why this first looked like the `recomp`/x87 class - but the
+  row's `store=value` bytes agree on both sides, and the actual cause is structural.
+
+**The tail of the helper is the function's entire purpose:**
+
+    1016fb80  8b4c2408  mov ecx, [esp + 8]        ; NOTE: a LOCAL, not the arg slot (esp is post-`sub 0x58`)
+    1016fb84  8b442404  mov eax, [esp + 4]        ; NOTE: a LOCAL
+    1016fb88  56        push esi
+    1016fb8f  8b11      mov edx, [ecx]           | 1016fb94  8910     mov [eax],      edx
+    1016fb96  8b5110    mov edx, [ecx + 0x10]    | 1016fb99  895004   mov [eax + 4],  edx
+    1016fb9c  8b5120    mov edx, [ecx + 0x20]    | 1016fb9f  895008   mov [eax + 8],  edx
+    1016fba2  33d2      xor edx, edx             | 1016fba4  89500c   mov [eax + 0xc], edx   ; = 0
+    1016fba7  8b7104    mov esi, [ecx + 4]       | 1016fbaa  897010   mov [eax + 0x10], esi
+    1016fbad  8b7114    mov esi, [ecx + 0x14]    | 1016fbb0  897014   mov [eax + 0x14], esi
+    1016fbb3  8b7124    mov esi, [ecx + 0x24]    | 1016fbb6  897018   mov [eax + 0x18], esi
+                                                   1016fbb9  89501c   mov [eax + 0x1c], edx   ; still 0
+    1016fbbc  8b7108    mov esi, [ecx + 8]       | 1016fbc1  897020   mov [eax + 0x20], esi   ; ...continues
+
+i.e. `*([esp+4]) = *([esp+8])` over a `0x10`-stride triple of source groups (`+0x00/+0x10/+0x20`, then
+`+0x04/+0x14/+0x24`, then `+0x08/+0x18/+0x28`) with two zeroed fields at `+0xc` and `+0x1c`. Read the rest with
+`python build/dis_at.py 1016fbc1 24`.
+
+**What the lift does instead: nothing.** Counted over the whole files, not eyeballed from a `Select -First`:
+
+    stores through a pointer in src/lifted/cow_1016fa20.c : 0   (no wr32(rd32( / wr32(arg / wrf32(arg ...)
+    writes to sp0-0x88 in the caller 1016e930's own text  : 0
+
+That closes the loop on the symptom. `1016e930`'s `COW_AT(1016ea40) t13 = rd32(sp0 - 0x88u)` reads a local that
+**only this helper writes, through `[eax]`** - so side A holds the computed value and side B still holds the
+fuzzed word the state planted. Not the caller's arithmetic, not an esp/pop drift, not the float model: **the model
+drops the callee's result.**
+
+**The one thing still blocking the fix - do not paste the block in blind.** `eax`/`ecx` at `1016fb80` are loaded
+from `[esp+4]`/`[esp+8]`, which are **locals** (esp is post-`sub 0x58`), not the argument slots. They are
+populated much earlier by loads such as `1016fb1f mov eax,[esp+0x60]` (an arg slot) and `1016faf5 mov
+eax,[esp+0xc]`. So the two destinations must be traced back to which arg slot each holds before the stores can be
+emitted, and a plausible-but-wrong pointer here would corrupt a unit the judge currently calls gold.
+
+**Two rules this row has to respect.** (1) `1016fa20` is `gold, blocks=112/112, clean=100` while omitting the
+stores that are its only externally visible effect - a gold verdict is therefore **not** evidence of fidelity on
+this shape, but equally I am not entitled to call it a coverage artifact without proving why the judge never saw
+it (likely: `[arg]` points into the caller's frame and the row's states never compare that word, or the pointer is
+garbage on states that reach the tail). (2) Anyone fixing it must **re-grade `1016fa20` itself and keep it gold**,
+not assume it will.
+
+**Suggested safe order** (scratch first, exactly as the live-esp pop was proved): copy the unit into
+`build/rise_ng2/`, add the stores there, then
+`python build/probe_judge.py 1016e930 --src build/rise_ng2 --tag ng3` - the scratch tree reproduced the real
+tree's `clean` counts byte-identically for five rows, so it is a faithful place to test - then grade the helper,
+then install and book both only if both hold. A staged scratch copy was made this turn and is gitignored;
+**nothing in the repo was modified**, `git status --porcelain` empty, judge `bc154ee97832` untouched.
+
+**Value if it lands:** `1016e930` is the **largest not-gold row reachable without a user decision** (1,967 B), and
+"the lift drops a callee's out-param stores" is a **class**, not a row: every caller of every helper that returns
+through a pointer arg is exposed. Re-walk the other `memory`-blamed rows (`102eb2c8` 929 B, `10151e40` 699 B,
+`102cc6d0` 604 B, `102cea40` 450 B) with `build/raw_row.py` before assuming any of them is x87.
