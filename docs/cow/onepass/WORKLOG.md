@@ -5620,3 +5620,42 @@ one recipe, re-grade, revert what does not rise.
 **One thing I broke and fixed:** running cow_forest on 100575a0 clobbered - and a later cleanup *deleted* - that
 row's tracked 117-state seed. `git checkout -- cow/seeds/100575a0.json` restored it (verified: 117 states,
 entries at 100575cf/5e2/5f8...). The rule is git checkout, never the `.bak` forest leaves beside its output.
+
+
+## The two remaining solo lanes measured out: one-at-a-time PINFIX repair, and the no-unit relift pool
+
+**slot-at-a-time repair on 100575a0 produces nothing.** Building on the bulk result above, `build/slot_climb.py`
+applies ONE PINFIX span, re-grades through the committed path, and `git checkout`s the seed back if the row did
+not rise (so the tree can never be left holding a worse seed):
+
+    span=3a  18 pins -> blocks 280/429 -> 271/429, clean 33 -> 23, states 199 -> 155   REVERT
+    span=39   0 pins added (the recipe addresses are outside heap/frame)                nothing to test
+
+The `states 199 -> 155` is the tell: the repaired states are not failing differently, they are **slower**, so
+the row's budget lets fewer of them run and the row loses sites. That is the same wall that turned 102e0ad0's
+68-state forest seed into a timeout, from the other side. The 105 faulting states on this row need aim.py's
+per-state `_sift` loop with budget management, which is the cycle - not a foreground grind.
+
+**The recipe list itself is not run-to-run stable** (12 vs 8 clean pinned states, 42 vs 13 mem recipes across
+runs of the same tree), while the *grade* is (280/429 clean=33 four times). So `COWDIFF_PINS` output is a
+source of candidate spans, not a measurement; only `lift_proof` numbers may decide a keep/revert.
+
+**The no-unit pool is liftable but not gradeable in the foreground.** 16 rows have a store record and no
+`src/lifted/cow_<e>.c` (the 8 timeout/hang rows = 9,381 B, and 5 of the 8 memory rows = 4,649 B, plus the 8
+`no_row_output` error rows = 1,299 B). `rise --out build/rise_probe_nounit` lifted **5 of 5** - so nothing is
+refusing them; they were dropped for cost. The units are enormous for their functions:
+
+    101c4d80  190,307 B of C   (2,689 B function)      102480e0  120,922 B   (2,110 B)
+    10247960  111,424 B   (1,920 B)                    10321bf1   54,424 B   (  306 B)
+    10324742    9,457 B   (  638 B)
+
+Grading the smallest through the committed path (installed, graded, removed in the same process; tree verified
+clean after) gives `fail / why=esp / clean=127` - the machine's final esp disagrees with the unit's, i.e. the
+call-cleanup family (layout/cow_call.h, ret N vs caller-pops), not a missing feature. The four big ones do not
+finish inside a 290-second foreground call at all (the batch screen timed out with no output), so their real
+verdicts need the cycle's solo per-row budgeting.
+
+Net for the session: the last two lanes I could open without a decision are now priced to a cause - a row
+budget that punishes every repair, and an esp/convention disagreement on the relift side - rather than to my
+effort. Gold is unchanged at 19959 / 3,098,647 B / 98.659%; the only booked gain this leg remains
+1032104e 52/150 -> 69/150 (clean 98 -> 437).
