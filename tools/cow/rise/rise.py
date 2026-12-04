@@ -5822,6 +5822,38 @@ def sp2_said(L):
     return e
 
 
+SP2_DEEP_MIN = 0x18000     # the frame a started-at block is given: 96 KB under the entry's esp
+SP2_DEEP_MAX = 0x40000     # no deeper, or the harness's `deep` pins (512 KB) stop reaching it
+
+
+def sp2_convention(L, st):
+    """Where to put the frame of a block that STARTS past the rebase, when the lift never says where it
+    went (sp2_said refused, and entry_support has refused the block ever since: 5,164 B across 1000e250,
+    102f4c8d, 1000dad0, 1000fa80 and 1031efb2). The refusal was about HISTORY - the paths into the block
+    each sent the stack somewhere of their own - but a state that starts at the block has no history: it
+    has the fix case, and the fix case runs before both sides (tools/cow/cowdiff.c, --pin-entry). So the
+    block's frame only has to sit somewhere both sides agree on: clear of the entry's own locals (`below`
+    in cow_frame), and inside the stack the harness maps and can pin (STACK_DEEP under STACK_LO, the 512
+    KB `deep` window). The block's own slots say how deep it has to be.
+
+    The expression carries NO VBASE2 term: sp2 holds a TRUE address, as every shipping body shows
+    (`sp2 = sp0 - 0x128u;` 0x102f4c8d, `sp2 = sp0 - 0x223cu;` 0x1000e250, then `rd32(sp2 - 4u)`); the
+    virtual (off - VBASE2) form is only how the lifter keeps sp2's offsets from meeting sp0's.
+    None when the block reaches so far down that no legal frame would hold it: refused, as ever."""
+    if st is None:
+        return None
+    rs = [k + VBASE2 for k in st.s if k < -(VBASE + VBASE2) // 2]   # words it reads off its own frame
+    k = frame_split(st.r['esp']) if st.r.get('esp') is not None else None
+    if k is None or k > -(VBASE + VBASE2) // 2:
+        return None                                                  # its esp is not the rebased frame
+    rs.append(k + VBASE2)
+    floor = -(getattr(L, 'min_sp_final', 0) or 0)                    # the entry's locals, below sp0
+    deep = max(SP2_DEEP_MIN, floor + 0x2000 - min(rs))
+    if deep > SP2_DEEP_MAX:
+        return None
+    return E.sub(V('sp0'), C(deep))
+
+
 def entry_support(L, words, declared):
     """BLOCK ENTRY (judge 14). A site no input reaches from the function's entry is still code, and is checked
     like any other by starting a state at its block. For every block whose entry state rise can say in terms
@@ -5866,17 +5898,20 @@ def entry_support(L, words, declared):
         # rebase (sp2_said). Then sp2 is one more name the entry can declare, and these blocks are states.
         rebased = (L.facts[a]['esp'] is not None
                    and L.facts[a]['esp'] < -(VBASE + VBASE2) // 2)
-        if rebased and sp2v is None:
-            why_not[a] = 'esp rebased (sp2)'
-            continue
         try:
             st = L.entry_state(a)
         except Exception as x:              # noqa: BLE001  a block whose state cannot be said: no entry
             why_not[a] = 'entry state: %s' % x
             continue
+        base = sp2v
+        if rebased and base is None:
+            base = sp2_convention(L, st)   # the block's own frame, where a state may put it (see there)
+        if rebased and base is None:
+            why_not[a] = 'esp rebased (sp2)'
+            continue
         if rebased:
             # every address the block's state holds from sp2 is a word of the entry's frame: say it so
-            env = {'sp2': sp2v}
+            env = {'sp2': base}
             st.r['esp'] = E.subst(st.r['esp'], env)
             for r_ in GPR:
                 if st.r.get(r_) is not None:
@@ -5893,7 +5928,7 @@ def entry_support(L, words, declared):
             rd, wr = _kind_rd(sl.size, sl.kind), _kind_wr(sl.size, sl.kind)
             if rd is None:
                 continue
-            addr = P.p(E.subst(frame_addr(off), {'sp2': sp2v}) if rebased else frame_addr(off))
+            addr = P.p(E.subst(frame_addr(off), {'sp2': base}) if rebased else frame_addr(off))
             ty = 'double' if sl.kind in ('d', 'f') else 'uint32_t'
             locs.append(('%s(%s)' % (rd, addr), '%s(%s, %%s);' % (wr, addr), sl.e, ty))
         for i, v in enumerate(st.x):
@@ -5995,7 +6030,7 @@ def entry_support(L, words, declared):
         # = sp2;` before a call, `wr32(sp2 - 4u, eax)` for a callee's argument). The fix's lines needed no
         # such thing: every address they name was turned into the entry's frame above, so the guest is
         # written where the state laid it down whether or not the unit's variable exists.
-        prelude = ['sp2 = %s;' % P.p(sp2v)] if rebased and 'sp2' in words else []
+        prelude = ['sp2 = %s;' % P.p(base)] if rebased and 'sp2' in words else []
         if st.xd > 0:
             # the values the function itself pushed on the x87 stack are the unit's own variables from here on,
             # not the guest's: read (above), they leave the guest's stack, which holds only what the caller
