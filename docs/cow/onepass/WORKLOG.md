@@ -4871,3 +4871,58 @@ df-sensitive `rep movsd/movsb` tail at 101bc214", one hypothesis killed, no gold
 
 No judge file touched, no lifter file touched, nothing installed (this was all graded from `build/rise_ng2`,
 which is gitignored), `git status --porcelain` empty, HEAD unchanged at the time of writing.
+
+
+### 1016e930 (1,967 B, `memory`): read to a NAMED suspect in six calls - a gold callee's out-params, and possibly
+### reversed pointer arguments. **UNCONFIRMED - settle this before editing anything.**
+
+The un-quiet row (`build/raw_row.py 1016e930 build/lift_ng2/lift_ng2c000.exe`) gave a real memory diff, which is
+what `why=memory` has and `why=edx` does not:
+
+    first at state 94 (memory)  @009c655c  A=00ffc000  B=007fc000  x2   store=value A:1/ffc00000 B:1/ffc00000
+    esp=00cc37e0/00cc37e0  clean=187  afault=607  (10 mismatches)
+
+**Where that word comes from.** In the caller, `COW_AT(1016ea40)`: `t13 = rd32(sp0 - 0x88u)` and then
+`wr32(self + 0x3416cu, t13)` - i.e. the diverging word is read back out of the caller's own frame and stored into
+the object. And `[sp0-0x88]` is never written anywhere in the caller's text: it is written only by the callee that
+was called one line earlier, `cow_stdcall(g, COW_IMG(0x1016fa20u), 4, sp0 - 0x88u, sp0 - 0xccu, sp0 - 0x44u,
+sp0 - 0xa0u)`. So this is a **callee out-param** divergence, not a defect in 1016e930's own arithmetic. That
+reframes the row completely: fix the callee and this row (and every other caller of it) may fall.
+
+**What the callee is:** `src/lifted/cow_1016fa20.c`, 344 B, `hand=False`, **GOLD 112/112, clean=100**, a float
+geometry helper (`sqrt`, divisions, `fr(g, ...)` roundings). Two things about it are worth their weight:
+
+1. It writes through its pointer args exactly ONCE in 23 store lines: `wrf32(sp0 + 0xcu, (float)d5);` (line 51).
+   Everything else is frame locals. So of the four out-param pointers the caller hands it, the lift only ever
+   writes the third.
+2. The caller's own frame writes at `COW_AT(1016e9f5)` put the four addresses down in the OPPOSITE order from
+   what `cow_stdcall` delivers: `wr32(sp0-0xf8, sp0-0xa0)`, `wr32(sp0-0xfc, sp0-0x44)`,
+   `wr32(sp0-0x100, sp0-0xcc)`, `wr32(sp0-0x104, sp0-0x88)` - so in the bytes, the LOWEST stack slot
+   (`sp0-0xf8`, = `[esp+4]` = arg0) holds `sp0-0xa0`, whereas `cow_bridge_indirect` pushes `args[n-1]` first and
+   therefore lands `sp0-0x88` (the variadic FIRST) at `[esp+4]`. **One of those two is wrong**, and if it is the
+   lift, the helper's single out-param write is going to the wrong caller slot - which is exactly the observed
+   symptom (side A has a computed value where side B still has the stale fuzzed frame word).
+
+**Why the value pair supports "wrong slot" rather than "float fidelity".** A=`0x00ffc000`, B=`0x007fc000`. As
+floats these straddle the normal/denormal boundary (exponent field 1 vs 0), which initially read as the
+`recomp`/x87 class. But the store line says `A:1/ffc00000 B:1/ffc00000` - the STORED bytes agree, and
+`rdf32(sp0 + 0xcu)`/`wrf32` in a 4-byte slot with a stale word left behind is a better fit for "the write went to
+a different pointer" than for "the rounding differed by one bit in a denormal". Treat float fidelity as the
+SECOND candidate, not the first.
+
+**The settle-it-first list, for whoever picks this up (do NOT skip and do NOT edit on my word alone):**
+- Read `0x1016fa20`'s own bytes (`python build/dis_at.py 1016fa20 90`) and count its prologue `push`/arg reads:
+  which stack slot does the real `wrf32` target - `[esp+4]`, `+8`, `+0xc` or `+0x10`? That names the arg index
+  the lift must reproduce, and the answer is in the bytes, not in anyone's opinion.
+- Compare with `build/dis_at.py 1016e9f5 12` for the CALL SITE's push order.
+- If the lift's variadic order is reversed: that is a LIFTER bug (`gen_model`/rise arg marshalling), NOT a judge
+  file, and it would be the single highest-value fix in the remaining set - it damages every caller of every
+  stdcall helper with multiple out-params, and 1016e930 is 1,967 B of it.
+- Note the tension that must be explained before any fix ships: `1016fa20` is GOLD. A helper that writes only one
+  of four out-params, or writes it to the wrong slot, is surviving its own row because its states never compare
+  the slot that matters. If the order is genuinely wrong, that gold is a coverage artifact, and per the standing
+  rule I am NOT allowed to conclude "gold is wrong" from a symptom - it needs the disassembly above.
+
+Budget ran out at exactly this point: the two `dis_at` reads and the edit are the next window's first calls.
+Nothing was modified this entry (all reads; the scratch tree is `build/rise_ng2`, gitignored), `git status
+--porcelain` empty, judge `bc154ee97832` untouched, HEAD unchanged.
