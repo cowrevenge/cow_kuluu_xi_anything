@@ -6115,3 +6115,40 @@ differing in the low mantissa bits, inside a loop-carried accumulator** - three 
 site on both sides, which the harness does not currently expose at all (it reports values only where the two
 sides already disagree). Until that exists, these 1,446 B are correctly parked rather than unsolved-by-lack-of-trying,
 and the rows are unchanged: `fail / why=memory`, unit and seed byte-clean against HEAD.
+
+
+## 100e5fc0 (44 B): the last 4 sites need low memory at 0x2cf48 - gated on the memory map, not on a seed
+
+It had never had a seed, which made it the cheapest-looking target on the board. Read from the bytes:
+
+    100e5fc0 mov ecx, [0x104dfd98] ; xor eax,eax ; cmp ecx,eax ; jne 100e5fe9   ; enter only if the global == 0
+    100e5fcc mov byte [0x2cf48], al              <-- reached
+    100e5fd1 mov ecx,[0x104dfd98] ; 100e5fd7 mov byte [ecx+0x2cf49], al          <-- unreached
+    100e5fdd mov edx,[0x104dfd98] ; 100e5fe3 mov byte [edx+0x2cf4a], al          <-- unreached
+    100e5fe9 mov al,1 ; ret
+
+The contradiction is real: entering the block requires `[0x104dfd98] == 0`, and the block then uses that same word
+as the base of two stores - so on the entry path those addresses are `0x2cf49`/`0x2cf4a`. I authored the seed that
+breaks the contradiction (a block-start state at 100e5fcc, where `cow_entry_fix` runs for both sides and the entry
+test is never executed) and pinned the global two ways: to the heap object, and to 0.
+
+    no seed        weak pass  8/12  clean=1329
+    seed[object]   weak pass  8/12  clean=1329
+    seed[zero]     weak pass  8/12  clean=1329
+
+Byte-identical in all three, so the block state never became a clean state. The explanation is the instruction the
+sites are hiding behind: `100e5fcc mov byte ptr [0x2cf48], al` writes to a **fixed low address** that the sandbox
+does not map (its regions are image 0x10000000+, arena 0x00990000, stack 0x00cc0000, the 2 MB REPAIR heap at
+0x009b0000, and `deep` beneath the stack). Both sides fault there, they fault *alike*, so the row still reports
+`pass` - but the state is not clean and its coverage is discarded, which is exactly why 2000 fuzz states plus my
+two pins produced not one of the four sites.
+
+So this row joins the `same_crash-at-unmapped` family rather than the seed lane: those 44 B need either the game's
+own static block at 0x2cf48 mapped into the sandbox, or a decision that a site behind an unmapped absolute store
+is not reachable in this harness. That is a judge/runtime ask, and I have left no seed behind (the script deletes
+it unless the row improves; tree verified clean).
+
+Small refinement to the instrument note from earlier today: `COWDIFF_TRACE_STATE` prints only inside the
+mismatch path, so it stays silent for a row that *passes* - useful on the failing memory rows, absent here. And
+`PINSTATE`'s `clean` is side A only (as `cowdiff.c:3868` prints `oa.faulted`), which is why a state can be
+reported clean while its coverage is rolled back for a fault both sides agree on.
