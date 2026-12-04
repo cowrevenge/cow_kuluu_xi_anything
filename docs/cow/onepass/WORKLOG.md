@@ -6267,3 +6267,32 @@ object's vtable (`[ecx+8]` at 102d4b42) and the array the loop at 102d4b33 walks
 
 `tools/cow/cow_row_state.py` - one row, every way of looking at it, all read-only: `grade` (with the
 chunk fix), `pins`, `sites`, `unreached`, `tags` (the frame-tagging instrument), `rec`, `lane`.
+
+
+### 102d481d: why the last 154 sites are the LIFTER's, not the states' (measured blame chain)
+
+Followed to its end with the seed that answers every branch-deciding callee and builds the second
+object (its own vtable, the `[ecx+8]` and `+0x3c` slots as FAKE_LO stubs). Five states, all clean on
+side A, walking to the epilogue. Each correction moved the judge's blame exactly one level deeper:
+
+| state of the unit | the judge's first blame | measured cause |
+|---|---|---|
+| HEAD (`pop_off` per arrival) | `reg=ebx A=self B=in_ebx` | `102d4899 push ebx` is lowered onto sp0-0xf4, the slot `102d4856 push esi` owns - the unit writes the entry ebx over `self` |
+| + move `push ebx` to its own slot | `reg=esi A=in_edi B=in_esi` | the deep arrival's pops walk up from sp0-0xfc, so `pop esi` is sp0-0xf0, not the unit's sp0-0xec |
+| + deep arrival `pop_off = 0xf4` | `call args`, `call=6:c0de0030/c0de0030`, `x3` memory diffs | the four words pushed for the `+0x3c` virtual call are not where the machine put them - the same esp drift, one frame deeper |
+
+Every one of those is the *same* defect: rise lowers pushes and pops of this unit onto **fixed
+sp0-relative slots**, while the machine's esp moves with each push and with each callee's cleanup.
+Because the function ends in `leave`, the drift is invisible at the return (both sides report
+esp = sp0+4), and because no fuzz state gets that deep, the row has passed with the drift in it all
+along. The only version that ships is the one where the drift does not matter, which is the booked
+186/340.
+
+What that means for the remaining 154 sites: they need rise's live-stack treatment for this unit
+(the family `sp2_convention` already ships for others), i.e. the **lifter lane** - a rise change,
+the lifter stamp, and a supervised relift. It is not a state that can be built from here, and it is
+not a seed that can be tuned: three attempts, three measured regressions (186 -> 142 -> fail).
+
+Side effect worth keeping: `tools/cow/cow_row_state.py grade` now parses the scratch store the same
+tolerant way `rec` does (a scratch file is the record dict itself, not wrapped in `records`), which
+had it reporting "row not in the scratch store" for a row that had just been graded.

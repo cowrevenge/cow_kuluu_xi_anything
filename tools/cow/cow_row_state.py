@@ -109,7 +109,8 @@ def cmd_grade(entry, states='2005'):
     if not os.path.exists(out):
         print('NO STORE WRITTEN (exit %d)' % r.returncode)
         return 1
-    recs = (json.load(open(out, encoding='utf-8')) or {}).get('records', {}) or {}
+    store = json.load(open(out, encoding='utf-8')) or {}
+    recs = store.get('records', store) or {}
     for k in ('0x%s' % entry, entry):
         if k in recs:
             print('RECORD', {x: recs[k].get(x) for x in KEYS})
