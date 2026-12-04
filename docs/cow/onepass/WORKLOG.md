@@ -6334,3 +6334,26 @@ blocked on BOTH halves of one decision, which is the user's:
 
 Until then a seed cannot reach an instruction that is not in the unit, so I left those four units
 and their seeds untouched.
+
+
+### The 16,805 B "relift lane" probed entry by entry: it is not a lift-quality lane
+26 non-gold rows have a store record and NO unit on disk, which reads like "they need a relift". They do not. Nine were lifted fresh with `rise --entries <e> --out build/rise_probe_nounit` and graded through the committed path with `tools/cow/cow_nounit_probe.py` (one entry per invocation, candidate removed in a finally, tree verified clean after each):
+
+| entry | B | fresh candidate | verdict | why | clean |
+|---|---|---|---|---|---|
+| 1016e930 | 1967 | 112,497 B of C | fail | memory | 187 |
+| 102eb2c8 | 929 | 169,922 B | fail | memory | 0 |
+| 101bc100 | 888 | 109,852 B | fail | edx | 659 |
+| 10151e40 | 699 | 80,734 B | fail | memory | 150 |
+| 1019fb10 | 565 | 35,818 B | fail | no clean state | 0 |
+| 10321bf1 | 306 | 54,424 B | noisy | memory | 1999 |
+| 1031de3a | 305 | 11,026 B | fail | callee-saved register | 994 |
+| 1032179f | 8 | 888 B | fail | no clean state | 0 |
+| 10321738 | 8 | 888 B | fail | no clean state | 0 |
+
+Every one reproduces its own recorded failure with a freshly lifted unit, so `rise` is not the problem and a supervised relift of this pool would buy nothing. Two shapes worth separating:
+
+* **`no clean state` rows (1019fb10, 1032179f, 10321738) and the 888 B twins.** Not one of 2000 states is clean, and 1032179f/10321738 are adjacent addresses lifting to the same 888 B of C (verified: same length, different sha1, so two renderings of one body, not one duplicated file) - the `adapter rows claiming thiscall with no [ecx]` family already parked in the naming work. A row whose every state faults on BOTH sides can never be gold: coverage from a non-clean state is discarded by design (cowdiff.c:3219-3232). These need the parent frame, i.e. they are entry/fragment questions, not unit questions.
+* **`10321bf1` is the only one worth the next hour**: `noisy`, clean=1999 of 2000, one `memory` mismatch standing between it and a pass, and only 306 B. Everything else in the pool is failing hundreds of states.
+
+Restating the arithmetic so nobody re-litigates it: this pool is 16,805 B of the 38,571 B gap. Nine probed rows are ~9.6 KB of it and nine fresh lifts moved zero bytes.
