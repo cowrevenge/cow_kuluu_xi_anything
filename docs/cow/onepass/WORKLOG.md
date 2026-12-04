@@ -5049,3 +5049,8 @@ and one of the two candidates above is the mechanism.
 No repo file was modified by any of this; the scratch tree `build/rise_ng2` (which does hold a staged copy of
 `cow_1016fa20.c`, gitignored) is the only place anything was touched. `git status --porcelain` empty, judge
 `bc154ee97832` untouched.
+
+### NEGATIVE, measured: the caller's four out-param pointers are NOT displaced - do not re-try the -0x10 shift
+
+The last open suspect on 1016e930 (1,967 B, memory, @009c655c A=00ffc000 B=007fc000 at state 94) was a hand-derived uniform -0x10 displacement of the four pointers passed to cow_stdcall(0x1016fa20) at line 321 of the rise lift. Tested in the scratch tree rather than argued about, and it is WRONG: the shift took clean from 187 to 0, moved the first mismatch from state 94 to state 27, and changed the diff from x2 (frame) to x17 IMAGE - the shifted pointers make the model write 17 bytes into read-only code. So the lift's original constants (sp0-0x88, sp0-0xcc, sp0-0x44, sp0-0xa0) are correct, and my lea/push re-basing was the error. Three candidates now sit on record for this row: helper arg reversal (dead, translations verified), caller pointer displacement (dead, measured above), float fidelity (demoted, store=value agrees). Nothing further is provable here without the per-instruction memory/esp instrumentation that is already a user decision. Probe reverted in build/rise_ng2 (gitignored); no repo file modified by the experiment, git status clean, judge bc154ee97832 untouched.
+
