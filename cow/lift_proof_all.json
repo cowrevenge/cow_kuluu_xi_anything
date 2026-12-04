@@ -316844,21 +316844,19 @@
   "why": ""
  },
  "102cf0a0": {
-  "afault": 1368,
+  "afault": 322,
   "asym": 0,
-  "blocks": "0/0",
-  "clean": 399,
+  "blocks": "136/136",
+  "clean": 100,
   "contract": "void",
-  "detail": "10 mismatch(es), first at state 272 (memory) fault 0/0 @# #/# x5 arena store=value A:1/# B:1/# reg=- #/# esp=#/# clean=399 afault=# asym=0 judge=2 call=0:#/# in=eax:#,ecx:#,edx:#,ebx:#,esi:#,edi:#,ebp:#,esp:# args=#,#,#,#",
-  "grade": "none",
+  "grade": "contract",
   "judge": "bc154ee97832",
-  "pass": false,
-  "raw": "10 mismatch(es), first at state 272 (memory) fault 0/0 @0099325c fffffff8/ffffff08 x5 arena store=value A:1/fffffff8 B:1/ffffff08 reg=- 00000000/00000000 esp=00cc37d4/00cc37d4 clean=399 afault=1368 asym=0 judge=2 call=0:00000000/00000000 in=eax:0099fffc,ecx:10c14ff8,edx:00000000,ebx:00cc3c4c,esi:104d72f8,edi:00cc3fdc,ebp:fd67ce63,esp:00cc37d0 args=00997af0,00000044,00000000,00cc3d3c",
+  "pass": true,
   "src": "f28600c8ce43c7b8d9991ef7f2076d81f6d09dd6",
-  "states": 0,
-  "tier": "fail",
-  "verdict": "fail",
-  "why": "memory"
+  "states": 422,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
  },
  "102cf240": {
   "afault": 265,
