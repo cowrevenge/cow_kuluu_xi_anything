@@ -113,6 +113,12 @@ def main():
     ap.add_argument('entry')
     ap.add_argument('--dry', action='store_true')
     ap.add_argument('--blocks', type=int, default=60, help='cap the block-start states')
+    ap.add_argument('--only', default='',
+                    help='comma-separated block addresses: emit states for exactly these, in THIS order. '
+                         'The row budget (ROW_CPU_SECS/ROW_WALL_SECS) caps what a seed can carry - a 68-state '
+                         'seed on 102e0ad0 turned a silver row into a timeout - so pick the blocks that hold '
+                         'the most unreached sites (tools/cow/cow_row_values.py + build/blocks_missing.py rank '
+                         'them) instead of taking cases[:N] in case order.')
     ap.add_argument('--no-callees', action='store_true')
     ap.add_argument('--dual-regs', action='store_true',
                     help='also emit, for every block, the same state with eax/edx = the object: a block that reads [eax+0x14] needs a pointer there and a block that uses eax as a loop bound must not get one, so the sweep cannot choose for both')
@@ -243,6 +249,19 @@ def main():
         if no_ebp:
             print('%d start-able blocks skipped for want of a g->ebp rebase: %s'
                   % (len(no_ebp), ', '.join(no_ebp[:12])))
+    if a.only:
+        want = [b.strip().lower().replace('0x', '') for b in a.only.split(',') if b.strip()]
+        known = {m.group(1) for m in CASE.finditer(text[i:] if i >= 0 else '')}
+        bad = [b for b in want if b not in known]
+        if bad:
+            raise SystemExit('--only names blocks that are not cases in the unit: %s' % ', '.join(bad))
+        # naming a block IS the request, so --only overrides the ebp guard for those blocks - the guard is what
+        # refuses the high-site blocks on 100575a0 (116) and 1032104e (43). Anything it refused is announced.
+        refused = [b for b in want if b not in cases]
+        cases = want
+        if refused:
+            print('--only overrides the ebp guard for %d block(s): %s' % (len(refused), ', '.join(refused)))
+        print('%d block state(s) in the order asked' % len(cases))
     print('%d start-able blocks kept' % len(cases))
 
     states = [state('entry with the self-similar object')]
