@@ -6357,3 +6357,38 @@ Every one reproduces its own recorded failure with a freshly lifted unit, so `ri
 * **`10321bf1` is the only one worth the next hour**: `noisy`, clean=1999 of 2000, one `memory` mismatch standing between it and a pass, and only 306 B. Everything else in the pool is failing hundreds of states.
 
 Restating the arithmetic so nobody re-litigates it: this pool is 16,805 B of the 38,571 B gap. Nine probed rows are ~9.6 KB of it and nine fresh lifts moved zero bytes.
+
+
+### A rise liveness bug, caught with one reproducer: a block-start path reads a local nothing assigned
+
+`102e84df`, block-start state at `0x102e8511`. Side A clean with `ebx = 0`; side B came back
+`ebx = 2229ef35`. Not a pin, not a state problem - **an indeterminate C local**:
+
+    src/lifted/cow_102e84df.c:190  COW_AT(102e8511)
+                                       t3 = rd32(sp0 - 0x24u);
+                                       if (t3 != rd32(ebx + 0x14u)) { ... loc_30 = rd32(sp0 - 0x30u); goto L_102e870d; }
+                                       ... falls through, loc_30 NEVER assigned on this path ...
+    src/lifted/cow_102e84df.c:259                                      ebx = loc_30;
+
+The fix case for the block (`case 0x102e8511u:`) loads only the registers - `eax/ecx/edx/ebx/esi =
+g->...` - and rise emitted the `loc_30/loc_28/loc_2c/loc_4` loads **inside the jump branches only**.
+There is a path from the block entry to line 259 that takes none of those branches, so `loc_30` is
+read while indeterminate, and what the unit returns for a callee-saved register is C's leftover.
+Every other case in the file (`102e870d`, `102e8712`, `102e8713`) loads all four locals up front, so
+the knowledge is in rise - it just is not applied to this block's fall-through.
+
+Why this matters beyond one row:
+
+* It is invisible to fuzz states, which never start mid-function; it appears exactly when a
+  **block-start state** is used, i.e. the mechanism `cow_forest`, `rise/seek.py` and the cycle's
+  keep-states all depend on. It is a strong candidate explanation for the rows where a block state
+  is clean on side A and diverges on side B with a value that corresponds to nothing in the world.
+* It cannot be fixed from a seed: a state cannot initialise a C local. The remedy is in rise (load
+  every frame-read local in the fix case, not only on the paths that jump, or initialise the locals
+  at the top of the unit), which moves the lifter stamp and belongs to the supervised relift - so I
+  have not touched `tools/cow/rise/rise.py`.
+* Reproduce it with: `python tools/cow/cow_forest.py 102e84df --blocks 12` then grade - state 4 is
+  the block above. The seed was removed; the row keeps its booked 30/224 pass.
+
+`cow_forest`'s register pairing (287a86c2e) is the state-side half of this problem and is now
+correct; this is the unit-side half, and it is the lifter's to fix.
