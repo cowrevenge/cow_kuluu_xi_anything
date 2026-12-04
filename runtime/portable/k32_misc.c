@@ -10,6 +10,7 @@
 #include "k32.h"
 #include "pe.h"
 #include "thunk.h"
+#include "runtime.h"        /* rt_note_process_exit, before a guest TerminateProcess ends the batch process */
 
 #define ERROR_FILE_NOT_FOUND 2u
 #define ERROR_INSUFFICIENT_BUFFER 122u
@@ -29,6 +30,12 @@ static void sh_TerminateProcess(Guest* g)
     if (ARG(0) == 0xFFFFFFFFu) /* GetCurrentProcess() */
     {
         rt_log("[recomp] TerminateProcess(self, %u)\n", ARG(1));
+        /* The guest means it, and a judge chunk cannot take it literally: one unit whose tail calls
+           TerminateProcess on its own process killed the harness and every verdict queued behind it,
+           so its sites could never be compared at all (0x1031592e). Ask the fatal hook first, exactly
+           as ExitProcess (k32.c) and ExitThread (kobj.c) do - a hook that survives the event ends the
+           STATE and never returns; with no hook the process exits as it always did. */
+        rt_note_process_exit(ARG(1));
         exit((int)ARG(1));
     }
     RET(0, 2);
