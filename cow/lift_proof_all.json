@@ -279602,17 +279602,17 @@
   "why": ""
  },
  "102668c0": {
-  "afault": 78,
+  "afault": 27,
   "asym": 0,
-  "blocks": "166/181",
-  "clean": 1699,
+  "blocks": "181/181",
+  "clean": 100,
   "contract": "u32",
   "grade": "contract",
   "judge": "bc154ee97832",
-  "pass": false,
+  "pass": true,
   "src": "b6a3ce2690b056dc257abcfeee42f2740dfcadbb",
-  "states": 1778,
-  "tier": "silver",
+  "states": 127,
+  "tier": "gold",
   "verdict": "pass",
   "why": ""
  },
