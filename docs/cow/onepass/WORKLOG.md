@@ -5726,3 +5726,38 @@ schema (tools/cow/cowdiff.py:99 `_seed_states`) supports:
 **A trap to record:** hand-running the row's exe with `cowdiff.load_seeds()`'s arguments is *not* the prover's
 invocation - mine died with `bad --stub 0x10314a10` because the routed-callee list (`judge2.pin_stub_list`) is
 baked into the exe at build time. Isolate a single state through the prover, not by hand.
+
+
+## 1026be74 (3,548 B) may not need write-carrying stubs at all - it needs `answers` + a pinned buffer
+
+Chasing the `answers`/`stubs` discovery from the previous entry onto the row I had priced as "needs a shim
+decision". Judged with the site list, its last 4 unreached sites are:
+
+    block 1026c872 START-ABLE : 1026c889, 1026c88a   (the two instructions AFTER `call [0x10329414]` = WS2_32!recv)
+    block 1026ca7c START-ABLE : 1026ca93, 1026ca94   (the two AFTER `call [0x10329418]` = WS2_32!send)
+
+The call sites themselves are reached; only what follows them is missing, in both cases. So the row does not
+lack a path to the socket calls - **the calls do not come back** in the states that reach them.
+
+Both blocks already have hand-authored states (the seed has 305, these two carry 21 `stubs` each), and both
+have `answers: None`. That is the missing half: `stubs` answers a *guest callee*, while `--pin-answer` names
+what a pinned *import* returns - and I had assumed recv/send needed a shim change because "recv must fill the
+buffer". But look at what the unit actually asks for (src/lifted/cow_1026be74.c:2610, :3215):
+
+    t341 = cow_stdcall(g, rd32(COW_IMG(0x10329414u)), 4, t339, sp0 - 8u, 4u, 2u);   /* ws2_32!recv */
+    t441 = cow_stdcall(g, rd32(COW_IMG(0x10329418u)), 4, t439, t438, loc_8, 0u);    /* ws2_32!send */
+
+The recv buffer is **`sp0 - 8u`** - a pinnable frame word (`frame+0xff8`, since `frame` bases at sp0-0x1000),
+and the length is 4. So the seed can lay down the bytes the callee is supposed to have received *and* name the
+return value, with mechanisms that already exist and are already in use (1,282 seed states use `stubs`, 23 use
+`answers`). No judge change, no new shim.
+
+What has to be worked out before it can be tried: `--pin-answer` is **positional over the state's pinned calls**
+- "the k-th pinned call in the state gets the k-th --pin-answer, the last one repeating" (cowdiff.c:766, with
+`g_pin_index` at 452) - so the number of pinned import calls that fire *before* the recv in each state has to be
+known, not guessed. The way to get it is the row's own pinned-import log (`COWDIFF_PINS`/the call trace), not a
+series of graded guesses.
+
+If it lands, this removes 3,548 B from the "needs a user decision" column and puts it in the seed lane - the
+largest such block on the board. The same shape is worth checking against `102e8a03` (343 B) and `10030f30`
+(78 B), the other two rows I had priced as write-carrying-stub cases.
