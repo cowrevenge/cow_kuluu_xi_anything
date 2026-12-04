@@ -5810,3 +5810,57 @@ against HEAD.
 for esp (rise.py:6028), it is provably additive (A/B: only added `g->ebp =` lines), and it now has a measured
 payoff row. That is the evidence to weigh when deciding whether to spend the gated relift - not the earlier
 "worth zero", which was wrong.
+
+
+## 1026be74 booked GOLD: +3,548 B, 19959 -> 19960, 98.659% -> 98.772%. It was seed-only, and I nearly shipped a lifter change for nothing
+
+**First, the correction.** The previous entry credited the rise `g->ebp` anchor with "+2 of the 4 missing sites"
+on this row. That was **false**. When I re-lifted the entry with the patch into `src/lifted` the diff was
+`+0 line(s), -0`, and a hash comparison settled it:
+
+    src/lifted/cow_1026be74.c              bytes=226275  g->ebp=292  g->esp=453  cases=580
+    build/rise_probe_ebp2/cow_1026be74.c   bytes=226275  g->ebp=292  g->esp=453  cases=580     IDENTICAL
+
+HEAD's committed unit **already** carries all 292 anchors - rise emits them whenever the frame model names ebp,
+which it does here. Every "anchored" grade in the previous entry was grading the same bytes as the installed
+unit. The gain was the **pins**, always the pins. (The anchor's A/B result still stands as a *text* observation
+for 100575a0 (+116 lines) and 1032104e (+43), where the model does *not* name ebp - but no row is now known to
+need the change, and the one row I measured it on was inert. Still not a reason to move the lifter stamp.)
+
+The lesson is a cheap one I paid for anyway: **hash the candidate against HEAD before crediting a lifter
+change.** I assumed the patched lift produced a different file because a sibling experiment said so. Left
+unchecked it produced a false worklog claim, and it was one step from a `git add tools/cow/rise/rise.py` that
+would have moved the stamp and queued a 21k-unit relift for nothing. (Related artifact, same cause: my
+regression gate printed `store=stale` for six control rows because it called `state_of` *while the anchored
+files were still installed* - it was reporting my own overwrite, not a regression.)
+
+**What actually closed the row** - three pins on the states for the two socket blocks (1026c872, 1026ca7c), and
+the *removal* of the recv/send stubs I had added:
+
+    {'where': 'frame', 'off': '0xfc0',   'bytes': '&heap+0x2000'}   # the word behind `mov edx,[ebp-0x3c]`
+    {'where': 'heap',  'off': '0x2010',  'bytes': '&heap+0x2000'}   # the next hop, `mov eax,[edx+0x10]`
+    {'where': 'deep',  'off': '0x7eae8', 'bytes': '&heap+0x2000'}   # the harness's own PINFIX recipe
+
+The reasoning was all read off the harness and the bytes: `ebp = frame+0xffc` (= sp0-4), so `[ebp-0x3c]` is
+sp0-0x40 = frame+0xfc0; the state that survived longest printed `PINFIX ... mem=00cc21b8 span=8 frame=00cc27d0
+heap=009b0000`, and 0xcc21b8 sits *below* the frame base, so only `deep` (sp0-0x80000) can name it -
+`0xcc21b8 - (0xcc27d0 - 0x7f000) = 0x7eae8`. Same run confirmed the heap base (`heap=009b0000`), which is what
+the `t3 = heap/2` literal in the 10323f62 note depends on.
+
+And the stubs had to come out for a reason worth remembering: `judge2.pin_stub_list` routes only this entry's 21
+**guest callees** to `cow_stub_call` - never an import slot. A state `stubs` entry naming `0x10329414`/`0x10329418`
+is answered by side B (the runtime seam) and *not* by side A, so the two sides disagree about whether the callee
+ran at all, the state is not clean, and its coverage is discarded. That is why adding "helpful" stubs *lost*
+1026ca93/94, and why `pin_import_list` answering them (judge 23) is not the same thing as the side-A rewrite.
+
+**Confirmed the honest way before booking:** `build/recv_confirm.py` graded the recipe three times through the
+normal path (no `COWDIFF_UNREACHED`, no `COW_SITES_DIR`) and returned `tier=gold, verdict=pass, blocks
+1021/1021, clean=100` each time, identically; six gold rows that have `cow_entry_fix` cases were re-lifted and
+re-graded as a control and none lost gold. Booking replaced only the store record; the unit file is untouched in
+HEAD (`git checkout` undid a pure line-ending change that `rise --out` had introduced), so the diff against HEAD
+is exactly `cow/seeds/1026be74.json` + `cow/lift_proof_all.json`.
+
+**What it changes on the board:** the 3,548 B leaves the "needs a shim decision" column entirely - the shim was
+never the blocker. The same shape is worth checking next on the two rows still priced as write-carrying-stub
+cases, `102e8a03` (343 B) and `10030f30` (78 B), and on the memory rows, where a correct pin (rather than a
+pin plus a stub) may be what their dirty states are discarding.

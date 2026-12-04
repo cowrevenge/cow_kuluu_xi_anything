@@ -168850,7 +168850,7 @@
    ]
   },
   {
-   "note": "block 1026c872 with the self-similar object",
+   "note": "block 1026c872 with the self-similar object [ebp-anchored: [edx+0x10] hop + the harness PINFIX word]",
    "args": [
     "@heap+0x2000"
    ],
@@ -168901,653 +168901,633 @@
     },
     {
      "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7e9e4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7e9e4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7e9e4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7e9e4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7e9e4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7e9e4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7e9e4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7e9e4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7e9e4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7e9e4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7e9e4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7e9e4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
      "off": "0xfc0",
      "bytes": "&heap+0x2000"
     },
     {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc0",
+     "where": "heap",
+     "off": "0x2010",
      "bytes": "&heap+0x2000"
     },
     {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc0",
+     "where": "deep",
+     "off": "0x7eae8",
      "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc0",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc0",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc0",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc0",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "deep",
-     "off": "0x7e9e4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "deep",
-     "off": "0x7e9e4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "deep",
-     "off": "0x7e9e4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "deep",
-     "off": "0x7e9e4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "deep",
-     "off": "0x7e9e4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "deep",
-     "off": "0x7e9e4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xff4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xff4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xff4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xff4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xff4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xff4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xff4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xff4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xff4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xff4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xff4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xff4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "deep",
-     "off": "0x7e9e4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "deep",
-     "off": "0x7e9e4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "deep",
-     "off": "0x7e9e4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "deep",
-     "off": "0x7e9e4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "deep",
-     "off": "0x7e9e4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "deep",
-     "off": "0x7e9e4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
     }
    ],
    "entry": "0x1026c872",
@@ -207076,7 +207056,7 @@
    ]
   },
   {
-   "note": "block 1026ca7c with the self-similar object",
+   "note": "block 1026ca7c with the self-similar object [ebp-anchored: [edx+0x10] hop + the harness PINFIX word]",
    "args": [
     "@heap+0x2000"
    ],
@@ -207127,653 +207107,633 @@
     },
     {
      "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7e9e4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7e9e4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7e9e4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7e9e4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7e9e4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7e9e4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xff4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfcc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7e9e4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7e9e4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7e9e4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7e9e4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7e9e4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7e9e4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc4",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
      "off": "0xfc0",
      "bytes": "&heap+0x2000"
     },
     {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc0",
+     "where": "heap",
+     "off": "0x2010",
      "bytes": "&heap+0x2000"
     },
     {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc0",
+     "where": "deep",
+     "off": "0x7eae8",
      "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc0",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc0",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc0",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc0",
-     "bytes": "&heap+0x2000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "deep",
-     "off": "0x7e9e4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "deep",
-     "off": "0x7e9e4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "deep",
-     "off": "0x7e9e4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "deep",
-     "off": "0x7e9e4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "deep",
-     "off": "0x7e9e4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "deep",
-     "off": "0x7e9e4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xff4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xff4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xff4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xff4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xff4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xff4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xff4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xff4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xff4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xff4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xff4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xff4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfcc",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd8",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "deep",
-     "off": "0x7e9e4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "deep",
-     "off": "0x7e9e4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "deep",
-     "off": "0x7e9e4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "deep",
-     "off": "0x7e9e4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "deep",
-     "off": "0x7e9e4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
-    },
-    {
-     "where": "deep",
-     "off": "0x7e9e4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfc4",
-     "bytes": "00000000"
-    },
-    {
-     "where": "frame",
-     "off": "0xfd0",
-     "bytes": "00000000"
     }
    ],
    "entry": "0x1026ca7c",
@@ -241233,7 +241193,7 @@
    "entry": "0x1026ca50"
   },
   {
-   "note": "block 0x1026c872: the frame holds an object at ebp-0x34, so the dereference that killed the sweep state has something to read",
+   "note": "block 0x1026c872: the frame holds an object at ebp-0x34, so the dereference that killed the sweep state has something to read [ebp-anchored: [edx+0x10] hop + the harness PINFIX word]",
    "args": [
     "@heap+0x2000"
    ],
@@ -241271,12 +241231,28 @@
      "where": "frame",
      "off": "0xff8",
      "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc0",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2010",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7eae8",
+     "bytes": "&heap+0x2000"
     }
    ],
-   "entry": "0x1026c872"
+   "entry": "0x1026c872",
+   "stubs": []
   },
   {
-   "note": "block 0x1026ca7c: the frame holds an object at ebp-0x34, so the dereference that killed the sweep state has something to read",
+   "note": "block 0x1026ca7c: the frame holds an object at ebp-0x34, so the dereference that killed the sweep state has something to read [ebp-anchored: [edx+0x10] hop + the harness PINFIX word]",
    "args": [
     "@heap+0x2000"
    ],
@@ -241314,9 +241290,25 @@
      "where": "frame",
      "off": "0xff8",
      "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc0",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2010",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7eae8",
+     "bytes": "&heap+0x2000"
     }
    ],
-   "entry": "0x1026ca7c"
+   "entry": "0x1026ca7c",
+   "stubs": []
   },
   {
    "note": "block 0x1026c7f3: the frame holds an object at ebp-0x34, so the dereference that killed the sweep state has something to read",
@@ -241663,7 +241655,7 @@
    "entry": "0x1026cb23"
   },
   {
-   "note": "block 0x1026c872: [ebp-0x24] is pushed as the argument to an import - a count, so zero, not the object",
+   "note": "block 0x1026c872: [ebp-0x24] is pushed as the argument to an import - a count, so zero, not the object [ebp-anchored: [edx+0x10] hop + the harness PINFIX word]",
    "args": [
     "@heap+0x2000"
    ],
@@ -241701,12 +241693,28 @@
      "where": "frame",
      "off": "0xfd8",
      "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc0",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2010",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7eae8",
+     "bytes": "&heap+0x2000"
     }
    ],
-   "entry": "0x1026c872"
+   "entry": "0x1026c872",
+   "stubs": []
   },
   {
-   "note": "block 0x1026ca7c: [ebp-0x24] is pushed as the argument to an import - a count, so zero, not the object",
+   "note": "block 0x1026ca7c: [ebp-0x24] is pushed as the argument to an import - a count, so zero, not the object [ebp-anchored: [edx+0x10] hop + the harness PINFIX word]",
    "args": [
     "@heap+0x2000"
    ],
@@ -241744,9 +241752,25 @@
      "where": "frame",
      "off": "0xfd8",
      "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfc0",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2010",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "deep",
+     "off": "0x7eae8",
+     "bytes": "&heap+0x2000"
     }
    ],
-   "entry": "0x1026ca7c"
+   "entry": "0x1026ca7c",
+   "stubs": []
   }
  ]
 }
