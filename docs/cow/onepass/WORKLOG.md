@@ -5325,3 +5325,19 @@ the judgement I am not allowed to make alone, and I would rather ask with a meas
 
 Both rows' seeds are unchanged on disk (`10323f62` restored, `1031b269` has no seed), `git status --porcelain`
 empty, judge `bc154ee97832` untouched.
+
+### CORRECTION to the previous entry: the prune I recommended for 10245db0 does not gold it - it exposes a real A/B divergence
+
+The last entry closed with an untried idea, keep all the states but make the deep ones cheaper. I tried it, and two things came out of it, both of which I own.
+
+First, my earlier prune run was invalid for a stupid reason. LEAF was set to 0x1bc9b0 while the pin templates already prepend 0x, so the token became &image+0x0x1bc9b0 and the harness dropped EVERY pinned state of the row - the exact one-bad-token trap documented a dozen lines above where I wrote it. So the timeout-versus-prune comparison in the previous entry was never actually tested. Fixed and retried.
+
+Second, the retry: with the four states that matter kept, the harness sees 4 pinned states and all four are clean on SIDE A. The row books fail, why=no clean state, clean=0, afault=2004. Because the per-state clean from why_states is SIDE A ONLY while the records clean counts BOTH sides, that combination means side A completes and side B diverges on the branch path. That is a MODEL defect surfaced by better states, not a state-authoring problem - and the standing rule applies: a unit that turns fail once it gains reach must not be shipped. Reverted, so the booked silver 29/30 (commit 1293fa24f) remains the honest best.
+
+So 10245db0 is now fully characterised, three ways:
+  9 deep states   -> the row exhausts ROW_CPU_SECS and books timeout (worse than silver)
+  4 deep states   -> exposes an A/B divergence on the branch: side A completes, side B does not
+  booked (29/30)  -> silver, verdict pass, clean=470, the one site call edi still unreached
+
+The next step for this row is a model read on side B along that branch - the two calls through the image words 0x103291c8 and 0x103290f8, and what the unit does after call edi - using build/raw_row.py for the values and build/trace_state.py on the blamed state. Another pin will not help, and neither will another prune: the two ways of making states reach further each produce a DIFFERENT failure, which is itself the evidence that the unit is wrong on that path rather than the states being weak.
+
