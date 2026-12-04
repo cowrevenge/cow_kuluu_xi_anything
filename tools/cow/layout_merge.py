@@ -8,9 +8,17 @@ import re
 import sys
 
 DEF = re.compile(r"^#define (COW_ADDR_LIFT_[0-9A-Za-z_]+)\s", re.M)
-PROTO = re.compile(r"^CowU32 (cow_bridge_[0-9a-f]{8})\(", re.M)
+# A bridge is either a CALL bridge (`CowU32 cow_bridge_<hex>(...)`, which returns the callee's eax and cleans
+# the pushed words) or a GUEST TAIL-JUMP bridge (`void cow_bridge_tail_<hex>(...)`, which pushes nothing and
+# lets the target's own `ret` pop OUR caller's return address). The two regexes below used to name only the
+# first spelling, so every tail bridge was invisible here: a new one was never merged and its unit died at
+# link with `unresolved external symbol cow_bridge_tail_...` - while the same regex on both sides of the
+# consistency check made that check unable to notice. 576 tail bridges are already in layout/ (merged by an
+# earlier full regeneration); a lift that needs a NEW one could not be installed at all.
+BRIDGE_NAME = r"cow_bridge(?:_tail)?_[0-9a-f]{8}"
+PROTO = re.compile(r"^(?:CowU32|void)\s+(" + BRIDGE_NAME + r")\(", re.M)
 BLOCK_START = re.compile(r"\n(?=/\* 0x[0-9a-f]{8} - )")
-DEFN = re.compile(r"^CowU32 (cow_bridge_[0-9a-f]{8})\(", re.M)
+DEFN = re.compile(r"^(?:CowU32|void)\s+(" + BRIDGE_NAME + r")\(", re.M)
 
 
 def read(p):
