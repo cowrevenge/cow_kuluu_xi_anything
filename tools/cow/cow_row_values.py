@@ -24,6 +24,25 @@ EARLIER in the same chain (cowdiff.c:3827-3834) and therefore THROWS THE MEMORY 
 a register, you get the register values and no memory address; you cannot have both in one run. Read the
 register values first, fix what is fixable, and only then look at memory.
 
+BUT TABLE MODE IS NOT BLIND - `COWDIFF_TRACE_STATE=<st>` works there (cowdiff.c:3902) and it does NOT poison
+the comparison. Measured on 102bb630 with the row's own exe (states 2000, seed 12345, judge 2):
+
+    COWDIFF TRACESTATE 117 A clean esp=00cc37d4 eax=00000008 last=00cc3754 / B clean esp=00cc37d4 eax=00000008 last=00cc3750
+    COWDIFF TRACESTATE 117 x87 in top=1, A top=1 st0=-177077.1357421875 / B top=1 st0=-177077.1357421875
+    COWDIFF FAIL 102bb630 1 mismatch(es), first at state 117 (memory) @00ab0278 ffc00000/fffffffd x1 other store=value A:15/ffc00000 B:15/fffffffd
+    COWDIFF TABLE FAIL rows=1 failed=1 ...
+
+so you get both sides' esp/eax, the x87 top and st0 on both sides, and side A's site trace, while the row still
+reports FAIL. Two claims in this file's earlier history were wrong and cost the memory class (8 rows / 6,316 B)
+a false "not diagnosable with the current instrumentation": (1) that tracing makes a failing row print PASS -
+it does not, that PASS was a STALE EXE (see below); (2) that the trace never prints - it prints only for the
+state whose index you name, so it must match the `first at state N` in the row's own FAIL line.
+
+CAVEAT THAT BIT ME TWICE: always rebuild the exe for the entry first (`lift_proof --entries <e> --out
+build/scratch.json`) and check that the run says `rows=1`. A leftover `build/lift/lift_c000.exe` from a previous
+batch prints `TABLE PASS rows=2` for a row that is not in it at all - which is exactly how a genuinely failing
+row once looked like a pass, and how a working instrument got written off as broken.
+
 Read-only: it runs an exe and writes only build/raw_<entry>.txt. It does not relink, does not touch cow/seeds,
 and never invokes lift_proof --out, so it cannot book anything and cannot change a verdict.
 

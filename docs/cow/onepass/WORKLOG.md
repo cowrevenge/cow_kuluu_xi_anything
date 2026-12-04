@@ -5864,3 +5864,44 @@ is exactly `cow/seeds/1026be74.json` + `cow/lift_proof_all.json`.
 never the blocker. The same shape is worth checking next on the two rows still priced as write-carrying-stub
 cases, `102e8a03` (343 B) and `10030f30` (78 B), and on the memory rows, where a correct pin (rather than a
 pin plus a stub) may be what their dirty states are discarding.
+
+
+## I was wrong about the instrument: the memory class (6,316 B) IS diagnosable - the "trace makes it PASS" was a stale exe
+
+Two corrections in one, both mine, both expensive to leave standing.
+
+**1. `COWDIFF_TRACE_STATE=<st>` works in table mode and does not poison the comparison.** I had recorded that
+"the only per-state diagnostic sits inside the mismatch path, and setting it makes the row print `TABLE PASS`,
+so no state detail is obtainable", and used that to declare the memory class (8 rows / 6,316 B) blocked on a
+judge-side field. Re-tested on 102bb630 **with its own exe rebuilt first**, the row still fails and the trace
+still prints:
+
+    COWDIFF TRACESTATE 117 A clean esp=00cc37d4 eax=00000008 last=00cc3754 / B clean esp=00cc37d4 eax=00000008 last=00cc3750
+    COWDIFF TRACESTATE 117 x87 in top=1, A top=1 st0=-177077.1357421875 / B top=1 st0=-177077.1357421875
+    COWDIFF FAIL 102bb630 1 mismatch(es), first at state 117 (memory) @00ab0278 ffc00000/fffffffd x1 other store=value A:15/ffc00000 B:15/fffffffd
+    COWDIFF TABLE FAIL rows=1 failed=1 fatal=0 states=2000
+
+The PASS I had attributed to tracing was the **stale-exe artifact** I already knew about (`rows=2` when asking
+for one row) - I joined two unrelated facts and drew a conclusion about the harness. The tool's docstring is
+fixed to say what is true, including that the trace prints only for the state index named, so it has to match
+the `first at state N` in the row's own FAIL line.
+
+**2. 102e8a03 (343 B) and 10030f30 (78 B) were already gold.** They sat on my board for three reports as
+"write-carrying stub" asks. Actual records: `tier=gold, blocks 146/146, clean=100` and `tier=gold, 35/35,
+clean=100`. 421 B I kept asking you to decide on that needed nothing from anyone. The lesson is the same one as
+the anchor: check the store before pricing a lane from memory.
+
+**What the memory class actually needs, per row** (all eight, just re-derived): only three have a unit at all -
+102bb630 (969 B), 102d2440 (477 B), 10305638 (221 B) - and **none of the three has a seed**. The other five
+(1016e930 1,967 B, 102eb2c8 929 B, 10151e40 699 B, 102cc6d0 604 B, 102cea40 450 B) have no unit file; I re-lifted
+all five with pristine rise (5 of 5 succeed, 10 KB - 170 KB of C) and installed each in turn to grade it: they
+reproduce their own `why=memory` (102cc6d0 clean=21, 102cea40 clean=18). So relift is not the answer either -
+these are genuine model-vs-unit divergences, now investigable with the trace above rather than with speculation.
+
+For the record, which side is which (so `A:`/`B:` are read the same way by everyone): `lift_proof.render_chunk`
+instruments the **original** body from `trivial_audit.body_index()` and emits it as `cow_a_<entry>`
+(lift_proof.py:227-245), while the unit under proof is reached through `cow_adapter_<entry>`. So in
+`store=value A:15/ffc00000 B:15/fffffffd`, A is the instrumented original and B is the lifted unit - and the
+unit's x87 stack *agreed bit-for-bit* (`st0=-177077.1357421875` both sides) while one stored word did not, with
+15 stores to that address on each side. That is the shape of the remaining 6,316 B: not missing features, not
+missing states, but one wrong value per row, now visible.
