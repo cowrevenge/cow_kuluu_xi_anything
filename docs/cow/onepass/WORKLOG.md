@@ -4371,3 +4371,46 @@ hundreds of CLEAN states, one of which is the mismatch above.
 Gate before shipping, unchanged: build/patch_rise_*.py line script with asserted-unique anchors, py_compile,
 `rise --selftest`, then prove no regression by re-judging several INSTALLED GOLD rows byte-identically to the
 store before anything is relifted.
+
+
+### Where the callee-saved fix actually goes (state 430 started at the ENTRY, so the block-entry epilogue is not it)
+
+The correction above points at the epilogue, but the trace header for the blamed state is
+
+    trace: 102e84df: entry
+
+so this is not a block-entry state and `restores` at rise.py:6042 (the `cow_entry_fix` path, which is right to
+use the absolute save slots - a state started at a block really does find the caller's values there) is not
+what diverged. The diverging code is the model of the `pop` itself.
+
+The lift models `pop ebx` from its own bookkeeping, not from the guest stack:
+
+    # rise.py, the pop path (~2587-2600)
+    self.pushed_saved.setdefault(self.esp_off(), set()).add(ins.reg_name(s.reg))     # push records the slot
+    ...
+    if d.type == REG and ins.reg_name(d.reg) in self.pushed_saved.get(self.esp_off(), ()):
+        v = self.slot_read(self.esp_off(), 4, 'u')      # <-- the MODEL value that was pushed
+
+`slot_read` returns the value the lift believes it pushed; the machine does `pop ebx` = `rd32(esp)` from real
+guest memory at the real esp. Those are the same word only while esp is where the push put it. After the
+indirect `call [ecx+0x20]`, whose cleanup is data-dependent and is completed by a guessed `cleanup` constant
+in `cow_bridge_indirect`, the machine's esp is one word lower, so:
+
+    machine:  rd32(00cc379c) = 00cc37ac   (the pushed edx, one word below the ebx save slot)
+    model:    remembered     = 00cc3adc   (the entry ebx it pushed at 00cc37a0)
+
+So the fix is a pair, and both ends are needed:
+  1. `cow_bridge_indirect` must not add a guessed `cleanup` at an indirect site whose target came from guest
+     memory - leave esp where the callee's own `ret` left it, as `cow_tailcall` already does (it takes no
+     cleanup parameter at all).
+  2. a callee-saved `pop` whose register was pushed before an indirect call of that kind must be read from
+     guest memory at the current esp (`rd32`), not from `slot_read`. The remembered value is only sound while
+     every intervening cleanup was known - and at such a site it is not.
+
+That is what makes 1000e250 (2,611 B), 102d481d (960 B) and 102e84df (570 B) one errand rather than three,
+and it is a rise.py + layout/cow_rise.h change: both outside JUDGE_FILES, so the judge id stays
+bc154ee97832 and only the LIFTER STAMP moves.
+
+Gate, unchanged and required: build/patch_rise_*.py line script with asserted-unique anchors, py_compile,
+`rise --selftest`, then re-judge several INSTALLED GOLD rows and require them byte-identical to the store
+BEFORE relifting anything - a change to how a callee-saved pop is read touches every unit that has one.
