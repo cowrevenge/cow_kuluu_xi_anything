@@ -4317,3 +4317,57 @@ Gate before shipping, unchanged and not negotiable: patch via a build/patch_rise
 asserted-unique anchors + py_compile + `rise --selftest`; prove no regression by re-judging several INSTALLED
 GOLD rows byte-identically to the store; then relift the family, grade ONE row per lift_proof call, and book
 only golds confirmed x3.
+
+
+### Correction to the entry above: the fix is the ABSOLUTE callee-saved restore, not the arity guess
+
+The entry above tells the next window to fix the model's guess of the callee's `ret N`. The call log says that
+is the wrong target, and following it would waste the pass:
+
+    COWDIFF CALLS 102e84df state 430: A made 0, B made 0
+
+Neither side witnessed an outbound call, so there is no disagreement about which callee ran and no arity to
+correct. What the trace does show, for every state that reaches the site:
+
+    102e850e: call dword ptr [ecx + 0x20]
+    guest stack @esp=00cc3794:  102e8511   <eax>   00cc37ac   <ebx save slot> ...
+       retaddr = the return site   arg0 = eax   arg1 = edx = lea edx,[ebp-0x20] with ebp=00cc37cc
+
+so `00cc37ac` is literally `ebp-0x20`, the pushed out-parameter ADDRESS, sitting one word BELOW the slot
+`push ebx` left the saved ebx in. The two sides then hand back:
+
+    A ebx = 00cc37ac   <- popped from 00cc379c: ONE WORD BELOW the save slot
+    B ebx = 00cc3adc   <- the entry value of ebx, read from the save slot itself
+
+The lift restores ebx/edi/esi/ebp from ABSOLUTE offsets `sp0-0x30`, `sp0-0x2c`, `sp0-0x28`, `sp0-4` (the unit
+literally does `ebx = loc_30;` with `loc_30 = rd32(sp0 - 0x30u)`). The machine pops them RELATIVE to esp.
+Those agree only while esp is exactly where the three pushes left it. The bridge at that call site is:
+
+    g->esp -= 4u; wr32(g->esp, retaddr);
+    rt_call_indirect(g, target);
+    g->esp += cleanup;             /* cleanup is the CALLER's fact, passed in */
+
+so the model's esp after an indirect call is `the callee's own return` plus a passed-in `cleanup` constant,
+while the machine's esp is whatever the guest callee's `ret N` left. One word of disagreement there and every
+callee-saved pop afterwards reads the neighbouring slot - and because the ADAPTER then forces `g->esp = sp0`,
+esp itself still compares equal, which is exactly why the row is reported as `(callee-saved register)` and
+never as `(esp)`. The register row is the ESP row in disguise.
+
+Two consequences for the fix, and they change the design:
+  1. Do not go looking for a better arity heuristic in `callee_nargs`/`_RET_BIAS`. The cleanup is
+     data-dependent at an indirect site, so no static number is right; the model must stop pretending it has
+     one. For an indirect call whose target is read from guest memory, do not add a guessed `cleanup` in
+     `cow_bridge_indirect` - leave esp where the callee's own return put it, the way `cow_tailcall` already
+     does with no cleanup parameter at all.
+  2. The epilogue must restore the callee-saved registers by POPPING relative to esp - the same reads the
+     machine makes - rather than from absolute `sp0-0xN` slots. An absolute slot is only ever correct if the
+     intervening cleanups were all guessed correctly.
+
+Also note what else reaches that instruction: many states end there with `[recomp] FATAL at 009960c0 / 00000013
+/ 00993820 / 00000006: indirect call/jump to an address with no translation` - a vtable read off a fuzzed
+object. Those are the `afault` counts on this row (1,111 of them), not failures; the row is decided by the
+hundreds of CLEAN states, one of which is the mismatch above.
+
+Gate before shipping, unchanged: build/patch_rise_*.py line script with asserted-unique anchors, py_compile,
+`rise --selftest`, then prove no regression by re-judging several INSTALLED GOLD rows byte-identically to the
+store before anything is relifted.
