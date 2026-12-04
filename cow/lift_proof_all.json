@@ -346770,17 +346770,17 @@
   "why": ""
  },
  "10325a60": {
-  "afault": 77,
+  "afault": 49,
   "asym": 0,
-  "blocks": "98/124",
-  "clean": 1975,
+  "blocks": "124/124",
+  "clean": 100,
   "contract": "u32",
   "grade": "contract",
   "judge": "bc154ee97832",
-  "pass": false,
+  "pass": true,
   "src": "7850f93fd5c07892bee8e39580609db0f700fd80",
-  "states": 2052,
-  "tier": "silver",
+  "states": 149,
+  "tier": "gold",
   "verdict": "pass",
   "why": ""
  },
