@@ -4536,3 +4536,35 @@ That reads the same bytes without touching what decides gold.
 Status of the three rows: 1000e250 (2,611 B), 102d481d (960 B), 102e84df (570 B) stay not-gold, with the
 mechanism named down to one unobserved number and three falsified theories recorded above. PROVEN C stands at
 19,959 / 3,098,647 B / 98.659%, judge bc154ee97832, tree clean.
+
+
+### Trap: a pinned-state probe must NOT be run through build/repro_row.py - it reports `pinned=0`
+
+Attempted tonight, twice, and both runs were null results. The sentinel experiment for 102e84df (put a
+recognisable word in the ebx save slot, walk the call-free path, and read which ebx each side returns - it
+separates "side A's esp was displaced by 4 between `push ebx` and `pop ebx`" from "the model answered from
+bookkeeping because `push_only` elided the guest write") is sound in design and sits ready in
+`build/mk_102e84df_sentinel.py`. It has still never executed, for a reason that is easy to miss:
+
+    COWDIFF TABLE FAIL rows=1 failed=1 fatal=0 states=2000 pinned=0
+
+`build/repro_row.py` relinks the row and runs it with **the judge's own fuzz invocation**
+(`--states 2000 --args 8 --seed 12345`) so that the blamed state index means what the judge means by it. That
+invocation does not carry the seed file's pins, so every authored state is dropped and the row is graded on
+the 2,000 fuzz states alone.
+
+The trap is that it LOOKS like it worked. With the seed file present the numbers move - the blamed state went
+from 430 to 431 and clean from 888 to 937 - which reads as "my state was added and passed". It was not added.
+Compare the working pins in `build/why_states.py` / `build/trace_state.py`, which are the tools that go
+through the pin path, and check the `pinned=` count on the TABLE line before believing anything an authored
+state supposedly proved.
+
+Two schema facts learned on the way, both correct and worth keeping: `regs` takes BARE region spellings
+(`heap+0x2000`, `frame+0xffc`, `0`) with **no `esp` key**, and the `&` prefix belongs only inside a mem
+`bytes` field, where it lays down the address of a region (compare `cow/seeds/102153a0.json`). The first
+attempt got this wrong and printed `its pinned states do not parse`.
+
+Unchanged after all of it: 1000e250 / 102d481d / 102e84df (4,141 B, plus the nine `cow_tailcall` rows) are
+still not-gold with the mechanism narrowed to that one observable. Nothing was booked, the probe seed was
+erased (`Test-Path cow/seeds/102e84df.json` -> False), the tree is clean, no judge file or lifter file was
+touched, PROVEN C is 19,959 / 3,098,647 B / 98.659% under judge bc154ee97832.
