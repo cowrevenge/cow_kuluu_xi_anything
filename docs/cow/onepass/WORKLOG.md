@@ -5341,3 +5341,19 @@ So 10245db0 is now fully characterised, three ways:
 
 The next step for this row is a model read on side B along that branch - the two calls through the image words 0x103291c8 and 0x103290f8, and what the unit does after call edi - using build/raw_row.py for the values and build/trace_state.py on the blamed state. Another pin will not help, and neither will another prune: the two ways of making states reach further each produce a DIFFERENT failure, which is itself the evidence that the unit is wrong on that path rather than the states being weak.
 
+
+### 10245db0: the divergence is the CALL CLEANUP convention - the esp delta is exactly the three calls argument words
+
+Traced state 0 with the corrected pins (build/trace_state.py 10245db0 0 --exe build/lift_repro/lift_reproc000.exe --calls). Both sides complete, so this was never a fault and my earlier phrase side B diverges was too vague:
+
+    TRACESTATE 0  A clean esp=00cc37c0 eax=00000000 last=00cc37b8  /  B clean esp=00cc37d4 eax=00000000 last=009b3000
+    TRACESTATE 0  x87 in top=1, A top=1 st0=0 / B top=1 st0=0
+
+eax matches, the x87 state matches, both sides complete, and esp differs by 0x14 = 20 bytes = 4 times (2 + 1 + 2) - which is exactly the number of stack argument words the unit pushes across its three indirect calls (cow_thiscall at lines 59, 77 and 87 with nargs 2, 1 and 2). One side pops those five words and the other does not.
+
+So the defect is the CLEANUP CONVENTION on those calls, not my pins and not the getter. The unit chose cow_thiscall (callee pops). The two conventions available are cow_thiscall (callee ends in ret N) and cow_thiscall_cdecl (this in ecx but the CALLER pops), layout/cow_call.h lines 19 and 98. If the original call sites clean up after the call, every one of these three calls should be the cdecl variant, and the row would then match on esp - which is also why the row reports no clean state rather than an esp mismatch: a state where both sides complete but disagree is not counted clean.
+
+THE CAVEAT THAT MUST BE CHECKED FIRST, because it could make this measurement meaningless: I substituted 0x101bc9b0 (mov eax,[ecx+8] then ret) as the target of those slots so the branch could be entered at all. A real occupant of those words may end in ret N rather than a bare ret, which would flip which side is right. So the next window must, before editing anything: (1) find out what the game actually stores at 0x103291c8 and 0x103290f8 (build/find_setter.py style search over the image, or read the vtable the surrounding code uses), and (2) confirm the call site cleanup from the bytes at 0x10245dca-0x10245de5 (look for add esp, 8 after the call). If the bytes show caller cleanup, changing those three calls to cow_thiscall_cdecl is the fix and the row is one esp agreement from gold.
+
+Seed reverted (git checkout), tree clean, the booked silver 29/30 stands. The lean 4-state seed is preserved as build/mk_10245db0_lean.py with the token bug fixed, so reproducing this takes one command.
+
