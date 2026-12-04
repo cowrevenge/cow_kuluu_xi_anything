@@ -6627,3 +6627,80 @@ corrupting the proof elsewhere.
 What this turn changed is not the number, it is the map: 103246d8's 888 B (the largest single gold in
 reach) now has a proven root cause in the recompiler's entry set with a 4-row / 911 B price and a
 one-pass fix named, and the x87 rows have a named missing capability instead of "no clean state".
+
+
+## 2026-12-05 (late 2): 10306a9d (824 B, tier=hang) - the spin is OURS, and where it is
+
+The hang bucket is 2 rows / 854 B and I had only ever tested 10109180 (30 B) on it. This is the
+824 B one, and it is now the best-characterised non-gold row in the ledger.
+
+**Which side spins - `--self` answers it, and it costs 24 s.** cowdiff.c:4688: with `--self`
+`g_side_b = g_side_a` ("the harness against itself: any FAIL is noise, not the unit"), which removes
+OUR unit from the comparison entirely:
+
+    python build/self_ab.py 10306a9d 150
+      plain    STILL RUNNING after 150s  -> that side hangs
+      --self   finished in 24s rc=0
+               COWDIFF PASS 10306a9d states=2005 blocks=270/313 clean=461 afault=1544 samecrash=1489
+
+So the instrumented original walks this function 2005 times in 24 s and **our unit** is the side that
+never comes back. The row is not a "the original itself spins" row: it is ours to fix.
+
+**Why the harness cannot see it either**: a lifted unit carries no cow_tick of its own
+(layout/cow_rise.h:22-26 gives `COW_AT(a)` a `COW_MEM_TICK()` only under `COW_TICK_MEMORY`, and
+lift_proof defines that for the cached image objects and nothing else), so a loop of ours that touches
+no memory never reaches `cow_check_budget()` and no `COWDIFF_ROW_*_SECS` can reach it - which is
+exactly what the recorded reason says ("parked in a host call or a register-only loop - no in-process
+budget can reach it"). `grep COW_AT src/lifted/cow_10306a9d.c` = **0**: this unit's labels are bare.
+
+**A new instrument: cap every back edge.** `build/spin_probe2.py <entry> [states]` rewrites every
+`goto L_xxxxxxxx;` in the unit to bump a per-edge counter and `rt_fatal` past 20M visits, rebuilds the
+chunk through lift_proof, runs the row's own exe, and restores the unit in a `finally`. It names the
+edge that spins instead of guessing:
+
+    patched 48 back edges
+    [recomp] FATAL at 10306b2e: UNIT SPIN edge 1 to 10306b2e
+    [recomp] FATAL at 10306bf5: UNIT SPIN edge 14 to 10306bf5
+    [recomp] FATAL at 10306dc6: UNIT SPIN edge 47 to 10306dc6
+
+Edge 1 is `goto L_10306b2e`, and L_10306b2e's back edge is `ecx += 1; goto L_10306adc` - so what
+spins is **the outermost scan loop of the first nest** (`ecx` from [esi] to [esi+4], the one the
+original leaves through `10306b13 jne 10306b36` the moment it reads a nonzero word). `build/bisect_states.py`
+puts the first hanging state at **12** (0-based), so the state is cheap to reproduce.
+
+**Two candidate causes, both measured, both rejected:**
+
+1. *An uninitialized C local deciding the loop bound.* The unit declares 25 bare `uint32_t` locals and
+   some paths read one no assignment wrote (the shape tools/cow/cow_liveness_survey.py counts). Through
+   the committed path (`build/spin_init.py`, which rebuilds via lift_proof): initializing all 25 to
+   `0u` gives `tier=hang`, and to `0xA5A5A5A5u` gives `tier=hang`. **Not it.**
+2. *A wrong field mapping in the prologue.* Checked instruction by instruction against
+   `python build/dis_at.py 10306a9d 54`: t1..t6 / edi map to [esi+0xc], [[eax+0x1a4]+0x18], [esi+0x10],
+   [esi+4], [esi+8], [esi+0x14] and the frame slots [ebp-0x20/-0x24/-0xc/-0x10/-0x28/-0x14/-0x18]
+   exactly as the machine writes them. The address expression at L_10306af5
+   (`eax = edi*0x40 + loc_10*2 + rd32(ecx*4 + loc_28)`) equals `shl eax,5 / add [ebp-0xc] /
+   lea eax,[edx+eax*2]`. The bounds and increments of every loop in the nest match
+   (`inc/cmp/jle` vs `(x+1)<=y` then `x+=1`). **No structural divergence found** - which leaves the
+   early exit itself: our `rd16(loc_20)` reads 0 on the iteration where the machine's read was nonzero,
+   i.e. the two sides disagree about what is AT the scan pointer, which is a memory-state question,
+   not a control-flow one, and is the same wall the memory class keeps hitting (per-site value logging,
+   ask #2).
+
+**The ghost-exe trap, found the hard way, and fixed in the tool.** `build/spin_probe.py` and
+`build/spin_init.py` first called `cow_row_state.drop_stale_chunk(entry)` and then `R._exe()`, which
+was `sorted(glob('build/lift/lift_*.exe'), key=mtime)[-1]`. Deleting the row's chunk leaves **older
+exes from other supervised runs behind** in that directory, so the next call graded a GHOST - an exe
+whose baked table contains a different generation of the unit. That is how I got three "PASS" results
+for 10306a9d (16 states, 2005 states with 0u, 2005 with 0xA5A5A5A5u) that lift_proof then contradicted
+with `hang`. `tools/cow/cow_row_state.py:_exe(entry)` now resolves the exe by the chunk whose generated
+`.c` actually names the entry and **refuses** rather than guessing; `_run` passes the entry. Any probe
+that deletes a chunk must rebuild through lift_proof (or `_exe(entry)` will say so).
+
+Also recorded the same shape of accident I had twice before: `open(path,'w',encoding='')` truncates
+the file and THEN raises - it emptied the tracked unit `src/lifted/cow_10306a9d.c` to 0 bytes in one
+probe. `git checkout --` was the only way back (9,978 bytes, verified). Every probe in build/ that
+rewrites a tracked file now writes a temp file and `os.replace()`s it.
+
+**Standing, from this turn**: for any `hang` row, run `build/self_ab.py` first. Original-vs-itself
+finishing while the plain run hangs means the loop is ours and is worth reading; if --self hangs too,
+the state is one the machine cannot leave and no unit change will help.

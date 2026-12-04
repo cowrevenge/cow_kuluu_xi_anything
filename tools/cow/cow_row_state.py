@@ -61,15 +61,41 @@ def _env(**setvars):
     return env
 
 
-def _exe():
+def _exe(entry=None):
+    """The row's OWN chunk exe - never simply the newest file in build/lift.
+
+    build/lift keeps exes whose lift_target_*.c has long since been deleted (a supervised run
+    from another day leaves them behind). Picking by mtime alone therefore hands a caller a GHOST:
+    an exe compiled for some other set of units, which answers `--rows <entry>` out of its own
+    baked-in table and prints a verdict for code that is not on disk. Three separate "PASS"
+    results in one session were ghosts, until the same rows graded `hang` through lift_proof.
+    So: name the exe by the chunk whose generated .c actually mentions the entry, and refuse
+    rather than guess.
+    """
     cands = sorted(glob.glob(os.path.join('build', 'lift', 'lift_*.exe')), key=os.path.getmtime)
     if not cands:
         raise SystemExit('no exe in build/lift - run: python tools/cow/cow_row_state.py grade <entry>')
-    return cands[-1]
+    if entry is None:
+        return cands[-1]
+    entry = entry.lower().replace('0x', '')
+    for tgt in sorted(glob.glob(os.path.join('build', 'lift', 'lift_target_*.c')),
+                      key=os.path.getmtime, reverse=True):
+        try:
+            with open(tgt, encoding='utf-8', errors='replace') as fh:
+                if entry not in fh.read():
+                    continue
+        except OSError:
+            continue
+        name = os.path.basename(tgt)[len('lift_target_'):-len('.c')]
+        exe = os.path.join('build', 'lift', 'lift_%s.exe' % name)
+        if os.path.isfile(exe):
+            return exe
+    raise SystemExit('no exe in build/lift is built for %s (its chunk .c is gone) - run: '
+                     'python tools/cow/cow_row_state.py grade %s' % (entry, entry))
 
 
 def _run(entry, states='2005', **setvars):
-    args = [_exe(), DLL, GAME, '--table', '--rows', entry, '--states', str(states),
+    args = [_exe(entry), DLL, GAME, '--table', '--rows', entry, '--states', str(states),
             '--seed', '12345', '--args', '8']
     args += [f for f in judge2.judge_flags() if f != '--quiet']
     r = subprocess.run(args, capture_output=True, text=True, env=_env(**setvars), errors='replace')
