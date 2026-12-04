@@ -31,12 +31,12 @@
 <line x1="52.0" y1="138" x2="52.0" y2="300" stroke="#d0d7de" stroke-width="1" stroke-dasharray="2 3"/>
 <text x="227.6" y="318" text-anchor="middle">Dec 3</text>
 <line x1="403.2" y1="138" x2="403.2" y2="300" stroke="#d0d7de" stroke-width="1" stroke-dasharray="2 3"/>
-<text x="578.9" y="318" text-anchor="middle">Dec 4</text>
-<line x1="754.5" y1="138" x2="754.5" y2="300" stroke="#d0d7de" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="578.7" y="318" text-anchor="middle">Dec 4</text>
+<line x1="754.3" y1="138" x2="754.3" y2="300" stroke="#d0d7de" stroke-width="1" stroke-dasharray="2 3"/>
 <line x1="52.0" y1="300.0" x2="810.0" y2="296.8" stroke="#cf222e" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="816.0" y="300.8" style="fill:#cf222e">goal</text>
-<path d="M52.0 300.0 H81.9 V158.6 H102.7 V156.4 H111.6 V156.4 H215.9 V156.4 H256.9 V156.3 H269.0 V156.1 H272.9 V155.9 H309.1 V155.8 H327.2 V155.5 H354.8 V155.5 H358.2 V155.6 H361.5 V155.6 H381.3 V155.7 H557.1 V155.5 H656.5 V155.4 H810.0 V155.4 V300.0 H52.0 Z" fill="#2da44e" fill-opacity="0.16"/>
-<path d="M52.0 300.0 H81.9 V158.6 H102.7 V156.4 H111.6 V156.4 H215.9 V156.4 H256.9 V156.3 H269.0 V156.1 H272.9 V155.9 H309.1 V155.8 H327.2 V155.5 H354.8 V155.5 H358.2 V155.6 H361.5 V155.6 H381.3 V155.7 H557.1 V155.5 H656.5 V155.4 H810.0 V155.4" fill="none" stroke="#2da44e" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M52.0 300.0 H81.9 V158.6 H102.7 V156.4 H111.6 V156.4 H215.9 V156.4 H256.9 V156.3 H269.0 V156.1 H272.8 V155.9 H309.1 V155.8 H327.2 V155.5 H354.7 V155.5 H358.1 V155.6 H361.5 V155.6 H381.2 V155.7 H557.0 V155.5 H656.3 V155.4 H810.0 V155.4 V300.0 H52.0 Z" fill="#2da44e" fill-opacity="0.16"/>
+<path d="M52.0 300.0 H81.9 V158.6 H102.7 V156.4 H111.6 V156.4 H215.9 V156.4 H256.9 V156.3 H269.0 V156.1 H272.8 V155.9 H309.1 V155.8 H327.2 V155.5 H354.7 V155.5 H358.1 V155.6 H361.5 V155.6 H381.2 V155.7 H557.0 V155.5 H656.3 V155.4 H810.0 V155.4" fill="none" stroke="#2da44e" stroke-width="2.2" stroke-linejoin="round"/>
 <circle cx="810.0" cy="155.4" r="4" fill="#2da44e"/>
 <text x="816.0" y="159.4" class="s" style="fill:#2da44e">98.53%</text>
 <text x="10" y="338">solid: published figures. dashed: the goal, 1% of the code a day.</text>

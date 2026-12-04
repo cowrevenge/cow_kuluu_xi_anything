@@ -5124,3 +5124,50 @@ Also measured this turn, and it is worth recording so nobody re-walks it: the st
 
 And the 102eb2c8 line is corrected against my own earlier speculation: store=value shows A:1/305b99a5 B:1/315b99a5, i.e. BOTH sides store that word exactly once with different values. So it is not a dropped store (my loc_c theory) and not a missing +0x88 member store - it is an arithmetic/flag difference in whatever computes the stored value, which needs the per-instruction memory/esp instrumentation that is a user decision. Greps run and negative: the lift contains zero wr32(.., loc_c) and zero +0x88 stores, and the disassembly of the whole 929 B contains no store to [reg+0x88] at all.
 
+
+
+### Refused on coherence grounds: `1000de80` (171 B) and the `IsDBCSLeadByte` shim - a LOCALE decision, not a shim edit
+
+Pursued this because it looked like the last legal autonomous lever: `runtime/portable/k32_misc.c` is **not** in
+`JUDGE_FILES`, so changing it cannot move the judge id, and the blast radius is small enough to verify - exactly
+**two** lifted units call it (`src/lifted/cow_1000de20.c`, `src/lifted/cow_1000de80.c`). The shim is
+
+    static void sh_IsDBCSLeadByte(Guest* g) { RET(0, 1); }      /* always FALSE */
+
+On the game's real platform (Japanese Windows, cp932) that is wrong: `0x81-0x9F` and `0xE0-0xFC` are lead bytes,
+and `1000df04` needs a nonzero answer to reach its last 7 sites. So the row is one table away from gold.
+
+**What stopped me is three lines further down in the same file:**
+
+    case 0x0001: return "0409";            /* LOCALE_ILANGUAGE */
+
+The harness deliberately presents an **en-US / cp1252** environment - `GetLocaleInfoA` answers `0409`, and an
+always-false `IsDBCSLeadByte` is exactly what a `0409` host does. Flipping only the lead-byte answer while
+`GetLocaleInfoA` still says `0409` produces an **inconsistent guest**: a locale claiming to be US English while
+having Japanese DBCS lead bytes. That is a worse model than the current one, adopted to make one row pass - the
+same category I refused for `ole.c!LoadTypeLib`. An earlier note called this a fidelity **loss** rather than a
+gain; the note was right, and now the line that proves it is on the record.
+
+**So this turns a vague ask into a decidable one: should the harness model a Japanese (cp932 / 0411) environment?**
+
+- **Yes** - then it must be one coherent batch: `locale_info` `0409` -> `0411`, the ANSI code page, and the
+  `IsDBCSLeadByte` lead-byte table together. That unlocks at least `1000de80` (171 B, 7 sites) and `1000de20`, and
+  `1000fa80` (359 B, `LoadTypeLib`) plausibly belongs to the same family. Every row in it needs re-grading, which
+  is why the batch matters: a half-moved locale silently changes behaviour that golds were measured against, in a
+  file the judge does not hash.
+- **No** - then `1000de80` is **closed**: its 7 sites are unreachable in a correctly-modelled `0409` guest, and it
+  should be parked with that reason instead of being re-tried by the next window.
+
+Either way I did not edit the shim.
+
+**Also closed this turn, the timeout lane, for the state-authoring route.** `102480e0` (2,110 B), `100d8520`
+(1,256 B), `1002cb80` (303 B) and `10307b3c` (301 B) have **no `cow/seeds` entry at all**, so their spinning comes
+from the **fuzz stream**, not from bad pins. That kills the two otherwise-promising moves: `prune_hangs` has
+nothing to prune, and the repin-a-called-data-address-to-a-callee fix has no seed to fix - while *adding* pinned
+states costs the very CPU budget these rows are already out of (`ROW_CPU_SECS=30`). They are seek/aim rows, which
+is decision #1, not a read.
+
+**Housekeeping disclosure:** the commit before this one (`dceadf412`) carries a `worklog:` subject but contains
+only regenerated `README.md` / `STATUS.md` / progress SVGs. The `Add-Content` that was supposed to append this
+entry died on escaped quotes and wrote nothing, and the commit went ahead on the regenerated files. Re-doing it
+with a Python script, per the standing rule to write `.py` files rather than fight PowerShell quoting.
