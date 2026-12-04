@@ -5271,3 +5271,57 @@ TRAP THAT COST ONE RUN: trimming the seed by rebuilding its state list collapsed
 
 NEXT IDEA, untried: keep all nine states but make the deep ones cheaper - the two getter calls are not the suspected cost, walking the branch deeper into the function is. A state that reaches call edi and then exits early is the version worth trying before concluding this row needs the budget raised.
 
+
+
+### Two "blocked" rows verified from source, not inherited - and they are ONE missing capability, one line long
+
+I have been re-checking old blocked-list notes instead of trusting them (that habit produced the `10245db0`
+coverage win), and these two are now confirmed by reading the harness rather than by reading my own memory.
+
+**The pin vocabulary, from `tools/cow/cowdiff.c`:**
+
+    accepted options : --pin-args  --pin-entry  --pin-keep  --pin-reg  --pin-answer  --pin-mem  --pin-call  --stub
+    cowdiff.c:2667   : static const char* const names[] = { "eax", "ecx", "edx", "ebx", "esi", "edi", "ebp" };
+
+There is **no `--pin-st`**, and the `--pin-reg` name table contains **no `st0` and no `top`**. The x87 stack cannot
+be named as a state input at all. That closes `1031b269` (163 B, 45/58, 13 sites) for state authoring: its missing
+sites need `ST(0)` with exponent `0x7ff`, no generator plants that (`world_fill` only yields fcw `0x007F`/`0x027F`,
+both with bit `0x20` set), and `--pin-keep` cannot rescue it because keep only rebuilds a state the harness already
+found - and no state reached those sites, which is the whole reason they are unreached.
+
+**`10323f62` (120 B, 36/43, 7 sites) is the same wall wearing another face.** Its block is
+
+    10323f7d  mov ecx,[ebp+0x10] ; lea edi,[ecx+ecx]      <- the value is DOUBLED, then used as a write address
+
+so `ecx` must be `heap_base/2`. Measured: `heap = 0x9b0000` (twice corroborated - the fault value `0x01364000`
+satisfies `2*(heap+0x2000)`, and the state's own `heap+0x2000` prints `0x009b2000`), so `ecx` must be `0x4d8000` -
+a bare number. Three attempts, three distinct failure signatures, all now understood:
+
+| attempt | mechanism | result |
+|---|---|---|
+| 1 | named 6 arg words, all `@heap+0x2000` | states advanced `last=00000000` -> `01364000`, tier unchanged |
+| 2 | `args[2] = '4d8000'` (bare hex) | row collapsed: `afault=2000`, every register zeroed - all pins dropped |
+| 3 | `--pin-mem` on `frame+0x100c` | **silent no-op** - frame offsets reach only *below* `sp0` |
+
+And there is **no precedent** for a numeric arg: the known-good reference `cow/seeds/102153a0.json` uses only
+`'0'`, `@region+off` tokens, and 8-hex-digit byte strings. So the schema has three ways to say *a region address*
+and **no way to say an arbitrary small integer where one is needed**:
+
+- `--pin-args` can carry region pointers (and a bare integer kills the whole state set),
+- `--pin-mem`'s `frame` region reaches only below `sp0`, so it cannot touch a caller word at `sp0+`,
+- `--pin-reg` cannot reach `[ebp+0x10]`, which is *memory*, not a register.
+
+**The ask, made as small as I can make it.** Both rows - 283 B, and the only two rows in the closest-to-gold list
+whose blocker is expressiveness rather than the CPU budget or a judge-model wall - need one of:
+
+1. `--pin-reg`'s `names[]` extended with `st0`/`top` (an x87 input), **or** a `--pin-st N <double>`; **or**
+2. `--pin-args` accepting a numeric value token (so `0x4d8000` is legal instead of destroying the state set),
+   **or** a `frame` window that also covers `sp0+` (caller words).
+
+Both live in `cowdiff.c` - a JUDGE FILE - so this is a decision, not a task. Worth noting how cheap the first one
+is: it is one line, `cowdiff.c:2667`. Whether it is *worth* the re-proving cost of touching the judge is exactly
+the judgement I am not allowed to make alone, and I would rather ask with a measured price list (283 B here,
+`10245db0` budget-blocked, the `no clean state` 822 B) than quietly churn 21k verdicts for a 163 B row.
+
+Both rows' seeds are unchanged on disk (`10323f62` restored, `1031b269` has no seed), `git status --porcelain`
+empty, judge `bc154ee97832` untouched.
