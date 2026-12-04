@@ -4775,3 +4775,46 @@ disagrees with the assumption, which is a property of the CALL, not of the patte
 3. Therefore the verified rise.py fix stands on its own merits (it makes the lift say what the bytes do, and it
    is the honest model of `pop`), but it should be expected to convert a hand-full of rows, not a class. Do not
    spend the gated relift on a promised number; ship it because it is correct, then measure what it moved.
+
+
+### NEGATIVE that closes a lane: the parked `memory`/`edx` rows are NOT stale-unit artifacts - a fresh rise lift
+### reproduces their old numbers to the byte
+
+`build/neargold.py` listed the not-gold rows, and nine of them have a store record but **no unit at all**
+(`error/no_adapter`, "no src/lifted file for this entry") - i.e. they sit in the parked (no unit) lane. Since
+the session's whole productive mechanism was "replace a guess with a rise lift", these looked like the obvious
+next harvest. Relifted ten of them (`rise.py --entries <comma list> --out build/rise_ng2` → **lifted 9 of 10**,
+one refused `entry is a loop head`), copied the `rise_tree` bridge headers in, and judged the five biggest from
+the SCRATCH tree (`build/probe_judge.py ... --src build/rise_ng2 --tag ng2`, so nothing unproven ever touched
+`src/lifted`):
+
+    entry      bytes  old record        fresh rise lift
+    1016e930   1,967  fail memory   187 fail memory   187      <- identical
+    101bc100     888  fail edx      659 fail edx      659      <- identical
+    102eb2c8     929  fail memory     0 fail memory     0      <- identical
+    10151e40     699  fail memory   150 fail memory   150      <- identical
+    102cc6d0     604  fail memory    21 fail memory    21      <- identical
+
+Five rows, five byte-identical `clean` counts, `TIERS fail 5`, zero gold. (The scratch tree is in `build/`,
+which is gitignored; `git status --porcelain` stayed empty and HEAD stayed `4ed243e8f`.)
+
+**What this rules in and out.** The last leg's thirteen golds came from rows whose unit was a *MODEL DRAFT or a
+Ghidra-path guess* - a text nobody had ever derived from the bytes, which rise could contradict. These rows have
+no prior text to contradict: rise, working straight from the bytes, reaches the same divergence the previous
+attempt did. So their `memory`/`edx` mismatches are properties of the **model semantics** (or of side A's
+translator), not of a stale or guessed unit. Consequences:
+
+1. **Do not re-run a relift over the parked `memory`/`edx` lane expecting gold.** It is ~5 rows here and the
+   same shape holds for the rest of the class; the answer is deterministic and it is `fail`.
+2. This is the second independent reason the remaining ~20 KB is not mine to take unilaterally: the `memory`
+   rows in this family keep landing in the x87-fidelity / translator corner (102bb630, 102d2440 - already
+   attributed to `recomp/x86c.py` and the float model, both JUDGE_FILES), and the parked bulk is state-shaped,
+   which is the cycle's job.
+3. The honest route to these five specifically is a per-row read of the blamed state (`build/raw_row.py`, the
+   un-quiet row - see the 102e84df entry for why that tool has to come before any theory), and for the x87 ones
+   that read terminates in a judge file. Two of the five (102bb630 is already in that class) would be worth the
+   read; the rest need states.
+
+`build/neargold.py` and `build/probe_judge.py` are the two tools this run used; both are read-only with respect
+to the repo, and `probe_judge` grading from `--src` is the safe way to price a relift before anyone decides
+whether to install it.
