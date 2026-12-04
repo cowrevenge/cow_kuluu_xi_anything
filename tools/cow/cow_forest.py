@@ -53,6 +53,10 @@ IMPORT_SLOT = re.compile(r'cow_' + CALL_KIND + r'\(\s*g\s*,\s*' + LOAD +
                           r'\(\s*COW_IMG\(\s*0x([0-9a-f]+)u?\s*\)\s*\)\s*,')
 CASE = re.compile(r'case 0x([0-9a-f]{8})u:')
 FIX_LOCAL = re.compile(r'(\w+) = (?:rd32)\(\s*(sp0|sp1)\s*-\s*0x([0-9a-f]+)u?\s*\)')
+# a block-start state's register must be the SAME word the fix case loads, because the two sides get
+# it from different places: side A takes it from --pin-reg, side B runs the case and reads memory
+IN_REG = re.compile(r'^in_(eax|ecx|edx|ebx|esi|edi|ebp)$')
+G_REG = re.compile(r'g->(eax|ecx|edx|ebx|esi|edi|ebp)\s*=\s*rd32\(\s*(sp0|sp1)\s*-\s*0x([0-9a-f]+)u?\s*\)')
 CALL = re.compile(r'cow_(stdcall|cdecl|thiscall|thiscall_cdecl|fastcall|call_regs|fastcall_cdecl)\(\s*g\s*,\s*([^,]+),')
 
 
@@ -228,6 +232,12 @@ def main():
 
     cases = []
     i = text.find('int cow_entry_fix_%s(' % entry)
+
+    def case_body_of(b):
+        """the fix case's own text: what THAT block reads, not what some other block reads"""
+        j = text.find('case 0x%su:' % b, i)
+        return text[j:text.find('return 1;', j)] if j >= 0 else ''
+
     if i >= 0:
         seen, no_ebp = set(), []
         for m in CASE.finditer(text[i:]):
@@ -240,8 +250,7 @@ def main():
             # into wherever the mutation pointed, which is a divergence no unit can be asked to match. On
             # 10321040 that turned a promising 46-state sweep into a FAIL (side B faulted with no
             # translation where side A did not), so only blocks whose fix rebases the frame are shipped.
-            j = text.find('case 0x%su:' % b, i)
-            body = text[j:text.find('return 1;', j)] if j >= 0 else ''
+            body = case_body_of(b)
             if a.no_ebp_guard or 'g->ebp =' in body or 'g->esp =' not in body:
                 cases.append(b)
             else:
@@ -272,6 +281,25 @@ def main():
             pin = frame_pin(base, int(off, 16), name in pointer_locals)
             if pin is not None:
                 s['mem'].append(pin)
+        # THE REGISTER PAIRING. A block-start state reaches the two sides by different routes: side A is
+        # handed the register with --pin-reg, side B runs the fix case and LOADS IT FROM MEMORY. The
+        # template gives every state ebx/esi/edi = the object, so on a block whose case does
+        # `in_ebx = rd32(sp0 - 0xf4u)` and pins that word to zero, the two enter the block with different
+        # ebx and every state of that block is a mismatch - measured on 102e84df, 5 mismatches,
+        # reg=ebx, from the block states alone (the entry state was clean). Whatever the pin lays at that
+        # word is therefore what the register has to be, per block, from that block's own case.
+        body = case_body_of(blk)
+        for name, base, off in FIX_LOCAL.findall(body):
+            r = IN_REG.match(name)
+            if not r:
+                continue
+            pin = frame_pin(base, int(off, 16), name in pointer_locals)
+            if pin is not None:
+                s['regs'][r.group(1)] = OBJNAME if pin['bytes'].startswith('&') else '0'
+        for r, base, off in G_REG.findall(body):
+            pin = frame_pin(base, int(off, 16), False)
+            if pin is not None:
+                s['regs'][r] = OBJNAME if pin['bytes'].startswith('&') else '0'
         if a.dual_regs:
             s2 = json.loads(json.dumps(s))
             s2['note'] = s['note'] + '; eax/edx as the object too (a read at +0x14 of nothing says the register is a pointer here)'
