@@ -4625,3 +4625,43 @@ mismatch (e.g. sentinel + a deliberately wrong `--pin-reg`) and confirming it be
 The three rows are unchanged: 1000e250 (2,611 B), 102d481d (960 B), 102e84df (570 B) still not-gold. Nothing
 was booked - the store was rolled back and verified. Judge bc154ee97832, tree clean, no judge file or lifter
 file touched.
+
+
+### Caveat resolved from source: pinned states run FIRST, so the refutation of T-A stands unconditionally
+
+The previous entry hedged: "the +1 index shift is strong but indirect evidence that pinned states sort BEFORE
+fuzz states. If a future run shows pins appended after the fuzz stream, this result is uninformative and T-A
+returns." It is not indirect. It is in the harness:
+
+    /* tools/cow/cowdiff.c */
+    3507:  r.total_states = states + (uint32_t)g_npins;
+    3537:  const Pin* pin = st < (uint32_t)g_npins ? &g_pins[st] : NULL;
+    3547:  const uint32_t rid = pin ? st : st - (uint32_t)g_npins;
+
+State indices `0 .. g_npins-1` ARE the pins; the fuzz stream starts at `g_npins`. One pinned state therefore
+occupies index 0, and the blamed state being 431 (a fuzz state, one past the old 430) means the sentinel state
+at index 0 was executed and **compared clean on both sides**.
+
+**T-A - "side A's esp was displaced by 4 between `push ebx` (102e84fa) and `pop ebx` (102e8712)" - is dead,
+with no remaining condition attached.** A plain pinned state that exercises exactly that push and that pop,
+with a foreign word planted in the save slot, produces agreement between machine and model. The callee-saved
+push/pop modelling is not the defect, and the gated rise.py change that three theories pointed at would have
+moved the lifter stamp and put ~21k verdicts at risk for nothing.
+
+Note on the falsification test the same entry suggested - do not run it, it cannot work: "pin a state that is
+guaranteed to mismatch". A pinned state is *shared input*, applied identically to both sides (which is what
+makes the sentinel experiment valid at all), so authoring cannot force a disagreement. The ordering question
+was settled by reading the loop, not by a probe.
+
+Remaining shape of the 4.3 KB, stated without a mechanism attached to it: 1000e250 (2,611 B), 102d481d (960 B)
+and 102e84df (570 B) fail on one or two FUZZ states each, out of clean counts in the hundreds. For 102e84df
+that is state 430 (fuzz stream, `--states 2000 --args 8 --seed 12345`), whose entry registers are
+
+    in=eax:0099998c ecx:00cc396c edx:8876086b ebx:00cc3adc esi:80000000 edi:00000078 ebp:fb050dcd esp:00cc37d0
+
+`edx:8876086b` is one below the `0x8876086c` this function stores on its `eax == 0` exit, and `ebp:fb050dcd`
+is not a frame address at all. So the question is now narrow and concrete: what does the machine do with
+those values that the lift does not - a per-state read, not another theory about pop semantics.
+
+Unchanged: nothing booked (store rolled back and verified), tree clean, no judge file or lifter file touched,
+judge bc154ee97832, PROVEN C 19,959 / 3,098,647 B / 98.659%.
