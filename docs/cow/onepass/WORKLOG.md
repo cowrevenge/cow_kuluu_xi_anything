@@ -4414,3 +4414,76 @@ bc154ee97832 and only the LIFTER STAMP moves.
 Gate, unchanged and required: build/patch_rise_*.py line script with asserted-unique anchors, py_compile,
 `rise --selftest`, then re-judge several INSTALLED GOLD rows and require them byte-identical to the store
 BEFORE relifting anything - a change to how a callee-saved pop is read touches every unit that has one.
+
+
+### Retraction: the three theories above are all dead. Read this before writing any patch.
+
+Theory 1 - "the lift's guessed callee cleanup / `ret N` is wrong". Dead twice over. First, the callee is
+EXECUTED by the model, not summarised:
+
+    /* layout/lifted_bridges.c */
+    CowU32 cow_bridge_indirect(Guest* g, CowU32 target, CowAddr retaddr, unsigned npush, const CowU32* args,
+                               CowU32 ecx_in, CowU32 edx_in, CowU32 eax_in, unsigned cleanup)
+    {
+        for (i = npush; i-- > 0;) { g->esp -= 4u; wr32(g->esp, args[i]); }
+        g->ecx = ecx_in; g->edx = edx_in; g->eax = eax_in;
+        g->esp -= 4u; wr32(g->esp, retaddr);
+        rt_call_indirect(g, target);      /* the REAL callee runs; its own `ret N` moves esp on both sides */
+        g->esp += cleanup;                /* only the CALLER-side cdecl part; 0 at a callee-pops site */
+        return g->eax;
+    }
+
+so there is nothing to "leave to the callee", and dropping `cleanup` would double-count in the other direction.
+Second - and this kills it outright - the blamed state never reaches a call at all. See theory 3.
+
+Theory 2 - "read the callee-saved pop from `rd32(esp)` instead of `slot_read`". Also not implementable as
+written. The push at rise.py:2593 goes through `slot_write`, and 2590-2592 set `push_only = is_save and not
+self.guest` for a callee-saved register still holding its `in_<reg>` value - and `push ebx` at 102e84fa is
+exactly that case. Where the push is elided there IS no guest word to read, so a blanket change would break
+every unit that saves a register the ordinary way.
+
+Theory 3 - "maybe the original does not `pop ebx` on this path". Checked and wrong. The epilogue bytes are:
+
+    102e870d  b805400080   mov eax, 0x80004005
+    102e8712  5b           pop ebx
+    102e8713  5f           pop edi
+    102e8714  5e           pop esi
+    102e8715  c9           leave
+    102e8716  c20c00       ret 0xc
+
+It does pop ebx, and `ret 0xc` agrees with the unit's `COW_CONTRACT ret=u32 stack_args=3` / `rt_return(g,r,12u)`.
+
+**The fact that kills theories 1 and 3 and narrows everything:** the blamed state ends with `eax = 80004005`
+on BOTH sides and `COWDIFF CALLS ... A made 0, B made 0`. That value is the `mov eax,0x80004005` at 102e870d,
+reached by `cmp dword ptr [ebx+0x30], edi / jne 102e870d` at **102e8501** - which is BEFORE the
+`push edx / push eax / call [ecx+0x20]` at 102e850c-0e. The indirect call is never executed. So the diverging
+path is this short one, with no call in it:
+
+    push ebp / mov ebp,esp / sub esp,0x20 / mov eax,[ebp+0xc]
+    push esi / push edi / xor edi,edi / cmp eax,edi / jne 102e84fa
+    push ebx / mov ebx,[ebp+8] / cmp [ebx+0x30],edi / jne 102e870d      <-- taken
+    mov eax,0x80004005 / pop ebx / pop edi / pop esi / leave / ret 0xc
+
+and the frame arithmetic says the `push ebx` lands at `sp0-0x30` (ebp = sp0-4; -0x24 after the sub, then the
+three pushes), which is precisely what the unit models with `wr32(sp0 - 0x30u, in_ebx)` and restores with
+`ebx = loc_30`. Push and pop are the SAME slot with no call in between, so on this path the two sides should
+agree by construction - and A ebx = `00cc37ac` says they do not.
+
+WHERE THE QUESTION NOW LIVES, and it is much smaller than 4.3 KB of "pop semantics": something moved the
+machine's esp by 4 between the `push ebx` and the `pop ebx` on a call-free path, or the state is not really an
+entry state. Two reads answer it, both cheap, and neither is a patch:
+
+  1. Re-take the trace for state 430 with the per-instruction dump and read esp on the `push ebx` line and on
+     the `pop ebx` line, per side. If they differ by 4 on side A, follow the instruction between them.
+  2. Confirm whether state 430 is pinned at a block. The header printed `trace: 102e84df: entry`, but
+     `in=ebp:fb050dcd` (a nonsense ebp) argues the state was authored rather than entry-executed. If it is a
+     block state, then rise.py:6042 `restores` - the absolute-slot `cow_entry_fix` epilogue - is back in play
+     and becomes the prime suspect, and `push ebx` may never have run at all.
+
+Do not touch rise.py or layout/cow_rise.h until those two are answered from output, not from the symptom. The
+`push_only`/`slot_read` half of the question is real and worth a gated experiment (the COW_RISE_PROBE_CALL
+pattern: default behaviour bit-for-bit unchanged, the new path behind an environment variable) - but as a
+prototype to test the successor to theory 3, not as a fix to ship.
+
+The three rows stay not-gold. Three confident mechanisms have just been falsified by reading the source; a
+fourth bought by shipping would have cost the ~21k verdicts that a pop-semantics change touches.
