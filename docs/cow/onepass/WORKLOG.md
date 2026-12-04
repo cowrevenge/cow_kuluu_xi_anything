@@ -4195,3 +4195,58 @@ column would change. Probes: `build/probe_100aea40_veto.py`, `build/verify_100ae
 `build/fix_100aea40_veto.py`. The vendored blob was byte-identical to the upstream blob this run
 (git hash-object and `git rev-parse upstream/main:recomp/meta/FFXiMain.2025-11-12.names.json`, both
 `b3f5357a1192...`).
+
+
+## 2026-12-05 (leg 2): the callee-saved register class is 4.3 KB, not 1.5 KB - and it is ONE question
+
+Three of the biggest rows in the tree fail the same way, and the finding is that the biggest of them is not
+a coverage problem at all.
+
+| row | bytes | the judge's own line |
+|---|---|---|
+| 1000e250 | 2,611 | `1 mismatch(es), first at state 104 (callee-saved register)` |
+| 102d481d | 960 | `2 mismatch(es), first at state 705 (callee-saved register) reg=esi` clean=546 |
+| 102e84df | 570 | `1 mismatch(es), first at state 430 (callee-saved register) reg=ebx` clean=925 |
+| 10260c90/ca0/cb0, 10265900/910/920 | ~78 | `1 mismatch(es), first at state 0 (no clean state)`, all `return cow_tailcall(...)` |
+| 10326f2b/1032703b/10327123 | ~87 | `2 mismatch(es), first at state 0 (esp)`, all `return cow_tailcall(...)` |
+
+1000e250 had never been swept (no seed, fuzz-only verdict). build/real_each.py --blocks 120 took it from
+`weak 291/945 clean=709` to `fail ... (callee-saved register)` - MORE states surfaced the mismatch that the
+fuzz stream had been hiding. So the row is not waiting on its missing 654 block starts; it is waiting on the
+same model answer as the other two, and the seed was dropped because the tier went down.
+
+The evidence, from build/repro_row.py (which uses the judge's own invocation `--states 2000 --args 8 --seed
+12345`, so the blamed state is the state the judge blamed):
+
+    COWDIFF TRACESTATE 430  A clean esp=00cc37e0 eax=80004005 last=00cc37cc
+                            B clean esp=00cc37e0 eax=80004005 last=00cc37a0
+    reg=ebx 00cc37ac/00cc3adc      in=... ebx:00cc3adc ...
+
+Same esp, same eax, same answer - one callee-saved register differs. A ends holding a pointer INTO its own
+frame (00cc37ac = esp-0x34, and this function does store frame addresses into exactly those slots:
+`wr32(sp0 - 0x34u, sp0 - 0x24u)`). B ends holding the value ebx had ON ENTRY: it restored the save slot and
+never saw the write that put a frame pointer in front of the `pop ebx`.
+
+HYPOTHESIS, not yet proven: the missing write belongs to an indirect callee whose cleanup the model GUESSED
+(a thiscall through a fuzzed vtable, or a `cow_tailcall` target), so the model ran that callee on a different
+stack than the machine did and its store landed elsewhere. That makes this the same family as the tail-call
+`ret N` pop count, and it is why the tail-call queue item is now the largest thing in the lifter lane: ~4.3 KB
+behind one answer, where it previously looked like ~1.5 KB of stragglers.
+
+What is FORBIDDEN here, and why the rows stay not-gold rather than being closed cheaply:
+  - Dropping the blamed state (build/drop_blamed.py, written and deliberately unused) would book these rows
+    gold while hiding the very defect that makes them fail, and empirically it only slides the next bad state
+    into the freed index.
+  - Inflating the state list does not help: 102e0ad0 went weak -> `timeout` at 400 states, and 1026be74's
+    581-state run timed out too. States are paid for out of the ROW's CPU budget (ROW_CPU_SECS=30), so a
+    sweep is capped near --blocks 120 on any row whose states do real work.
+  - No judge file may be touched to make a mismatch go away (judge id must stay bc154ee97832).
+
+First move for the next window, in order, if nobody overrides it:
+  1. Read the save/restore the adapter emits for 102e84df around its epilogue (`g->ebx = ebx` from loc_30,
+     which is loaded from [sp0-0x30] at block entry) against what the machine pops, and find WHO writes the
+     frame pointer that A ends up holding. That names the callee whose cleanup is mis-modelled.
+  2. Only then touch rise.py (unhashed, moves the LIFTER STAMP only), via a build/patch_rise_*.py line script
+     with asserted-unique anchors + py_compile + `rise --selftest`, and PROVE IT SAFE first by re-judging
+     several installed GOLD rows byte-identically to the store.
+  3. Then relift the family, grade ONE row per lift_proof call, install and book only the golds, confirm x3.
