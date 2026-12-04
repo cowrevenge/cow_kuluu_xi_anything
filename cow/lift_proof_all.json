@@ -339402,17 +339402,17 @@
   "why": ""
  },
  "1031592e": {
-  "afault": 242,
+  "afault": 9,
   "asym": 0,
-  "blocks": "48/52",
-  "clean": 1758,
+  "blocks": "52/52",
+  "clean": 100,
   "contract": "void",
   "grade": "contract",
   "judge": "bc154ee97832",
-  "pass": false,
+  "pass": true,
   "src": "8b296a35b4be4c8a001121e3c557b748a585826b",
-  "states": 2000,
-  "tier": "silver",
+  "states": 109,
+  "tier": "gold",
   "verdict": "pass",
   "why": ""
  },
