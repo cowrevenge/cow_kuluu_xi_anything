@@ -5113,3 +5113,14 @@ after this session's retraction list, the correct move at that point is to name 
 
 No repo file was modified; all reads and scratch-tree grades (`build/rise_ng2`, `build/lift_ng4`, gitignored).
 `git status --porcelain` empty, judge `bc154ee97832` untouched.
+
+### Priced to one capability: 1026be74 (3,548 B, the largest not-gold row) is 4 sites short and its blocker is WS2_32!recv
+
+Checked rather than assumed. build/stub_list.py 1026be74 reports 21 stubbable callees and 282 answerable import slots, and the pinned states are all ok - so the seed is sound and the gap is elsewhere. Resolving the IAT slot that gates the last 4 sites: 0x10329414 = WS2_32.dll!recv, and it is NOT among judge2.import_pops() (measured: no match in 282 entries), so it cannot be answered by --stub without editing judge2.py, which is a JUDGE FILE and off limits.
+
+What that means, stated so it can be ruled on rather than deferred: the missing sites sit after a call that must DELIVER BYTES INTO A BUFFER. Three routes exist and all three are above my pay grade: (1) answer recv with a canned payload - that is fabricating network data the game never received in this environment, the same category I already refused for ole.c!LoadTypeLib, so I will not do it; (2) give --stub the ability to write (the standing stubs-that-carry-writes item, cowdiff.c); (3) make the IAT slot answerable with its real pop (judge2.py, JUDGE FILE). Same capability gates 102e8a03 (343 B) and 10030f30 (78 B), so the measured price of write-carrying stub answers is 3,969 B in these three rows alone, and 1026be74 is 3,548 B of it.
+
+Also measured this turn, and it is worth recording so nobody re-walks it: the state-authoring lane is EMPTY of cheap wins. Every near-gold row has a named, non-state blocker - 1026be74 recv (above); 103246d8 273/275 recomp RT_BADJUMP; 1031b269 45/58 needs --pin-st; 1000de80 68/75 needs cp932 shim fidelity; 10323f62 36/43 needs an address that is heap_base/2, which the seed schema cannot express (regions spell base+offset only); 1032104e 52/150 needs a rise fix; 102e0ad0 29/320 and 100575a0 280/429 are state-volume rows. Authoring a state is not the blocker on any of them.
+
+And the 102eb2c8 line is corrected against my own earlier speculation: store=value shows A:1/305b99a5 B:1/315b99a5, i.e. BOTH sides store that word exactly once with different values. So it is not a dropped store (my loc_c theory) and not a missing +0x88 member store - it is an arithmetic/flag difference in whatever computes the stored value, which needs the per-instruction memory/esp instrumentation that is a user decision. Greps run and negative: the lift contains zero wr32(.., loc_c) and zero +0x88 stores, and the disassembly of the whole 929 B contains no store to [reg+0x88] at all.
+
