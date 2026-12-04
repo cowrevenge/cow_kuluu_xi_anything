@@ -1,115 +1,2908 @@
 {
- "comment": "hand states for 1032104e (the C++ exception unwinder's cleanup, the 0xe06d7363 / 0x19930520 family). Its 103 unreached sites sit in blocks the fuzz can never START in a shape that gets anywhere: the path is gated on the exception record being a MSVC one ([esi]=0xe06d7363, [esi+0x10]=3, [esi+0x14]=0x19930520, [esi+0x1c]=0) and then walks a table the unit's frame points at through ebp. So the state is the frame: ebp is the entry's own frame (frame+0xffc, which is what the unit's `ebp - 0x18` and the original's `[ebp-0x18]` both mean), the counter/pointer/bound words the loop tests are laid in it, the caller's words come as args, and 0x1031652b (the routine that hands back the entry table) is answered with a heap table so the walk runs on both sides.",
+ "comment": "hand states for 1032104e by tools/cow/cow_forest.py: one object whose dereferenced fields point back at itself, so every pointer chase the unit performs lands in mapped memory, and the frame words the fix cases read laid down in the unit's own sp1-relative spelling",
  "states": [
   {
-   "note": "hand: starts at 1032118f - the half of the walk the counter skips",
-   "entry": "0x1032118f",
+   "note": "entry with the self-similar object",
    "args": [
-    "@heap+0x9d00",
-    "0",
-    "@heap+0x9e00",
-    "0"
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000"
    ],
    "regs": {
     "eax": "0",
-    "ecx": "0",
+    "ecx": "heap+0x2000",
     "edx": "0",
-    "ebx": "heap+0x9800",
-    "esi": "heap+0x9000",
-    "edi": "1",
+    "ebx": "heap+0x2000",
+    "esi": "heap+0x2000",
+    "edi": "heap+0x2000",
     "ebp": "frame+0xffc"
    },
-   "stubs": [
+   "mem": [
     {
-     "target": "0x1031652b",
-     "eax": "heap+0x9800",
-     "pop": "0",
-     "nargs": 5
+     "where": "heap",
+     "off": "0x200c",
+     "bytes": "&heap+0x2000"
     },
     {
+     "where": "heap",
+     "off": "0x2010",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2014",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2018",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x201c",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2020",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2024",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x206c",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2070",
+     "bytes": "&heap+0x2000"
+    }
+   ],
+   "stubs": [
+    {
      "target": "0x1031a04d",
-     "eax": "heap+0x9f00",
-     "pop": "0",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10324c86",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x1031652b",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x103212ab",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 3
+    },
+    {
+     "target": "0x103213bc",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
      "nargs": 0
     },
     {
      "target": "0x10321740",
-     "eax": "0",
-     "pop": "8",
-     "nargs": 2
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
     },
     {
-     "target": "0x10324c86",
-     "eax": "1",
-     "pop": "0",
-     "nargs": 2
+     "target": "0x10321201",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
     }
+   ]
+  },
+  {
+   "note": "block 10321066 with the self-similar object",
+   "args": [
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000"
    ],
+   "regs": {
+    "eax": "0",
+    "ecx": "heap+0x2000",
+    "edx": "0",
+    "ebx": "heap+0x2000",
+    "esi": "heap+0x2000",
+    "edi": "heap+0x2000",
+    "ebp": "frame+0xffc"
+   },
    "mem": [
     {
      "where": "heap",
-     "off": "0x9000",
-     "bytes": "63736de0"
+     "off": "0x200c",
+     "bytes": "&heap+0x2000"
     },
     {
      "where": "heap",
-     "off": "0x9010",
-     "bytes": "03000000"
+     "off": "0x2010",
+     "bytes": "&heap+0x2000"
     },
     {
      "where": "heap",
-     "off": "0x9014",
-     "bytes": "20059319"
+     "off": "0x2014",
+     "bytes": "&heap+0x2000"
     },
     {
      "where": "heap",
-     "off": "0x901c",
-     "bytes": "00000000"
+     "off": "0x2018",
+     "bytes": "&heap+0x2000"
     },
     {
      "where": "heap",
-     "off": "0x9800",
-     "bytes": "01000000"
+     "off": "0x201c",
+     "bytes": "&heap+0x2000"
     },
     {
      "where": "heap",
-     "off": "0x9804",
-     "bytes": "02000000"
+     "off": "0x2020",
+     "bytes": "&heap+0x2000"
     },
     {
      "where": "heap",
-     "off": "0x9810",
-     "bytes": "&heap+0x9800"
+     "off": "0x2024",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x206c",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2070",
+     "bytes": "&heap+0x2000"
     },
     {
      "where": "frame",
-     "off": "0xff8",
+     "off": "0xfec",
      "bytes": "00000000"
     },
     {
      "where": "frame",
      "off": "0xfec",
-     "bytes": "01000000"
+     "bytes": "00000000"
     },
     {
      "where": "frame",
-     "off": "0xfe4",
-     "bytes": "03000000"
+     "off": "0xfec",
+     "bytes": "00000000"
     },
     {
      "where": "frame",
-     "off": "0xfe8",
-     "bytes": "&heap+0x9a00"
-    },
-    {
-     "where": "frame",
-     "off": "0xff0",
+     "off": "0xfd8",
      "bytes": "00000000"
     },
     {
      "where": "frame",
      "off": "0xfdc",
      "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    }
+   ],
+   "entry": "0x10321066",
+   "stubs": [
+    {
+     "target": "0x1031a04d",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10324c86",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x1031652b",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x103212ab",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 3
+    },
+    {
+     "target": "0x103213bc",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10321740",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10321201",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    }
+   ]
+  },
+  {
+   "note": "block 1032106e with the self-similar object",
+   "args": [
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000"
+   ],
+   "regs": {
+    "eax": "0",
+    "ecx": "heap+0x2000",
+    "edx": "0",
+    "ebx": "heap+0x2000",
+    "esi": "heap+0x2000",
+    "edi": "heap+0x2000",
+    "ebp": "frame+0xffc"
+   },
+   "mem": [
+    {
+     "where": "heap",
+     "off": "0x200c",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2010",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2014",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2018",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x201c",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2020",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2024",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x206c",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2070",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    }
+   ],
+   "entry": "0x1032106e",
+   "stubs": [
+    {
+     "target": "0x1031a04d",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10324c86",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x1031652b",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x103212ab",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 3
+    },
+    {
+     "target": "0x103213bc",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10321740",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10321201",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    }
+   ]
+  },
+  {
+   "note": "block 10321073 with the self-similar object",
+   "args": [
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000"
+   ],
+   "regs": {
+    "eax": "0",
+    "ecx": "heap+0x2000",
+    "edx": "0",
+    "ebx": "heap+0x2000",
+    "esi": "heap+0x2000",
+    "edi": "heap+0x2000",
+    "ebp": "frame+0xffc"
+   },
+   "mem": [
+    {
+     "where": "heap",
+     "off": "0x200c",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2010",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2014",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2018",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x201c",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2020",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2024",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x206c",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2070",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    }
+   ],
+   "entry": "0x10321073",
+   "stubs": [
+    {
+     "target": "0x1031a04d",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10324c86",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x1031652b",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x103212ab",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 3
+    },
+    {
+     "target": "0x103213bc",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10321740",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10321201",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    }
+   ]
+  },
+  {
+   "note": "block 1032108b with the self-similar object",
+   "args": [
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000"
+   ],
+   "regs": {
+    "eax": "0",
+    "ecx": "heap+0x2000",
+    "edx": "0",
+    "ebx": "heap+0x2000",
+    "esi": "heap+0x2000",
+    "edi": "heap+0x2000",
+    "ebp": "frame+0xffc"
+   },
+   "mem": [
+    {
+     "where": "heap",
+     "off": "0x200c",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2010",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2014",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2018",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x201c",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2020",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2024",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x206c",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2070",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    }
+   ],
+   "entry": "0x1032108b",
+   "stubs": [
+    {
+     "target": "0x1031a04d",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10324c86",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x1031652b",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x103212ab",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 3
+    },
+    {
+     "target": "0x103213bc",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10321740",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10321201",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    }
+   ]
+  },
+  {
+   "note": "block 10321091 with the self-similar object",
+   "args": [
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000"
+   ],
+   "regs": {
+    "eax": "0",
+    "ecx": "heap+0x2000",
+    "edx": "0",
+    "ebx": "heap+0x2000",
+    "esi": "heap+0x2000",
+    "edi": "heap+0x2000",
+    "ebp": "frame+0xffc"
+   },
+   "mem": [
+    {
+     "where": "heap",
+     "off": "0x200c",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2010",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2014",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2018",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x201c",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2020",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2024",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x206c",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2070",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    }
+   ],
+   "entry": "0x10321091",
+   "stubs": [
+    {
+     "target": "0x1031a04d",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10324c86",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x1031652b",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x103212ab",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 3
+    },
+    {
+     "target": "0x103213bc",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10321740",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10321201",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    }
+   ]
+  },
+  {
+   "note": "block 10321096 with the self-similar object",
+   "args": [
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000"
+   ],
+   "regs": {
+    "eax": "0",
+    "ecx": "heap+0x2000",
+    "edx": "0",
+    "ebx": "heap+0x2000",
+    "esi": "heap+0x2000",
+    "edi": "heap+0x2000",
+    "ebp": "frame+0xffc"
+   },
+   "mem": [
+    {
+     "where": "heap",
+     "off": "0x200c",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2010",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2014",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2018",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x201c",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2020",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2024",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x206c",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2070",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    }
+   ],
+   "entry": "0x10321096",
+   "stubs": [
+    {
+     "target": "0x1031a04d",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10324c86",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x1031652b",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x103212ab",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 3
+    },
+    {
+     "target": "0x103213bc",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10321740",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10321201",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    }
+   ]
+  },
+  {
+   "note": "block 1032109c with the self-similar object",
+   "args": [
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000"
+   ],
+   "regs": {
+    "eax": "0",
+    "ecx": "heap+0x2000",
+    "edx": "0",
+    "ebx": "heap+0x2000",
+    "esi": "heap+0x2000",
+    "edi": "heap+0x2000",
+    "ebp": "frame+0xffc"
+   },
+   "mem": [
+    {
+     "where": "heap",
+     "off": "0x200c",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2010",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2014",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2018",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x201c",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2020",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2024",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x206c",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2070",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    }
+   ],
+   "entry": "0x1032109c",
+   "stubs": [
+    {
+     "target": "0x1031a04d",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10324c86",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x1031652b",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x103212ab",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 3
+    },
+    {
+     "target": "0x103213bc",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10321740",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10321201",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    }
+   ]
+  },
+  {
+   "note": "block 103210a1 with the self-similar object",
+   "args": [
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000",
+    "@heap+0x2000"
+   ],
+   "regs": {
+    "eax": "0",
+    "ecx": "heap+0x2000",
+    "edx": "0",
+    "ebx": "heap+0x2000",
+    "esi": "heap+0x2000",
+    "edi": "heap+0x2000",
+    "ebp": "frame+0xffc"
+   },
+   "mem": [
+    {
+     "where": "heap",
+     "off": "0x200c",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2010",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2014",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2018",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x201c",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2020",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2024",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x206c",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "heap",
+     "off": "0x2070",
+     "bytes": "&heap+0x2000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfd8",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfdc",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfe0",
+     "bytes": "00000000"
+    },
+    {
+     "where": "frame",
+     "off": "0xfec",
+     "bytes": "00000000"
+    }
+   ],
+   "entry": "0x103210a1",
+   "stubs": [
+    {
+     "target": "0x1031a04d",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10324c86",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x1031652b",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x103212ab",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 3
+    },
+    {
+     "target": "0x103213bc",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10321740",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
+    },
+    {
+     "target": "0x10321201",
+     "eax": "heap+0x2000",
+     "pop": "0x0",
+     "nargs": 0
     }
    ]
   }

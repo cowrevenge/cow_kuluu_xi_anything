@@ -5526,3 +5526,39 @@ So if the ebp guard is wrong for 100575a0 and 1032104e, `--no-ebp-guard` is the 
 the guard exists because "the harness mutates pinned states and a mutated ebp walks the unit's
 `mov esp,ebp / pop ebp / ret` into nowhere", and both rows are float units where that epilogue is exactly what
 runs. Worth one supervised experiment per row, kept only if the row's blocks actually rise.
+
+
+## 1032104e moves 52/150 -> 69/150, and the ebp guard turns out to be correct
+
+First coverage gain of this leg, and it came from reading rather than sweeping.
+
+**The gain.** tools/cow/cow_forest.py on the 8 start-able blocks the ebp guard already allows (plus the entry
+state, 9 states total): `blocks 52/150 -> 69/150`, `clean 98 -> 437`, verdict `pass`, `states=2017`, no
+timeout. Booked with `lift_proof --entries 1032104e --out cow/lift_proof_all.json --rerun` (store still 21,421
+records). Two process notes: a run without **`--rerun` silently grades nothing** for an entry that already has
+a verdict (`total: 0`), and cow_forest leaves a `cow/seeds/<e>.json.bak` behind - house rule is `git checkout
+--`, so the .bak is deleted, never trusted.
+
+**Why 25 states failed and 9 did not.** A 24-block seed went `tier=fault, blocks=0/0, states=0`, which looked
+like the budget wall again. It was not the budget: `COWDIFF_PINS=1` (cowdiff.c:3866 - prints each pinned
+state's own outcome, and unlike COWDIFF_TRACE_STATE it does not poison the comparison) shows nearly every
+pinned state faulting:
+
+    PINSTATE 1032104e 11 afault bad=00000009 code=c0000005
+    PINSTATE 1032104e 12 afault bad=00000039 code=c0000005
+    PINSTATE 1032104e 13 afault bad=fa4642c9 code=c0000005
+    PINSTATE 1032104e 16 afault bad=fffffff0 code=c0000005
+    PINSTATE 1032104e 17 clean
+
+Those are the **guard-refused** blocks (the high-site ones: 1032110e holds 9 sites, 1032114f/1032118f 7 each).
+Their fix case rebases esp but not ebp, so the state's ebp survives into `mov eax,[ebp+0x70]` and dies on a
+garbage base - exactly what the guard's comment predicts. So **--no-ebp-guard is not a lever; the guard is
+right**, and the 1,858 B I had priced on it (100575a0's 116 refused blocks, 1032104e's 43) is not seed work
+either. What is left for those blocks is a state with a *plausible ebp plus the frame words that ebp walks* -
+which is what the cycle's seek machinery builds per block, not a hand-written sweep.
+
+**Cow_forest gained `--only <blocks>`** (order-preserving, refuses names that are not cases, and announces
+when it overrides the guard) so a seed can be aimed at the blocks blocks_missing ranks highest instead of
+taking `cases[:N]` in case order - with a row budget that punishes large seeds, ordering is the whole game.
+`COWDIFF_PINS=1` is the companion: it is the only per-pinned-state diagnostic that does not make the row's
+verdict inconclusive.
