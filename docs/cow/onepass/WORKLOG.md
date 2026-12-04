@@ -5463,3 +5463,66 @@ it verified (0x1010e680: `74 0b` from offset 8 lands at 19 of an 18-byte body; 0
 lands past offset 17). They would have been called as if they were leaves. Any stack-slot callee pin
 has to come from a finder that also rejects a taken jcc leaving the body - which is the same hole
 that produced the two esp-drift corrections earlier today.
+
+
+## Pricing the rest of the board without burning a cycle: memory class, timeout/hang class, and the seed-size wall
+
+Four lanes closed or priced from source this round, none of them by shoving CPU at a row. Five tools promoted
+out of gitignored `build/` (see the commit): cow_forest (the seed generator - it had never been committed at
+all), cow_slot_gaps, cow_fatal_sites, cow_pass_gap, cow_find_leaf.
+
+**The memory class (8 rows / 6,316 B) is blocked by the instrument, not by my reading.** Got the real diff for
+the biggest row with a unit, 102bb630 (969 B), by rebuilding its executable first (below):
+
+    COWDIFF FAIL 102bb630 1 mismatch(es), first at state 117 (memory) @00ab0278 ffc00000/fffffffd x1 other
+        store=value A:15/ffc00000 B:15/fffffffd esp=00cc37d4/00cc37d4 clean=522 afault=1477
+
+One word, both sides store it 15 times, esp agrees, no register blame. The unit is x87-heavy at that point
+(src/lifted/cow_102bb630.c:367-403: `d42 = fr(g, d41 + (double)rdf32(esi)); wrf32(esi, (float)d42);` and two
+more neighbours), so this is a float-precision question - and the only per-state diagnostic is unreachable:
+
+- `COWDIFF_TRACE_STATE=N` (cowdiff.c:3902) prints both sides' esp/eax/x87 st0, but it sits *inside* the
+  mismatch path. With it set, the row printed `COWDIFF TABLE PASS rows=2 failed=0` and zero TRACESTATE lines:
+  tracing makes the comparison inconclusive, so the state that mismatches without tracing never gets reported.
+- `COWDIFF_WATCH_LOG` (cowdiff.c:266) is page-granular (`%s %s 0x%08x` with a page number), not per-store.
+- The store's own `detail` masks every address with `#`.
+
+So naming the instruction that diverges needs the per-instruction memory/esp field already on the judge-ask
+list. Do not re-derive this by running rows: 6,316 B is gated on instrumentation, and the memory rows without
+units (1016e930, 102eb2c8, 10151e40, 102cc6d0, 102cea40 = 4,649 B) are the relift lane on top of that.
+
+**A stale `build/lift/lift_c000.exe` prints a VACUOUS `TABLE PASS`.** Two runs of 102bb630 said PASS while the
+store said memory-fail; both times the exe was the chunk built for the *previous* two entries (`rows=2` when I
+asked for one row). Always run lift_proof for the entry first, then read the row's own exe - `rows=N` must
+equal the rows you asked for or the PASS means nothing.
+
+**Timeout/hang (10 rows / 10,235 B) is mostly not a state lane at all.** 8 of the 10 have **no unit file on
+disk** (101c4d80, 102480e0, 10247960, 100d8520, 102a2740, 10281850, 1002cb80, 10307b3c = 9,381 B): they are in
+the scoreboard (`C.load_functions()`) with a store record, but `src/lifted/cow_<e>.c` does not exist, so they
+are relift work and `cow_forest` correctly refuses them ("no unit ... installed"). The 2 that do have units
+(10306a9d, 10109180) have **0 start-able blocks**, so a generated seed is an entry state only. And a seed can
+never cure these tiers anyway: **pinned states are additive** - the row still runs its 2000 fuzz states (the
+store says `states=2004` for a row with 4 pinned states) - so a fuzz state that hangs still hangs the row.
+
+**Seed size has a hard wall, measured.** Generated a full forest seed for 102e0ad0 (930 B, 67 start-able
+blocks): 68 states -> `tier=timeout, verdict=fail, blocks=0/0, clean=17, states=0`, i.e. strictly worse than
+the no-seed silver 29/320 it replaced. The row budgets (ROW_CPU_SECS/ROW_WALL_SECS in tools/cow/judge2.py)
+have to cover the 2000 fuzz states *plus* every pin, so a big seed spends the budget the row was short of.
+Reverted (the seed was untracked; `git status` verified clean of it). The consequence for the plan: the deep
+coverage rows are not hand-authorable - 102e0ad0 needs 291 sites across 63 blocks, 100575a0 149 across 46,
+1000e250 654 - which is dozens of clean block states per row, the one thing the wall forbids. That is the
+cycle/seek machinery, not a hand-written json.
+
+**What the generator refuses, by row** (`cow_forest <e> --dry --blocks 200`, no judging needed):
+
+    100575a0   116 blocks skipped for want of a g->ebp rebase,   0 kept   (1,423 B)
+    1032104e    43 blocks skipped for want of a g->ebp rebase,   2 kept   (  435 B)
+    102e0ad0     0 skipped, 67 kept                                         (  930 B)
+    102e84df     0 skipped, 57 kept                                         (  570 B)
+    1000e250     0 skipped, 28 kept                                       (2,611 B)
+    1006cce0 / 1000d400: 0 start-able blocks at all (both are also in the CPUID ask)
+
+So if the ebp guard is wrong for 100575a0 and 1032104e, `--no-ebp-guard` is the lever for 1,858 B of the pool -
+the guard exists because "the harness mutates pinned states and a mutated ebp walks the unit's
+`mov esp,ebp / pop ebp / ret` into nowhere", and both rows are float units where that epilogue is exactly what
+runs. Worth one supervised experiment per row, kept only if the row's blocks actually rise.
