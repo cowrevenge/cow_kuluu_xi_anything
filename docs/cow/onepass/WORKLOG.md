@@ -4994,3 +4994,58 @@ then install and book both only if both hold. A staged scratch copy was made thi
 "the lift drops a callee's out-param stores" is a **class**, not a row: every caller of every helper that returns
 through a pointer arg is exposed. Re-walk the other `memory`-blamed rows (`102eb2c8` 929 B, `10151e40` 699 B,
 `102cc6d0` 604 B, `102cea40` 450 B) with `build/raw_row.py` before assuming any of them is x87.
+
+
+### CORRECTION - the previous entry's PROVEN claim is WRONG, retract it before anyone acts on it
+
+I wrote that `1016fa20` is a gold helper that "omits its own out-param stores" and that the block at `1016fb80`
+was its tail. **It is not its tail - it is a different function.** The disassembly of the real epilogue settles
+it:
+
+    1016fb6d  e8 0e000000   call 0x1016fb80      <-- 1016fb80 is a SEPARATE function, called, not fallen into
+    1016fb72  83 c4 58      add esp, 0x58
+    1016fb75  c2 1000       ret 0x10              <-- 1016fa20 ENDS here (4 stack args, callee-cleaned)
+
+Corroborated independently: the ledger says `1016fa20` is **size=344**, and `0x1016fa20 + 0x158 = 0x1016fb78`, so
+`1016fb80` is outside it; and `1016fb80` is its **own table row** (`size=178, state=gold, unit=True`). My
+"the tail of the helper is the function's entire purpose" framing was therefore built on a fall-through that does
+not exist, and "a gold verdict is not evidence of fidelity on this shape" - which I drew from it - is **unsupported
+by this row and is withdrawn.** It may still be true elsewhere, but not on this evidence.
+
+**What is actually established, and it is still useful:**
+
+- `1016fa20`'s lift DOES make the call, and the two arguments check out against the bytes: the lift's
+  `cow_stdcall(g, COW_IMG(0x1016fb80u), 2, arg1, sp0 - 0x40u)` vs the machine's `mov eax,[esp+0x5c]` /
+  `lea edx,[esp+0x18]` + `push edx; push eax` - with the lift's frame at `sub esp,0x58`, `[esp+0x5c]` is `sp0+4`
+  (= the lift's `arg1`) and `[esp+0x18]` is `sp0-0x40`. Correct on both.
+- The helper's own arg translations are correct (`[esp+0x64]`→`sp0+0xc`, `[esp+0x68]`→`sp0+0x10`), so the earlier
+  "arguments reversed **inside the helper**" candidate stays dead.
+- The `float fidelity` candidate stays demoted: `store=value` agrees on both sides.
+
+**The one remaining suspect, explicitly UNVERIFIED.** The caller passes four out-param pointers to the helper:
+
+    lift  (line 321): sp0-0x88, sp0-0xcc, sp0-0x44, sp0-0xa0
+    bytes (my hand reconstruction of the interleaved `lea`/`push` at 1016e9fd-1016ea22, re-basing esp after each
+            push):   sp0-0x78, sp0-0xbc, sp0-0x34, sp0-0x90     -> a uniform -0x10 displacement
+
+If that were right, the helper writes the result struct into locals 16 bytes off from where the machine writes
+them, and the caller's read at `COW_AT(1016ea40)` would return a stale fuzzed word on side B - exactly the
+observed `@009c655c A=00ffc000 B=007fc000`.
+
+**Why I am not calling this proven:** it rests on my own arithmetic over esp-relative `lea`s whose base moves with
+every interleaved `push`, and the model's own neighbourhood contains `sp0-0x94`, `sp0-0x88`, `sp0-0xa0` - so a
+16-byte slip lands on another *plausible* local rather than an obviously wrong one, which is how a wrong
+reconstruction passes a smell test. This is precisely the kind of derived offset chain that produced last month's
+three retractions. The way to settle it is an **experiment, not more arithmetic**: shift those four constants in
+the scratch tree and see whether `1016e930` changes tier. If it does, the uniform displacement is real; if it
+passes for a reason that also looks like coincidence (a different valid local), it must be re-derived before
+anything is installed.
+
+Everything else in the previous entry that did not depend on the mis-attribution stands: the `1016e930` memory
+diff (`@009c655c A=00ffc000 B=007fc000`, state 94), the caller's read `t13 = rd32(sp0 - 0x88u)`, and the fact that
+the caller's own text contains **zero** writes to that slot - so the value must arrive through the callee chain,
+and one of the two candidates above is the mechanism.
+
+No repo file was modified by any of this; the scratch tree `build/rise_ng2` (which does hold a staged copy of
+`cow_1016fa20.c`, gitignored) is the only place anything was touched. `git status --porcelain` empty, judge
+`bc154ee97832` untouched.
