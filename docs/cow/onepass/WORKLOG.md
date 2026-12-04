@@ -6425,3 +6425,37 @@ That makes this a **2,631 B ask with a named file and line** - `tools/cow/rise/r
 change that moves the lifter stamp and belongs to the supervised relift. The survey exists so the
 decision is made against a number instead of a feeling; `build/` is gitignored, so it is kept at
 `tools/cow/cow_liveness_survey.py`.
+
+
+### Tried the rise liveness fix; it did not work, and my first A/B was invalid. Both recorded.
+
+`build/patch_rise_live.py` + `build/rise_live_ab.py` patched `assemble` (rise.py:6091) to append, to
+every block-entry case, the `loc_* = rd32(sp0|sp1 - 0x..u)` loads that the unit's other cases emit
+and that case lacks; re-lifted the 4 priced rows into a scratch tree; restored rise.py in a finally.
+
+Result, with rise.py verified CLEAN against HEAD afterwards:
+
+| row | naked cases before | after | changed lines | shape |
+|---|---|---|---|---|
+| 102d481d | 31/102 | 31/102 | -69 +64 | not case-only |
+| 102e0ad0 | 17/67 | 17/67 | -67 +67 | case-only |
+| 102e84df | 54/57 | 54/57 | -63 +54 | not case-only |
+| 1000de80 | 3/3 | 8/14 | -16 +269 | not case-only |
+
+Two independent problems, neither of which is the bug being chased:
+
+1. **The patch did nothing to the naked counts.** The token shape I matched inside `support[a][0]`
+   is not how `entry_support` stores those loads, so `_extra` was empty in practice. Anyone
+   retrying this must print what `sets` actually contains for one case before writing a matcher -
+   a silent empty union looks exactly like "the fix has no effect".
+2. **The A/B was invalid.** Comparing a fresh lift against `src/lifted` compares two generations of
+   the lifter: the committed units were produced by an older rise, so the diff contains unrelated
+   drift (1000de80 grew 3 cases to 14 and gained 269 lines from a patch that adds loads to existing
+   lines). The only sound control is **pristine-current-rise vs patched-current-rise into two scratch
+   trees**, which is already built: `tools/cow/cow_rise_ebp_ab.py`. That trap has now bitten twice
+   this project (the g->ebp anchor control did the same thing) and belongs in the reflex, not the
+   notes.
+
+Nothing was shipped, nothing was booked, `tools/cow/rise/rise.py` is byte-identical to HEAD and the
+tree is clean. The 2,631 B stays an ask with a named line, now also with a failed approach recorded
+against it so the next attempt starts from the two mistakes above.
