@@ -4250,3 +4250,70 @@ First move for the next window, in order, if nobody overrides it:
      with asserted-unique anchors + py_compile + `rise --selftest`, and PROVE IT SAFE first by re-judging
      several installed GOLD rows byte-identically to the store.
   3. Then relift the family, grade ONE row per lift_proof call, install and book only the golds, confirm x3.
+
+
+## 2026-12-05 (leg 3): the callee-saved class has a PROVEN cause - the model pops the callee's args, the guest's callee does not
+
+Correction first: a previous entry in this log was written while I claimed to be out of context. I was not -
+the budget was checked at 64% used. The lesson is mine, not the repo's: verify the constraint before
+reporting it as the reason for stopping.
+
+102e84df (570 B, `1 mismatch(es), first at state 430 (callee-saved register) reg=ebx`) is now fully explained,
+and it is the same object as 102d481d and 1000e250. No hypothesis is involved any more.
+
+The code, read off the bytes (build/dis_at.py 102e84df 40):
+
+    102e84df  push ebp
+    102e84e0  mov  ebp, esp                    ebp = sp0-4
+    102e84e2  sub  esp, 0x20
+    102e84e8  push esi                         -> [ebp-0x24]
+    102e84e9  push edi                         -> [ebp-0x28]
+    102e84fa  push ebx                         -> [ebp-0x2c]   <-- the ebx save slot
+    102e84fb  mov  ebx, [ebp+8]
+    102e84fe  cmp  dword ptr [ebx+0x30], edi
+    102e8507  mov  ecx, [eax]                            ; the object's vtable
+    102e8509  lea  edx, [ebp-0x20]                       ; an OUT-PARAMETER, address of a frame slot
+    102e850c  push edx
+    102e850d  push eax
+    102e850e  call dword ptr [ecx+0x20]          ; 2 words pushed; the CALLEE decides the cleanup
+    102e8511  mov  eax, [ebx+0x14]
+    102e8514  cmp  [ebp-0x20], eax               ; reads what the callee wrote
+
+The lift models that call as a thiscall with 2 stack arguments (`cow_thiscall(g, ..., 2, eax, sp0-0x24u)`),
+which means the MODEL takes 8 bytes off the stack. The epilogue then restores ebx/edi/esi/ebp from ABSOLUTE
+slots `sp0-0x30 / -0x2c / -0x28 / -4`, which is right only if esp is exactly where those pushes left it.
+
+What the guest actually did, from the judge's own trace of state 430 (build/repro_row.py, --states 2000
+--args 8 --seed 12345):
+
+    guest stack @0x00cc3794:  102e8511  0099e070  00cc37ac  1034db13 ...
+                              retaddr   [eax]     [edx]     <- the ebx save slot
+    A final ebx = 00cc37ac          = the word at 0x00cc379c, i.e. the pushed `lea edx,[ebp-0x20]`
+    B final ebx = 00cc3adc          = the entry value of ebx (what `push ebx` had stored)
+
+`ebp = 0x00cc37cc`, so `[ebp-0x20] = 0x00cc37ac` - the value A ended holding is literally the out-parameter
+ADDRESS, and it is on the stack ONE WORD BELOW the slot the lift restores ebx from. A `pop ebx` can only read
+it if esp was 4 lower than the model's assumption, which means the guest's callee cleaned up **ret 4**, not
+the 8 the model took. One word of disagreement in the callee's stack cleanup, and every callee-saved register
+the epilogue pops afterwards comes from the wrong slot - while esp itself still matches, because the adapter
+forces `g->esp = sp0`. That is exactly why the row reads `(callee-saved register)` and not `(esp)`.
+
+THE CONSEQUENCE IS NOT "fix the arity guess". The callee is reached through `[ecx+0x20]` on an object the
+state supplies, so its cleanup is DATA-DEPENDENT: which `ret N` runs depends on which vtable target the guest
+picked. No static lift can be right in general, because the lift would have to know the answer before the
+state exists. So this class cannot be closed by re-lifting with a better arity heuristic, and it must not be
+closed by dropping the blamed state.
+
+The design that can close it: an indirect call whose cleanup is unknown must not have its cleanup modelled at
+all. Emit it so the guest's own callee adjusts esp (route through `rt_call_indirect` and let the callee's `ret`
+do the popping, the way `cow_tailcall` already leaves esp where the callee put it), instead of a
+`cow_thiscall(..., N, ...)` that pre-pays N and then reads the callee-saved registers from absolute offsets.
+That is a change to how rise.py emits an unknown-cleanup indirect call plus the matching helper in
+layout/cow_rise.h - both OUTSIDE JUDGE_FILES, so it moves only the LIFTER STAMP - and it is worth re-ranking
+above the parked sweep: 1000e250 2,611 B + 102d481d 960 B + 102e84df 570 B + the nine `cow_tailcall` rows,
+about 4.3 KB, and 102d481d's `reg=esi` and 1000e250's signature are the same one-word displacement.
+
+Gate before shipping, unchanged and not negotiable: patch via a build/patch_rise_*.py line script with
+asserted-unique anchors + py_compile + `rise --selftest`; prove no regression by re-judging several INSTALLED
+GOLD rows byte-identically to the store; then relift the family, grade ONE row per lift_proof call, and book
+only golds confirmed x3.
