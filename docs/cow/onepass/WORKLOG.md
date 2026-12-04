@@ -4665,3 +4665,77 @@ those values that the lift does not - a per-state read, not another theory about
 
 Unchanged: nothing booked (store rolled back and verified), tree clean, no judge file or lifter file touched,
 judge bc154ee97832, PROVEN C 19,959 / 3,098,647 B / 98.659%.
+
+
+### THE CALLEE-SAVED CLASS HAS A REAL MECHANISM: the lift pops callee-saved registers from a FIXED SLOT, the
+### machine pops from [esp] - verified on 102e84df, and it was invisible to every probe until now
+
+**What unblocked it was a missing print, not a missing idea.** `cowdiff.c:4727` - table mode calls
+`run_entry(seed, states, nargs, 1)` with quiet HARDCODED to 1, so the per-state detail print at `cowdiff.c:4167`
+and the four-value callee-saved dump at `cowdiff.c:4172` never appear in any probe that goes through
+lift_proof's table mode. Every probe I had run this class through was therefore structurally incapable of
+showing the register values, and I spent turns theorising about them instead. `build/raw_row.py` runs the row
+exe's single-entry path (`--entry 0xHEX`, no `--table`) with `--quiet` stripped and they print. Read that
+before theorising about a callee-saved row, always.
+
+**102e84df, state 430 (the state this entry has been chasing for two sessions):**
+
+    reg=ebx 00cc37ac/00cc3adc   esp=00cc37e0/00cc37e0   eax=80004005 both   CALLS A made 0, B made 0
+
+`00cc37ac` is `sp0-0x24`, i.e. `ebp-0x20` - precisely the value `lea edx,[ebp-0x20]` at 102e850a computes and
+the value `push edx` stores at `sp0-0x34` (line 181 of the unit: `wr32(sp0 - 0x34u, sp0 - 0x24u)`). So the
+machine's `pop ebx` read **one word deeper** than the lift's fixed slot `sp0-0x30`. Cause: the
+`call dword ptr [ecx+0x20]` at 102e850e - the callee popped 4 where the caller pushed 8, leaving esp 4 low for
+the rest of the function. `leave` then re-anchors esp to ebp, which is why the esp comparison still matched
+(00cc37e0/00cc37e0) and only the pops noticed. `pop ebp` was immune for the same reason.
+
+The lift had `L_102e8712: ebx = loc_30;` with `loc_30` pre-loaded from the constant slot on every incoming
+path - rise models a callee-saved push/pop as a matched *slot pair*, not as memory at the live esp. Here the
+save pushes ARE emitted as real guest writes (`wr32(sp0 - 0x30u, in_ebx)` at line 168), so the machine's
+semantics are expressible as-is.
+
+**Probe, kept (src/lifted/cow_102e84df.c, two edits, no judge file, no lifter file):** set `g->esp = sp0 - 0x30u`
+at the `push ebx` (so the call-free exit also has a live esp), and at `L_102e8712` pop ebx/edi/esi from
+`rd32(g->esp + 0/4/8)`. Result: **fail -> weak; verdict=pass, mismatches 0, clean 888 -> 899.** The mechanism is
+verified, not hypothesised. It is NOT gold - `blocks 30/224` - so the row has moved from the *lifter* lane to
+the *coverage* lane, where only aim/seek states can take it further. Booked as weak with src matching disk.
+
+**Two of my own prior conclusions are corrected by this, and both were over-claimed:**
+
+- *"T-A (esp displaced between `push ebx` and `pop ebx`) is refuted unconditionally by the sentinel probe."*
+  Wrong as stated. The sentinel set `[P+0x30] != 0`, which takes the `jne 0x102e870d` at **102e8501** - i.e. it
+  jumps out BEFORE the call at 102e850c. The probe exercised the call-free path, where esp is exactly balanced
+  and the fixed slot is trivially correct. It refuted "the pop modelling is wrong on the call-free path", which
+  was never the claim. The class is a **save-straddling-a-call** problem, and pinning a state is only
+  informative if the pinned state takes the same path as the blamed fuzz state - check that first.
+- *"T2 (pop via `rd32(esp)` instead of `slot_read`) is unsound because `push_only = is_save and not self.guest`
+  elides the save push, so there is no guest word to read."* Half wrong. Where the push is elided, true. Where
+  rise emits it (this unit, and 102d481d's `wr32(sp0 - 0xecu, in_esi)`), reading the live esp is sound and is
+  exactly what made the row pass. Do not re-reject the idea on that ground; check whether the specific unit
+  emits the push.
+
+**102d481d (960 B) reports the identical symptom and has a DIFFERENT cause - do not copy the fix blindly.**
+`reg=esi 00000071/1082d86f` = A got `in_edi`, B got `in_esi`: the machine popped esi from `sp0-0xf0` (where
+`wr32(sp0 - 0xf0u, in_edi)` wrote it) and the lift from `sp0-0xec`. I made the exact analogous one-line change
+(`t91 = rd32(g->esp)` at `COW_AT(102d4b98)`) and **nothing moved - the same two values**, which means the
+model's `g->esp` was already balanced at that point. So the missing word is produced INSIDE the callee at
+`0x102db00c` - which is itself a lifted **gold** row (89 B: `push esi` ... recursive `call 0x102db00c` ...
+`pop esi; ret`, calling `0x10311bf0`). Reverted; 102d481d stays fail. Next read for it: 102db00c's lift against
+its bytes on the path that leaves one push unbalanced - a callee stack-effect bug, not a caller pop bug.
+
+**Class re-priced FROM THE STORE, not from memory** (`build/calleesaved_class.py`): rows the judge blames on a
+callee-saved register = **5 rows / 1,035 B**, of which only **102d481d (960 B)** is in the scoreboard's function
+table (10061a00 / 10061140 / 10060e60 are off-table, 100acea0 is stale). The "4.3 KB callee-saved cluster" of
+the last two entries does not exist: 1000e250 (2,611 B) is `weak` on **coverage** (291/945), not a mismatch, and
+102e84df is now weak too. The remaining gold path for all three is states, i.e. the cycle - not the lifter.
+
+**The rise.py change this justifies** (still gated, still needs an explicit go): a callee-saved pop must lower
+through the live esp when (a) the save was emitted as a real guest push and (b) the pop straddles a call whose
+cleanup rise assumed. Blast radius = every unit with saves around calls, i.e. most of the tree, and it moves the
+lifter stamp. Gate unchanged: `build/patch_rise_*.py` line script with asserted-unique anchors, `py_compile`,
+`rise --selftest`, several INSTALLED GOLD rows re-judged byte-identical to the store BEFORE relifting anything,
+then relift the family and grade ONE row per lift_proof call.
+
+**New tools, all read-only:** `build/raw_row.py` (the un-quiet row - the one that shows the values),
+`build/calleesaved_class.py` (prices the class from the store), `build/rec_peek.py` (reads one record out of a
+scratch `--out` json without touching cow/lift_proof_all.json).
