@@ -4739,3 +4739,39 @@ then relift the family and grade ONE row per lift_proof call.
 **New tools, all read-only:** `build/raw_row.py` (the un-quiet row - the one that shows the values),
 `build/calleesaved_class.py` (prices the class from the store), `build/rec_peek.py` (reads one record out of a
 scratch `--out` json without touching cow/lift_proof_all.json).
+
+
+### Census of the fixed-slot-pop shape, WITH its control - so nobody quotes "one rule for 12.5 KB"
+
+Two scans, both read-only, both worth keeping:
+
+- `build/popshift.py` looks for the drift signature in the store (side A's blamed value inside the state's own
+  stack window while side B's is a plain `in_*`). It found **0 rows** - but that is a *small* negative, not a
+  clean one: `cow/lift_proof_all.json` keeps `raw`/`detail` for only **52 of 21,421 records** (38 have both
+  `reg=` and `in=`), so a store-side scan of a per-state mismatch can only ever see a few dozen rows. Do not
+  conclude "class empty" from it.
+- `build/popshift_census.py` reads the UNITS instead: a unit that (a) writes a callee-saved save as a real
+  guest push, (b) contains a call bridge (`cow_thiscall`/`cow_stdcall`/`cow_cdecl`/`cow_fastcall`/
+  `cow_bridge_indirect`/`cow_tailcall`/`cow_call_regs`), and (c) restores that register from the SAME constant
+  slot rather than `[esp]`. Run with its control, per the standing house lesson:
+
+      NOT GOLD : 10 units, 12,505 B
+      GOLD     : 1,950 units, 1,218,931 B      <- 99.5% of units with the shape are gold
+      candidates: 1026be74 3,548 | 1000e250 2,611 | 100575a0 1,423 | 102bb630 969 | 102d481d 960 |
+                  102e0ad0 930 | 103246d8 888 | 102e84df 570 | 1032104e 435 | 1000de80 171
+
+**What that means, stated precisely:** the fixed-slot pop is how rise models essentially every function, and it
+is *correct* whenever the callee balances its own args. It is only a defect when a specific callee's `ret N`
+disagrees with the assumption, which is a property of the CALL, not of the pattern. So:
+
+1. There is no cheap "one rule, N KB" here. The gold rate on the shape is 99.5%, so any number drawn from the
+   candidate list without a per-row mismatch is fantasy - this is the same failure as the `pushes=[]` census
+   that a gold control later destroyed.
+2. The list is still useful as a **triage order**, and it is corroborating: nine of the ten candidates are
+   rows this file already has a named, independent cause for (103246d8 recomp RT_BADJUMP, 1000de80 the
+   k32_misc shim, 102bb630 x87 fidelity, 1032104e rise's missing ebx in a fix case, 1000e250 coverage 291/945,
+   102e0ad0 the record-tree loops, 1026be74 the SEH import answer, 100575a0 timeout). Of the ten, exactly
+   **one** was this defect and it is fixed: 102e84df (fail -> weak). 102d481d was tested and ruled out.
+3. Therefore the verified rise.py fix stands on its own merits (it makes the lift say what the bytes do, and it
+   is the honest model of `pop`), but it should be expected to convert a hand-full of rows, not a class. Do not
+   spend the gated relift on a promised number; ship it because it is correct, then measure what it moved.
