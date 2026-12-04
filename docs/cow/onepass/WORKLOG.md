@@ -6296,3 +6296,41 @@ not a seed that can be tuned: three attempts, three measured regressions (186 ->
 Side effect worth keeping: `tools/cow/cow_row_state.py grade` now parses the scratch store the same
 tolerant way `rec` does (a scratch file is the record dict itself, not wrapped in `records`), which
 had it reporting "row not in the scratch store" for a row that had just been graded.
+
+
+### The CPUID / EFLAGS-ID class: 953 B blocked on one flag model (generated, not remembered)
+
+`tools/cow/cow_cpuid_class.py` greps the units for `cpuid`, joins them to the store and to
+`conveyor.load_functions()` for sizes. Ten units mention it; six are already gold (they read a
+CPUID result without depending on the probe), and four are not, and cannot be moved from the state
+side. Bytes to gold: **56 + 50 + 504 + 343 = 953 B across 4 rows.**
+
+| entry | tier | blocks | clean | B | what the unit itself says |
+|---|---|---|---|---|---|
+| 1000d400 | weak | 29/170 | 1430 | 504 | "Detects the CPU vendor and feature flags ... returns the EAX/EDX left by the last executed CPUID" |
+| 1006cce0 | weak | 32/117 | 2000 | 343 | "In the guest model, the ID flag is not writable, so the CPUID test path is not taken. The value returned is the EFLAGS value after `xor cl,cl`: 0x00000046" |
+| 102f5979 | silver | 22/26 | 2000 | 50 | "under the guest flag model the ID bit is not preserved by pushfd/popfd, so the probe always skips cpuid" |
+| 102e74df | silver | 20/26 | 2000 | 56 | the 6 unreached sites ARE `mov eax,0x80000001 / cpuid / test edx,0x80000000 / setne al` |
+
+One idiom, read off the real bytes at 1006cd0e (disassembled this leg, not recalled):
+
+    1006cd0e mov ebx, eax          ; ebx = the EFLAGS read earlier by pushfd/pop
+    1006cd10 xor eax, 0x200000     ; flip EFLAGS.ID
+    1006cd15 push eax ; 1006cd16 popfd
+    1006cd17 pushfd ; 1006cd18 pop eax
+    1006cd19 cmp eax, ebx ; 1006cd1b je 1006cd21      ; the flag did not stick -> no CPUID at all
+    1006cd1d mov byte ptr [ebp - 1], 1
+    1006cd33 xor eax, eax ; 1006cd35 cpuid
+
+The harness treats EFLAGS bit 21 as not writable, so `cmp/je` always takes the skip, and the lifter
+has already folded the dead path out of the unit and written a comment saying so. So this class is
+blocked on BOTH halves of one decision, which is the user's:
+
+1. the guest model: EFLAGS.ID writable + CPUID emulated (leaf 0 vendor string, leaf 1 feature bits,
+   leaf 0x80000001 bit 31) - in the translator and `recomp/x86c.py`, plus `tools/cow/cowdiff.c`,
+   which are JUDGE files; and
+2. a rise change so the probe path is emitted instead of folded, which moves the lifter stamp and
+   belongs with the supervised relift.
+
+Until then a seed cannot reach an instruction that is not in the unit, so I left those four units
+and their seeds untouched.
