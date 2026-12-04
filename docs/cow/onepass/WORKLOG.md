@@ -5061,3 +5061,55 @@ States 1/2/3 enter the unreached blocks 10323f71 / 10323f78 / 10323f7d and all d
 
 THE NEXT PIN IS DERIVED, NOT GUESSED: 10323f7d is 'mov ecx,[ebp+0x10] ; lea edi,[ecx+ecx]' - the index is DOUBLED before it is used as an address, so passing the object (heap+0x2000) yields edi = 2*(heap+0x2000) = 0x01364000, far outside the 2 MB heap. The observed fault value gives the heap base outright: 2*(heap+0x2000) = 0x1364000 -> heap = 0x9b0000, so args[2] must be the plain number 0x4d8000 (its double is exactly the heap base, mapped and writable). args[5] only meets 'cmp eax,edi' so any value is safe. Verify the heap base per run rather than trusting it across runs - it is read off a fault address, not from a header. Seed state: clean (reverted).
 
+
+
+### 102eb2c8 (929 B, `memory`, clean=0): side B sets a flag bit the lift **never assigns** - read to the doorstep,
+### not cracked, and deliberately not guessed
+
+Triage first, which is cheap and paid off: `probe_judge` over four unread `memory` rows (`102eb2c8`, `10151e40`,
+`102cc6d0`, `102cea40`) gave all four `fail` with 10 mismatches, and picked its own target - `102eb2c8` diverges at
+**state 1** with `clean=0`, i.e. it is not input-specific, which is the diagnosable kind (`afault=44` out of 2000,
+so side A completes and side B disagrees on essentially every state: a MODEL defect, per the standing pitfall note
+that PINSTATE's `clean` is side-A only).
+
+The un-quiet row (`build/raw_row.py 102eb2c8 build/lift_ng4/lift_ng4c000.exe`) gave it immediately:
+
+    first at state 1 (memory)  @00580088  A=305b99a5  B=315b99a5  x5 other   store=value A:1/305b99a5 B:1/315b99a5
+
+**The diff is one bit: `0x01000000`, i.e. the top byte is `0x30` on A and `0x31` on B, and the low three bytes are a
+matching arena address.** So this is a flag-tagged field, not a value bug. It is not decimal/ASCII formatting
+either - my first read of `0x30`/`0x31` as `'0'`/`'1'` was wrong, and the bytes settled it: the function stores
+flag constants in that byte (`mov dword ptr [ebp-8], 0x2000000` / `0x0a000000` at 102eb34b/102eb3cd).
+
+**The concrete oddity, and it is a good one.** In the lift, `loc_c` (that field) is assigned `0u`, `0x2000000u` and
+`0xa000000u` - and **there is no `0x1000000u` assignment anywhere in the unit**. Yet side B is the side carrying the
+extra `0x01000000`. So the bit did not come from an assignment; it came from somewhere the model treats as a plain
+value - most likely a word the model loaded/or'd that the machine wrote cleanly. That is a *specific* question with
+a *specific* answer in a 5,045-line unit, and I did not have the budget to chase it honestly.
+
+**The gating logic around it, for whoever picks it up** (`COW_AT(102eb332)`, the string dispatch):
+
+    t13 = rd8(ebx);  if ((uint8_t)t13 != 0x5fu) { eax = 0u; loc_c = 0u; }      # cmp byte [ebx],0x5f / jne
+    else { esi = ebx; edi = COW_IMG(0x10346858u); ecx = 6u;
+           cf=0; pf=PARITY(0); af=0; zf=1; sf=0; of=0;                          # <-- flags PRESET
+           while (ecx) { ...sub-byte flags...; esi += df?-1:1; edi += df?-1:1; ecx--; if (!zf) break; }
+           if (!zf) { esi = ebx; edi = COW_IMG(0x10346850u); ... } }            # second literal
+
+Two things to check there, in this order, **before editing anything**:
+
+1. **The flag preset at 232-237 is wrong in principle.** `repe cmpsb` leaves flags **unmodified when ECX==0 on
+   entry**; the lift unconditionally presets `zf=1, cf=0, ...` first. Here `ecx = 6u` is a compile-time constant, so
+   the loop always runs and the preset is harmless *at this site*. It only becomes a real divergence where a `repe
+   cmpsb` takes a **runtime** ecx. So: do not "fix" it on this row (it changes nothing here), and do NOT claim it as
+   a class either - the standing rule is to measure the same pattern across **gold** units first
+   (`build/gold_control.py` is the control that killed two earlier "one rule for N KB" claims).
+2. **Where does B's `0x01000000` actually come from?** grep is the tool: it is not an assignment to `loc_c`, so look
+   for `loc_c` being *loaded* or `|=`'d, or for the second literal comparison chain (`0x10346850`) whose fall-through
+   may leave the field holding a stale value while the machine overwrites it with `xor eax,eax` + store.
+
+What I am explicitly **not** concluding: that the lift is wrong, that the recompiler is wrong, or which side is
+right. The evidence so far only says the two sides disagree about one flag bit that the model never writes - and
+after this session's retraction list, the correct move at that point is to name the two greps, not to ship an edit.
+
+No repo file was modified; all reads and scratch-tree grades (`build/rise_ng2`, `build/lift_ng4`, gitignored).
+`git status --porcelain` empty, judge `bc154ee97832` untouched.
