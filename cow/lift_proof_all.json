@@ -241775,17 +241775,17 @@
   "why": ""
  },
  "102133c0": {
-  "afault": 1549,
+  "afault": 307,
   "asym": 0,
-  "blocks": "129/224",
-  "clean": 473,
+  "blocks": "224/224",
+  "clean": 100,
   "contract": "void",
   "grade": "contract",
   "judge": "bc154ee97832",
-  "pass": false,
+  "pass": true,
   "src": "dbedab287c9e1a8e24be598ea742a32f2bdf8af9",
-  "states": 2022,
-  "tier": "weak",
+  "states": 407,
+  "tier": "gold",
   "verdict": "pass",
   "why": ""
  },
