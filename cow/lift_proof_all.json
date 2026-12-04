@@ -318009,22 +318009,20 @@
   "why": ""
  },
  "102d481d": {
-  "afault": 1452,
+  "afault": 1447,
   "asym": 0,
-  "blocks": "0/0",
-  "clean": 546,
+  "blocks": "39/340",
+  "clean": 553,
   "contract": "strict",
-  "detail": "2 mismatch(es), first at state 705 (callee-saved register) fault 0/0 @# #/# x0 - store=missing A:0/# B:0/# reg=esi #/# esp=#/# clean=546 afault=# asym=0 judge=2 call=0:#/# in=eax:#,ecx:#,edx:#,ebx:#,esi:#,edi:#,ebp:#,esp:# args=#,#,#,#",
-  "grade": "none",
+  "grade": "contract",
   "judge": "bc154ee97832",
   "note": "no direct caller to witness the return contract",
   "pass": false,
-  "raw": "2 mismatch(es), first at state 705 (callee-saved register) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=esi 00000071/1082d86f esp=00cc37d4/00cc37d4 clean=546 afault=1452 asym=0 judge=2 call=0:00000000/00000000 in=eax:0099ba80,ecx:00b9e6c0,edx:00000015,ebx:00000054,esi:1082d86f,edi:00000071,ebp:8007000e,esp:00cc37d0 args=0099fffc,ffffffff,8876086c,0000001e",
-  "src": "26896d1457f936dbe842083ef30d0795e0168254",
-  "states": 0,
-  "tier": "fail",
-  "verdict": "fail",
-  "why": "callee-saved register"
+  "src": "9af894e803b3b4d731aae09083e262dd757b6b6e",
+  "states": 2000,
+  "tier": "weak",
+  "verdict": "pass",
+  "why": ""
  },
  "102d4c17": {
   "afault": 344,

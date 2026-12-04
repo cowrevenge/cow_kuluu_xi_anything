@@ -122,6 +122,8 @@ uint32_t cow_fn_102d481d(Guest* g)
     uint32_t t9;
     uint32_t t90;
     uint32_t t91;
+    uint32_t pop_off = 0xf0u;
+    uint32_t pop_esi = 0u;
     uint32_t sp0 = COW_ENTRY_SP0(g);
     uint32_t self = g->ecx;
     uint32_t in_edx = g->edx;
@@ -230,7 +232,7 @@ uint32_t cow_fn_102d481d(Guest* g)
     case 0x102d4b83u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; edi = g->edi; goto E_102d4b83;
     case 0x102d4b84u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; edi = g->edi; loc_f4 = rd32(sp0 - 0xf4u); loc_44 = rd32(sp0 - 0x44u); loc_40 = rd32(sp0 - 0x40u); loc_3c = rd32(sp0 - 0x3cu); loc_38 = rd32(sp0 - 0x38u); loc_34 = rd32(sp0 - 0x34u); loc_30 = rd32(sp0 - 0x30u); loc_2c = rd32(sp0 - 0x2cu); loc_28 = rd32(sp0 - 0x28u); loc_24 = rd32(sp0 - 0x24u); loc_20 = rd32(sp0 - 0x20u); loc_1c = rd32(sp0 - 0x1cu); loc_18 = rd32(sp0 - 0x18u); loc_14 = rd32(sp0 - 0x14u); goto E_102d4b84;
     case 0x102d4b88u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; edi = g->edi; loc_f4 = rd32(sp0 - 0xf4u); loc_44 = rd32(sp0 - 0x44u); loc_40 = rd32(sp0 - 0x40u); loc_3c = rd32(sp0 - 0x3cu); loc_38 = rd32(sp0 - 0x38u); loc_34 = rd32(sp0 - 0x34u); loc_30 = rd32(sp0 - 0x30u); loc_2c = rd32(sp0 - 0x2cu); loc_28 = rd32(sp0 - 0x28u); loc_24 = rd32(sp0 - 0x24u); loc_20 = rd32(sp0 - 0x20u); loc_1c = rd32(sp0 - 0x1cu); loc_18 = rd32(sp0 - 0x18u); loc_14 = rd32(sp0 - 0x14u); goto E_102d4b88;
-    case 0x102d4b89u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; edi = g->edi; loc_f4 = rd32(sp0 - 0xf4u); loc_44 = rd32(sp0 - 0x44u); loc_40 = rd32(sp0 - 0x40u); loc_3c = rd32(sp0 - 0x3cu); loc_38 = rd32(sp0 - 0x38u); loc_34 = rd32(sp0 - 0x34u); loc_30 = rd32(sp0 - 0x30u); loc_2c = rd32(sp0 - 0x2cu); loc_28 = rd32(sp0 - 0x28u); loc_24 = rd32(sp0 - 0x24u); loc_20 = rd32(sp0 - 0x20u); loc_1c = rd32(sp0 - 0x1cu); loc_18 = rd32(sp0 - 0x18u); loc_14 = rd32(sp0 - 0x14u); loc_8 = rd32(sp0 - 8u); goto E_102d4b89;
+    case 0x102d4b89u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; edi = g->edi; loc_f4 = rd32(sp0 - 0xf4u); loc_44 = rd32(sp0 - 0x44u); loc_40 = rd32(sp0 - 0x40u); loc_3c = rd32(sp0 - 0x3cu); loc_38 = rd32(sp0 - 0x38u); loc_34 = rd32(sp0 - 0x34u); loc_30 = rd32(sp0 - 0x30u); loc_2c = rd32(sp0 - 0x2cu); loc_28 = rd32(sp0 - 0x28u); loc_24 = rd32(sp0 - 0x24u); loc_20 = rd32(sp0 - 0x20u); loc_1c = rd32(sp0 - 0x1cu); loc_18 = rd32(sp0 - 0x18u); loc_14 = rd32(sp0 - 0x14u); loc_8 = rd32(sp0 - 8u); pop_esi = rd32(sp0 - 0xecu); goto E_102d4b89;
     case 0x102d4b98u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; edi = g->edi; goto E_102d4b98;
     case 0x102d4ba7u: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; edi = g->edi; loc_f4 = rd32(sp0 - 0xf4u); loc_44 = rd32(sp0 - 0x44u); loc_40 = rd32(sp0 - 0x40u); loc_3c = rd32(sp0 - 0x3cu); loc_38 = rd32(sp0 - 0x38u); loc_34 = rd32(sp0 - 0x34u); loc_30 = rd32(sp0 - 0x30u); loc_2c = rd32(sp0 - 0x2cu); loc_28 = rd32(sp0 - 0x28u); loc_24 = rd32(sp0 - 0x24u); loc_20 = rd32(sp0 - 0x20u); loc_1c = rd32(sp0 - 0x1cu); loc_18 = rd32(sp0 - 0x18u); loc_14 = rd32(sp0 - 0x14u); goto E_102d4ba7;
     case 0x102d4bccu: eax = g->eax; ecx = g->ecx; edx = g->edx; ebx = g->ebx; esi = g->esi; edi = g->edi; goto E_102d4bcc;
@@ -269,6 +271,7 @@ L_102d4845: ;
     esi = 0x8876086cu;
     edi = in_edi;
     loc_8 = 0u;
+    pop_esi = rd32(sp0 - 0xecu);
 L_102d4b89: ;
     COW_AT(102d4b89)
     wr32(sp0 - 8u, 0xffffffffu);
@@ -281,7 +284,7 @@ L_102d4b89: ;
     edx = t89;
     COW_AT(102d4b98)
     t90 = rd32(sp0 - 0x10u);
-    t91 = rd32(sp0 - 0xecu);
+    t91 = pop_esi;
     wr32(g->fs_base, t90);
     g->ebx = ebx;
     g->esi = t91;
@@ -326,9 +329,11 @@ L_102d484f: ;
     COW_AT(102d486a)
     ebx = in_ebx;
     esi = 0x8876086cu;
+    pop_off = 0xf4u;
 L_102d4b88: ;
     COW_AT(102d4b88)
-    edi = rd32(sp0 - 0xf0u);
+    edi = rd32(sp0 - pop_off);
+    pop_esi = rd32(sp0 - pop_off + 4u);
     loc_8 = rd32(sp0 - 8u);
     goto L_102d4b89;
 L_102d4874: ;
