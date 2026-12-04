@@ -6188,3 +6188,82 @@ And read the state lane honestly: the only rows where my proven technique (block
 (570 B, 194 short) and `1006cce0` (343 B, 85 short). Those are not one-state fixes - they are the cycle's
 per-state `_sift` loop, and on this box the picker reports `nothing left to pick`, so they need launching, not
 more of my probes.
+
+
+## 2026-12-05 leg: 102d481d fail -> pass, then 39/340 -> 186/340 by building its object
+
+Gold after the leg: **19,960 functions / 3,102,195 B / 98.772%** of 3,140,766 B (build/proven_c.py,
+judge bc154ee97832 - untouched all leg). No new gold this leg; the movement is one row going from
+an outright fail to passing every state with 147 more sites proven.
+
+### What was wrong, and how it was known rather than guessed
+
+1. `reg=esi 00000071/1082d86f` with esp, eax and x87 st0 all agreeing. side A's own site stream
+   (build/trace_sites.py, now tools/cow/cow_row_state.py `sites`) showed the state exiting via
+   `102d4855 push edi / 102d4856 push esi / 102d486a mov esi,0x8876086c / jmp 102d4b88`. That
+   arrival at the shared epilogue block has two more words pushed than the other arrival
+   (`102d4b83 pop ecx / 102d4b87 pop ebx`, which enters at esp = sp0-0xf0), so the fixed
+   `sp0-0xf0` / `sp0-0xec` reads were the other arrival's slots. Committed as `pop_off` per
+   arrival (48ca9ba1e), 3/3 identical: verdict pass, why cleared, clean 546->553.
+2. Then the coverage half. The row had NO seed: it is a thiscall on an object, so 1447 of 2000
+   states faulted at `102d4853 mov eax,[esi]` and only 39 sites were ever reached clean. Five
+   hand-built states carry the world instead (3671acb96): `this` at heap+0x2000, vtable at
+   heap+0x2100, arg1 buffer in the arena, every virtual slot pointing at an address of no function
+   (seek.FAKE_LO, 0xC0DE0000) answered by the state's own stub table, and the branch-deciding
+   callees answered too. Result 186/340, weak/pass, states 2005, twice identical.
+
+### Four mechanisms established (each one cost a round to learn)
+
+* **An indirect call asks the harness's seam before it looks for code**: `rt_call_indirect` ->
+  `rt_set_indirect_stub` -> `cow_pinned_stub` (cowdiff.c:566), which answers from the STATE's stub
+  table on both sides and still logs the call and its arguments. So a vtable slot may point at an
+  address that is no function at all, and the instructions after the virtual call stop being
+  unverified. This is seek.py's FAKE_LO trick, now used by hand.
+* **lift_proof.py:281 drops a whole pinned state** unless every `--stub` target is a row callee, an
+  import slot with matching pops, or inside [0xC0DE0000, 0xC0DF0000). A magic address outside it
+  loses the state silently (the row reports states=2000, pinned=0).
+* **Token syntax differs per field, and each mistake is silent**: `args` -> parse_pin_args accepts
+  only `arena|stack|image|@absolute` (NOT heap); `regs` -> pin_value, which does accept `heap+off`;
+  `mem` bytes -> raw little-endian hex with no `0x` (hexnib rejects it) or `&region+off` for an
+  address-of.
+* **THE CACHE TRAP**: lift_proof keys a chunk's rebuild on the UNIT sources, not on cow/seeds, so a
+  seed edit is graded by the exe linked for the previous seed. It cost three rounds before it was
+  caught by grepping the generated table for a stub spec that should have changed.
+  tools/cow/cow_row_state.py `grade` deletes the chunk first (~3 s). Until that, any seed-only
+  experiment this session is suspect unless the table was verified to carry it.
+
+### A stub's `pop` is not free: it moves the machine's esp
+
+cow_answer_stub does `g->esp += 4 + pop`. Stubbing the virtual slot with pop=8 (what a real
+thiscall callee of that shape would do) took side A's epilogue pops two words off, and the tag
+probe - frame words tagged as their own offsets, so a popped register names the slot it came from -
+returned the tag for frame+0xf18 = sp0-0xe8 for A's `pop esi`. With pop=0 the machine lands exactly
+where the unit's fixed slots say and the state is clean. So a seed that answers a callee chooses
+the callee's calling convention, and it must match what the unit models.
+
+### Found and deliberately NOT shipped
+
+`tools/cow/rise` lowers 102d481d's deep pushes onto slots the machine does not use: `102d4885 push
+esi` and `102d4899 push ebx` are both modelled at sp0-0xf4, the same slot as `102d4856 push esi`,
+so the unit writes the entry ebx over the word the machine keeps `self` in. Correcting the slots
+(verified with the tag probe) makes the deep states agree on ebx and moves the blame down the
+chain, but the whole deep-pop family is needed with it, and half of it COSTS this row coverage
+(186 -> 142). Left for the lifter, with the measurements:
+
+    machine, arg2==4 deep path:  pop ecx <- sp0-0xfc, pop ebx <- sp0-0xf8 (= self),
+                                 pop edi <- sp0-0xf4 (= self), pop esi <- sp0-0xf0 (= in_edi)
+    unit at HEAD:                ebx <- sp0-0xf4, edi <- sp0-0xf0, esi <- sp0-0xec
+
+`leave` at 102d4ba5 discards the frame, so none of it shows at the return address or in esp - that
+is why 2000 fuzz states, none of which gets that deep, never reported it.
+
+### Where 102d481d stands
+
+weak/pass, 186/340, clean 551, unit == record src. The 154 remaining sites are one stretch from
+102d4953 to the epilogue, all gated on the deep-push fidelity above plus filling the second
+object's vtable (`[ecx+8]` at 102d4b42) and the array the loop at 102d4b33 walks.
+
+### New tool
+
+`tools/cow/cow_row_state.py` - one row, every way of looking at it, all read-only: `grade` (with the
+chunk fix), `pins`, `sites`, `unreached`, `tags` (the frame-tagging instrument), `rec`, `lane`.
