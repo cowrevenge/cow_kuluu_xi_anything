@@ -5562,3 +5562,61 @@ when it overrides the guard) so a seed can be aimed at the blocks blocks_missing
 taking `cases[:N]` in case order - with a row budget that punishes large seeds, ordering is the whole game.
 `COWDIFF_PINS=1` is the companion: it is the only per-pinned-state diagnostic that does not make the row's
 verdict inconclusive.
+
+
+## An ebp-anchor in rise that measured inert, and the PINFIX repair that measured harmful
+
+Two ideas tested to a verdict today, both killed by measurement rather than by opinion. rise.py was patched,
+probed, and **restored** (`git checkout --`, verified clean); `src/lifted` was never left holding a mutant and
+the lifter stamp never shipped.
+
+**The idea:** rise.py:6028 anchors the guest's esp in every `cow_entry_fix` case (`fixes = ['g->esp = ...']`)
+but never ebp, so a block whose code walks `[ebp+0x70]` runs on whatever register the state carried - and the
+harness *mutates* pinned states. 8 of 69 sampled units already emit `g->ebp = sp0 - 4u` by accident when a
+location happens to route through `sets`, which said the mechanism was legal and simply unfinished.
+
+**The mechanism, proven:** the A/B (pristine rise vs patched rise, same entries, both into build/) came back
+`unexpected changed lines across the tree = 0` - the patch only ever *adds* `g->ebp =` lines: 100575a0 +116
+(exactly its guard-refused count), 1032104e +43 (exactly its refused count), 1031b269 +1, control 10001070 +2.
+
+**The value, refuted:** graded through the committed path against its real 117-state seed, 100575a0 came back
+**identical** - `blocks 280/429 -> 280/429, clean 33 -> 33, tier weak -> weak`. The states already carry ebp in
+their own `regs`, so nothing was waiting on the anchor. An idea that is mechanically perfect and worth zero is
+still worth zero: **do not relift 21k units for it.**
+
+What 100575a0 actually needs, measured with `COWDIFF_PINS=1` (cowdiff.c:3866 - the only per-pinned-state
+diagnostic that does not poison the verdict): of its 117 hand-authored block states, **12 come back clean, 62
+fault c0000005, 42 e000000e**, and `bad=` clusters at 00000000 x54, 00000036 x23, 000000d8 x15 - words that
+should hold objects and hold 0. It is also capped twice over: clean=33 is far under GOLD_CLEAN(100), so even
+full coverage would not make it gold. This is per-state pointer work, one state at a time.
+
+**PINFIX bulk repair: measured harmful.** cowdiff prints a repair recipe per faulting state (`PINFIX <e> <st>
+mem=<addr> span=<n> frame=<f> heap=<h>`, cowdiff.c:3871). Applying all 42 of 100575a0's mem recipes at once
+(42 pins, all `&heap+0x2000`) gave:
+
+    blocks 280/429 -> 138/429      clean 33 -> 8      (reverted with git checkout)
+
+Because a word that reads 0 and faults is very often a **count**, not a pointer - `for (i=0;i<[edx+0x38];i++)`
+vs `mov ecx,[edx+0x36]` - which is exactly forest.py's own rule about leaving undereferenced fields at zero.
+The harness's own repair is deliberately narrow for the same reason (only the first REPAIR_MAX faulting states,
+and kept as random states nobody can book). tools/cow/cow_pin_repair.py now **refuses --apply without --slot**:
+one recipe, re-grade, revert what does not rise.
+
+**Three instrument/process traps, each of which produced a false number before I caught it:**
+
+1. **`COW_LIFT_SRC` scratch grading is not comparable for heavy rows.** A *pristine* scratch tree and a patched
+   one both returned `timeout, clean=201, states=0` - identical. Without that control I would have blamed the
+   patch for a scratch-path cost. (rise --out also does not write the layout files the prover prepends, so
+   `lifted_bridges.c` / `lifted_addresses.h` must be copied into the scratch tree or the row books
+   `build_exception`.)
+2. **`lift_proof` SKIPS any entry that already has a verdict in `--out` unless `--rerun`.** My probe reused its
+   own scratch file and handed me `clean=201, states=0` four times running, seed present or not. Any scratch
+   grade must delete its out file or pass --rerun.
+3. **A forest seed costs this row its budget where 117 hand states do not**: 9 forest states -> `timeout,
+   states=0`, while the 117-state seed runs in budget (`states=199`). Forest's states are individually
+   expensive on this unit (deep walks through the self-similar object), so "prune to a few blocks" is not a
+   general budget answer.
+
+**One thing I broke and fixed:** running cow_forest on 100575a0 clobbered - and a later cleanup *deleted* - that
+row's tracked 117-state seed. `git checkout -- cow/seeds/100575a0.json` restored it (verified: 117 states,
+entries at 100575cf/5e2/5f8...). The rule is git checkout, never the `.bak` forest leaves beside its output.
