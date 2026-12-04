@@ -5978,3 +5978,41 @@ by `PINFIX ... heap=009b0000`). So when a memory diff says `other`, it is saying
 memory"* - a materially different diagnosis from "some mystery region", and it changes which of the 6,316 B of
 memory rows are unit bugs versus repair-synthesised-state artifacts. Fixing it is a one-line `region_class`
 case in cowdiff.c, which is a JUDGE_FILE - so it is an ask, not a patch.
+
+
+## Reading the reference against the unit: two hypotheses killed on 102bb630, and the method that killed them
+
+The technique worth keeping: `trivial_audit.body_index()` gives the **original** body (the instrumented reference
+that `cow_a_<entry>` is compiled from), so a memory diff can be debugged by putting the reference's own
+lowering next to the unit's and reading them against each other - instead of theorising about what the unit
+"probably" got wrong. That is how this row's two leading theories were killed in four probes.
+
+**Theory 1 - NaN payload propagation.** The row's single divergence is `@00ab0278 A=ffc00000 B=fffffffd`, both
+NaN, and the unit lowers `fadd m32` with bare C while the popping form goes through `cow_faddp`. Routed the three
+stores of the chain (`src/lifted/cow_102bb630.c:434/436/438`) through `layout/x87.h cow_fadd_m`, whose two-NaN
+rule is explicitly measured. **Identical failure.** Reverted by the script itself.
+
+**Theory 2 - a stale FPU control word.** Found the real structural difference between the two sides: the
+reference rounds with `fr_cw(x87_cw, …)` on its **local** control word (loaded once by `X87_LOAD`, written back
+only at a sync: `g->fcw = (uint16_t)x87_cw`), while the unit rounds with `fr(g, x)` = `fr_cw(**g->fcw**, x)` - the
+*live* Guest field (`runtime/guest.h:210`). If a callee ran `fldcw`, the two would round differently from that
+point on. Checked it: **zero** `fldcw`/`fnstcw`/`x87_cw =`/`g->fcw` events in the original's 1,556 lines for this
+function, and **zero** in all three callees (`102b4470`, `102bc2d0`, `10312cd0`). Both sides therefore see the
+same control word, and the difference cannot be showing up here. (It is still a real hazard for any unit that
+calls something which changes the rounding mode - the model freezes it at entry, the lift reads it live. Worth a
+look some day, not this row.)
+
+With those gone, the two implementations are seen to be **arithmetically the same shape**: both `double`, both
+`fr_cw` after the multiply and again after the add, both store `(float)`. What is left is auditing the fused
+chain's *rounding count and provenance* - the unit's `d74`/`d75`/`d76`/`d77` reuse versus the reference's
+push/pop evolution instruction by instruction (the reference sequence at `generated/all/funcs_048.c:28118-28151`
+is the ground truth to match). That is careful reading work for 969 B; I stopped rather than spend the turn on it.
+
+**102d2440 (477 B), same method, first pass:** the reference body has **no** mention of `0x1001e428` and the unit
+never writes a `COW_IMG` constant, so the store address is computed at run time, not emitted as a literal. What
+the unit *does* do is repeatedly store float immediates at `sp0 + 4u` (`0x3dcccccd`=0.1f, `0x419d94ec`,
+`0x45100000`, `0x42c00000` - the model of `mov dword ptr [esp+4], imm32`), and the trace showed side B finishing
+with `eax=00cc3a30` (a stack address) and `last=1001e42b` - i.e. B **executing inside the image** where A ended
+on the stack (`last=00cc37bc`), with both sides storing once to that code word and disagreeing on its value
+(0 vs 5). That is a pointer/arithmetic divergence in a control-flow position, which is the most interesting kind
+of bug in this corpus and the next thing I would read.
