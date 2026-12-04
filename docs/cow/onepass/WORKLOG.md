@@ -6091,3 +6091,27 @@ earlier and more targeted: a `COWDIFF_TRACE_VALUES=<st>` that records the x87 st
 I am stopping the dive there rather than spend more of your turn generating hypotheses this pair can swallow
 whole. Both rows stay exactly where they were - `fail / why=memory`, 969 B and 477 B, no unit or seed modified -
 and the four files involved are byte-clean against HEAD.
+
+
+## The last cheap probe on 102d2440, and why "force the value and see" does not work here
+
+Tried the isolating diagnostic: replace `t16 = ecx + (rd32(sp0 + 4u) & 7u);` with `t16 = ecx;` (forcing the
+disputed mantissa bits to what side A has). If that single word were the whole story, the row should have gone
+quiet. Instead:
+
+    BASE       fail  why=memory  clean=260     (1 mismatch, first at state 14)
+    FORCED-0   fail  why=memory  clean=0       (10 mismatches, first at state 1)
+
+The value is **loop-carried**. The reference reads the slot back two instructions earlier in the loop
+(`102d25c8 mov eax, [edi+0xb8c]` → `102d25d0 mov [edi+0xb88], eax`), so overwriting it does not isolate the
+divergence - it rewrites the loop's history and every state fails. That also explains the shape of the other
+memory row, where the same address was stored to **15 times** on both sides: these accumulators are loop state,
+so a one-ULP error early is amplified rather than localised, and no value-forcing probe can be trusted on them.
+
+Conclusion for the pair, and I am calling it: 102bb630 (969 B) and 102d2440 (477 B) are each **one float value,
+differing in the low mantissa bits, inside a loop-carried accumulator** - three theories killed with evidence
+(NaN payload, stale control word, folded-away `xor ecx, ecx`), and the remaining two cheap probes
+(forcing bits, restoring the zero) both graded byte-identical or worse. Localising it needs the x87 stack per
+site on both sides, which the harness does not currently expose at all (it reports values only where the two
+sides already disagree). Until that exists, these 1,446 B are correctly parked rather than unsolved-by-lack-of-trying,
+and the rows are unchanged: `fail / why=memory`, unit and seed byte-clean against HEAD.
