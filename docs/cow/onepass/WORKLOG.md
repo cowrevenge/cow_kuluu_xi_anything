@@ -5398,3 +5398,68 @@ NO SAFE TARGET FOUND for the 2-word call, and the near misses are instructive - 
 
 DO NOT set LEAF to any ret 8 address listed above. A bad target reproduces exactly the artifact I have already written two corrections about, and the row would then book a verdict about the pin instead of the unit. 10245db0 stays at the booked silver 29/30 (1293fa24f), one site from gold, waiting on a properly filtered ret 8 leaf. Tree clean, judge bc154ee97832 untouched, nothing launched, no judge or lifter file edited.
 
+
+
+## 10245db0: what the last site actually is (three of my beliefs were wrong)
+
+Ran the seed experiment to exhaustion and reverted it (`git checkout`, tree clean). The row is
+**not** one seed tweak from gold, and the reason is worth more than the 71 bytes.
+
+**The site I chase is the FIRST `call edi`, not the second.** Judged with COW_SITES_DIR +
+COWDIFF_UNREACHED=1, `build/blocks_missing.py 10245db0` gives three addresses: 10245dc8, 10245dca,
+10245dcc. The disassembly (build/dis_at.py 10245db0 34) says what they are:
+
+    10245db0 push esi ; mov esi,[esp+8]        ; esi = arg1, THE object
+    10245db5 push edi ; mov edi,[0x103291c8]
+    10245dbc mov eax,[esi] ; push 0 ; push eax ; mov [esi+8],0
+    10245dc8 call edi                          ; <-- unreached
+    10245dca test eax,eax                      ; <-- unreached
+    10245dcc je 0x10245de5                      ; <-- unreached
+    10245dce push ebx ; mov ebx,[0x103290f8] ; 10245dd5 push 1 ; call ebx
+    10245dd9 mov ecx,[esi] ; push 0 ; push ecx ; call edi   ; 10245de0 test eax,eax ; jne 10245dd5
+
+So everything from the first call onward is dead, and my earlier note that the missing site was the
+`call edi` at 10245dde was about the *second* one - which the 10245dd9 block state does reach.
+
+**The two IAT slots are named imports, not object pointers.** build/iat_who.py reads the import
+directory of the real byte source (generated/FFXiMain.unpacked.dll; the .retail.dll stub has
+SizeOfRawData 0 and tells you nothing):
+
+    0x103291c8 = KERNEL32.dll!WaitForSingleObject      (the first call edi)
+    0x103290f8 = KERNEL32.dll!Sleep                     (the loop body)
+    0x10329104 = KERNEL32.dll!CloseHandle               (matches the lift's own comment)
+
+The unit is therefore a **wait-and-retry loop**: WaitForSingleObject(h, 0); if it says "not ready",
+Sleep(1) and wait again until it says ready, then CloseHandle. The harness models both imports
+for real - sh_WaitForSingleObject (runtime/portable/k32_io.c:685) over the kobj handle table
+(k_wait returns K_WAIT_FAILED for a handle that names no object, kobj.c:336/345).
+
+**Which is why no state can close it.** To reach 10245dc8 the call must run; to leave the loop the
+second wait must answer differently from the first. Nothing inside the unit signals the object, and
+the harness's documented policy is *one thread alone* - cowdiff.c:1448-1457 answers CreateThread
+itself and never starts a thread inside a state ("What the thread would have done is the start
+routine's own unit and is judged there"), with COW_MAX_SLEEPS = 16 (cowdiff.c:1434) capping the
+loop. A wait loop that ends only when another thread signals is not expressible as a state. This is
+the same family as the WS2_32!recv row: it needs a stub-capability decision, not a seed.
+
+**Callee-saved block inputs come from the STACK, not from `regs`.** The unit's own
+cow_entry_fix shows it: `case 0x10245dd9u: ... in_ebx = rd32(sp0 - 0xcu); in_edi = rd32(sp0 - 8u);
+in_esi = rd32(sp0 - 4u); g->ebx = ...; g->edi = ...; g->esi = ...` - the pushed esi/edi/ebx are
+taken from the stack slots where the prologue left them, and the state's `regs` for those names are
+IGNORED. My `regs edi/ebx = image+leaf` edits were therefore no-ops, and forest.py's four duplicate
+`frame / 0xff4` pins on these states are the fingerprint of the real lever: since `frame` bases at
+sp0-0x1000 (cowdiff.c:2300), frame+0xff4/-0xff8/-0xffc are exactly the ebx/edi/esi slots. A future
+attempt must write those three WORDS (mem pins accept `&region+off` tokens, so `&heap+0x2000` for
+esi and a verified callable for edi), not the registers.
+
+**My rewrite regressed it, so it is gone.** Prepending `@heap+0x3000` as args[0] (the theory that
+arg1 had to differ from self, from reading the lift rather than the bytes) moved the row 29/30 ->
+27/30 and clean 470 -> 478; `mov esi,[esp+8]` makes arg1 the object, so splitting it from self
+starved every dereference. Pruning 9 states -> 4 cost the same two sites. Both reverted.
+
+**And my leaf finder is unsound - do not trust its output.** build/find_leaf2.py rejects 0xE9/0xEB
+but not the jcc range 0x70-0x7F, so both candidates it "accepted" have taken jumps *past* the body
+it verified (0x1010e680: `74 0b` from offset 8 lands at 19 of an 18-byte body; 0x10005080: `7c 05`
+lands past offset 17). They would have been called as if they were leaves. Any stack-slot callee pin
+has to come from a finder that also rejects a taken jcc leaving the body - which is the same hole
+that produced the two esp-drift corrections earlier today.
