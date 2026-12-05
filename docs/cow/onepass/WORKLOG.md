@@ -8568,3 +8568,60 @@ The fuzz hands them a random ebp, so they fault on the first instruction, foreve
   dropped rather than built on: the only callees before those stores are 0x1016fa20 (no fldcw anywhere) and
   0x10311c6c, which is fnstcw / fldcw / fistp / fldcw - a save, a set and a restore, symmetric on both sides.
   It stays a candidate (build/rise_try/cow_1016e930.c), not a committed unit.
+
+## 86. A switch to say "this frame lives in guest memory" (rise.py + cow/rise_guest.json): 0x101bc100 fail -> pass, 0x1031de3a fail -> silver
+
+0x1031de3a (worklog 85) was the row that named the class: it pushes esi/edi, hands `lea`-ed pointers into its
+own frame to a callee that stores through them, so its `pop esi` returns what the CALLEE left - and a unit that
+keeps that save in a C local cannot. rise already knows how to put a frame in guest memory
+(`Lifter(img, entry, guest=True)` -> `cow_frame(...)`), but it only ever ASKS when the C-locals lift RAISES
+(rise.py:4700). These rows do not raise: they lift perfectly and are wrong in one word that only the judge
+sees. So the question gets asked when the JUDGE says so, through a per-entry list:
+
+    cow/rise_guest.json          {"entries": ["10151e40", "101bc100", "1031de3a"]}
+    rise.py  for guest in ([True] if _guest_forced(entry) else [False, True]):
+
+built by build/patch_rise_guest.py (rise.py is CRLF) and managed by build/rise_guest.py. Per entry, so nothing
+else changes; each named entry re-lifts and re-proves like any other lifter change.
+
+What it bought, on units that had never been installed before (all still candidates in build/rise_try - a unit
+is only booked when it is gold):
+
+| row | before | after |
+|---|---|---|
+| 0x101bc100 (888 B) | `fail why=edx`, clean=659 | **pass**, 178/317, clean=1587 (and 293/317 with the seed below) |
+| 0x1031de3a (305 B) | `fail why=callee-saved register`, clean=994 | **pass**, 80/95, clean=996 |
+| 0x10151e40 (699 B) | `fail why=memory`, clean=150 | `fail why=memory`, clean=377 |
+| 0x102cc6d0, 0x102cea40, 0x1016e930 | `fail why=memory` | unchanged (0x1016e930 already had `cow_frame(g, sp0, 268u)` - its problem is not the frame's location, see below) |
+
+Tested the same way and taken back OFF the list because they moved nothing: 0x102cc6d0, 0x102cea40,
+0x1016e930, and the four `noisy` rows (0x10316696, 0x10319fc8, 0x1031b616, 0x10320a3b - `noisy` is the harness
+disagreeing with itself, which no frame mode answers) and 0x100acea0, 0x10305638. A switch that is a list is
+only worth having if entries are put on it by measurement and taken off it by measurement.
+
+The 0x101bc100 edx case is the clean proof of the mechanism: the row's `call 0x101bb070` is a callee that reads
+`[esp+0x14]` and `[esp+0x16]` - ONE AND TWO WORDS BEYOND the single argument it was given, i.e. the caller's
+frame, which the original had just filled byte by byte (`mov [esp+0x10], bl / [esp+0x11], bh / [esp+0x12], al /
+[esp+0x13], ah`) before pushing it. With the frame in guest memory the callee reads what the original wrote;
+with C locals it read what the harness had planted, took a different branch, and came back with a different
+edx. Two rows, one switch, both classes closed.
+
+Then coverage, with `--pin-entry` states (build/mk_frame_seed.py --entries-only): 0x101bc100 went 178/317 ->
+**293/317** (780 states, cow/seeds/101bc100.json) and 0x1031de3a sits at 80/95. What is left on 0x101bc100 is
+24 sites in two blocks (`and ecx,3 / rep movsb / pop x5 / ret 0xc`) that are NOT in the unit's
+`cow_entry_fix` list at all and are not even in its `unsupported` comment - the under-said entry fix, already
+on the ask list. `samecrash=2739` in that PASS line is why so much coverage was creditable at all.
+
+Two things that did NOT work, recorded so they are not re-tried:
+
+- **Bare pinned entry states still break 0x1031de3a** (`--bare`: the state names only the block, no regs, no
+  mem, letting `cow_entry_fix` say everything). It still comes back `why=st0`: the block entered at
+  `1031de8f: fldcw word ptr [ebp-0xa4]; wait; ret` has the x87 state wrong at that block. So that row is 15
+  sites from gold and the 15 need the same x87-at-block-entry work as the FSW ask - not more states. Its
+  committed best remains: no seed, guest-frame unit as a candidate, 80/95 clean=996.
+- **0x1016e930's three float words are not the frame's location.** It already lifts with
+  `cow_frame(g, sp0, 268u)`, and forcing guest mode changed the file by 0 bytes. What is left there is a
+  callee (0x1016fa20, called with four `lea`-ed frame addresses) filling slots that the unit then reads from
+  somewhere else - i.e. which SLOTS stay memory, not where the frame is - and the only evidence the harness
+  gives (both sides record ONE store of the same 0xffc00000 to the differing word, whose final contents are
+  0x00ffc000 and 0x007fc000) does not name the writer.
