@@ -90,7 +90,7 @@ try:
 except (OSError, ValueError):
     pass
 
-PROMPT_VERSION = "p4"         # bump when the prompt changes materially: parked units become eligible again.
+PROMPT_VERSION = "p5"         # bump when the prompt changes materially: parked units become eligible again.
                               # p2 = the x87 helper menu (x87_menu), which the nocompile class was missing
                               # p3 = the menu became PROTOTYPES parsed from the headers, the integer
                               #      arithmetic joined it, and assemble() finally includes cow_rise.h so
@@ -107,6 +107,26 @@ PROMPT_VERSION = "p4"         # bump when the prompt changes materially: parked 
                               #      being wrong about the function, so the bullet the p3 menu left out names
                               #      them. It re-opens the 74 prompt-owned parks (40,175 B); the 183
                               #      `no clean state`/`noisy` ones stay parked, as park_holds insists.
+                              # p5 = what the compiler objected to AFTER p4, read the same way out of the
+                              #      newest drafts of the 8 live nocompile parks (11,112 B) by
+                              #      build/nocompile_words.py. Four separate causes, none of them the model
+                              #      being wrong about the function:
+                              #        C2065 `local_28` (0x1000e250, 2,611 B) - the p4 bullet named Ghidra's
+                              #          VALUE names but not its spellings of the FRAME and of CODE
+                              #          ADDRESSES, and the prompt shows 43 `local_NN` occurrences to that
+                              #          model. The bullet now covers local_NN, param_N, in_AL, unaff_EBX,
+                              #          DAT_, PTR_, LAB_ and caseD_ and says what to write for each.
+                              #        C2018 unknown character `0x60` (0x1016e930, 1,967 B, THREE rounds) - a
+                              #          markdown backtick inside the model's own fenced block. Not a prompt
+                              #          problem at all: extract_unit now strips the ticks that survive
+                              #          mask_code, so a tick in code position is removed and one inside a
+                              #          string literal, which may be data, is kept.
+                              #        C4013 `cow_fsqrt` (0x10070820) - the model reached for the correct
+                              #          name and the harness had no model for x87 FSQRT anywhere in the
+                              #          tree. It lives in layout/x87.h now and is printed in the menu.
+                              #        C2065 on `edi` and `cl` (0x102cf0a0) - the p4 bullet listed three
+                              #          registers as examples; a model reads three as an exemption list.
+                              #          The bullet now names all of them, byte halves included.
 # Tiers that are NOT an answer about the unit. `error`/`none` is the server or the prover saying nothing;
 # `cut_off` is a reply the server stopped mid-unit (see run_batch's cut-off rule). None of them may be
 # counted as an attempt, spent against the attempt cap, or used as a park reason: a function cannot be
@@ -814,8 +834,13 @@ THE GUEST MODEL
   the registers are `g->eax`, `g->ecx`, ... Declaring a variable twice is a compile error and the unit is
   thrown away unread.
 - THE COMPILER DISCARDS A UNIT FOR A NAME, so check these four before you answer. (1) A register is not a
-  variable: `g->eax`, `g->ecx` - never `eax`, `ah`, `sw`, and never a name you invented for one (`edx_val`,
-  `ecx_val`). Want a short name? Declare it: `uint32_t edx = g->edx;`. (2) Every local is declared with a type
+  variable, and there is no exemption for the ones not listed: `g->eax`, `g->ebx`, `g->ecx`, `g->edx`,
+  `g->esi`, `g->edi`, `g->esp`, `g->ebp` - never a bare `eax`, `ebx`, `ecx`, `edx`, `esi`, `edi`, `esp`,
+  `ebp`, `ax`, `bx`, `cx`, `dx`, `ah`, `al`, `ch`, `cl`, `dh`, `dl`, `bh`, `bl`, `si`, `di`, `bp`, `sp`,
+  `sw`, `cw`, `eip` or `ip`, and never a name you invented for one (`edx_val`, `ecx_val`, `s_val`,
+  `sock_ptr`, `bytes_left`, `offset`, `remaining` - all of these are on the pile of units the compiler threw
+  away unread, read out of the batch logs by build/nocompile_words.py). Want a short name? Declare it:
+  `uint32_t edx = g->edx;`. (2) Every local is declared with a type
   before its first use; nothing else is a name here, and no GCC builtin is either. (3) Call only the helpers
   printed below with exactly the arguments their prototype shows - `cow_thiscall(g, target, self, nargs, ...)`
   takes five before the varargs - and a helper you did not see printed, like `cow_fdiv_m`, does not exist.
@@ -998,7 +1023,7 @@ def _protos(rel, names=None):
 GUEST_HELPERS = ("rd8", "rd16", "rd32", "wr8", "wr16", "wr32", "rdf32", "rdf64", "wrf32", "wrf64",
                  "fr", "fpush", "fpop")
 X87_OPS = ("cow_x87_quiet", "cow_fmul_m", "cow_fmul_r", "cow_fadd_m", "cow_fadd_r", "cow_faddp",
-           "cow_fsub_m", "cow_fsub_r", "cow_fchs", "cow_fsw", "cow_fscale",
+           "cow_fsub_m", "cow_fsub_r", "cow_fchs", "cow_fsw", "cow_fscale", "cow_fsqrt",
            "cow_f2bits", "cow_bits2f", "cow_bits2d", "cow_ret_float", "cow_take_float")
 INT_OPS = ("cow_divu", "cow_modu", "cow_divs", "cow_mods", "cow_divu64", "cow_modu64", "cow_divs64",
            "cow_mods64", "cow_imul_ovf8", "cow_imul_ovf16", "cow_imul_ovf32", "cow_mulu", "cow_muls",
