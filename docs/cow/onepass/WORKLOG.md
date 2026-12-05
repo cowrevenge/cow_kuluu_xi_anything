@@ -6704,3 +6704,62 @@ rewrites a tracked file now writes a temp file and `os.replace()`s it.
 **Standing, from this turn**: for any `hang` row, run `build/self_ab.py` first. Original-vs-itself
 finishing while the plain run hangs means the loop is ours and is worth reading; if --self hangs too,
 the state is one the machine cannot leave and no unit change will help.
+
+
+## 2026-12-05 (late 3): the fail class is NOT latent UB, and a probe is not a free observer
+
+Three things, all through the committed path, all restored.
+
+**1. `init_sweep` over the fail class: 0 conversions.** The 10306a9d investigation left a hypothesis -
+a unit that reads a local no path assigned can spin forever on stack debris - and the same shape would
+explain a value mismatch. `build/init_sweep.py --class fail --limit 8` copies nothing: it initializes
+every bare `uint32_t` local to `0u` in the real file, grades through lift_proof, and restores.
+
+    102bb630  (969 B, 251 locals)  before fail/memory clean 522  -> after IDENTICAL (fail/memory, 522)
+    102d2440  (477 B, 199 locals)  before fail/memory clean 260  -> after IDENTICAL (fail/memory, 260)
+    102ef267  (37 B,   9 locals)   before fail/no clean state    -> after IDENTICAL
+    10305638 / 100acea0 / 10071e90 / 10317730 / 1020f210: no bare locals at all (rise already initializes
+    them, or the unit has none) - so the shape is not even present in half the class.
+
+**The memory/fail class is a value disagreement, not undefined behaviour.** Recorded so nobody spends
+another sweep on it. What would settle it is still the same one field: which of the unit's `wr32` sites
+wrote the differing word (per-site store logging, ask #2).
+
+**2. A probe is an observer that moves the thing it observes.** To try to get that answer without
+touching a judge file I wrapped the unit's own `wr32` in a logging call (`build/wr_probe.py`, prints
+`__LINE__`/address/value for the reported word). Result: the row changed under me - first mismatch moved
+from **state 117 to state 7**, clean went **522 -> 0**, and the reason changed from `memory` to `fault`
+(c0000005). Adding one static function to the TU is enough to re-decide every fuzzed path. So a
+"fixed"/"passing" result measured with a probe in the unit is not a result at all, and the row's own
+verdict was never in question: `git checkout` restored it and the record is back to 1 mismatch at state
+117, clean 522. If a probe is used at all it goes in a scratch tree and the row is re-confirmed
+afterwards through the committed path.
+
+**3. 10323f62 (120 B, silver 36/43): the import-answer recipe was right, the frame check stopped it.**
+Read the machine (build/dis_at.py 10323f62 96): the seven unreached sites are a straight run
+
+    10323f8b or word ptr [esi-2],0xffff   ...  10323f9c call dword ptr [0x103292c4]
+
+and the call target is an IMPORT IAT slot whose `judge2.import_pops()` entry is **pop 20** - exactly the
+five pushes before it (`push ebx / [ebp-0x28] / [ebp-0x2c] / [ebp+8] / eax`). So the state's own stub
+table can answer it on both sides, the same mechanism that made 10245db0 gold, and `lift_proof`'s
+booking gate accepts it because the pop equals the judge's number. `build/mk_10323f62_seed.py` built two
+block-start states (there is no `cow_entry_fix` case for 10323f86, so the start is 10323f71/10323f7d)
+with `[ebp+0x10]` pinned so `esi = 2*ecx + ebx` lands in the committed heap.
+
+Both ran (states 2010 -> 2012) and neither reached the sites. `cow_row_state pins` said `afault
+code=c0000005 bad=00000000`, and `build/trace_pins.py` - same merge, then COWDIFF_TRACE over the pinned
+states only - said why:
+
+    [recomp] FATAL at 10323fd9: returns from another frame        (PASS line: brokeframe=2)
+
+i.e. the state walks the path, gets answered, and then the epilogue (`lea esp,[ebp-0x38]` / `pop`x3 /
+`leave` / `ret`) comes back to the harness from the wrong frame, so the judge refuses to call it clean.
+**Named next step for this row**: it is not the branch and not the call - it is what the block-start
+state must leave at `[ebp+4]` (the return-address word) and in `ebp`, so the `ret` lands on the
+harness's own return stub the way the clean `10323fa2`-and-later states do. Two states to re-cut, 120 B.
+
+Tooling added this pass (build/, uncommitted by design): `init_sweep.py` (class-wide initialization
+experiment with restore + an empty-file guard), `wr_probe.py` (kept as the worked example of probe
+perturbation), `trace_pins.py` (merge candidate states, trace the pinned states, restore).
+
