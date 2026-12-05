@@ -7625,3 +7625,34 @@ clean state because a callee dereferences an object graph nobody has built. That
 lane (it synthesises those graphs) rather than for more hand units.
 
 authoritative accounting: gold 19964 / 3,103,669 B / 98.819%
+
+
+## A screen that says which parked rows a hand unit can win at all (gold still 19964 / 98.819%)
+
+`build/screen_parked.py` (new) classifies all 60 no-unit rows from the metadata BEFORE a grade is spent, on
+the two properties that actually decide whether a hand unit can reach a clean state:
+
+    TRY 30 rows / 15,049 B | RANGE-KNOT 29 rows / 2,979 B | SUBSYSTEM 1 row / 217 B
+
+**29 of the 60 parked rows (2,979 B) are `no_ret_in_body`** - fragments of somebody else's function that never
+return and leave through a jump into another entry. No unit can win those: 10324742 proved the mechanism, the
+recompiler lowers those exits as a direct host call to an address that is not an entry of its own, and the
+harness dies with COW_EX_NO_TRANSLATION. That number is worth having straight, because those rows look like
+hand work in the byte tables and are not. `10326e60`/`1032708c` are two of them (identical six-call shape,
+`rets=[]`), which is how I stopped attempting them.
+
+What is left in the TRY list is dominated by rows too big to hand-model (2,689 B at 819 instructions, 2,110 B
+at 661, 1,920 B at 595), and the x87/vector walls the screen does not score. So the screen also tells me the
+honest shape of the remaining hand lane: a handful of 100-400 B rows, each needing its own state graph.
+
+## A caution about my own archive: 10128507 did not reproduce
+
+I restored `cow_10128507.c` and its seed generator from `docs/cow/onepass/handunits/` expecting the earlier
+`20/20 pinned states clean`, and got **clean=0, asym=45, afault=2025** instead. So the archived unit+generator
+pair is not the combination that produced that result - one of the two is an earlier revision. Treat the
+archived 10128507 pair as a starting point that must be re-derived, not as a cached near-gold; the unit itself
+is still right about the three things that row is tricky about (it pushes 3 registers and pops 4, so its
+return address is `rd32(sp0+4)`; it keeps its loop counter and limit in the CALLER'S argument slots; and
+`movzx ax, byte[...]` leaves the caller's stale upper 16 bits of eax for the following `neg`/`sub`).
+
+authoritative accounting: gold 19964 / 3,103,669 B / 98.819%
