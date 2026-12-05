@@ -8215,3 +8215,112 @@ the third allocator window in it, i.e. on side A the value that `pop ebx` reads 
 callee's fault, since every callee is gold (0x102dd629 251/251, 0x10311bfb 7/7, 0x10317843 37/37, 0x102d31ed
 16/16, 0x102dd8e6 34/34). Compare the unit's `wr32(sp0 - 0x4cu, in_ebx)` / `loc_4c = rd32(sp0 - 0x4cu)`
 against `generated/all/funcs_049.c` f_102e0ad0's `push ebx` at 102e0add and its `pop ebx` at 102e0e68.
+
+
+## 81. 102e0ad0 to gold by laying the SECOND vtable; CharNextA is not a decision; the state-cap lottery
+
+**102e0ad0 (930 B) is GOLD** - 320/320, clean 134, afault 0, booked after three identical grades
+(`record src == file on disk: True`). Seed only; the rise unit was never touched. It went weak 29/320 ->
+silver 314/320 -> gold 320/320 in one session, and the whole thing was one missing pointer.
+
+### the row calls through TWO vtables and only one was ever laid
+
+    102e0d1c mov ecx, [ebx]      ; [self+0] -> B   (the mesh side)
+    102e0d1e mov eax, [ecx]      ; [B+0]           = the vtable POINTER
+    102e0d26 call dword ptr [eax + 4]              ; the first virtual, 3 stack args
+
+    102e0dec mov ecx, [ebx + 4]  ; [self+4] -> A   (the skeleton side)
+    102e0def mov eax, [ecx]      ; [A+0]           = the SECOND vtable pointer
+    102e0df5 call dword ptr [eax + 8]              ; never laid, by anyone
+
+The seed pinned `[B+0] -> VTB`, `[VTB+4] -> FAKES`. Nothing pinned `[A+0]`, so the second target came out of
+the fuzzed heap: 0 for most states (that is the 98 `FATAL at 00000000: indirect call/jump to an address with
+no translation`), and for one corpus child it happened to be **a real host thunk** (`fff00a50`), so a genuine
+shim ran with arguments neither side agreed on and the row came back
+
+    COWDIFF FAIL 102e0ad0 1 mismatch(es), first at state 220 (callee-saved register) ... reg=ebx 009b9000/11223344
+
+which is exactly what I had been calling "an original path that leaves the third allocation window in ebx".
+It was not a unit bug at all: an unanswered dispatch slot is a **state-design** hole that *presents* as a
+model bug, and it will keep presenting that way on every row with more than one virtual. Two rules:
+
+- A row with N indirect calls needs N laid dispatch chains: the object's slot, the vtable POINTER, and the
+  slot inside the table. `[X+0] = &table` and `[table + k*4] = FAKES` are two different pins and the pointer
+  one is the one people forget (I read the unit's `rd32(rd32(rd32(self+4u)) + 8u)` and still pinned only two
+  of the three levels).
+- Order matters inside a state's `mem` list: a `bytes` pin that comes AFTER the slot it covers overwrites it.
+  My first attempt put `zeros(VTB, 0x40)` after `[VTB+4] = FV` and the vtable answer vanished (the tell was
+  `code=e000000d` with `eax=009b4800`, i.e. the table address itself being called).
+
+What made this findable rather than guessable: `build/callpair.py` prints the two sides' per-state call logs
+side by side (the arg tuples differed in exactly the positions the stale register file explained), and
+`build/fnrange.py` greps the recompiler's lowering **restricted to the function's own address range** -
+`build/show_fn.py` returns the whole emitted blob, which runs past the last reachable block into blocks the
+recompiler attached to the *following* function, and that misled me into "proving" the original wrote its own
+callee-saved save slots. It does not: inside `[102e0ad0, 102e0e72)` the only references to the three save
+slots are the push and the pop.
+
+### `[0x10329370]` is CharNextA - answering it is answering the cursor
+
+The 1000e250 tail's nine `push eax; call [0x10329370]; mov [esi], eax` sites look gated on a decision. They
+are not: it is `runtime/portable/ole.c:139` -
+
+    static void sh_CharNextA(Guest* g) { RET(rd8(ARG(0)) ? ARG(0) + 1 : ARG(0), 1); }
+
+the character advance that walks the token. Stubbing it with a constant answer pins the cursor to one address
+and every state spins into the per-state budget (`code=e000000e`; `build/lastsite.py` showed the whole family
+stopped at `1000e2b1/1000e2bc call dword ptr [0x10329370]`). The arms come out of the **shape of the line**
+instead: the doubled-quote arm needs the token to begin with two quotes and `0x1000eec0` to answer 0. Three
+states do six of the nine sites in isolation (`QUOT "abc = ''"` at compare patterns 3 and 11).
+
+### PIN_STATES_MAX makes state ORDER load-bearing, and early order is the corpus's seed
+
+`lift_proof` compiles `load_seeds(entry)[:1536]` and the row keeps clean states as corpus parents and mutates
+them, so a file already at the cap cannot simply grow:
+
+| what I did to 1000e250's 1578-state file | blocks |
+|---|---|
+| (committed, unchanged, re-verified twice) | **887/945** |
+| + 42 QUOT states at the FRONT | 882/945 - gained `1000e591..598`, `1000e7bb..7c2`, lost eleven at `1000e87f..1000eb68` |
+| + the same 42 at the front, truncated to 1536 | 841/945 |
+| + 3 QUOT states at the front | 882/945 |
+| + 42 QUOT at position 1533 (inside the cap) | 887/945 - the 3 slots that fit added nothing |
+| trimmed to 1400 + 42 QUOT, to hand capacity back to `cow/seeds_auto` | 839/945 |
+
+Adding three states at the front costing eleven sites is not a property of those states; it is the parent
+selection being re-rolled. Two tools for this now: `build/append_in_cap.py` (slide a family in at a chosen
+position with the head preserved) and `build/whosite.py` (name the states whose site ring touched an address,
+so a family can be cut to the two or three that pay). Neither rescued 1000e250 this round - the committed
+1578 at 887/945 stands, and it needs 58 blocks to book its 2,611 B.
+
+### the two remaining `memory` fails are not seed work
+
+- **102bb630 (969 B)**: exactly one mismatching store (`@00ab0278`, A `-1.5f` / B `NaN`) in an x87 skinning
+  accumulate. I re-derived the frame by hand against the lowering - `sub esp, 0x78`, five pushes, `add esp, 4`
+  at `102bb6f1`, `add esp, 0x10` at `102bb7b4` - so esp = `sp0-0x88` at the reads and the unit's
+  `rdf32(sp0-0x74/-0x78/-0x70)` for `[esp+0x14]/[esp+0x10]/[esp+0x18]` are right, and `sp0-0x7c` is the ebx
+  save, correctly placed. This is a float-model divergence, i.e. the queued FSW/x87 ask, not a state hole.
+- **102d2440 (477 B)**: image word at `[edi+0xb8c]` differing by `0x05000000`; the only writer is
+  `102d260f mov [edi+0xb8c], edx` with `edx = ([esp+0x24] & 7) + ecx`, so the divergence is in the loop
+  counter `ecx`, not the float. Open.
+
+### where the bytes actually are
+
+`build/close_to_gold.py` (rows sorted by coverage fraction, hand rows excluded, using `C.state_of` exactly as
+`build/proven_c.py` does): **three** rows exceed 75% and all three are the queued asks (102f5979 22/26,
+102e74df 20/26 = CPUID/eflags; 1031b269 45/58 = FSW/x87 in `--pin-reg`). There is no near-complete row left to
+finish with states. Everything else is either the 55-row parked bucket (18,275 B - the cycle's), the
+`no clean state` class behind the same_crash ask, or a long climb on 1000e250.
+
+Two ledger traps worth naming: `cow/lift_proof_all.json` keeps records for rows that no longer have a unit
+(`grade_only 1016e930` -> `error / no_adapter` for a row whose record claims `clean=187`), and it keeps
+records that are stale by hundreds of blocks (1000e250's ledger row still says 291/945 while its committed
+seed grades 887/945, which made `build/try_seed.py` call an 841 a regression-free "IMPROVED"). Both
+`build/notgold_scoreboard.py` and `build/close_to_gold.py` read through `conveyor.load_functions()` +
+`C.state_of` so the hand rows and the dead records cannot pose as work.
+
+Housekeeping: a shell that times out does **not** kill the row exe - I found `build/lift/lift_c000.exe`
+(pid 22024) still burning 272 s of CPU from a run that had already returned `Command timed out`, holding the
+file lock so the next `drop_stale_chunk` died with `PermissionError`. After any timeout: `Get-Process lift_*`
+before concluding anything, and never trust a verdict read out of a `build/pinsmine_*.txt` that the failed run
+did not rewrite.
