@@ -38,7 +38,14 @@ static inline void* cow_ptr(CowAddr a)
 
 /* a typed view onto a static table/global at a fixed image address */
 #define COW_VIEW(type, va) ((type*)(uintptr_t)cow_ptr(COW_IMG(va)))
-#define COW_AT(type, va, index) COW_VIEW(type, va) + (index)
+/* There is deliberately no COW_AT here. This file used to define `COW_AT(type, va, index)` next to COW_VIEW,
+   and so does layout/cow_rise.h - as `COW_AT(a)`, the label a proved block starts at, in 99,561 places across
+   src/lifted. Same name, different arity, different meaning: MSVC said `warning C4005: COW_AT: macro
+   redefinition` at layout/cow_rise.h(29) on every unit that got both headers, and which expansion won was
+   decided by include ORDER, not by intent - a silent miscompile waiting for the first three-argument use.
+   Nothing ever used the three-argument form (zero users outside its own definition, searched across src,
+   runtime, layout, tools and generated), so the collision is closed by deleting the dead half rather than by
+   renaming the live one. Use COW_VIEW / COW_GLOBAL, or index the pointer yourself. */
 #define COW_GLOBAL(type, name) (*(type*)(uintptr_t)cow_ptr(COW_ADDR_##name))
 
 /* a typed view onto a handle held in guest memory */
