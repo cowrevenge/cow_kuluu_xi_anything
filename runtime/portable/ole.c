@@ -138,6 +138,25 @@ static void sh_VarUI4FromStr(Guest* g)
 /* USER32!CharNextA: code page 1252 has no lead bytes */
 static void sh_CharNextA(Guest* g) { RET(rd8(ARG(0)) ? ARG(0) + 1 : ARG(0), 1); }
 
+/* USER32!GetActiveWindow, GetLastActivePopup, MessageBoxA: FFXiMain's error reporter. Its loader
+ * (0x10324d90) does not import these - it LoadLibraryA("user32.dll") at 0x10324da2 and fetches all
+ * three by name through GetProcAddress (the strings are at 0x1034b2bc, 0x1034b2a8, 0x1034b2cc), then
+ * calls them indirectly through [0x109b2a4c], [0x109b2a50] and [0x109b2a48]. kernel32's
+ * sh_GetProcAddress (runtime/portable/k32.c:154) turns each name into a thunk by thunk_for, so a
+ * missing shim is not a missing import but a missing shim: the call dies in thunk_dispatch with
+ * "no shim yet for user32.dll!GetActiveWindow" and rt_fatal ends the state on BOTH sides, which is
+ * what kept the 81 sites downstream of 0x103210c5's gate unreached for 0x1032104e.
+ *
+ * The headless answers, and why they are the honest ones: there is no desktop, so no window is
+ * active and no window owns a popup - which is exactly what those two APIs return for a thread that
+ * owns nothing, and it takes the reporter down the MessageBoxA path with hwnd = 0. MessageBoxA is
+ * answered IDOK (1): the box is dismissed and the game continues to whatever it did next. On the
+ * real host this is a trade the player would not want (an error dialog goes unseen), but the
+ * alternative today is a hard rt_fatal on the same call, so nothing is lost that was working. */
+static void sh_GetActiveWindow(Guest* g) { RET(0, 0); }
+static void sh_GetLastActivePopup(Guest* g) { RET(0, 1); }
+static void sh_MessageBoxA(Guest* g) { RET(1, 4); }   /* IDOK, stdcall, 4 parameter words */
+
 /* DCOM security on a proxy: there are no proxies here */
 static void sh_CoSetProxyBlanket(Guest* g) { RET(S_OK, 8); }
 
@@ -307,6 +326,9 @@ static const ShimDef OLE[] = {
     { "ole32.dll", "CoSetProxyBlanket", sh_CoSetProxyBlanket },
     { "ole32.dll", "CLSIDFromString", sh_CLSIDFromString },
     { "user32.dll", "CharNextA", sh_CharNextA },
+    { "user32.dll", "GetActiveWindow", sh_GetActiveWindow },
+    { "user32.dll", "GetLastActivePopup", sh_GetLastActivePopup },
+    { "user32.dll", "MessageBoxA", sh_MessageBoxA },
     { "wbemprox.dll", "IWbemLocator::AddRef", WMI_AddRef },
     { "wbemprox.dll", "IWbemLocator::Release", WMI_Release },
     { "wbemprox.dll", "IWbemLocator::ConnectServer", WMI_ConnectServer },
