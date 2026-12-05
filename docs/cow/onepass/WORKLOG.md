@@ -8657,3 +8657,49 @@ is back on its committed unit, and 0x10324742 (638 B) unchanged. The four `noisy
 either: 0x10321bf1 with `cow_frame(g, sp0, 60u)` is byte-for-byte the same verdict (`noisy`, clean=1999,
 afault=0 - ONE state from passing, and `--self` failing means the harness cannot agree with itself, which no
 unit-side change settles).
+
+## 88. 0x1016e930 (1,967 B): the frame is in guest memory and the SLOTS are still C locals
+
+Closed off the wrong hypotheses by looking, and landed on the right one. Side A's model of the sequence whose
+three words differ (`@009c655c` = self+0x341a4, side A 0x00ffc000 against side B 0x007fc000, plus two more):
+
+    1016eb2a fld [esp+0x94]   { uint32_t A = esp + 0x94u;  X87_PUSH(rdf32(A)); }
+    1016eb31 fmul [esp+0xa4]  { x87_s0 = fr_cw(x87_cw, x87_s0 * rdf32(A)); }
+    1016eb38 fld [esp+0x90]   { X87_PUSH(rdf32(A)); }
+    1016eb3f fmul [esp+0xa0]  { x87_s0 = fr_cw(x87_cw, x87_s0 * rdf32(A)); }
+    1016eb46 faddp st(1)      { x87_s1 = fr_cw(x87_cw, x87_s1 + x87_s0); X87_POP(); }
+    1016eb48 fld [esp+0x8c]   { X87_PUSH(rdf32(A)); }
+    1016eb4f fmul [esp+0x9c]  { x87_s0 = fr_cw(x87_cw, x87_s0 * rdf32(A)); }
+    1016eb56 faddp st(1)      { x87_s1 = fr_cw(x87_cw, x87_s1 + x87_s0); X87_POP(); }
+    1016eb58 fchs             { x87_s0 = -x87_s0; }
+    1016eb5a fstp [esi+0x341a4] { wrf32(A, (float)X87_POP()); }
+
+`x87_sN` are TOP-RELATIVE (that is what makes `faddp st(1)` a write to `x87_s1` and a pop), the negation is a
+plain double negation, and the store is a `(float)` cast of the popped value - the same shape the unit emits
+with `fr(g, cow_faddp(...))`. So: not the FCW (the only callees before this are 0x1016fa20, which has no
+`fldcw` at all, and 0x10311c6c = `fnstcw / fldcw / fistp / fldcw`, a save-set-restore symmetric on both sides),
+not double rounding through `fr()`, and not which slot the adds landed in.
+
+What it is: the unit reads those six frame words as **C locals** (`loc_94`, `loc_e4`, `loc_b4`, ...), while the
+function hands four *pointers into the same frame* to 0x1016fa20 (`p_edx=sp0-0x10+0x54, p_eax=+0xb0,
+p_ecx=+0x2c, p_edx2=+0x74`) and that callee writes results back through them. `cow_frame(g, sp0, 268u)` makes
+the region exist in guest memory - so the callee has somewhere to write - but it does not make the unit's
+LOCALS see what the callee wrote there. The original reads the callee's words; the unit reads its own. On the
+states where the two differ, the three floats that come out of this sequence differ.
+
+So `cow/rise_guest.json` was the wrong lever for this row (it was already lifting with `guest=True`, which is
+why forcing it changed the file by 0 bytes), and the real question is per-SLOT, not per-frame: a slot whose
+address is handed to a callee must be memory. rise already has half of that (`callee_arg_writes`, the
+"callee may write the caller's argument words, so those words are memory from now on" rule at rise.py:3795) -
+what is missing is the case where the entry passes `lea` of a slot that is NOT one of the callee's argument
+words, and the callee writes through it at an offset. That, plus worklog 85's push/pop-across-a-callee case, is
+the frame model's remaining gap and it is the route to 0x1016e930 (1,967 B), 0x102cc6d0 (604 B), 0x102cea40
+(450 B) and 0x10151e40 (699 B) - about 3.7 KB that is one model rule, not four rows of grinding.
+
+Also measured, so it is not re-tried: 19 more 0x1031xxxx/0x1032xxxx rows given the guest-frame switch plus the
+laid frame seed stay `no clean state`. The two that booked gold (`0x10315141`, `0x10315dad`) did it with
+clean=0 under the judge-20 noret rule; the ones still stuck have `noret=0` in their built table, so they need a
+state in which side A COMPLETES, which the frame layout alone does not give them. And the ledger's
+`blocks=0/0` for those rows is a rendering quirk - their built `g_rows` entries carry real site counts
+(`cow_cov_102bc97e, 58u`), which is why `build/unreached_now.py` (the live run) is the only honest coverage
+tool for them.
