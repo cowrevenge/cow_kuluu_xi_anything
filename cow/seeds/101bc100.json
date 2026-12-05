@@ -1,6 +1,538 @@
 {
- "comment": "101bc100: a block entered with its caller's frame; the fuzz hands it a random ebp and side A faults on every state. Written by build/mk_frame_seed.py",
+ "comment": "101bc100: a bare --pin-entry state for each block the seed did not name, in front of the states it had (build/seed_blocks_from_auto.py --prepend).",
  "states": [
+  {
+   "note": "bare entry 0x101bc127",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc127"
+  },
+  {
+   "note": "bare entry 0x101bc146",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc146"
+  },
+  {
+   "note": "bare entry 0x101bc14f",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc14f"
+  },
+  {
+   "note": "bare entry 0x101bc159",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc159"
+  },
+  {
+   "note": "bare entry 0x101bc162",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc162"
+  },
+  {
+   "note": "bare entry 0x101bc16f",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc16f"
+  },
+  {
+   "note": "bare entry 0x101bc174",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc174"
+  },
+  {
+   "note": "bare entry 0x101bc17a",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc17a"
+  },
+  {
+   "note": "bare entry 0x101bc189",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc189"
+  },
+  {
+   "note": "bare entry 0x101bc19f",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc19f"
+  },
+  {
+   "note": "bare entry 0x101bc1ae",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc1ae"
+  },
+  {
+   "note": "bare entry 0x101bc1be",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc1be"
+  },
+  {
+   "note": "bare entry 0x101bc1cd",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc1cd"
+  },
+  {
+   "note": "bare entry 0x101bc1d9",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc1d9"
+  },
+  {
+   "note": "bare entry 0x101bc1e0",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc1e0"
+  },
+  {
+   "note": "bare entry 0x101bc1e4",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc1e4"
+  },
+  {
+   "note": "bare entry 0x101bc1e9",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc1e9"
+  },
+  {
+   "note": "bare entry 0x101bc1f3",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc1f3"
+  },
+  {
+   "note": "bare entry 0x101bc20b",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc20b"
+  },
+  {
+   "note": "bare entry 0x101bc214",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc214"
+  },
+  {
+   "note": "bare entry 0x101bc221",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc221"
+  },
+  {
+   "note": "bare entry 0x101bc228",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc228"
+  },
+  {
+   "note": "bare entry 0x101bc230",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc230"
+  },
+  {
+   "note": "bare entry 0x101bc242",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc242"
+  },
+  {
+   "note": "bare entry 0x101bc248",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc248"
+  },
+  {
+   "note": "bare entry 0x101bc267",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc267"
+  },
+  {
+   "note": "bare entry 0x101bc274",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc274"
+  },
+  {
+   "note": "bare entry 0x101bc27f",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc27f"
+  },
+  {
+   "note": "bare entry 0x101bc286",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc286"
+  },
+  {
+   "note": "bare entry 0x101bc29c",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc29c"
+  },
+  {
+   "note": "bare entry 0x101bc2a4",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc2a4"
+  },
+  {
+   "note": "bare entry 0x101bc2af",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc2af"
+  },
+  {
+   "note": "bare entry 0x101bc2bf",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc2bf"
+  },
+  {
+   "note": "bare entry 0x101bc2ce",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc2ce"
+  },
+  {
+   "note": "bare entry 0x101bc2da",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc2da"
+  },
+  {
+   "note": "bare entry 0x101bc2e1",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc2e1"
+  },
+  {
+   "note": "bare entry 0x101bc2e5",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc2e5"
+  },
+  {
+   "note": "bare entry 0x101bc2ea",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc2ea"
+  },
+  {
+   "note": "bare entry 0x101bc2f8",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc2f8"
+  },
+  {
+   "note": "bare entry 0x101bc304",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc304"
+  },
+  {
+   "note": "bare entry 0x101bc30b",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc30b"
+  },
+  {
+   "note": "bare entry 0x101bc316",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc316"
+  },
+  {
+   "note": "bare entry 0x101bc321",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc321"
+  },
+  {
+   "note": "bare entry 0x101bc329",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc329"
+  },
+  {
+   "note": "bare entry 0x101bc334",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc334"
+  },
+  {
+   "note": "bare entry 0x101bc342",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc342"
+  },
+  {
+   "note": "bare entry 0x101bc351",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc351"
+  },
+  {
+   "note": "bare entry 0x101bc35d",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc35d"
+  },
+  {
+   "note": "bare entry 0x101bc363",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc363"
+  },
+  {
+   "note": "bare entry 0x101bc369",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc369"
+  },
+  {
+   "note": "bare entry 0x101bc372",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc372"
+  },
+  {
+   "note": "bare entry 0x101bc37a",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc37a"
+  },
+  {
+   "note": "bare entry 0x101bc388",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc388"
+  },
+  {
+   "note": "bare entry 0x101bc397",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc397"
+  },
+  {
+   "note": "bare entry 0x101bc3a3",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc3a3"
+  },
+  {
+   "note": "bare entry 0x101bc3a9",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc3a9"
+  },
+  {
+   "note": "bare entry 0x101bc3af",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc3af"
+  },
+  {
+   "note": "bare entry 0x101bc3b8",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc3b8"
+  },
+  {
+   "note": "bare entry 0x101bc3be",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc3be"
+  },
+  {
+   "note": "bare entry 0x101bc3c6",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc3c6"
+  },
+  {
+   "note": "bare entry 0x101bc3de",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc3de"
+  },
+  {
+   "note": "bare entry 0x101bc3e7",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc3e7"
+  },
+  {
+   "note": "bare entry 0x101bc3f4",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc3f4"
+  },
+  {
+   "note": "bare entry 0x101bc3fd",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc3fd"
+  },
+  {
+   "note": "bare entry 0x101bc405",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc405"
+  },
+  {
+   "note": "bare entry 0x101bc416",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc416"
+  },
+  {
+   "note": "bare entry 0x101bc41e",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc41e"
+  },
+  {
+   "note": "bare entry 0x101bc426",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc426"
+  },
+  {
+   "note": "bare entry 0x101bc430",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc430"
+  },
+  {
+   "note": "bare entry 0x101bc437",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc437"
+  },
+  {
+   "note": "bare entry 0x101bc441",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc441"
+  },
+  {
+   "note": "bare entry 0x101bc448",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc448"
+  },
+  {
+   "note": "bare entry 0x101bc453",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc453"
+  },
+  {
+   "note": "bare entry 0x101bc462",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc462"
+  },
+  {
+   "note": "bare entry 0x101bc469",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc469"
+  },
+  {
+   "note": "bare entry 0x101bc470",
+   "nargs": 0,
+   "regs": {},
+   "mem": [],
+   "entry": "0x101bc470"
+  },
   {
    "note": "frame seed entry=0x101bc127 0",
    "nargs": 0,
