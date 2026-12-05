@@ -9055,3 +9055,56 @@ for a --pin-entry state to name.
 
 Tree: clean, precommit clear, no orphan chunk processes. cow/rise_x87_mul_m.json is back to the single entry
 it has earned, 0x1016e930.
+## 94. The coverage recipe generalized, and what it still cannot reach
+
+No booking. Two tools and four named walls, so the next pass does not rediscover them.
+
+**build/cover_weak.py** is the 0x1016e930 coverage recipe as a command: one BARE --pin-entry state per
+startable block, then - only for sites still unvisited - a handful of RICH states at the startable block that
+OWNS each one (registers naming a laid object, so the block can get past the instruction that faults when a
+pointer register is zero). `--frame` pins `ebp=frame+0xffc` and zeroes the frame below sp0, which is the
+difference between a state that comes back at sp0+4 and one counted afault (cowdiff.c:3935); `--light` lays
+4 KB of object instead of ~85 KB, because ten full-object rich states put a row over its budget. It never
+overwrites a tracked unit, keeps a committed seed and appends, and the ledger is untouched - a gold row still
+goes through build/ship_lift.py.
+
+It found and fixed a real bug in build/mulm_attempt.py's shape: **`unreached_now` prints nothing unless the
+row PASSES** (and its chunk has to be the one grade_only just built - the trap that has bitten twice). On a
+fail row the second half of the recipe silently never ran, which is why those runs printed identical passes.
+A fail row has no site list to work from; the recipe only means anything for a row that already passes.
+
+What it can and cannot do, measured:
+
+  * **0x100575a0 (1,423 B)**: `weak 280/429 clean=32` -> **silver 388/429 clean=44**. The sites came; the
+    clean count did not - **clean sat at exactly 44 through every pass, every density, with and without
+    `--frame`**, while coverage moved. 44 is what the row's own fuzz corpus produces; none of my pinned
+    states ever completes, and pushing density to `--per-block 8` made the row `timeout` instead (the rich
+    states' ~85 KB of pins each are the reason `--light` exists). So this row is short of the gold gate on
+    `clean >= 100` by a number that does not respond to seeds at all - it responds to how many states the
+    row budget lets complete. That is the row-budget ask, named.
+  * **0x102e84df (570 B)** and **0x1031b269 (163 B)**: pinned entry states make them FAIL (`why=callee-saved
+    register` clean=1; `why=st0` clean=1983). Known shapes - the fix case and a contradicting pin; st0 is the
+    x87-at-block-entry ask.
+  * **0x102e74df (56 B, silver 20/26, clean=2000)** and **0x102f5979 (50 B, silver 22/26, clean=2000)**:
+    both are one step from gold on a MODEL-written unit, which has no cow_entry_fix for a state to name.
+    A machine unit would give them one - and rise refuses both: `verbatim instruction on esp: pushal` and
+    `verbatim instruction on esp: pushfd`. Same class as 0x1000d400 and 0x1006cce0 (504 + 343 B). So the
+    flags/registers save-restore instructions are the wall, and it is a real one: modelling pushfd/popfd means
+    assembling and splitting the flags word across cf/pf/af/zf/sf/of **plus df**, and `df` is not in rise's
+    FLAGS tuple at all - it is special-cased in the verbatim path (rise.py:2740-2792) and written back by
+    REGS_STORE, so a wrong model of it changes what every unit that touches flags reports. Nominally 953 B;
+    realistically 0x102e74df and 0x102f5979 (~106 B), because the other two also need 141 and 85 more sites
+    and the CPUID determinism ask. Buying a flags-model change with ~106 B is the wrong trade, and it is
+    written down here rather than attempted.
+  * **0x100e5fc0 (44 B, weak 8/12, clean=1371)**: its four sites are all in block 0x100e5fcc, which IS
+    startable (the committed unit's cow_entry_fix names it), and rich states there did not reach them - so
+    they are mid-block behind something that ends the state even with a laid object.
+
+**build/why_not_startable.py** is the tool that turns "it needs more startable blocks (a rise ask)" into a
+sentence per site: it SPY-WRAPS the lifter's own `entry_support` (reconstructing its arguments by hand is how
+the first version of the tool got it wrong - the words/declared sets are products of the scan, emit and
+structure passes) and prints, for each unreached site, the block that contains it, whether that block is
+startable, and the reason entry_support gave for it. Run it after build/grade_only.py, which is what leaves
+the chunk the unreached list is read from.
+
+Tree: clean, precommit clear, no orphan chunk processes. gold 19984 / 3,114,864 B / 99.175%, gap 25,902 B.
