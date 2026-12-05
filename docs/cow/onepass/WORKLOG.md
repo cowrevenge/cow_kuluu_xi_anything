@@ -7978,3 +7978,87 @@ regress a booked row), `pin_faults.py` (install a seed only, print each pinned s
 remaining 36,599 B is now mapped to four asks rather than to untried rows: the eflags round-trip, the FSW
 exception bits + x87 st0/top/fcw pinning, committed pages for absolute low writes, and answers for stateful
 imports - plus the synthesising lane for the object graphs.
+
+
+## 75. 0x1032104e booked gold (+435 B, 19972 / 3,105,610 B / 98.881%) - a SEED win, not a unit win
+
+The unit was the machine's own rise unit, unedited, and it had been PASSING for months at `69/150` blocks with
+`clean=437, asym=0`: the model is right, the states were the entire gap. It is booked on states alone.
+
+**What was actually blocking it, in the order I found it.**
+
+1. **A state whose `--stub` names a target outside `judge2.pin_stub_list` is dropped SILENTLY.**
+   `tools/cow/ghidra/lift_proof.py:281` - `if any(o == '--stub' and not _ok(v) for o, v in pairs): continue`.
+   My first seed had 92 states and the exe reported eight; nothing printed, the row looked unchanged, and I
+   spent three identical runs reading the same numbers. Every state carried `--stub 0x10321895=...` and that
+   callee's `ret` purge is not decidable, so it is not answerable and the whole state was thrown away.
+   `build/stub_menu.py <entry>` now prints the answerable list (with each `ret`'s pop count) **before** I write
+   a seed. Only three things may be stubbed: a direct callee on that list, an address in `seek.FAKE_LO`
+   ([0xC0DE0000, 0xC0DF0000)) reached through the runtime's seam, or an import's IAT slot with that import's own
+   cleanup.
+2. **The row was stuck because of one global.** `0x10321895` is the CRT's guarded call: it registers an SEH
+   scope and then, if the report hook in `[0x103d2ea0]` is non-null, `call eax`. The fuzzer's globals plant puts
+   a small number there, so every state that ever reached the guarded call died at `call 3` with
+   `code=e000000d`, and the sites after it (103210d0 and everything below) were unreachable for the fuzzer
+   forever. It is not stubbable, so the STATE names the hook: `[0x103d2ea0] = 0x10025bc0`, a gold
+   one-instruction `ret` function (`build/find_leaf_ret.py` lists them), which the guarded call may call and
+   return from. Pinning the hook to 0 does NOT work - the globals plant runs after the pins - and a bare
+   absolute in `--pin-mem` does not take; name it `image+0x3d2ea0`.
+3. **The object the guards ask for.** `[[obj]] == 0xe06d7363` (the debug-heap tag), `[obj+0x10] == 3` (kind),
+   `[obj+0x14] == 0x19930520` (the package signature), and either `[obj+0x1c] == 0` (to take the second guarded
+   call) or a pointer to a sub-object whose `+0xc` is a count array. Then the getter `0x1031a04d` answers a
+   context whose `[ctx+0x6c]` is the object that `esi` becomes and `[ctx+0x70]` is stored over argument 2, and
+   `0x1031652b` answers a 0x14-byte record: `[ebx]`/`[ebx+4]` the range compared with `[args1+8]`, `[ebx+0xc]`
+   the element count, `[ebx+0x10]` its data.
+4. **The loop bounds are pinnable.** `0x1031652b`'s two out-parameters are `[ebp-4]` and `[ebp-0x18]`; the
+   answer does not write them, so the state pins `frame+0xff8` and `frame+0xfe4` and decides how many times the
+   entry's loops run. That is how the loop tail and both `jae`/`jle` arms got covered.
+
+**Tools added this pass** (all in build/, gitignored): `stub_menu.py` (what may a pinned state answer),
+`find_leaf_ret.py` (a gold function whose whole body is `ret`), `unreached_list.py` (the harness's one-line
+UNREACHED dump as contiguous runs with their guards), `grade_only.py` (grade a row into its scratch without
+touching the ledger - used to check that the three gold rows which CALL an edited unit still grade gold),
+`noret_class.py`, `noret_probe.py`, `noret_bisect.py`, `state_bisect.py`, `bucket_rows.py`, `row_run.py`, and
+**`pins_mine.py`**: build/pin_faults.py MERGES the candidate into the installed seed and then labels
+`COWDIFF PINSTATE <e> <n>` with the candidate's note at position n, so on a row that already has seeds every
+label is off by the number of installed states and you read someone else's verdicts. pins_mine replaces the file
+outright (before the build, because `lift_proof` compiles `cow_pins_<entry>[]` and hashes cow/seeds/<entry>.json),
+grades, runs, and restores.
+
+**Disclosed, as ever:** the pinned states run first and the row stops at `clean >= 100` with coverage complete
+(577 states ran: clean=158, afault=419, asym=0). Sites reached only by a state that crashed alike on both sides
+are credited by `crash_cov` - the machine's own rule, the one every gold row of the 19,972 uses. The answerable
+callees are ANSWERED (judge 7): their bodies are replaced by the state's answer, while the call itself - target
+and arguments - is still logged and compared, so a unit that skipped or mis-argued a call would still differ.
+`build/ship_lift.py` confirmed gold three independent times before booking.
+
+**The generator** is `build/mk_1032104e_many.py` (116 states: F1 the straight walk to the loop, F2/F3 the record
+and element loops with `0x103212ab` answering 0 and 1, F4 the exhausted loop with the notify flag, F5 the range
+rejects, F6 the arms the fuzzer already reached restated so nothing depends on it, F7 the guarded call both ways).
+
+## 76. The `no clean state` class is one hashed-file line wide (17 rows, 1,976 B)
+
+I took `102ef267` (the last non-gold row of the 68 that carry a `no way on`) apart to the bottom and it is NOT a
+model problem. Its second call is `0x102ef234`, whose last instruction is `call 0x103161a8` - the compiler's EH
+dispatcher, which ends `mov esp,[edx+0x10]; add esp,4; jmp [edx+0x14]` and never returns. The recompiler says so
+itself: `f_102ef234` ends `RT_BADJUMP(0x102EF251u)`. So every state of the row must end in a fault, and the only
+route to gold is judge 20 (cowdiff.c:4198), which lets an entry that never returns be proven on same-crash
+states alone - the harness does grant it: `COWDIFF PASS ... samecrash=271 noret=1`.
+
+What it never grants is the ALL condition, `r.crash == r.total_states`, over the 2000 fuzz states. I bisected to
+the first state that breaks it (build/noret_bisect.py) and traced it: `A fault esp=00cc3770 eax=00000050
+last=ffffffff / B fault esp=00cc3770 eax=00000050 last=ffffffff` - byte-identical sides. It is refused for one
+reason: `same_crash` requires `g_crash_acc[0] == g_crash_acc[1] && != 0xFFFFFFFF`, and `g_last_acc` is written
+only by `cow_mem_read`/`cow_mem_write`. A state that dies on `rt_call_indirect`'s
+`rt_fatal(g, target, "indirect call/jump to an address with no translation")` performs no memory access, so
+nothing is recorded and the state can never be credited.
+
+**The ask (hashed: tools/cow/cowdiff.c or runtime/runtime.c):** record the target as `g_last_acc` on that fatal
+path - one line, the way the direct-jump fatal already records 102ef251. `build/noret_class.py` says 3 of the 17
+`no clean state` rows are `judge2.noreturn` entries today (0x102ef267, 0x1019fb10, 0x102dc580); those are the
+direct candidates, and the rest of the class is the same shape with an extra hop. The class is 1,976 B.
+
+I reverted the tail edit I had made to `src/lifted/cow_102ef267.c` (build/patch_tail_102ef267.py keeps it as a
+script): the `rt_fatal(... "no way on")` sits after `cow_fastcall(0x102ef234)`, and that call never returns on
+either side, so completing the tail changes no verdict - both sides fault inside the callee chain at 102ef251.
+It is dead code either way, and this tree does not keep unproven code in a unit.

@@ -344939,17 +344939,17 @@
   "why": ""
  },
  "1032104e": {
-  "afault": 1580,
+  "afault": 419,
   "asym": 0,
-  "blocks": "69/150",
-  "clean": 437,
+  "blocks": "150/150",
+  "clean": 158,
   "contract": "void",
   "grade": "contract",
   "judge": "bc154ee97832",
-  "pass": false,
+  "pass": true,
   "src": "2fb2b6ab42617d843e93057be2ef0841995f84c2",
-  "states": 2017,
-  "tier": "weak",
+  "states": 577,
+  "tier": "gold",
   "verdict": "pass",
   "why": ""
  },
