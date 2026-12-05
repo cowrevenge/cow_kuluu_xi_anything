@@ -6125,6 +6125,11 @@ def entry_support(L, words, declared):
                 if env is not None:
                     e2 = E.subst(e, env)
                     late.append(wr % P.p(e2))
+                    for v in E.vars_of(e2) & args:
+                        # the fix expression reads an argument word, so the fix function needs it declared -
+                        # the branch above this one has always done it (rise.py:6086), and 0x10201b10 came
+                        # back `error C2065: 'arg1': undeclared identifier` because this one did not
+                        decls.setdefault(v, 'uint32_t')
                     if rd.startswith('g->') and rd[3:] in GPR:
                         sets.append('%s = %s;' % (rd[3:], P.p(e2)))
                         decls[rd[3:]] = names.get(rd[3:], ty)
@@ -6205,6 +6210,21 @@ def assemble(L):
             below = max(below, -L.sp1[0] + ((-L.sp1[1]) & 0xFFFFFFFF) - L.min_sp1_final + 4)
         decl.append('cow_frame(g, sp0, %du);' % below)
     if support:
+        # DECLARE WHAT THE PRELUDE ASSIGNS. The block-entry case below runs `prelude + sets + restores`
+        # inside the unit function, and those lines can name a variable the unit's own code never used
+        # (`eax = ...` where the function only had the input in_eax). assemble() took support[a]'s decls
+        # and threw them away - only the fix function consumed them - so the name arrived undeclared and
+        # 0x10201b10 did not compile (error C2065: 'eax': undeclared identifier). Same rule the sp1/sp2
+        # guards above established, applied to the other half of the block-entry machinery. Anything the
+        # function already declares is skipped: a duplicate is the same error in a different hat.
+        have_ = set(vars_) | {v for v in L.decls if v in words} | {n for n in INPUTS if n in words}
+        have_ |= {w for w in words if re.match(r'^(arg_[0-9a-f]+|\d+)$', w)}
+        for a in sorted(support):
+            for n in sorted(support[a][2]):
+                if n in have_ or not re.match(r'^[A-Za-z_][A-Za-z0-9_]*$', n):
+                    continue
+                decl.append('uint32_t %s;' % n)
+                have_.add(n)
         decl.append('#ifdef COW_BLOCK_ENTRY')
         decl.append('switch (cow_entry_at)')
         decl.append('{')
