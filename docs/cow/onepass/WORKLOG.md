@@ -6869,3 +6869,19 @@ the shape; `cow_liveness_survey`'s count is a lead, not a verdict.
 Both are lift-side, both are the supervised-relift ask; (a) is also reachable by hand for this one row
 if the pin can name the esp it wants (and `@absolute` is not a legal `--pin-reg` token - measured, it
 fails the whole row, clean 583 -> 0).
+
+
+## 2026-12-05 (late 6): the constant-folded guard is NOT a systemic blocker - priced at 120 B
+
+`Select-String src/lifted/*.c -Pattern "if \\(1u\\)|if \\(0u\\)"` finds **29 units** where rise hard-wired
+a branch it could evaluate at lift time (the 10323f62 case: `xor edi,edi / xor ebx,ebx / cmp ebx,edi / je`
+became `if (1u) { ... goto exit; }`). Joined to the ledger (`tools/cow/cow_fold_class.py`):
+
+    28 of the 29 are ALREADY GOLD - the folded branch costs them nothing (the code is genuinely dead, or
+    the same sites are reached from a block-entry switch that jumps past the fold).
+    1 is not:  120 B  10323f62  silver  36/43
+
+So the temptation to "fix the lifter's constant folding" is priced: 120 B, against a whole-ledger relift.
+Not worth it, and I will not spend another turn on that row. Recorded so the number is on file rather
+than re-derived next time.
+
