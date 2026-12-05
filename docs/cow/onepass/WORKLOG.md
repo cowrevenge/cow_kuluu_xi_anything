@@ -8486,3 +8486,85 @@ please it.
   exactly how both rows above were measured, and `git checkout --` afterwards is not optional.
 - A `git checkout -- <file>` to "clean up" reverts the edits you were about to commit. Both bullets in this
   section had to be re-applied after that happened once.
+
+## 84. The rows with no unit are not unliftable; they are un-enterable (rise sweep, the frame seed, 102fb770 and 10326a91 booked)
+
+The parked bucket was the biggest thing left and the ledger said nothing about it except
+`no_adapter`, which - read literally, which is the only way to read it (tools/cow/ghidra/lift_proof.py:1514) -
+means `src/lifted/cow_<entry>.c is missing`. Nobody had asked the lifter. So ask it (build/rise_try.py keeps
+the candidates out of src/lifted, and build/cand.py installs and sweeps them so an unproven unit can never be
+swept into a commit by accident): **every one of the 34 rows tried lifted**, including the four biggest
+(0x101c4d80 2689 B, 0x102480e0 2110 B, 0x10247960 1920 B, 0x100d8520 1256 B). Nothing in that bucket is
+"beyond the lifter".
+
+### The block-entry sp1 bug (rise.py, committed 60bf73e93)
+
+The entry-fix function decided whether to declare `sp1` from the words in the MAIN body only. A function that
+aligns its frame on the way to a block, where the fall-through leaves esp alone, never names sp1 in its body -
+yet a block started there fixes esp to what the unit has at that block, and that expression is sp1-based:
+
+    102fb770: push ebx / mov ebx, esp / sub esp, 8 / and esp, 0xfffffff0 / add esp, 8 / jmp 0x102fb781
+
+The unit emitted `g->esp = sp1 + 8u;` with nothing declaring sp1 and took its whole chunk down with
+`error C2065: 'sp1': undeclared identifier`. The guard now reads the block-entry lines themselves, and the
+same guard went in for sp2 (the jumped-on/alloca frame base, which the rebase prelude assigns). With that,
+0x102fb770 - the SSE 4x4 transform whose only previous model attempt parked on a compile error - lifted first
+try and booked GOLD at 56/56 blocks, clean=100 (build/ship_lift.py, three identical runs,
+`record src == file on disk: True`).
+
+### `no clean state` is not "the unit fails"; it is "no state ever completed"
+
+The graded sweep split into: 1 gold, 2 silver, 7 hang/timeout (the watchdog asks, not unit work), and 24 rows
+whose every state - 2000 of them - was counted afault with `clean=0`. For those the unit is irrelevant: side A
+never returns, so there is nothing to compare, and the fail-safe at tools/cow/cowdiff.c:4201 turns a row with
+zero clean states into a failure however many states agreed. build/empty_cov.py counts it: **no gold record in
+the ledger has an empty coverage table, and 29 not-gold rows (10,839 B) do.**
+
+The cluster is the 0x1031xxxx / 0x1032xxxx entries, and they are not functions. They are mid-function blocks
+the recompiler kept as entries, and their first instruction reads their CALLER's frame:
+
+    10323f05: mov esp, dword ptr [ebp - 0x18] / xor edi, edi / mov [ebp-0x2c], edi / ... /
+              lea esp,[ebp-0x38] / mov ecx,[ebp-0x10] / mov fs:[0],ecx / pop edi / pop esi / pop ebx /
+              leave / ret
+
+The fuzz hands them a random ebp, so they fault on the first instruction, forever.
+
+### The frame has to be laid, and two rules decide whether the harness believes it (build/mk_frame_seed.py)
+
+1. **THE FRAME CHECK, or a state that agrees on every bit still proves nothing.** The row's table says its
+   entry is a plain `ret` function (cowdiff_batch.h `ret_pop1 = 1`, from judge2.callee_purge at
+   lift_proof.py:289), and cowdiff.c:3935 counts a state afault - never clean - unless side A comes back with
+   `esp == sp0 + 4`. These blocks do not return on their caller's stack at all: they take esp from the frame
+   and leave through `lea esp,[ebp-0x38]; pop x3; leave; ret`, which lands at ebp+8. So **ebp has to be
+   sp0-4**, which in seed tokens is `ebp: frame+0xffc` (pin_region's `frame` base is state_sp(nargs)-0x1000).
+   Then `ret` pops the return address from [sp0], which the harness itself wrote as 0 (cowdiff.c:2870, "the
+   translations pop it and return to us"), and side A is back at sp0+4 exactly. Before that: 2160 states, all
+   afault, with every pinned state printing `clean` and eax/esp/x87 identical on both sides.
+
+2. **THE STATE ORDER, because the cap is per row.** lift_proof renders only `load_seeds(entry)[:1536]`
+   (PIN_STATES_MAX, shared with cow/seeds_auto) and renders in file order: with the plain states in front, a
+   unit with 36 startable blocks had its --pin-entry states - the ones carrying the coverage - cut off, and
+   the row looked exactly as unproved as it had with no seed. They go first now.
+
+   Two smaller things, both measured: `--pin-reg` knows only eax/ecx/edx/ebx/esi/edi/ebp (cowdiff.c:2667) and
+   one unknown name (like the esp that seems obviously right to pin) makes the WHOLE file print `its pinned
+   states do not parse` and silently drops every state; and answering an import on a block's way without the
+   right pop moves esp out from under every later block, which took 0x10323f05 from 23/28 DOWN to 12/28 - a
+   stub is only safe with the import's real pop (judge2.import_pops).
+
+### what it bought
+
+- **0x10326a91 booked GOLD** - 41/41 blocks, clean=100, states=552, grade contract, three identical runs and
+  `record src == file on disk: True`. A row that had no unit and could not complete a single state.
+- 0x1031eefe: no clean state -> **silver, 55/62 blocks, clean=876**.
+- 0x10323f05: no clean state -> **silver, 23/28 blocks, clean=669**. Its last 5 sites (10323f3f..10323f4f) sit
+  behind `test eax,eax; je` on the answer of the import at [0x10329154], and past `call 0x10312190` (the stack
+  probe, which is not to be stubbed); states that die in the probe do not get their coverage credited because
+  of the same_crash bug already on the ask list (g_crash_acc[0] == 0xffffffff makes cowdiff.c:3929 return 0),
+  so that row is one hashed ask away, not one unit away.
+- 0x1016e930 (1,967 B, the ray-triangle/grid row) has a rise unit now: clean=187, and it fails on three words
+  in the float tail (@009c655c = self+0x341a4, side A 0x00ffc000 against side B 0x007fc000, plus two more),
+  with each side recording the SAME single store of 0xffc00000 to that address. The FCW theory was tested and
+  dropped rather than built on: the only callees before those stores are 0x1016fa20 (no fldcw anywhere) and
+  0x10311c6c, which is fnstcw / fldcw / fistp / fldcw - a save, a set and a restore, symmetric on both sides.
+  It stays a candidate (build/rise_try/cow_1016e930.c), not a committed unit.
