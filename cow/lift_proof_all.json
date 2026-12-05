@@ -155640,6 +155640,21 @@
   "verdict": "pass",
   "why": ""
  },
+ "10152150": {
+  "afault": 7,
+  "asym": 0,
+  "blocks": "39/39",
+  "clean": 115,
+  "contract": "void",
+  "grade": "contract",
+  "judge": "bc154ee97832",
+  "pass": true,
+  "src": "0af379d6dae375a4997080265376e46acf562c4a",
+  "states": 122,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
+ },
  "101521c0": {
   "afault": 62,
   "asym": 3,
