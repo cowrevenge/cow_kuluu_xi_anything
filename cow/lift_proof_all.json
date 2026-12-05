@@ -4890,17 +4890,17 @@
   "why": ""
  },
  "1000de80": {
-  "afault": 1297,
+  "afault": 181,
   "asym": 0,
-  "blocks": "68/75",
-  "clean": 703,
+  "blocks": "75/75",
+  "clean": 100,
   "contract": "u32",
   "grade": "contract",
   "judge": "bc154ee97832",
-  "pass": false,
+  "pass": true,
   "src": "0e7645e3a442d6970384f7e13559941c8089fa70",
-  "states": 2000,
-  "tier": "silver",
+  "states": 281,
+  "tier": "gold",
   "verdict": "pass",
   "why": ""
  },
