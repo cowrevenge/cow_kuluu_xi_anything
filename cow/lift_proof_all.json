@@ -275308,6 +275308,22 @@
   "verdict": "pass",
   "why": ""
  },
+ "10260880": {
+  "afault": 35,
+  "asym": 0,
+  "blocks": "23/23",
+  "clean": 100,
+  "contract": "strict",
+  "grade": "exact",
+  "judge": "bc154ee97832",
+  "note": "no direct caller to witness the return contract",
+  "pass": true,
+  "src": "dc1be0ac1eaa5c43ee61ad876bb82c0785dbf42e",
+  "states": 135,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
+ },
  "102608c0": {
   "afault": 324,
   "asym": 0,
