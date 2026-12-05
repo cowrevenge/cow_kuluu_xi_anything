@@ -206,6 +206,11 @@ int cow_entry_fix_10323f62(Guest* g, uint32_t at)
         esi = g->esi;
         edi = g->edi;
         g->esp = sp0 - 0x18000u;
+        /* the block writes through 2*[ebp+0x10] (the fix zeroes ebx, as the block requires) and a
+           state cannot name that index: whatever it pins gets doubled. Name a writable pair instead,
+           from the frame entry_arm has just checked is committed - esp+0x40 and esp+0x3e, both inside
+           it (esp itself is page-aligned, so the -2 word must not be taken below the base). */
+        wr32(g->ebp + 0x10u, (g->esp + 0x40u) >> 1u);   /* the array the block ORs 0xffff into */
         g->ebx = 0u;
         (void)sp0;
         return 1;
