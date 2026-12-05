@@ -1290,9 +1290,12 @@ def build_cfg(img, entry):
         if mn == 'ret' or mn in ('int3', 'int') or is_unimpl(i):
             if k + 1 < len(ins):
                 leaders.add(ins[k + 1].address)
-        if is_string_op(i):
-            # THE INSTRUCTION AFTER A STRING LOOP IS A BLOCK TOO. Same argument as the return site below: it
-            # is where a state can start, and the only way to reach what follows a loop that faults.
+        if is_string_op(i) and _string_blocks_forced(entry):
+            # THE INSTRUCTION AFTER A STRING LOOP IS A BLOCK TOO - for the entries that ask for it. The rule
+            # is what booked 0x101bc100 (29 sites behind two `rep movsb`), and it is also what took 0x102e84df
+            # from weak 30/224 to `fail why=callee-saved register`: a loop writes through esi/edi and counts
+            # down ecx, so the new block's entry state has to carry exactly those registers, and on that row
+            # it does not. Per entry until that is fixed, so every other unit in the tree lifts as before.
             if k + 1 < len(ins):
                 leaders.add(ins[k + 1].address)
         if mn == 'call' and k + 1 < len(ins):
@@ -4786,6 +4789,30 @@ def _mul_m_forced(entry):
     except (TypeError, ValueError):
         return False
     return a in _x87_mul_m_entries()
+
+
+_STRING_BLOCKS = None
+
+
+def _string_blocks_entries():
+    """entries whose CFG is split after a string instruction (build/patch_rise_string_blocks_opt_in.py)."""
+    global _STRING_BLOCKS
+    if _STRING_BLOCKS is None:
+        try:
+            with open(os.path.join(ROOT, "cow", "rise_string_blocks.json"), encoding="utf-8") as fh:
+                _STRING_BLOCKS = {int(x, 16) for x in json.load(fh).get("entries", [])}
+        except (IOError, OSError, ValueError):
+            _STRING_BLOCKS = set()
+    return _STRING_BLOCKS
+
+
+def _string_blocks_forced(entry):
+    """is `entry` on the string-loop block-split list? (int or hex string)"""
+    try:
+        a = entry if isinstance(entry, int) else int(str(entry), 16)
+    except (TypeError, ValueError):
+        return False
+    return a in _string_blocks_entries()
 
 
 def _lift(img, entry):
