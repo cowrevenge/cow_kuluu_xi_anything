@@ -7192,3 +7192,37 @@ because the throw kills the state first).
   design; rsqrtss is an SSE intrinsic the no-SIMD model must not answer), `leftover_code_ptr` 1 / 86 B.
   The single row the lifter DOES emit today (10152150, 110 B) is the `_strncpy` one above.
 
+### 7. The pushfd/popfd ID-probe class: 3 rows / 897 B, priced by reading (tools/cow/cow_pushfd_class.py)
+
+`1006cce0` (343 B, weak 32/117, clean=**2000**) has 85 sites unreachable in EVERY state, and the reason is
+not a state problem. The row opens with the standard CPUID-availability probe:
+
+    1006cd0c pushfd / 1006cd0d pop eax / 1006cd0e mov ebx, eax
+    1006cd10 xor eax, 0x200000        ; the ID bit
+    1006cd15 push eax / 1006cd16 popfd
+    1006cd17 pushfd / 1006cd18 pop eax
+    1006cd19 cmp eax, ebx / 1006cd1b je 0x1000e321      ; "the bit never moved" -> skip 85 sites
+
+and the recompiler models EFLAGS as **nine separate C variables**, so the generated `pushfd` is
+`{ uint32_t f = cf | 2u | (pf<<2) | (af<<4) | (zf<<6) | (sf<<7) | (df<<10) | (of<<11); esp-=4; wr32(esp,f); }`
+- there is no bit 21 for `popfd` to remember, the two reads are always equal, and the `je` is unconditional in
+practice. Priced by scanning `generated/all/*.c` for the probe pattern: **3 rows, 897 B, none of them gold** -
+`1000d400` (504 B, 29/170, probe pushfd@1000d414/popfd@1000d41e), `1006cce0` (343 B, 32/117,
+pushfd@1006cd0c/popfd@1006cd16), `102f5979` (50 B, silver 22/26, pushfd@102f597f/popfd@102f598a). The fix is
+a few lines in `recomp/x86c.py` (give the unmodelled bits a word that `popfd` writes and `pushfd` ORs back
+in), but that file is hashed: the ask is the user's, and it is worth 897 B - not 21k verdicts casually.
+
+### 8. 1000e250 (the biggest judged row, 2,611 B): a single pinned character cannot reach the parser cases
+
+13 unreached runs of 34-53 sites, spaced ~0x81 apart, gated on the character under the cursor
+(`cmp byte ptr [eax], 0x27` / `[edi], 0x3d` / `[ebx], 0x3d`) and on two counts (`cmp ebx, eax`,
+`cmp dword ptr [ebp + 0x14], ebx`). I cloned the most complete clean entry state the search had already
+proved (cursor cell `heap+0x40 -> &heap+0x4040`, args at `@heap+0x10040/@heap+0x14040`, three in-image
+stubs answered with pipe sequences) and changed only the byte under the cursor to `= " \ ; , ( ) { }`, plus
+three variants with a non-zero 4th argument: 12 states. They all ran (2074 -> 2086) and **all of them
+faulted** (clean 709 -> 704, afault 1365 -> 1382); blocks stayed 291/945 exactly. The gates are inside the
+consume loop - the cursor advances through a multi-character token and the deeper cases read the destination
+buffer and two running counts - so a one-byte token dies before the case dispatch. This is the same shape of
+problem as 1032104e's C++ throw: it wants a real multi-word object graph built per case, not a knob turned.
+Seed restored by `tools/cow/cow_try_seed.py`; nothing booked; tree clean.
+
