@@ -7821,3 +7821,60 @@ that assign). Its states are now 229, and every one of them still same-crashes a
 chain dereferences a CRT stream object that no pin supplies. That is a real object-graph blocker, not a model
 defect, and it is the argument for the synthesising lane rather than more hand writing. Kept at
 `build/handunits/cow_102bc97e.c` + `docs/cow/onepass/handunits/`, NOT booked, tree otherwise clean.
+
+
+## Two small rows investigated to the bottom: 1031b22b (blocked by the runtime) and 10320a3b (blocked by the
+## bound-import answer)
+
+Neither is a model defect, and both are now recorded so nobody re-litigates them.
+
+### 1031b22b - UNWINNABLE as the runtime stands, proven from the source
+
+    mov ax,[esp] / cmp ax,0x27f / je 1031b253 / and ax,0x20 / je 1031b250
+    wait / fnstsw ax / and ax,0x20 / je 1031b250
+    mov eax,8 / call 0x1031b137 / pop edx / ret
+    1031b250: fldcw word ptr [esp]
+    1031b253: pop edx / ret
+
+The `call 0x1031b137` block is entered only when bit 5 (0x20) of the FSW's low byte is set. `fstsw_top`
+(runtime/guest.h:222) is:
+
+    (g->c3 << 14) | ((top & 7) << 11) | (g->c2 << 10) | (g->c1 << 9) | (g->c0 << 8)
+
+Bits 8, 9, 10, 11 and 14 only - **the exception flags (IE/DE/ZE/OE/UE/PE, the low byte) are not modelled at
+all**, so bit 5 can never be 1 and the block is unreachable in any state the harness can construct. The row
+therefore cannot reach complete coverage, and the gold gate (`cov_complete()`) can never fire. That belongs
+with the x87 pinning ask, and the ask should be stated precisely: not "let --pin-reg set st0/top/fcw" but
+**"let a state set the FSW exception flags"**, because `fnstsw` + `and ax,<exception bit>` is how this client
+tests for a precision fault, and several rows will be sitting behind the same pattern.
+
+Contrast, for whoever picks this up: 1031ae50's `test byte ptr [ebp-0x9f], 1` reads bit 0 of the fsw's HIGH
+byte = C0, which IS modelled (`fcom` sets it) and is randomised by the fuzzer's x87 state - so that row's two
+branches are reachable; it is blocked instead on its tail jump into `0x1031b056`, i.e. on modelling the frame
+of the function this fragment belongs to.
+
+### 10320a3b - the pinned states parse, both sides make the same call, and only one side's eax moves
+
+Three instructions: push [0x109b28c8], call [0x103292cc], ret. Transcribed literally from
+generated/all/funcs_053.c:24401 (unit kept at `build/handunits/cow_10320a3b.c`), using the machine's own
+`REGS_DECL/REGS_LOAD/REGS_STORE` from runtime/guest.h:145-157 - which is what hand units should use from now
+on instead of a hand-rolled subset, because it round-trips the flags as well as the registers.
+
+    CALLS 10320a3b state 0: A made 1, B made 1
+    CALLS    0  A fff00c00(009b3000 00000000 00000000 00000000)/1  B fff00c00(009b3000 00000000 00000000 00000000)/1
+    TRACESTATE 0 A clean esp=00cc37d4 eax=103209e4 / B clean esp=00cc37d4 eax=009b3000
+
+Same target, same arguments, same pops - and the answer differs: the bound import thunk leaves `0x103209e4`
+for the instrumented original and the pushed argument for the unit's `rt_call_indirect`. That is the import
+machinery (the prover binds 97 unbound hint/name slots to thunks at start-up), not this model, so the row is
+left unbooked rather than fudged - and NOT stubbed by hand, because the answer would then be mine.
+
+Two seed-syntax rules that cost a round each and are worth keeping:
+
+  * `--pin-mem` takes `@region+off=...` (the `@` is optional there) and the address-of form is
+    `bytes: '&heap+0x3000'`;
+  * `--pin-reg` takes the **bare** region token (`esi=heap+0x3000`). A leading `@` there makes the whole
+    state fail, and the prover says so once per row - `COWDIFF FAIL <entry> its pinned states do not parse` -
+    while still grading every state with the pin dropped, which reads as a plain model failure.
+    `build/seed_check.py <entry>` prints the command lines `_seed_states` actually produces; run it before a
+    grade whenever a row reports `clean=0` and you believe the states.
