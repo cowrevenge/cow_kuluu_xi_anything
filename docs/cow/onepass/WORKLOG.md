@@ -7594,3 +7594,34 @@ demonstrably right for every input, and I could not reproduce the ten states: th
 fuzz arena and the FAIL line prints only the registers. 818 designed names found nothing.
 
 authoritative accounting: gold 19964 / 3,103,669 B / 98.819%
+
+
+## The states-only lane is empty, and why (gold still 19964 / 98.819%)
+
+Queried the ledger for rows that already pass with COMPLETE coverage but are not gold - the class that would
+need nothing but more clean states, which is the cheapest gold there is. **There are none.** The only row above
+0.85 coverage is 103246d8 (767 B, 273/275), and its last two sites die on COW_EX_NO_TRANSLATION (0xE000000D) at
+the numeric scanner's dispatcher 0x1032472f - a recomp/ matter, not a unit or a state.
+
+Also confirmed from the source instead of assumed: the harness write-watch (`COWDIFF_WATCH_LOG` /
+`COWDIFF_WATCH_CHECK`) records **page numbers**, not storing sites - `watch_note(what, page)` - so there is no
+existing way to ask "who wrote this word". That is precisely why the `fail/memory` rows sit where they do:
+102bb630 (969 B) has exactly ONE mismatch, at `00ab0278` with `store=value A:15/ffc00000 B:15/fffffffd`, i.e. a
+float the two sides disagree about after the same number of stores; 102d2440 (477 B) and 10305638 (221 B) are
+the same shape. Same one-line judge ask as before, now re-verified against cowdiff.c rather than remembered.
+
+Newly diagnosed and parked, with the reason, so nobody re-attempts it blind:
+
+* **102bc97e** (140 B, 42 insns) - the script-line command-word parser. The unit is written and is faithful
+  (the `rep movsd` / `rep movsb` pair done byte-wise so it reads exactly `count` bytes; and the terminator
+  index taken from the **counter register**, not the count, which is what makes `"# x"` yield the EMPTY word
+  rather than `buffer[1] = 0`). Grade: **0 clean states out of 2026**. The tail call to 0x102bcb20 walks the
+  object, and with a thin object both sides jump into data - `FATAL at 36434f44`, the ASCII 'DOC6' fourcc -
+  so this row cannot have a clean state at all until the D3D object graph exists. Same class as 10281850 and
+  10139b00: the blocker is state depth, not the C.
+
+Three rows now sit in that class - written, correct as far as they can be tested, and unable to reach a single
+clean state because a callee dereferences an object graph nobody has built. That is the argument for the model
+lane (it synthesises those graphs) rather than for more hand units.
+
+authoritative accounting: gold 19964 / 3,103,669 B / 98.819%

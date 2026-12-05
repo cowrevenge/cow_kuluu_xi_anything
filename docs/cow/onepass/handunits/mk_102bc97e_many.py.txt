@@ -1,0 +1,112 @@
+"""Hand-built states for 102bc97e - the script-line command-word parser (140 B, 42 instructions).
+
+Two inputs decide everything: the flag pair at [obj+0x6c] and the text at `str`.
+
+  [obj+0x6c] & 0xc0000 == 0   the line is passed through untouched - no scan, no copy
+  [obj+0x6c] & 0x80000         TRIM: the word is copied into this function's own frame at [ebp-0x10]
+  [obj+0x6c] & 0x40000         without TRIM it only advances the pointer, it does not copy
+  str[0] == '#'                the word runs from +1 to the first space in the next fourteen bytes
+  str[0] != '#'                TRIM instead fabricates the word "0"
+
+The shapes worth pinning are the ones the counter arithmetic makes observable, because the terminator index is
+the counter register rather than the count:
+
+  "#foo bar"  TRIM  ->  buffer "foo", terminator at buffer[3]
+  "# x"       TRIM  ->  the scan stops at offset 1, `dec eax` gives 0, the copy is skipped with the counter
+                        still 0, so the word is the EMPTY string (buffer[0] = 0), not buffer[1] = 0
+  "#"         TRIM  ->  no space at all, so the scan runs out at 15 and copies fourteen bytes
+  "#foo"      no TRIM, 0x40000 only -> esi simply becomes str+eax with nothing copied
+
+[obj+0x40] is the optional hook: zero on most states, and on the paired ones a FAKE with a --stub naming it
+(pop 0, because 102bc9f7 is followed by `pop ecx / pop ecx`, so the callee pops nothing). The tail call to
+0x102bcb20 is the machine's own function and runs identically on both sides, so it is not stubbed.
+
+  python build/mk_102bc97e_many.py && python build/try_pair.py 102bc97e build/handunits
+"""
+import json
+import os
+import struct
+import sys
+
+REPO = r'D:\Projects\ffxi_disassembly\Cow_kuluu_xi_anything'
+os.chdir(REPO)
+sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+
+OBJ = 0x2000          # the object at heap+0x2000
+STR = 0x9000          # the script line at heap+0x9000
+CB_FAKE = 0xC0DE0010  # [obj+0x40] when the hook is opened, paired with the --stub
+CHUNK = 8             # dwords per mem write
+
+
+def w(v):
+    return struct.pack('<I', v & 0xffffffff)
+
+
+def state(note, text, flags=0, hook=False, obj_extra=None):
+    buf = bytearray(text.encode('latin-1') if isinstance(text, str) else bytes(text))
+    while len(buf) < 0x20:
+        buf += b'\x00'
+    mem = [{'where': 'heap', 'off': hex(STR + i), 'bytes': bytes(buf[i:i + 0x20]).hex()}
+           for i in range(0, 0x20, 0x10)]
+    # the object: +0x40 the hook, +0x6c the flags, and the rest zeroed so the tail callee has a world
+    ob = bytearray(0x80)
+    ob[0x6c:0x70] = w(flags)
+    if hook:
+        ob[0x40:0x44] = w(CB_FAKE)
+    for off, val in (obj_extra or {}).items():
+        ob[off:off + 4] = w(val)
+    mem += [{'where': 'heap', 'off': hex(OBJ + i), 'bytes': bytes(ob[i:i + CHUNK * 4]).hex()}
+            for i in range(0, 0x80, CHUNK * 4)]
+    st = {'note': note,
+          'args': ['@heap+0x%x' % OBJ, '@heap+0x%x' % STR, '0', '0'],
+          'regs': {'ebx': '0', 'esi': '0', 'edi': '0', 'ebp': '0'},
+          'mem': mem}
+    if hook:
+        st['stubs'] = [{'target': hex(CB_FAKE), 'eax': '0x0', 'pop': '0x0', 'nargs': 2}]
+    return st
+
+
+S = []
+
+# ---- no parse flags at all: the line goes through untouched ---------------------------
+for t in ('#foo bar', 'plain', '', '#'):
+    S.append(state('flags 0, line %r -> passed through' % t, t, flags=0))
+
+# ---- 0x40000 without TRIM: the pointer moves, nothing is copied ------------------------
+S.append(state('0x40000, "#foo bar" -> esi = str+4, no copy', '#foo bar', flags=0x40000))
+S.append(state('0x40000, "#foo" (no space) -> the scan runs out at 15', '#foo', flags=0x40000))
+S.append(state('0x40000, not a # -> unchanged', 'plain', flags=0x40000))
+
+# ---- TRIM: the copy, and the terminator-index subtleties -------------------------------
+S.append(state('TRIM, "#foo bar" -> buffer "foo"', '#foo bar', flags=0x80000))
+S.append(state('TRIM, "# x" -> count becomes 0, the copy is skipped, word is EMPTY', '# x',
+               flags=0x80000))
+S.append(state('TRIM, "#" -> no space, the scan exhausts at 15, fourteen bytes copied', '#',
+               flags=0x80000))
+S.append(state('TRIM, "#abcdefghijklmno" -> the space search hits its 15 limit',
+               '#abcdefghijklmno', flags=0x80000))
+S.append(state('TRIM, "0123456789" -> no #, so the word is fabricated as "0"', '0123456789',
+               flags=0x80000))
+S.append(state('TRIM, "" -> no #, fabricated "0"', '', flags=0x80000))
+S.append(state('TRIM, " " -> no #, fabricated "0"', ' ', flags=0x80000))
+S.append(state('TRIM, "# " -> space at offset 1, empty word', '# ', flags=0x80000))
+S.append(state('TRIM, "#a b" -> one-byte word', '#a b', flags=0x80000))
+S.append(state('TRIM, "#ab cd ef" -> the FIRST space wins', '#ab cd ef', flags=0x80000))
+
+# ---- both bits, and the hook opened on a representative few ----------------------------
+for t in ('#foo bar', 'plain', '#', '# x'):
+    S.append(state('0xc0000 with the hook, line %r' % t, t, flags=0xc0000, hook=True))
+S.append(state('0xc0000, no hook, "#foo bar"', '#foo bar', flags=0xc0000))
+S.append(state('0xc0000, no hook, not a #', 'hello world', flags=0xc0000))
+# only the low bit of the pair, which fails the outer test entirely
+S.append(state('flags 0x100 (neither bit) -> untouched', '#foo bar', flags=0x100))
+S.append(state('flags 0x80000 only, not a #, long line', 'averyveryverylongline', flags=0x80000))
+# a space beyond the fourteen-byte window must NOT be found
+S.append(state('space at offset 15 - outside the scan, so the word runs to 14 bytes',
+               '#abcdefghijklm op', flags=0x80000))
+
+out = os.path.join('build', 'seeds_near', '102bc97e.json')
+with open(out, 'w', encoding='utf-8', newline='\n') as fh:
+    json.dump({'comment': 'states for 102bc97e written by hand (build/mk_102bc97e_many.py)',
+               'states': S}, fh, indent=1)
+print('wrote %s with %d states' % (out, len(S)))
