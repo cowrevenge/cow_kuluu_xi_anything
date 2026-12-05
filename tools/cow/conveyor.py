@@ -124,6 +124,13 @@ PROMPT_VERSION = "p5"         # bump when the prompt changes materially: parked 
                               #        C4013 `cow_fsqrt` (0x10070820) - the model reached for the correct
                               #          name and the harness had no model for x87 FSQRT anywhere in the
                               #          tree. It lives in layout/x87.h now and is printed in the menu.
+                              #        C4013 `cow_fdiv_m` / C2065 `divide` (0x10070820, 0x102fb770) - every
+                              #          other arithmetic form has a helper (cow_fmul_m, cow_fadd_m,
+                              #          cow_fsub_m) and division conspicuously does not: the lowering writes
+                              #          the plain expression `fr_cw(x87_cw, x87_s0 / rdf32(A))`. The x87
+                              #          block now says so, gives the shape to write, and states that a zero
+                              #          divisor is NOT a trap there - only integer idiv/div traps, which is
+                              #          what COW_RT_DIVIDE is for.
                               #        C2065 on `edi` and `cl` (0x102cf0a0) - the p4 bullet listed three
                               #          registers as examples; a model reads three as an exemption list.
                               #          The bullet now names all of them, byte halves included.
@@ -1088,7 +1095,13 @@ def helpers_menu(x87=False, sse=False):
                         "the guest address, the _r forms take the other double. There is no x87_top, no "
                         "fcom_st1, no fpush_abs, and `Guest` has no x87_cw or x87_sw field: the control word "
                         "and the status word are not reachable, so never read them - the comparison is a call "
-                        "to cow_fsw, and a name you invent does not compile.", seen)
+                        "to cow_fsw, and a name you invent does not compile. DIVISION IS THE EXCEPTION AND IT "
+                        "IS NOT A HELPER: the lowering writes the plain expression under the rounding, "
+                        "`x87_s0 = fr_cw(x87_cw, x87_s0 / rdf32(A));`, so you write `fr(g, a / b)` or "
+                        "`fr(g, a / rdf32(addr))`. There is deliberately no `cow_fdiv_m` and no `cow_fdiv_r` "
+                        "(a unit of 0x102fb770 was parked for C4013 on exactly that invented name), and a zero "
+                        "divisor on the x87 side is NOT a trap - the instruction returns infinity, so do not "
+                        "raise; only the integer idiv/div traps, and that is what COW_RT_DIVIDE is for.", seen)
         # THE PART OF THE x87 THAT LIVES IN cow_rise.h. Asked for by name only when the function has x87
         # instructions, which is when they are needed - and that is the whole point of this block: cow_fsw is
         # how a comparison gets its condition flags and appears at 1,252 call sites in units the judge already
@@ -3106,6 +3119,9 @@ def _selftest():
     check(bool(facts("102fb770").get("sse")), "facts() flags the rsqrtss function as SSE")
     check(not facts("1000add0").get("sse") and bool(facts("1000add0").get("x87")),
           "the SSE flag does not leak onto an x87-only function")
+    _xm = helpers_menu(x87=True)
+    check("cow_fdiv_m" in _xm and "fr(g, a / rdf32(addr))" in _xm,
+          "the x87 block says division is the plain expression under fr(), not a helper to invent")
     full = assemble("10001000", "draft", 1, code, summary)
     check(OWNER_MARK in full and '#include "cow_call.h"' in full and judge2.parse_contract(full), "assembled file")
     check(extract_unit("```c\nint x;\n```", "10001000")[2].startswith("the reply has no `void cow_adapter"), "no adapter")
