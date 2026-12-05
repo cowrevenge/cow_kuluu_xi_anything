@@ -6927,3 +6927,53 @@ Tool kept: `tools/cow/cow_calls_of_row.py` - grade the row, then run it with COW
 both sides' call lists for the first differing state. `A made 0, B made 0` is itself a finding: it says a
 call bypassed the comparison seam, and it is the check to run before blaming a store.
 
+
+
+## 2026-12-05 (late 8): the parked pool, third falsification - 12 fresh lifts, 10,937 B, 0 gold, and the three biggest rows are now PROVEN unclosable by a unit
+
+`build/relift_parked.py` (which ignores the park, because `conveyor.PARKED` is keyed on judge/prompt and
+never on the lifter) lifted **12 of 12** of the parked rows that had never been re-asked - everything
+above 200 B that the earlier 12-row falsification had not touched: `101c4d80 102480e0 10247960 100d8520
+102cc6d0 102cea40 102a2740 10281850 1002cb80 10307b3c 10128507 10316696` = 10,937 B. Then each was
+installed and confirmed through the committed prover. **`booked: none`.** Every row reproduced its
+recorded class with a brand-new unit:
+
+    102cc6d0  fail   clean=21    afault=48      102cea40  fail   clean=18   afault=22
+    10128507  fail   clean=0     afault=2000    10316696  noisy  clean=436  afault=21
+    102a2740 / 10281850 / 1002cb80 / 10307b3c  reproduced their hang/timeout classes
+
+That is **24 fresh lifts across two batches and 0 gold**: the parked pool is not waiting on the lifter.
+
+**The clock question, asked properly this time (it is a knob, not an ask).** `lift_proof._row_budget_env`
+uses `env.setdefault`, so `COWDIFF_ROW_CPU_SECS` / `COWDIFF_ROW_WALL_SECS` in the environment WIN, and
+`run_chunk` takes `idle_secs` (`--idle-secs`). With the row clock at 300 s and the fuse at 600 s:
+
+    102480e0 (2,110 B)  timeout / wall timeout at state 678   afault=677   clean=0
+    100d8520 (1,256 B)  timeout / wall timeout at state 102   afault=101   clean=0
+    101c4d80 (2,689 B)  still booked hang by the prover  --  yet the SAME exe run directly finishes in 80 s
+                        with `1 mismatch at state 1 (wall timeout)`, and `--self` gives the identical line
+
+Two conclusions, both quotable:
+
+1. **The two big `timeout` rows cannot be gold for a reason that has nothing to do with time.** With
+   678 and 102 states spent, `clean = 0`: every state the harness generates faults the ORIGINAL, and
+   coverage only counts in a state that completed cleanly on both sides (`cowdiff.c:3219-3232`). No unit,
+   and no bigger clock, can reach a site in a state that never completes. These are state-generation
+   rows (the seek/state lane, driven by the user's cycle) or nothing - **3,366 B struck off the "hand
+   me a unit" list**.
+2. **101c4d80 is a prover-fuse question, not a hang** - the raw exe answers in 80 s and `--self` agrees
+   with itself, so it is not the machine spinning. But the row also reports `clean=0`, so like the other
+   two it is a state-lane row, not a lift. The remaining unexplained part is why the prover sees 135 s of
+   silence where my direct run sees 80 s of total time: the solo path does not take my `--idle-secs`
+   (the string `run alone; silent for 135s` is emitted from a different call site than `run_chunk`).
+   Worth 5 minutes for someone who owns that file; it changes the recorded `why` from `hang` to
+   `wall timeout` and nothing else.
+
+**10247960 (1,920 B) is structurally dead**: `plain STILL RUNNING after 240s` and **`--self` STILL RUNNING
+after 240s`** - the instrumented original cannot leave those states either, so no lifted unit can ever be
+compared against them. Recorded with the tool that says it: `tools/cow/cow_self_parked.py` (stages a
+scratch unit, runs the row both with and without `--self`, and removes the unit again).
+
+New tools kept: `tools/cow/cow_self_parked.py`, `tools/cow/cow_budget_retry.py` (stages a scratch unit
+and re-grades through lift_proof with `COWDIFF_ROW_*_SECS` and `--idle-secs` raised).
+
