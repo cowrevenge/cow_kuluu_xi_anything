@@ -1121,9 +1121,18 @@ def build_prompt(entry, station, history, c):
     if gh:
         lines += ["", "THE DECOMPILER'S READING (Ghidra) - useful for structure; its types, signedness and "
                       "argument list are guesses and are sometimes wrong. The instructions win. Its variable "
-                      "names (dVar1_part2, disc, param5_bits, uVar3 ...) are Ghidra's, not the program's: they "
-                      "are not functions and not helpers, and calling one is a compile error. Declare what you "
-                      "need.", gh.strip()]
+                      "names (dVar1_part2, disc, param5_bits, uVar3, CONCAT31, SUB31 ...) are Ghidra's, not the "
+                      "program's: they are not functions and not helpers, and calling one is a compile error. "
+                      "Declare what you need. THE SAME FOR ITS SPELLINGS OF THE FRAME AND OF CODE ADDRESSES, "
+                      "which are what actually keeps costing drafts: `local_28`, `param_4`, `in_AL`, "
+                      "`unaff_EBX`, `DAT_1034f260`, `PTR_10329ac8`, `LAB_1000e347` and `caseD_...` are not "
+                      "identifiers either, and each one reaches MSVC as C2065 undeclared identifier (that is "
+                      "how the newest draft of 0x1000e250, 2,611 bytes, was thrown away). They mean: a "
+                      "`local_NN` is a word in the frame - address it with rd32/wr32 at the sp0-relative offset "
+                      "the ORIGINAL instruction implies, not with a name (the adapter hands you `const uint32_t "
+                      "sp0 = g->esp;`); a `param_N` is a stack argument, likewise via sp0; a `DAT_address` is "
+                      "`rd32(0xADDRESSu)`; a `LAB_address`/`caseD_address` is a place to jump to, which you give "
+                      "a label of your own with COW_AT(address) in front of it.", gh.strip()]
     # THE HELPER API, as prototypes, for every unit: the integer half always, the x87 half when the function
     # has x87 instructions. Before this the model met these helpers only in the recompiler's lowering - the
     # section denied to every function over max_prompt_body_lines, which is almost every function worth
