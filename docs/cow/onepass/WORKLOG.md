@@ -8625,3 +8625,35 @@ Two things that did NOT work, recorded so they are not re-tried:
   somewhere else - i.e. which SLOTS stay memory, not where the frame is - and the only evidence the harness
   gives (both sides record ONE store of the same 0xffc00000 to the differing word, whose final contents are
   0x00ffc000 and 0x007fc000) does not name the writer.
+
+## 87. The guest-frame switch cashes in: 0x102d2440 gold - and the two ways I nearly wasted it
+
+0x102d2440 (477 B) was `fail why=memory clean=260` with a committed unit. Named in cow/rise_guest.json, re-lifted,
+and it is **gold**: 148/148 blocks, clean=512, states=1005, contract void, three identical `build/ship_lift.py`
+runs with `record src == file on disk: True`. The row is the shape the switch was built for - it reads
+`[esp+0x24]` nine words above the callee's own return address, so with the frame in C locals the callee saw what
+the harness had planted rather than what the original wrote.
+
+Then it went into git alongside a stranger, twice over:
+
+1. **An unproven candidate rode along.** `tools/cow/commit.py` stages the whole `src/` area (directories, so
+   deletions ride along - that is deliberate), and a `build/cand.py install` had 0x10324742's candidate
+   (`tier=fail why=esp`, never booked) sitting in `src/lifted` when the booking commit ran. It went in with the
+   gold (commit a0f5e7a23), and had to be `git rm`'d (2b2d8876e). The rule "sweep candidates before a content
+   commit" is only a rule; build/precommit_check.py now enforces it - it lists every untracked unit in
+   `src/lifted` whose ledger record is not current-judge gold with a matching `src` sha, and exits 1. Run it
+   before any commit.py that is not `--machinery`.
+2. **A silent no-op that looked like a result.** `python tools/cow/rise/rise.py --entries ($b | ForEach-Object
+   { "0x$_" })` in PowerShell passes each address as a SEPARATE argument, so rise took the first, rejected the
+   rest (`unrecognized arguments`) and the batch was graded from the OLD candidates in `build/rise_try` - every
+   row "unchanged", which reads exactly like the switch not working. `--entries` is ONE comma-separated
+   argument (`-join ','`), and a candidate directory is only consulted in `cand.py`'s DIRS order, so
+   `build/rise_try` (unswitched) shadowed `build/rise_guest_try` (switched) until I copied the file explicitly.
+   A lift that printed `lifted 1 of 1` after an argument error was the tell: check the exit code, not the count.
+
+What the switch did NOT buy, so the list stays at the four entries that moved (0x10151e40, 0x101bc100,
+0x102d2440, 0x1031de3a): 0x102bb630 (969 B) unchanged, 0x100575a0 (1,423 B) went from weak pass to **hang** and
+is back on its committed unit, and 0x10324742 (638 B) unchanged. The four `noisy` rows are not frame cases
+either: 0x10321bf1 with `cow_frame(g, sp0, 60u)` is byte-for-byte the same verdict (`noisy`, clean=1999,
+afault=0 - ONE state from passing, and `--self` failing means the harness cannot agree with itself, which no
+unit-side change settles).
