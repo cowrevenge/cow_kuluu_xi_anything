@@ -7878,3 +7878,48 @@ Two seed-syntax rules that cost a round each and are worth keeping:
     while still grading every state with the pin dropped, which reads as a plain model failure.
     `build/seed_check.py <entry>` prints the command lines `_seed_states` actually produces; run it before a
     grade whenever a row reports `clean=0` and you believe the states.
+
+
+## 1031b616 - written, not booked, with the reason pinned down
+
+Unit and 134 states archived at `docs/cow/onepass/handunits/cow_1031b616.c` and
+`mk_1031b616_many.py.txt`. Not installed, not booked, tree otherwise clean.
+
+The row reserves a block through the import at `[0x103290bc]`, stores the answer in the global at
+`0x109f8404`, branches on what `0x1031b4ce` says (3 -> `0x1031b7ed(0x3f8)`, 2 -> `0x1031c756()`, else return 1),
+and on a zero answer frees through `[0x10329178]` and returns 0. All five calls go through `rt_call_indirect`
+(the seam where a pinned state's `--stub` answers the original and the unit alike), every argument is a real
+guest push, each call's own return word is planted (`1031b62c`, `1031b63b`, `1031b64f`, `1031b65c`,
+`1031b66c`), and the two exits are transcribed including the `push 1 / pop eax`.
+
+**Why it cannot be booked as the fuzz states stand.** The reservation import is stateful: left alone, its bound
+thunk (`fff003c0`) hands the calling side a fresh address, so a fuzz state writes a different pointer into
+`0x109f8404` on each side -
+
+    COWDIFF FAIL 1031b616 ... (memory) @109f8404 000a2000/000a3000 x1 image store=value A:1/000a2000 B:1/000a3000
+    CALLS state 94: A made 2, B made 2      A fff003c0(00000000 00001000 00000000 00000000)/3
+                                            B fff003c0(00000000 00001000 00000000 00000000)/3
+
+identical calls, different answers. That is not something a unit can model its way out of, and it is the same
+underlying fact as the `0x10488f3c` "run-variant global" class: **an import whose answer is a freshly allocated
+address makes every fuzz state that reaches it uncomparable.** A pinned state answers the same call with the
+same eax, so it cannot drift - which is why the designed set, not the fuzzer, has to decide rows like this.
+
+**What is unresolved, and it is one diagnostic, not a rewrite.** The two ways of running the same prover exe
+disagree about the pins:
+
+  * `build/trace_state.py 1031b616 0` (no `COWDIFF_PINS`) reports `TRACESTATE 0 A clean ... / B clean ...`; and
+  * the shipping path - `lift_proof` via `build/unreached.py` - reports `clean=0 afault=134`, every one of the
+    134 pinned states an agreed fault, with `COWDIFF UNREACHED` listing even `1031b616: entry`.
+
+So either the pins are not applied in the shipping build (a stale chunk or a target file rendered before the
+seed's stubs were visible - `stub_targets()` has to know them at render time), or the states really do fault
+there and the trace run is answering them from somewhere else. Next session: run `lift_proof --entries 1031b616
+--rerun --json` and read its own per-state output, and compare the `--stub` flags it emits against
+`build/seed_check.py 1031b616`. Do not book it until those agree.
+
+## Standing numbers
+
+`gold 19969 / 3,104,167 B / 98.835%`, judge `bc154ee97832` unchanged all session. This sitting added five hand
+units - 10321740 (86 B), 10152150 (110 B), 10139b00 (196 B), 10070820 (52 B), 10260880 (54 B) = **+498 B**, all
+3/3 reproducible with complete block coverage and `asym=0`, all committed and pushed.
