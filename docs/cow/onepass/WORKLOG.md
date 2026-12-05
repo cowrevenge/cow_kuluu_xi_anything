@@ -7348,3 +7348,59 @@ is NOT installed: an unproved unit in src/lifted would make a no-unit row look m
 integer rows are queued behind it in `build/fpu_mix.py`'s ranking - `102d481d` (960 B, 0% FPU, 27 calls),
 `10151e40` (699 B, 0% FPU, 22 calls), `1016e930` (1,967 B, 27% FPU).
 
+## 2026-12-05 (leg 6): a hand-written unit that PASSES, and the kit that made it
+
+authoritative accounting: gold 19962 / 3,102,437 B / 98.780%. Tree clean before and after every probe; the
+ledger was never written by a probe.
+
+### The queue, promoted to tools/cow
+
+* `cow_missing_units.py` - the recovery question, answered: **0 of 62** no-unit rows has a unit in git
+  history and **0** has a `cow/wip` attempt directory. The tiers, with what each means: fail 10 / 6,125 B
+  (fidelity), hang 4 / 5,411 B and timeout 4 / 3,970 B (**budget** verdicts, not correctness), never-lifted
+  36 / 3,200 B, error 8 / 1,299 B. Nothing to restore - these need units written.
+* `cow_model_queue.py` - ranks them for a human by the two things that decide winnability: the x87 share
+  (80-bit intermediates against a C `float` is the fidelity wall) and the call count. **57 rows / 16,632 B
+  are integer-only**, 5 rows / 3,373 B are x87-heavy.
+* `cow_row_facts.py` - the ground truth the judge will grade against: the contract line, what it compares,
+  the instruction list, the returns, each callee's convention, and the decompiler only as structure.
+* `cow_probe_trace.py` - grade a candidate for a row that has no unit **and show why it failed** (the
+  nounit_probe prints a bare `fail/memory`; this prints the judge's own detail/PINSTATE/UNREACHED lines).
+* `build/try_pair.py` (new) - a row that has neither a unit nor any clean state needs a unit AND a state
+  built for it, so this installs both, grades once, and takes both back out unless the row improved.
+
+### 102d481d (960 B): the vtable pairing opens paths the unit cannot walk
+
+Its committed seed pairs `+0x28`/`+0x34` with FAKE-slot stubs; the other three slots (`+0x3c` twice - 4 and 3
+pushed args - and `+8`, one arg) are unpaired, which is the 654 `indirect call/jump to an address with no
+translation` fatals. `build/mk_102d481d_seed.py` added 20 variants (both arg counts, a callee-pops form, a
+band of extra vtable pointers because those objects are locals, not `this`). Result: afault 1454 -> 1470 and
+a **new** failure class - `callee-saved register, reg=ebx` at state 9 - i.e. the opened paths are ones where
+the rise unit and the machine part company (its `ebx` comes back from `rd32(sp0-0xf4)` at line 1013/1017, so
+it depends on the walk agreeing). Same wall as 100575a0's `asym=19`. Seed restored, nothing booked.
+
+### 1002cb80 (303 B, 99 insns, ZERO calls, 0% x87): the row that could never be judged, now judged
+
+Why it was `timeout` forever, from the instructions: the tag walk only stops on `0xffff`, and the tags that
+advance `p` are exactly `kind 0 -> +0x12`, `kind 1 -> +0x2e` (w<0, kind=(w>>4)&0xf) and `0x54/0x43/0x4353/
+0x5453` (w>=0). **Any other word re-reads itself forever** (`102cbb0 jne 1002cc91` with edx unchanged), and
+units carry no memory-op ticks - so a fuzz packet does not fault out of it, it burns the budget. The row has
+never had a single clean state, which is why gold was unreachable no matter what the unit said.
+
+Wrote the unit (`docs/cow/onepass/handunits/cow_1002cb80.c`) and built 10 packets. Where it stands:
+
+    RECORD {'tier': 'weak', 'verdict': 'pass', 'why': '', 'blocks': '15/100', 'clean': 19,
+            'states': 116, 'afault': 96, 'asym': 0, 'contract': 'u32', 'grade': 'contract'}
+
+That is the first time this row has ever had a PASS verdict. Two pinned states are clean and the epilogue
+model is exactly right: with `*pp = 0x11223344` the unit returned **0x11223301**, which is what
+`mov eax,[ebx] / test eax,eax / setne al` leaves (top 24 bits of the value, low byte the predicate) - the
+class of detail that `ret=u32` rows usually get wrong.
+
+What still blocks it: the 8 packets that walk deeper all fault mid-packet (`PINSTATE 2..9 afault code=e000000e
+last=009b90XX`), so only 15 of 100 sites are reached. The walk reads `[p+2]` for the block copy and the class
+field, and my `words()` fills the gaps between tags with **zero words** - `0x0000` is a positive unhandled
+tag, i.e. an infinite loop - so the deep packets are landing on my own padding rather than on their
+terminator. That, not the model, is the next thing to fix; it is a seed edit, and the unit is already passing
+on what it can reach.
+
