@@ -7656,3 +7656,37 @@ return address is `rd32(sp0+4)`; it keeps its loop counter and limit in the CALL
 `movzx ax, byte[...]` leaves the caller's stale upper 16 bits of eax for the following `neg`/`sub`).
 
 authoritative accounting: gold 19964 / 3,103,669 B / 98.819%
+
+
+## 10152150: a per-state verdict that contradicts the row verdict (gold still 19964 / 98.819%)
+
+`build/repeat_state.py` (new) runs ONE state N times. Identical states must produce identical verdicts, so any
+difference is by construction not the unit's fault. On 10152150 it produced this:
+
+    COWDIFF PINSTATE 10152150 0 clean ...      <- all six, clean
+    ...
+    COWDIFF FAIL 10152150 9 mismatch(es), first at state 0 (memory)
+        @009b209c 00000000/6c6c6568 x98 other store=extra A:1/00000000 B:2/6c6c6568
+
+Every pinned state is `clean`, and the row still fails, and the mismatching word is `6c6c6568` - the bytes of
+my own `"hello"`, at the strncpy destination `self+0x9c`. `store=extra A:1 B:2` says side A performed one store
+there (the `mov byte ptr [edi], 0` clear) and side B performed two (the clear plus the copy), i.e. side A
+skipped the strncpy that side B ran, from the same `[esp+0x14]` read at 1015216d.
+
+Two things are worth recording rather than acting on:
+
+1. **The entry reads a fourth argument but pops three.** `ret 0xc` pops three words, so the contract says
+   `stack_args=3`, but 1015216d is `mov eax, [esp+0x14]` with esp = sp0-8 - that is `sp0+0x10`, the FOURTH
+   slot. A unit that trusts the contract and reads three args silently takes the other branch. (My unit reads
+   four; the disagreement persists, so that is not the whole answer.)
+2. **A per-state `clean` and a row-level mismatch are being reported for the same states.** That is a judge
+   question, and `tools/cow/cowdiff.c` is in JUDGE_FILES - editing it voids roughly 21k verdicts. So this is
+   left as a finding with a reproducer, not a change.
+
+The same image word `0x10488f3c` also blocks 10139b00, with values that CHANGE between runs of the same binary
+(`44ef32af/53dfbda7`, then `0d6b6d9f/f33bd0c1`). A deterministic model cannot do that; it points at a page
+committed lazily by a callee, which the WORLD FIX snapshot (`regions_from_committed` at snapshot time) would
+not have captured, so side A's writes carry into side B and across states. That is one root cause behind
+several `fail / memory` rows and it is worth the judge owner's attention more than another hand unit is.
+
+authoritative accounting: gold 19964 / 3,103,669 B / 98.819%
