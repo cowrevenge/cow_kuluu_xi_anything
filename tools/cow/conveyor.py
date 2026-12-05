@@ -1343,6 +1343,27 @@ def force_static(code, entry):
     return "\n".join(out)
 
 
+def _strip_markdown_ticks(code):
+    """Remove the backticks a model leaves behind when it writes an inline `code` span inside its own fenced
+    block, and nothing else.
+
+    This is the cheapest parked row in the repository: 0x1016e930 (1,967 B) came back three rounds with
+    `IT DOES NOT COMPILE (MSVC, C11): C2018: unknown character '0x60'` - the unit was correct as far as anyone
+    can tell, but a stray backtick is not a C token, so the draft was thrown away unread and the row was
+    parked `nocompile`. A backtick carries no meaning in C, so removing the ones in CODE position is free; the
+    ones inside a string or character literal might be data (a unit that builds a shell command, a delimiter
+    the game parses), so the decision is made on `mask_code`, which blanks comments and literals
+    character-for-character and keeps every offset. A backtick that survives the mask is markdown residue.
+    """
+    if "`" not in code:
+        return code
+    masked = mask_code(code)
+    if len(masked) != len(code):                          # never seen; mask_code keeps offsets by contract
+        return code
+    return "".join(" " if (ch == "`" and m == "`") else ch
+                   for ch, m in zip(code, masked))
+
+
 def extract_unit(reply, entry):
     """(code, summary, problem). The model's unit, or why its reply cannot be one."""
     blocks = re.findall(r"```(?:c|C|cpp|c\+\+)?[ \t]*\r?\n(.*?)```", reply or "", flags=re.S)
@@ -1350,7 +1371,7 @@ def extract_unit(reply, entry):
     # saved replies ended that way (the server stopped them - see run_batch's cut-off rule)
     tails = re.findall(r"```(?:c|C|cpp|c\+\+)?[ \t]*\r?\n((?:(?!```).)*)\Z", reply or "", flags=re.S)
     code = max(blocks, key=len) if blocks else (reply or "")
-    code = code.replace("\r\n", "\n").strip()
+    code = _strip_markdown_ticks(code.replace("\r\n", "\n").strip())
     code = "\n".join(ln for ln in code.split("\n") if not re.match(r"\s*#\s*include\b", ln))
     if not code:
         return None, "", "the reply had no code in it"
@@ -1368,7 +1389,7 @@ def extract_unit(reply, entry):
         # block, so the case is live. Widening is safe in a way the other rules are not: the widened text
         # still has to compile and still has to satisfy the judge, so the worst it can cost is a nocompile
         # row instead of a wasted draft.
-        whole = "\n".join(blocks + tails).replace("\r\n", "\n").strip()
+        whole = _strip_markdown_ticks("\n".join(blocks + tails).replace("\r\n", "\n").strip())
         if blocks and _whole_unit(whole):
             code = "\n".join(ln for ln in whole.split("\n") if not re.match(r"\s*#\s*include\b", ln))
         elif not re.search(adp, code):
@@ -3001,6 +3022,16 @@ def _selftest():
     check(summary == "adds one to the counter.", "summary: %r" % summary)
     check("COW_ADAPTER BEGIN" in code and code.rstrip().endswith("/* COW_ADAPTER END */"), "adapter markers added")
     check("SUMMARY" not in code, "the summary moves to the header")
+    # a stray markdown backtick in CODE position is `C2018: unknown character 0x60`, which cost 0x1016e930
+    # (1,967 B) three rounds and a nocompile park - the unit was fine, the fence leaked into the source. A
+    # backtick inside a string literal is data, and the mask is what tells the two apart.
+    ticked = good.replace("wr32(p + 4u,", "`wr32`(p + 4u,")
+    tcode, _, tprob = extract_unit(ticked, "10001000")
+    check(not tprob and "`" not in (tcode or ""),
+          "a code-position markdown backtick is removed rather than parked: %r" % tprob)
+    strung = good.replace("(void)g;", '(void)"a`b";')
+    scode, _, sprob = extract_unit(strung, "10001000")
+    check(not sprob and '"a`b"' in (scode or ""), "a backtick inside a string literal is data and stays")
     full = assemble("10001000", "draft", 1, code, summary)
     check(OWNER_MARK in full and '#include "cow_call.h"' in full and judge2.parse_contract(full), "assembled file")
     check(extract_unit("```c\nint x;\n```", "10001000")[2].startswith("the reply has no `void cow_adapter"), "no adapter")
