@@ -9149,3 +9149,51 @@ block, diff the unit's assumption there against what cow_entry_fix says, and see
 disagrees with. It is 570 B and it is the sharpest remaining thread in my lane.
 
 Tree clean, precommit clear, no orphan processes, nothing but this worklog committed.
+## 96. A rule I shipped too broadly, and the measurement that caught it
+
+No booking. One lifter rule narrowed, one attribution I got wrong twice before getting right, and one real
+defect found in the process.
+
+**The string-loop block split is now opt-in.** Earlier today I committed `build/patch_rise_string_blocks.py`
+as an unconditional CFG rule, and it did book 0x101bc100 (888 B, 29 sites behind two `rep movsb`). It also
+changed every other unit with a string loop, and one of them got worse: 0x102e84df, which contains a
+`rep movsd`, lifts today as `fail why=callee-saved register, clean=888` where the file git carries is
+`weak 30/224 clean=899`. The rule is now behind `cow/rise_string_blocks.json` with the single measured entry
+in it (a76681998, 56ad7851d). Verified both ways: 0x101bc100 still lifts to 76 startable blocks and re-grades
+`gold 317/317 clean=261` - byte for byte the booked record - and every unit that did not ask for the split
+lifts as it did before the rule existed. A rule that books one row and breaks another is a per-entry rule.
+
+**The attribution, because I got it wrong twice.** First reading: "my split broke this row." Tested by gating
+the split off - it still failed, so that was wrong. Second reading: "then it's my callee-saved fix-locals
+patch" (below) - also wrong, it failed with that reverted too. What settled it: `git checkout` the committed
+unit and grade - it passes. The committed unit is STALE, so "fresh lift differs" had been mixing every rise
+change since that file was written with the two I made today. The lesson is the same one the ledger keeps
+teaching: compare against the file the ledger describes, one variable at a time, or you will blame yourself
+for something that predates you (or worse, credit yourself).
+
+**The 0x102e84df defect is real and named, and it is not mine.** On re-lift the unit disagrees on a
+callee-saved register - the harness's `saved_differ` check (cowdiff.c:3832/3954), which has no dead allowance
+for ebx/esi/edi/ebp because a caller is entitled to observe them. `build/bisect_block.py` binary-searches the
+startable blocks down to the one whose pinned state causes it and prints both halves of the block side by
+side; that is how the shape got identified at all. The cycle's rank rule keeps the better text on a relift, so
+a stale-but-passing unit is not lost - which is the only reason this is a note rather than an alarm.
+
+**A second, genuine defect found on the way there, with a measured fix that is not yet shipped.**
+0x102e84df block 0x102e8511: `cow_entry_fix` says `g->edi = 0u` (the unit's code uses edi as the constant 0
+there, so the guest is made to agree before either side runs) but the unit's `COW_BLOCK_ENTRY` prelude
+assigned eax, ecx, edx, ebx, esi - and not edi. The unit's `edi` C local was loaded from `g->edi` at the top
+of the function, which for a state STARTED at that block is the harness's pinned value, and nothing on the
+block-entry path writes it again; at the end REGS_STORE reports it and the comparison fails. `entry_support`
+already does both halves for the neighbouring case (rise.py:6101 writes the guest AND the local); the plain
+"the unit assumes a constant here" branch only wrote the guest. `build/patch_rise_fix_locals.py` makes it
+write both, restricted to the four compared registers AND to ones the unit actually declares - that second
+condition is load-bearing, the first version assigned an undeclared `ebp` and every unit hit
+`error C2065: 'ebp': undeclared identifier`. Measured on the row: clean 899 -> 945, and the row still fails
+for the OTHER reason above, so it is not booked and the patch is not applied. It is kept in build/ as a
+measured candidate for whoever takes the callee-saved defect on.
+
+`build/cover_weak.py` also grew `--no-bare`: some rows pass until you pin anything, and separating "a state
+that merely never completes" from "a state that disagrees" is the difference between a coverage tool and a
+way to make a weak row fail.
+
+Tree clean, precommit clear, no orphan processes. gold 19984 / 3,114,864 B / 99.175%, gap 25,902 B.
