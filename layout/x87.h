@@ -26,6 +26,11 @@
 /* Included by layout/cow.h, after runtime/guest.h (for rdf32 and RT_INLINE) and after stdint.h. Do not
    include it directly from src/: a unit gets its whole vocabulary from cow.h. */
 
+/* `fsqrt` below needs sqrt and NAN. runtime/guest.h already pulls math.h in ahead of this header (which is
+   how cow_fscale has been reaching ldexp and trunc from layout/cow_rise.h all along), so this changes
+   nothing today - it is here so the dependency is stated where it is used. */
+#include <math.h>
+
 RT_INLINE double cow_x87_quiet(double value)
 {
     union { double d; uint64_t u; } bits;
@@ -103,6 +108,18 @@ RT_INLINE double cow_fsub_r(double st0, double st_n)      /* fsub st(n) */
 RT_INLINE float cow_fchs(double value)
 {
     return (float)-value;
+}
+
+/* `fsqrt`: the x87 square root. There is no C operator for it and there was no model for it anywhere in the
+   tree, which is how 0x10070820 (two fsqrt, at 1007084d and 10070890) came back parked on
+   `C4013: cow_fsqrt undefined` - the model reached for the one name that was right and the harness did not
+   have it. libm's sqrt is correctly rounded in double precision, which is the width the guest stack keeps,
+   so it matches the instruction. A negative operand is the invalid operation: the instruction hands back a
+   quiet NaN, so `x < 0.0` (not `<=`) is the test - it leaves -0.0 to sqrt, which returns -0.0 as the
+   instruction does. fsqrt sets no condition flags, so cow_fsw is not involved. */
+RT_INLINE double cow_fsqrt(double st0)
+{
+    return st0 < 0.0 ? (double)NAN : sqrt(st0);
 }
 
 #endif /* COW_LAYOUT_X87_H */
