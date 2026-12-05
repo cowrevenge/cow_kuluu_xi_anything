@@ -7296,3 +7296,55 @@ was this bug: identical `clean/afault/asym` across different inputs is impossibl
 scratch file before grading and a missing file is reported as `NO RECORD - the grade did not finish ... this
 is NOT a verdict` instead of being compared. Same lesson as the ghost-exe trap, one layer up.
 
+## 2026-12-05 (leg 5): the hand-model lane opened - a unit written from facts() and graded from nothing
+
+authoritative accounting: gold 19962 / 3,102,437 B / 98.780%. Ledger untouched (every probe graded into
+build/, and `cow_nounit_probe.py` removes the file it installs in a finally block - tree verified CLEAN each
+time).
+
+### The lane
+
+`build/missing_units.py` closed a hope first: **none of the 62 no-unit rows ever had a unit in git history**
+(0 of 62, no `cow/wip` directory either). The 36 rows that carry a hang/timeout/fail/error record were graded
+from **scratch units the model lane deleted**, so there is nothing to restore - those rows need a unit
+written, which is the cycle's model station, not a recovery job.
+
+But writing one by hand is allowed and is the same work: `tools/cow/conveyor.py:1069 build_prompt` shows the
+exact contract the judge expects, `conveyor.facts()/contract_for()` give the ground-truth instruction list,
+the returns, and each callee's convention, and `tools/cow/cow_nounit_probe.py` grades a candidate and takes
+it back out. So the route for the 16,805 B of no-unit rows with records is open to me without touching a
+hashed file or starting the cycle.
+
+### What I wrote
+
+`102eb2c8` (929 B, 320 instructions, 5 calls, **0% x87** - the integer-only rows are the tractable ones; the
+102cea40/102cc6d0 pair are 67%/49% FPU and x87 fidelity is a known wall). Selected with
+`build/fpu_mix.py`. It is the **shader register-name parser**: skip the characters `0x1031471e` accepts, skip
+the digits with `0x1031479c`, match an optional `_bias/_bx2/_x2/_dz/_db/_dw/_da` modifier against
+`.rdata`, then match the class letter `v r c t a` or the output name `oPos oPts oFog oD oT`; on no match,
+call the game's own reporter (`invalid register '%s'`, `'%s[%d]'`, `'%s[a0.x + %d]'` at
+0x103467f0/0x103467b0/0x103467cc) with the caller's own shape, set `[self+0x98]=1`, and return 0.
+
+Result after two iterations: **compiles, contract `u32` accepted, 75 clean states, verdict fail/memory with
+10 mismatches, all of one class** - `store=extra A:0/00000000 B:1/00000040 @00580050 x21 other`, first at
+state 62 (`ecx=00994c7c, args 00991128, 0000008b, ffffffff, 80000000`).
+
+Two things it taught me:
+
+1. **`store=extra` caught a real semantic rule the second time.** The original truncates the name in place at
+   the class letter (`102eb41d and byte ptr [esi], al`) and restores that byte ONLY on the path that reports
+   (`102eb5da`). My first draft restored it on all 13 success returns - a byte the machine never writes. A
+   successful parse *leaves the string truncated*; that is the point of the code.
+2. **The remaining diff is the store-attribution wall, not a modelling slip.** `build/probe2.py` (same install,
+   plus `COWDIFF_TRACE_STATE`/`COWDIFF_PINS`) shows both sides CLEAN with `eax=0` and `esp` equal, A's last
+   tracked write at `sp0-4` and B's at `[self+0x98]`; and withholding my `[self+0x98]=1` store
+   (`build/bisect_report.py`) does not move the mismatch at all. So the extra `0x40` word comes from the
+   reporter's own body being reached on one side and not the other - which is exactly what per-site
+   store/value logging (already on the ask list, ~1.75 KB with it) would name in one line. Guessing at it
+   further would be the "shove CPU at it" failure mode, so I stopped there.
+
+The unit is archived at `docs/cow/onepass/attempts/cow_102eb2c8.c` (build/ is gitignored and gets wiped). It
+is NOT installed: an unproved unit in src/lifted would make a no-unit row look modelled. Nine more no-unit
+integer rows are queued behind it in `build/fpu_mix.py`'s ranking - `102d481d` (960 B, 0% FPU, 27 calls),
+`10151e40` (699 B, 0% FPU, 22 calls), `1016e930` (1,967 B, 27% FPU).
+
