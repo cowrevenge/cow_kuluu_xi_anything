@@ -331418,6 +331418,22 @@
   "verdict": "pass",
   "why": ""
  },
+ "102fb770": {
+  "afault": 204,
+  "asym": 0,
+  "blocks": "56/56",
+  "clean": 100,
+  "contract": "strict",
+  "grade": "contract",
+  "judge": "bc154ee97832",
+  "note": "no direct caller to witness the return contract",
+  "pass": true,
+  "src": "f6bfa5517c33095666b49a9f52a5d061fe7ffd06",
+  "states": 304,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
+ },
  "102fb8c0": {
   "afault": 330,
   "asym": 0,
