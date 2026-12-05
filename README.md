@@ -5,7 +5,7 @@
 
 **3,094,435 of 3,140,766 code bytes** (20,878 of 21,038 functions) are C that the judge has shown to be equal to the original. Today: **+0.00%**, goal +1.00% a day (not yet). At the goal pace the rest takes 2 days.
 
-**Line: finished its queue.** Judge check: recheck ok, audit ok (2026-12-04). Updated 2026-12-05 13:28 UTC+9; this block is rewritten with every push, about every 30 minutes while the line runs. <!-- now -->
+**Line: finished its queue.** Judge check: recheck ok, audit ok (2026-12-04). Updated 2026-12-05 13:29 UTC+9; this block is rewritten with every push, about every 30 minutes while the line runs. <!-- now -->
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/cow/progress-dark.svg">
@@ -37,7 +37,7 @@
 - **trivial (awaiting a row): 915** more entries the meta calls <=8 bytes, still `todo`: same kind of shape, not yet classified by `tools/cow/mktable.py`. Kept out of the 19,190 so the denominator is only functions with logic; listed here so they stay visible.
 - Our own C: 5,272,670 lines in 21,428 files under `src/` and `layout/`; machine lift: 21,379 units written, 21,340 proven.
 - Names: 625 confirmed, 250 guess, 19 placeholder.
-- This block: commit `bc387b17a`, GOLD 102eb2c8 (+929 B): a hand-written shader-register-name parser and the 818 name packets that judge it
+- This block: commit `654655022`, worklog: 102eb2c8 gold, the modifier-ladder terminator rule, and how the row budget picks which states are judged
 - [STATUS](docs/cow/STATUS.md) · [MAP](docs/cow/map.svg) · [NAMES_TODO](docs/cow/NAMES_TODO.md) · [LOOP](docs/cow/LOOP.md) · [STYLE](docs/cow/STYLE.md) · [MACHINERY](docs/cow/MACHINERY.md) · [SETUP](docs/cow/SETUP_REPORT.md)
 
 </details>

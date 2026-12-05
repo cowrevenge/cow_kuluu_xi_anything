@@ -7476,3 +7476,55 @@ Also fixed in `tools/cow/cow_model_queue.py`: it counted only x87 `f*` mnemonics
 separately and files vector rows under the fidelity walls: **54 scalar rows / 16,065 B remain winnable,
 7 rows / 3,637 B are x87-or-vector**.
 
+
+
+## GOLD 102eb2c8 - the second hand-written unit (929 B, judge bc154ee97832, commit 654655022)
+
+`gold 19964 functions / 3,103,669 B / 98.819% of 3,140,766 B` (from 19,963 / 3,102,740 / 98.789%).
+`parked (no unit)` 61 -> 60 rows, 19,702 -> 18,773 B.
+
+**What it is.** `102eb2c8` parses a shader register name into `(class | modifier | index)`: it skips the
+leading characters `0x1031471e` accepts (the CTYPE letter class), then the characters `0x1031479c` accepts
+(the digit class), matches an optional `_bias`/`_bx2`/`_x2`/`_dz`/`_db`/`_dw`/`_da` suffix, truncates the
+string IN PLACE at the digit boundary (the byte is parked in the caller's own slot `[ebp+0x13]` and put back
+only on the reporting path), matches the class letter v/r/c/t/a or the output name oPos/oPts/oFog/oD/oT, and
+on anything else hands the name to the game's own reporter `0x102ea931`, sets `[self+0x98]`, returns 0.
+320 instructions, 5 calls, zero x87, `ret=u32 stack_args=3`, `ret 0xc`.
+
+**Why it had never been gold.** No unit and no seed ever. So the only states it had were harness-fuzzed ones:
+75 clean, 157 that fault identically on both sides, and 10 that disagreed - all of them the same shape, one
+word at `heap+0x50`, `store=extra A:0/00000000 B:1/00000040`, because a fuzzed name walked into the reporter
+on one side only.
+
+**The thing that makes this row hand-buildable** is that every branch is decided by four knobs and nothing
+else: the bytes of `name`, whether `[self+0xac]` is zero, `arg_10`, and bit 13 of `arg_c`. The character
+classes come from the image's own CTYPE table at `[0x103d0030]` (`0x1031471e` tests bits 0x103, `0x1031479c`
+bit 4), so a state does not pin them and both sides read the same bytes. 36 designed states covered the
+branches and all 36 came back clean with exactly the predicted return value (`v3` -> 0x10000003,
+`r3` -> 0x00000003, `c3` -> 0x20000003, `t3` -> 0x30000003, `v3_bias` -> 0x12000003, `oT7` -> 0x60000007,
+the indexed `c` with `arg_c=0x2011` -> 0x20002011); the rest came from `build/fuzz_102eb2c8.py`, a
+reproducible name fuzzer over the classes that matter.
+
+**One correction to make before anyone re-reads the decompiler.** The modifier ladder's compare lengths
+INCLUDE the terminator - 6/5/4/4/4/4/4, from `push 6 / pop ecx` etc. at 102eb33b/35a/376 - so a suffix has
+to END the name, not merely start at `[ebx]`. That is why the four `_x2`-family entries all advance `ebx` by
+3 while `_bias` advances 5 and `_bx2` advances 4: the add stops one byte short of the NUL the compare just
+consumed. `v3_x2` and `v3_x2z` therefore take different paths, and a model that matches `_x2` as a prefix
+reports where the original returns.
+
+**A judgement-process fact worth having straight.** The harness runs the PINNED states first and the fuzzed
+ones after, and the row budget (`judge2.ROW_WALL_SECS` = 120 s, with a whole-heap restore per state) is
+spent inside the pinned block - `cowdiff.c:3520` then sets `r.total_states = st` and calls it "graded on the
+states it compared". So a row can report `PASS states=100 clean=100 blocks=321/321` having compared only the
+first hundred pins, with the fuzz states never running. That is not a defect here (it is the same gate that
+booked 1002cb80, and 321/321 sites were reached in states that were each compared on both sides), but it
+means the honest way to TEST a candidate state set is to raise the budget rather than trust the first
+hundred: `lift_proof._row_budget_env()` uses `env.setdefault`, so exporting `COWDIFF_ROW_{CPU,WALL}_SECS`
+does it without touching a hashed file. `build/sweep_102eb2c8.py` does exactly that.
+
+**Files.** `src/lifted/cow_102eb2c8.c` (also archived at `docs/cow/onepass/handunits/`),
+`cow/seeds/102eb2c8.json` (818 states), `build/mk_102eb2c8_many.py`, `build/fuzz_102eb2c8.py`,
+`build/sweep_102eb2c8.py`, `build/triage_rows.py` (new: ranks hand-model candidates by DIFFICULTY -
+indirect calls, divides, pinned fields - rather than by size, which is what put this row on the short list).
+
+authoritative accounting: gold 19964 / 3,103,669 B / 98.819%
