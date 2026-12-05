@@ -9197,3 +9197,47 @@ that merely never completes" from "a state that disagrees" is the difference bet
 way to make a weak row fail.
 
 Tree clean, precommit clear, no orphan processes. gold 19984 / 3,114,864 B / 99.175%, gap 25,902 B.
+## 97. Sampling the relift before the relift, and the compile-breaking bug it found
+
+gold 19984 / 3,114,864 B / 99.175%, unchanged - but the coming relift is measurably safer than it was an
+hour ago, and that is what the sample was for.
+
+The cycle's rise station re-lifts every non-gold unit, and the rank rule means a worse text is discarded, so
+the ledger is protected. What is NOT free is time and trust: if current rise re-lifts a passing row to
+`nocompile` or `fail`, that row's sites are simply lost to the relift. So instead of grinding another seed
+recipe, I sampled. 10 random gold rows through `build/relift_promote.py --no-seed`: **9 re-lifted to gold,
+and 0x10201b10 came back `nocompile`**:
+
+    cow_10201b10.c(20): error C2065: 'eax': undeclared identifier
+    cow_10201b10.c(49): error C2065: 'arg1': undeclared identifier
+
+Both are the same rule the sp1/sp2 guards (rise.py:6245-6255) already established after 0x102fb770 took its
+whole chunk down with an undeclared sp1: **if a block-entry line assigns a name, the function has to have a
+variable for it.** It was missing in two places.
+
+1. **The fix case and its argument words.** The branch that says an overwritten input "by the registers
+   themselves" (the `and ebx, 0xffffff00` shape, rise.py:6123) appends a fix expression that CONTAINS the
+   argument word - `eax = (g->eax & 0xffffff00u) | (uint8_t)arg_4` - but never put arg_4 into `decls`, while
+   the branch four lines above has always done exactly that. The fix function declares its arg words from
+   `decls`, so it referenced a local it never declared.
+2. **The unit function's prelude.** `assemble()` unpacked `support[a]` as
+   `sets, _fixes, _d, restores, prelude` - with an underscore on the declarations - and only the fix function
+   consumed them. A prelude line `eax = ...` therefore had no `uint32_t eax;` behind it, and this unit's own
+   code never named eax (it only had the input `in_eax`), so nothing else declared it either.
+
+Both fixes are additive declarations that skip names the function already has - a duplicate declaration is
+the same error wearing a different hat. Measured, in order: 0x10201b10 lifts and grades **gold 6/6
+clean=100**; the original 10-row sample is **10/10 gold**; a fresh, different 14-row sample is **14/14 gold**;
+and the three rows this session booked that lean hardest on the block-entry machinery (0x1016e930, 0x101bc100,
+0x102bb630) still grade gold. Committed as b879c087e with build/patch_rise_declare_assigned.py beside the
+other rise patches.
+
+Also measured this pass and left alone, with the reason: 0x102e84df's re-lift failure is now fully diagnosed -
+one corpus state (430) disagrees on **ebx**, where side A ends at `0x00cc37ac` and the unit keeps the value
+ebx came in with (`build/reg_writes.py` puts the original's writes beside the unit's assignments; the original
+has `push ebx / mov ebx,[ebp+8] / ... / mov ebx,[ebx+8] x2 / pop ebx`). Getting it gold needs BOTH the
+callee-saved push/pop-across-a-write model AND 194 more sites, and pinned states make it fail outright. That
+is a bad trade against the two clean fixes above, so the row stays on its passing stale unit and the rank
+rule keeps it there.
+
+Tree clean, precommit clear, no orphan processes.
