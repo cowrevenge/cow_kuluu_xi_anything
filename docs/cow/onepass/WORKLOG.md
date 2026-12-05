@@ -8423,3 +8423,66 @@ not scale the budget is measuring its own truncation.
 unit is not the constraint (the machine unit and the authored unit disagree about correctness, not about
 coverage). The author route re-queued by p5 can win the rows whose blocker was the compiler; it cannot win this
 one, and I should stop offering it as the reason to start the cycle for this row in particular.
+
+
+## 83. The author route's remaining wall is behaviour, not the compiler - measured one row at a time
+
+Continued the p5 work on the rows the bump freed. Each step below is a measurement on a real row with the real
+model (`build/p5_probe.py`: prompt -> model -> extract -> assemble -> `cl /Zs`), not a claim about the prompt.
+
+### 0x1016e930 (1,967 B): 59 diagnostics -> 0, then it fails for an honest reason
+
+| probe | what cl said | what fixed it |
+|---|---|---|
+| 1st (p5 with Ghidra-spelling bullet) | `C4013 __builtin_popcount`, `C2374 's1' redefinition` | - (a model error; retry feedback's job) |
+| 2nd | **59 diagnostics**, `C2440 cannot convert from 'double' to 'Guest *'` + `C2198 'double fr(Guest *,double)': too few arguments` | - |
+| 3rd | **`cl exit=0, 0 diagnostic(s)`** | naming the `fr(g, x)` mistake by its own compiler output |
+
+One bullet - quoting the compiler's own pairing back at the model, because 59 diagnostics came from a single
+mistake wearing two hats - took the row from "the compiler throws it away" to "it compiles". Grading it then
+said
+
+    1016e930  tier=fail verdict=fail why=fault blocks=0/0 clean=0 states=0 afault=161 asym=3
+
+so the unit is not yet equivalent (three asymmetric faults). It was removed again; a failing unit does not
+belong in `src/lifted`, and the row had no unit before this, so the tree is exactly as it was (`git status`
+clean, `Test-Path` false, scoreboard still 19,974 gold / 3,107,500 B / 98.941%).
+
+That is the honest shape of what p5 bought: **the author route is no longer blocked by the compiler on these
+rows; it is blocked by correctness**, which is the thing the line's three rounds and the judge's words in the
+retry prompt exist to work on. Rows like this one, whose p4 death was `C2065`/`C4013`/`C2198`, are now live
+work for the loop.
+
+### 0x1026be74 (3,548 B): 10 -> 1 -> 0, and the row was already gold
+
+The same probe found a class the prompt had never named. Ten `C2065` over exactly three names
+(`sock`, `sret`, `rret`) - and the draft HAD declared every one of them, once, inside a block it later left. So
+bullet (2) now states the scope rule; then the row died on `C2094: label 'next_iter' was undefined`, so bullet
+(4) covers a `goto` to a label the draft never emitted. Chain on that row: **10 diagnostics -> 1 -> cl exit 0**
+(three C4101 unused-variable warnings). Graded: `tier=timeout`.
+
+Then the correction that mattered: that row is **already gold** - 1,021/1,021, clean 100 - through its 234,856
+byte rise unit. Which means `build/nocompile_words.py` had been counting parks on rows the scoreboard already
+won. Measured properly: 34 `nocompile` parks / 17,056 B, of which **29 rows (9,955 B) are gold**, leaving 5
+rows / 7,101 B for the author route - and 2,611 B of that is 0x1000e250, proved seed-limited. So p5 aims at
+roughly **4.5 KB, not the 11 KB I quoted earlier**; the number is corrected in the `PROMPT_VERSION` comment and
+the tool should filter gold before anyone quotes it again.
+
+### The prose about the API now has a checker
+
+Writing that bullet by hand produced a false statement: I wrote "the `cow_div*`/`cow_mul*` family take NO `g`",
+and the header says `cow_divs(Guest* g, uint32_t n, uint32_t d)` - the divides DO take `g`, because a zero
+divisor is a #DE the original really takes. So `build/check_g_prose.py` reads the prototypes the menu parses and
+fails if the bullet and the headers disagree (83 prototypes, 18 names in the bullet, 0 mismatches, 0 missing).
+Its first run failed for the wrong reason - my regex only matched `` `name(` `` and the bullet lists bare
+`` `name` `` - which is worth recording: a verifier that fails should be checked before the claim is rewritten to
+please it.
+
+### Two traps still live, both named in section 82 and both bit me again here
+
+- `cow_row_state.py:51` **strips `COW_LIFT_SRC`**, so a "scratch tree" grade silently grades the committed unit
+  and returns byte-identical numbers. The control is mandatory: mutate the candidate and confirm something
+  moves. Grading a candidate means copying it over `src/lifted/cow_<entry>.c` and reverting with git - which is
+  exactly how both rows above were measured, and `git checkout --` afterwards is not optional.
+- A `git checkout -- <file>` to "clean up" reverts the edits you were about to commit. Both bullets in this
+  section had to be re-applied after that happened once.
