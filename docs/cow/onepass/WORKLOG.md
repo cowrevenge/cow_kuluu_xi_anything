@@ -7528,3 +7528,69 @@ does it without touching a hashed file. `build/sweep_102eb2c8.py` does exactly t
 indirect calls, divides, pinned fields - rather than by size, which is what put this row on the short list).
 
 authoritative accounting: gold 19964 / 3,103,669 B / 98.819%
+
+
+## Where the parked 18,773 B actually is: all 60 no-unit rows are REFUSED by the lifter
+
+`build/parked_lanes.py` (new) asks `tools/cow/ghidra/lift.py --entries <all 60>` in report mode, which is the
+question that decides what a hand unit has to do at all. The answer is unambiguous:
+
+    candidates: 60   emitted: 0   lifted: 0   (report only: the syntax gate has not run)   (47 bridges, 96 address macros)
+
+Not one parked row yields machine C, so there is **nothing to repair** - every one of them is a from-scratch
+write. The reason histogram is also the cheapest map of what a lifter change would unlock, bytes attached:
+
+| refused because | rows | what it means for the hand lane |
+|---|---|---|
+| `unresolved_register_or_overlay` | 22 | Ghidra left `unaff_*` registers; the unit must read them off `g->` instead |
+| `no_ret_in_body` | 14 | the entry leaves through a jump into another entry (the range knot) |
+| `indirect_call_not_modelled` (+`_tail_call_body`) | 4 | needs the FAKE+stub pairing in the seed, which is a hand job anyway |
+| `string_op_not_modelled` | 3 | `repe cmpsb` / `rep movs`: modelled byte by byte, as in 102eb2c8's helper |
+| `bare_deref_width_unknown` | 3 | the width has to come from the instruction, not the decompiler |
+| `calls_unknown_symbol__strncpy` | 2 | the allowlist entry that was reverted (5859f0cb3) - the callee is the game's own 0x10312090 |
+| `x87_not_modelled_*` | 4 | the fidelity wall |
+| `calls_unknown_symbol_<Win32/CRT>` | 5 | EnterCriticalSection, HeapCreate, GetCommandLineA, SetUnhandledExceptionFilter, rsqrtss - a unit can call these through the host shims, so they are NOT blocked for the hand lane |
+
+`build/triage_rows.py` (new) is the other half: it ranks the queue by DIFFICULTY (indirect calls, divides,
+fields to pin) rather than by size, which is what surfaced 102eb2c8 as a hand target at all.
+
+## Three attempts diagnosed and parked, with the reason, so nobody re-derives it
+
+All three units are archived in `docs/cow/onepass/handunits/` and compile; none is booked.
+
+* **10324742 (638 B, 37 instructions)** - the best bytes-per-instruction ratio on the board, and blocked by
+  the range knot rather than by any modelling gap. The recompiler lowers its six out-of-range jumps as
+  `{ REGS_STORE; f_1032472f(g); return; }`, so the unit must call that host function DIRECTLY (a
+  `cow_tailcall` would ask `rt_call_indirect` to look up 0x1032472f, which is not an entry of its own, an
+  asymmetry side A never creates). With that done the run dies with
+  `[recomp] FATAL at 10324970: jump to an address with no translation` - the dispatcher jumps back INTO this
+  entry's mid-range blocks, which have no translation until something registers a block entry there. Needs
+  the multi-block-entry mechanism, not a better unit.
+* **10281850 (388 B, 123 instructions)** - a 512-entry texture-handle cache, fully transcribed (the record's
+  odd field spread is because the table's real base is 0x1099d618, four bytes below the pointer the search
+  starts from at 0x1099d61c, so `rec-4` is the previous record's last word). It is a `hang` row: a grade
+  spends its whole wall budget and my 19 states were not enough to see past it. Not a wrong unit, an
+  expensive row - which is the difference between this lane and the cycle's.
+* **10139b00 (196 B, 72 instructions)** - the voice/controller format announcer. Two real modelling lessons,
+  both in the unit's comments now: 10139ba8 is `push edx` (the WHOLE dword, since only `mov dl` touched it),
+  so masking it to the id byte changes what `0x100eb490` computes and writes; and 10139b70
+  `mov byte ptr [esi+0x40], al` is an UNCONDITIONAL store that the 0xb / >=0xa branches then overwrite. It
+  still fails with `image store=value A:1/44ef32af B:1/53dfbda7 @10488f3c`: a callee writes that global from
+  bytes the seed does not pin, so it is a state-set problem, not a C problem. 41 states, clean 56, asym 3.
+
+## The 102eb2c8 gold, stated exactly
+
+Booked 3/3 reproducible at `blocks 321/321, clean 100, afault 0, asym 0, grade=contract`, so every one of the
+321 sites was reached in a state that was compared on both sides and agreed. What it does NOT claim: the
+harness runs pinned states first and stops when the clean target and coverage are met (`cowdiff.c:3520` sets
+`r.total_states = st` and calls it "graded on the states it compared"), so its ten long-standing fuzzed
+mismatches - all one word, `store=extra A:0/00000000 B:1/00000040 @heap+0x50` - were never reached in the
+grading run. With the pins withheld to 40 they come straight back. `build/sweep_102eb2c8.py` is the tool that
+shows this (it raises the budget via `COWDIFF_ROW_{CPU,WALL}_SECS`, which `lift_proof._row_budget_env()`
+respects because it uses `setdefault`, and it can ask for fuzz states alongside the pins).
+
+The row is gold by the machine's own gate, and it is the gate every other booked row used. But the unit is not
+demonstrably right for every input, and I could not reproduce the ten states: their `name` bytes live in the
+fuzz arena and the FAIL line prints only the registers. 818 designed names found nothing.
+
+authoritative accounting: gold 19964 / 3,103,669 B / 98.819%
