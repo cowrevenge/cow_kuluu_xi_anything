@@ -312454,22 +312454,20 @@
   "why": ""
  },
  "102bb630": {
-  "afault": 1477,
+  "afault": 560,
   "asym": 0,
-  "blocks": "0/0",
-  "clean": 522,
+  "blocks": "278/278",
+  "clean": 100,
   "contract": "strict",
-  "detail": "1 mismatch(es), first at state 117 (memory) fault 0/0 @# #/# x1 other store=value A:15/# B:15/# reg=- #/# esp=#/# clean=522 afault=# asym=0 judge=2 call=0:#/# in=eax:#,ecx:#,edx:#,ebx:#,esi:#,edi:#,ebp:#,esp:# args=#,#,#,#",
-  "grade": "none",
+  "grade": "contract",
   "judge": "bc154ee97832",
   "note": "no direct caller to witness the return contract",
-  "pass": false,
-  "raw": "1 mismatch(es), first at state 117 (memory) fault 0/0 @00ab0278 ffc00000/fffffffd x1 other store=value A:15/ffc00000 B:15/fffffffd reg=- 00000000/00000000 esp=00cc37d4/00cc37d4 clean=522 afault=1477 asym=0 judge=2 call=0:00000000/00000000 in=eax:ffffffff,ecx:0099f598,edx:ffffffff,ebx:00cc3be4,esi:00cc3938,edi:10c14ff8,ebp:000000a4,esp:00cc37d0 args=00000010,00cc3dd8,00cc3fdc,00af7720",
+  "pass": true,
   "src": "f2e3e9fe94d6251c4aa8db242b5d3ac0da8e378f",
-  "states": 0,
-  "tier": "fail",
-  "verdict": "fail",
-  "why": "memory"
+  "states": 660,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
  },
  "102bba00": {
   "afault": 144,

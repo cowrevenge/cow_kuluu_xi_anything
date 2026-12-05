@@ -8703,3 +8703,135 @@ state in which side A COMPLETES, which the frame layout alone does not give them
 `blocks=0/0` for those rows is a rendering quirk - their built `g_rows` entries carry real site counts
 (`cow_cov_102bc97e, 58u`), which is why `build/unreached_now.py` (the live run) is the only honest coverage
 tool for them.
+
+## 85. The push/pop that crosses a callee which writes through a caller pointer - and what the rest of the gap actually is
+
+0x1031de3a (305 B, parked-no-unit, now a rise unit) fails on TWO states out of ~2000 and nothing else:
+
+    COWDIFF FAIL 1031de3a 2 mismatch(es), first at state 401 (callee-saved register) ... reg=esi
+    00993f40/00998ca4 ... in=... esi:00998ca4 ...
+
+Side B leaves esi exactly as it came in. Side A leaves a different heap pointer. The trace says why, and it is
+not a register model - the block saves the registers ON THE STACK and a callee it calls rewrites that stack:
+
+    1031df09 push esi / push edi
+    1031df3e lea eax, [ebp - 0x8e]          ; two POINTERS INTO THE CALLER'S FRAME,
+    1031df44 lea ebx, [ebp - 0xa4]          ; handed to a callee as arguments
+    1031df4a push ebx / push eax / push eax
+    1031df59 call 0x10324571
+    1031df5e add esp, 0xc
+    1031df61 pop edi / pop esi              ; restores whatever the callee left there
+    ...
+    1031de8f fldcw word ptr [ebp - 0xa4] / wait / ret
+
+and 0x10324571 does `mov dword ptr [ebp + 0x10], ecx` and `mov dword ptr [esi], 1` - it writes through the
+pointers it was given. On the original, the saved esi lives at an address that is reachable from those
+pointers, so the callee's store lands in it and `pop esi` brings back the callee's value. The unit keeps the
+save in a C local (`self.push_only = self.is_save and not self.guest`, tools/cow/rise/rise.py:2592), so its
+`pop` restores the pristine register and the row differs by exactly one word, on the states where the callee
+reaches that far.
+
+This is a CLASS, not a curiosity: it is the same shape as "the original wrote its own callee-saved save slot",
+which is the diagnosis that finally opened 0x102e0ad0 (and there the cause was an unlaid dispatch chain, so
+the two look identical from the FAIL line and are told apart by build/callpair.py / the site ring). Every row
+whose unit fails on `callee-saved register` or a lone `memory` word after a call that receives `lea`-ed frame
+addresses is a candidate for it - 0x1031de3a 305 B, 0x102cc6d0 604 B, 0x102cea40 450 B, 0x10151e40 699 B.
+
+Why it is NOT fixed here: the frame decision is `Walk(img, entry, guest_frame=False)` (rise.py:1515) and
+nothing passes True - the only way in is an `Escape` raised while walking (rise.py:1730, 3567) with a retry,
+so making a callee's *possible* store through a pointer argument force a guest frame is a whole-tree change to
+the frame model (every unit re-lifted, every gold re-graded). That is a supervised call, not a grind fix.
+
+### What the rest of the gap is, measured this session (so it stops being re-investigated)
+
+- **hang / timeout: 9,932 B.** 0x102480e0, 0x100d8520, 0x10307b3c went from `timeout` to `hang` when given 600
+  CPU-seconds each (build: `COWDIFF_ROW_CPU_SECS=600`), so they are not budget-bound, they are states that
+  never end: the in-process watchdog ask. 0x101c4d80, 0x10247960, 0x102a2740, 0x10281850 report `hang`
+  directly. No unit and no seed changes these.
+- **rows with 0 startable blocks: 1006cce0 343 B, 1000d400 504 B, 102e74df 56 B, 102f5979 50 B.** Their units
+  emit no `cow_entry_fix` cases at all, so `--pin-entry` cannot reach the missing sites: the under-said entry
+  fix (rise) is the only way in.
+- **0x1031b269 163 B:** 18 startable blocks, ALL seeded (92 states), coverage unchanged at 45/58. The 13 sites
+  are the FSW exception bits - the hashed ask.
+- **The SEH-frame family beyond the recipe:** 0x10326e60 / 0x1032708c / 0x1019fb10 stay at clean=0 even with
+  the frame laid, the self-similar object, AND their direct callees answered. Traced: side A still *runs*
+  `call 0x10315aae` and faults in it, because a call site is only routed to `cow_stub_call` when it is in the
+  row's stub list, which `judge2.stub_list(index, entry, unit_text)` computes from the UNIT TEXT - a seed
+  cannot add a routable stub for a callee the unit does not name. Seed-side `stubs` for those targets are
+  silently inert. Fixing it means the unit naming the call, i.e. rise.
+- **Do not seed a row that already passes.** 0x102e84df (weak, 30/224, clean=899, afault=0) took a 744-state
+  seed and came back `states=36, clean=12, why=callee-saved register`: the row budget ends the run when the
+  pinned states are expensive, so the record got WORSE, and the seed also exposed a genuine unit mismatch.
+  Reverted, re-graded, back to 30/224 clean=899. Seeds are additive only where the row was proving nothing.
+- Two silent bugs in build/mk_frame_seed.py cost a whole round of "the recipe does not work": the callee scan
+  returned `'0x' + x` on a group that already had `0x` (so `--stub 0x0x10255380=...`), and the call-comment
+  regex asked for `0x1[0-9a-f]{6}` where image addresses are eight digits, so it matched NOTHING and every
+  state shipped with no stubs at all. Both print now (`answering 6 callee(s) 0x10255380/0, ...`) because a
+  helper that reports what it collected is the only defence against a regex that quietly matches nothing.
+## 89. Three rows booked from the shelf, and the number that says why a row is not gold
+
+gold 19981 functions / 3,111,040 B / 99.054% of 3,140,766 B. The scoreboard crossed 99% in this section, on
+three bookings: 0x103214e6 (24 B), 0x1000e250 (2,611 B) and 0x102bb630 (969 B). None of them was a hard
+function. All three were the same mistake seen three ways: the row had never been given the states its own
+unit can accept.
+
+THE SHELF HAD NEVER BEEN GRADED. build/rise_try.py asked the lifter for every row with no unit and got 57
+units, but build/cand_inventory.py showed that 25 of them had no current-judge record at all. Their ledger
+said `no_adapter`, and that verdict is about an ABSENT src/lifted file, not about the lift. So
+build/grab_looks.py installs a candidate, grades into build/scratch_<e>.json (the ledger never sees it) and
+takes the file back out unless the tier is worth keeping. 25 free looks: 1 gold (0x103214e6, 11/11 blocks,
+clean=100, booked on 3 identical grades), 2 silver, 3 noisy, 19 `no clean state`. Every row in the bucket the
+ledger still calls parked is in fact a lift away from a grade.
+
+COVERAGE IS THE ONLY DISTANCE FROM weak TO GOLD, AND IT IS A LIST. gold wants PASS, clean >= 100, and
+cov[0] == cov[1] - every instruction site reached (tools/cow/judge2.py:54-59). For a unit, the sites it can
+reach are its cow_entry_fix cases, because judge 14 lets a state name the block it starts at. So
+build/block_coverage_gap.py prints, per row: startable blocks, blocks the seed names, states under the cap,
+and the tier. That column is where the next bytes are.
+
+0x1000e250 (2,611 B) was weak 291/945 for as long as the ledger has records, and the row was never hard. The
+committed unit offers 28 startable blocks; a fresh lift with the rise of today offers 302 - the sp1/sp2 and
+block-entry work in section 84 and after simply never reached the file the cycle was carrying. The second
+wall was the cap: its seed already held 1,578 states against PIN_STATES_MAX = 1536 for the WHOLE row
+(shared with cow/seeds_auto), and lift_proof renders in file order and cuts at the cap, so
+build/seed_fill_blocks.py could add nothing (302 unnamed blocks, 0 states in). build/seed_prioritise_blocks.py
+rewrites the file instead: one entry state per startable block at the front (cloned from the seed's most-pinned
+state), then as many of the existing states as still fit. 944 of 945 in one grade. The last site was
+`1000e9c5: jne`, the second instruction of the block that starts with `cmp byte ptr [edi], 0x3d` - the cmp
+covered and the jne not means every state that reached the block DIED on the cmp, reading edi into memory that
+was never laid. Two states at the front with edi pinned to a laid heap word, byte equal and unequal to 0x3d:
+945/945, clean=495, gold.
+
+BARE ENTRY STATES BEAT RICH ONES, AND IT IS NOT CLOSE. 0x102bb630 (969 B) sat at `fail why=memory, blocks 0/0,
+clean=522` - a unit with 28 startable blocks and no seed naming any. `build/mk_frame_seed.py --bare
+--entries-only` writes states that name ONLY the block (`{'nargs':0,'regs':{},'mem':[]}` plus `entry`), because
+cow_entry_fix already says esp, ebp, the saved registers and the x87 depth there, and a state that also pins
+them can contradict the fix. Result: 278/278, clean=100, gold on three identical grades. The same recipe on
+five other `why=memory` rows moved clean (0x1016e930 187 -> 200, 0x10151e40 377 -> 458, 0x102cea40 18 -> 48)
+and never the tier - those are real memory disagreements, not coverage. On the 18 parked `no clean state`
+rows it wrote 0 states, because their candidates have no cow_entry_fix at all: that bucket is a rise ask, not
+a seed one.
+
+MEASURED AND REVERTED, LIFTER STAMP UNMOVED: rise's args_written rule (rise.py:3803) marks the words AT OR
+ABOVE sp0 that reach a callee as memory. The missing half - an address BELOW sp0, the function's own local,
+handed to a callee that stores through it - was implemented (forget every held slot, exactly what
+forget_frame does at rise.py:2046, gated on `self.guest` since only a guest-frame unit keeps its slots
+mirrored in memory at slot_write) and put behind its own opt-in list. It changes the lift (six `wr32` of frame
+addresses drop out of 0x1016e930) and it changes the grade on NO row: with the rule and without it the records
+are byte for byte identical on all seven rows tried. So it is gone rather than parked, and a relift is not
+bought with a change that proves nothing.
+
+0x1016e930 (1,967 B), for the record, is now a compiler question and not a modelling one. Two mismatching
+words remain, both from `fstp dword ptr [esi + 0x341a4]`: side A stores 0x00ffc000, the unit 0x007fc000 - the
+same 23-bit mantissa one binary exponent apart at 2^-126. What kills the four obvious theories is that a
+probe which only READS the six frame words and calls fopen (build/probe_1016e930.py) turns the row to PASS
+with clean=510 while changing no value the unit uses; and the four legal renderings of the store itself
+(float local, volatile double, volatile float) and the FCW-caching variant that matches what the recompiler
+does to side A (`g->fcw` -> the entry-cached `x87_cw`) all grade EXACTLY like the raw store, clean=187. A
+result that depends on whether an unrelated call sits next to the expression is a register-allocator story,
+and the harness's own float compile flags are the place it gets settled.
+
+THE TRAP I WALKED INTO AND FIXED: a cleanup loop deleted src/lifted/cow_10306a9d.c, which is TRACKED - the
+batch had skipped installing over it and then removed it anyway, leaving the disk disagreeing with the
+ledger. Recovered with git checkout. build/uninstall_candidates.py now refuses to delete anything git
+knows, and any candidate hygiene goes through it.
