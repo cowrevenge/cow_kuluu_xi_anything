@@ -7436,3 +7436,43 @@ mine, and the judge's, not the conveyor's, and I am not going to claim a station
 Two reusable rules for the next hand unit: **pin every byte a walk can reach, in <=32-byte chunks, and never
 let a padding word be a value the machine can act on.**
 
+### 5. 10128507 (285 B, the `unaff_EBP` class): the model is right, one fuzz state says otherwise
+
+Chosen by the queue as the cheapest scalar row (97 instructions, 2 cdecl calls). It is a control-escaped
+string decoder, and it is one of the 12 rows / 1,035 B the lifter refuses as `unresolved_register_or_overlay`
+because the decompiler prints `unaff_EBP` - **EBP is never set in the function: it is the caller's output
+pointer**, an in-register argument. Modelling it by hand was therefore also a test of whether that refusal
+class is really un-modellable.
+
+Three facts from the bytes that a careless unit gets wrong, all handled in
+`docs/cow/onepass/handunits/cow_10128507.c`:
+
+* 3 pushes against 4 pops and a `ret`: the last pop eats a caller word, so the entry returns to
+  `rd32(sp0 + 4)` and leaves `esp = sp0 + 8` (not `sp0 + 4`), and `pop ebp` loads ebp from `rd32(sp0)`.
+* it keeps its loop counter and limit **in the caller's argument slots** `[sp0+0xc]` and `[sp0+0x10]`, and
+  advances `[sp0+0x14]` / decrements `[sp0+0x18]` as it copies - compared guest writes.
+* `movzx ax, byte[...]` writes only AX, so the following `neg eax` / `sub edx,eax` see the caller's stale
+  upper 16 bits - `eax` has to be carried as a live value.
+* the class table at 0x1012863c reaches 36/86/116/139/144 while the jump table has SIX entries, and the
+  generated original turns that into `default: RT_BADJUMP(0x10128552u)` (`generated/all/funcs_020.c:62375`)
+  - a fatal, `rt_fatal(g, addr, "jump to an address with no translation")` (`runtime/guest.h:184`). Calling
+  the table value instead was a real bug; it now fatals the same way.
+
+**Result: all 20 hand-built states are clean** (`PINSTATE 0..19 clean`, returning the right unit counts), so
+the escape classes, both complement forms, the copy path, the bl latch and the terminators are modelled
+correctly. The row still will not book: the verdict is `fail / no clean state` with **one mismatch, at state
+0 - the all-zero fuzz state** (`in=eax..esp` all zero, `fault 0/0`, `store=missing @00000000`), and the
+harness aborts the row on the first mismatch, so the 20 clean pins never count.
+
+Two things I changed looking for it, each reproduced identically (`asym=45`, `afault=2020` before and after):
+modelling the prologue pushes (a bad-`esp` state should fault on `push ebx`, which the unit was skipping) and
+the `RT_BADJUMP` fatal above. So neither was the cause, and the remaining one needs the store/fault
+attribution the judge does not expose - the same wall as 102eb2c8's `store=extra` and 100575a0's `asym=19`.
+The unit and its generator are archived; the row is not installed, so it cannot look modelled when it is not
+booked.
+
+Also fixed in `tools/cow/cow_model_queue.py`: it counted only x87 `f*` mnemonics, so it recommended
+`102fb770`, whose 55 "scalar" instructions are MMX/SSE (`movaps/mulps`). It now reports `x87%` and `vec%`
+separately and files vector rows under the fidelity walls: **54 scalar rows / 16,065 B remain winnable,
+7 rows / 3,637 B are x87-or-vector**.
+

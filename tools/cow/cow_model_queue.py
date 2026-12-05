@@ -27,6 +27,21 @@ FPU = ('fld', 'fst', 'fstp', 'fild', 'fistp', 'fadd', 'fsub', 'fmul', 'fdiv', 'f
        'fnstsw', 'fnstcw', 'fldcw', 'fchs', 'fabs', 'fld1', 'fldz', 'ffree', 'fst1', 'fincstp', 'fdecstp',
        'finit', 'fucom', 'fucomp', 'fsqrt', 'frndint', 'fprem', 'fldl2t', 'fptan', 'fyl2x')
 
+# MMX/SSE are a DIFFERENT wall from x87 (they go through runtime/simd.h, and the CPU the game is told it runs
+# on has every SIMD bit cleared, so a row that uses them is modelling vector state the model lane does not
+# chase). cow_model_queue.py used to count only the `f*` mnemonics, which sent me at 102fb770 - 55 scalar-
+# looking instructions that turned out to be `movaps/mulps` vector code.
+VEC_PREFIX = ('movap', 'movup', 'movss', 'movsd', 'movdq', 'movnt', 'addp', 'addss', 'addsd', 'subp',
+              'subss', 'subsd', 'mulp', 'mulss', 'mulsd', 'divp', 'divss', 'divsd', 'andp', 'orp', 'xor',
+              'shufp', 'maxp', 'minp', 'comiss', 'ucomiss', 'cvtps', 'cvttps', 'cvtss', 'cvtsd', 'cvtpi',
+              'cvtsi', 'packss', 'packus', 'punpck', 'pand', 'por', 'pxor', 'pcmpeq', 'pcmpgt', 'psll',
+              'psrl', 'psra', 'pmull', 'pmaddw', 'movq', 'movd', 'emms', 'ldmxcsr', 'stmxcsr', 'maskmov',
+              'prefetch', 'sfence', 'lfence', 'mfence', 'cmpss', 'cmpp')
+
+
+def is_vec(m):
+    return m == 'xorps' or (m.startswith(VEC_PREFIX) and not m.startswith('xor'))
+
 
 def main():
     show_all = '--all' in sys.argv
@@ -47,26 +62,29 @@ def main():
         ins = fc['ins']
         mix = collections.Counter(t.split()[0] for _, t in ins)
         fpu = sum(n for m, n in mix.items() if m in FPU)
+        vec = sum(n for m, n in mix.items() if is_vec(m))
         r = recs.get(e) or recs.get('0x' + e) or {}
         try:
             cline, _ = C.contract_for(e)
         except Exception:                                    # noqa: BLE001
             cline = '?'
         rows.append({'entry': e, 'size': f['size'], 'ins': len(ins), 'calls': len(fc['calls']),
-                     'fpu_pct': round(100.0 * fpu / max(1, len(ins))), 'rets': fc['rets'],
+                     'fpu_pct': round(100.0 * fpu / max(1, len(ins))),
+                     'vec_pct': round(100.0 * vec / max(1, len(ins))), 'rets': fc['rets'],
                      'tier': r.get('tier'), 'why': r.get('why'), 'contract': cline})
-    # the score: bytes first, but only among the ones a hand model can realistically win
-    easy = [r for r in rows if r['fpu_pct'] < 15]
-    hard = [r for r in rows if r['fpu_pct'] >= 15]
-    for label, group in (('INTEGER-ONLY (the winnable queue)', easy), ('x87-heavy (the fidelity wall)', hard)):
-        group.sort(key=lambda r: (-r['size'], r['fpu_pct'], r['calls']))
+    # the score: bytes first, but only among the ones a hand model can realistically win - scalar only
+    easy = [r for r in rows if r['fpu_pct'] < 15 and r['vec_pct'] < 15]
+    hard = [r for r in rows if r['fpu_pct'] >= 15 or r['vec_pct'] >= 15]
+    for label, group in (('SCALAR (the winnable queue)', easy),
+                         ('x87 or vector (the fidelity walls)', hard)):
+        group.sort(key=lambda r: (-r['size'], r['fpu_pct'] + r['vec_pct'], r['calls']))
         print('\n%s: %d rows, %d B' % (label, len(group), sum(r['size'] for r in group)))
-        print('  %8s %-9s %5s %5s %5s %-9s %-22s %s'
-              % ('bytes', 'entry', 'ins', 'fpu%', 'calls', 'tier', 'why', 'contract'))
+        print('  %8s %-9s %5s %5s %5s %5s %-9s %-20s %s'
+              % ('bytes', 'entry', 'ins', 'x87%', 'vec%', 'calls', 'tier', 'why', 'contract'))
         for r in (group if show_all else group[:18]):
-            print('  %8d %-9s %5d %5d %5d %-9s %-22s %s'
-                  % (r['size'], r['entry'], r['ins'], r['fpu_pct'], r['calls'],
-                     str(r['tier']), str(r['why'])[:22], r['contract'].replace('/* COW_CONTRACT ', '')
+            print('  %8d %-9s %5d %5d %5d %5d %-9s %-20s %s'
+                  % (r['size'], r['entry'], r['ins'], r['fpu_pct'], r['vec_pct'], r['calls'],
+                     str(r['tier']), str(r['why'])[:20], r['contract'].replace('/* COW_CONTRACT ', '')
                      .replace(' */', '')))
     json.dump(rows, open(os.path.join('build', 'model_queue.json'), 'w'), indent=1)
     print('\nwrote build/model_queue.json (%d rows)' % len(rows))
