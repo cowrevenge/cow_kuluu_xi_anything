@@ -8835,3 +8835,56 @@ THE TRAP I WALKED INTO AND FIXED: a cleanup loop deleted src/lifted/cow_10306a9d
 batch had skipped installing over it and then removed it anyway, leaving the disk disagreeing with the
 ledger. Recovered with git checkout. build/uninstall_candidates.py now refuses to delete anything git
 knows, and any candidate hygiene goes through it.
+## 90. A string loop is the thing that ends a state mid-block - split the CFG after it
+
+gold 19983 functions / 3,112,897 B / 99.113% of 3,140,766 B. One booking, 888 B, and it came from reading the
+CFG instead of the seed.
+
+0x101bc100 passed at 288 of 317 sites, and the missing 29 were behind two instructions of one shape:
+`mov ecx, edx / and ecx, 3 / rep movsb / pop edi / pop esi / pop ebp / pop ebx / pop ecx / ret 0xc` - the tail
+of a memcpy wrapper. The addresses were in the decode (316 instructions, to 0x101bc475) and in the recompiler's
+site list, but build_cfg only opened a new block after a jump, a call's return site, a `ret`, a trap or an
+unimplemented instruction (rise.py:1263-1284). So the string loop and the function's own way out were ONE
+block; a state the fuzz handed junk ecx/esi/edi faults halfway through the copy, which ENDS the state, and
+block entry (judge 14) starts states only at block boundaries. No unit and no seed could have reached those
+sites: they were unreachable by construction.
+
+The rule for exactly this situation already existed eleven lines up - "RETURN SITES ARE BLOCKS (judge 17): the
+instruction after a call is where a state can start... 181 of 517 unreached runs in the bench began there" - and
+a string loop is the other thing in the middle of a block that can end a state. `is_string_op()` is the emit
+path's own test (rise.py:2506) with the prefix word taken off, and build_cfg now opens a block at the
+instruction after it. The unit's startable blocks go 65 -> 76; `build/seed_blocks_from_auto.py --prepend` put a
+BARE entry state (no pins: cow_entry_fix already says esp, ebp, the saved registers and the x87 depth at the
+block) in front of the ones the seed did not name, and the row is gold: 317/317, clean=261, three identical
+grades, record src == file on disk. `build/cfg_101bc100.py` is the tool that settled it - it prints whether a
+site's address is in the CFG, in the RPO walk, what its predecessors are and what its instructions are, which
+is the difference between "the lifter refused this" and "the lifter never saw it as a block".
+
+A BUG IN MY OWN TOOLS, and the reason dozens of frame seeds "did nothing": `trivial_audit.body_index()` is
+keyed by the eight hex digits AS A STRING ('1019fb10'), and `judge2.callee_purge(index, target)` looks the
+target up in that same table. build/mk_frame_seed.py asked with `int(t, 16)` and so got None for EVERY
+function in the image - which meant every stub it ever wrote carried pop=0, and every callee whose real purge
+was 4 or 8 was dropped from `judge2.pin_stub_list` (it refuses the ones it cannot read), so the answer the
+state thought it gave was silently inert. With the key fixed the same rows print `answering 2 callee(s)
+0x10315aae/8, 0x1032715c/4` and `0x10255380/4, 0x1032724a/8`, and the tool now says which callees will NOT be
+answered (`0x101b94a0`, `0x103161a8` - no knowable ret N) instead of pretending. Re-running the recipe on the
+12 rows of the 0x1032xxxx SEH family with real pops still books nothing: three moved `no clean state` ->
+`why=esp`, 0x1019fb10 to timeout. The tool is right now, which is what the next attempt needs; these rows are
+not the ones it unlocks.
+
+build/stubability.py is the read that made that clear, and it also closes a theory: NO unit in the tree calls
+an image function by name (`f_<hex>(`), which is the clause that would have made `pin_stub_list` refuse to
+answer anything, so nothing is being lost to the way rise renders calls. 48 not-gold rows do have at least one
+answerable callee; the ones that matter are gated elsewhere.
+
+MEASURED AND PUT BACK, no ledger movement: the four not-gold rows with string instructions that already have a
+unit. 0x102e84df gained one startable block and a single bare state turned its corpus from weak 30/224 clean=899
+into `fail callee-saved register` - pinned states become the corpus parents, so a state nobody asked for
+re-rolls which children the search explores. 0x10305638 gained 12 blocks and timed out. 0x1000d400 and
+0x1006cce0 are refused by rise for an unrelated reason (`verbatim instruction on esp`, the CPUID/eflags class).
+All four were restored from build/baseline_<e>.c and their seeds deleted; the tree is empty afterwards.
+
+REGRESSION CHECK for the CFG change: 30 random rows with committed units, re-lifted - 30 of 30 lifted, zero
+refusals. All 30 differ in size from the file git carries, which is the same staleness that cost 0x1000e250
+274 of its startable blocks and is what the cycle's rise station resolves under its own rank rule when the user
+starts it.
