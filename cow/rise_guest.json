@@ -1,0 +1,8 @@
+{
+ "comment": "entries whose frame rise lifts into guest memory even though the C-locals lift does not complain (build/patch_rise_guest.py). Each one is a row the judge showed disagreeing in the word a callee could reach through a lea-ed frame pointer handed to it.",
+ "entries": [
+  "10151e40",
+  "101bc100",
+  "1031de3a"
+ ]
+}
