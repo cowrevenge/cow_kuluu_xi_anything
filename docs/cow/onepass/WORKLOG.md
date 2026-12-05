@@ -8089,3 +8089,66 @@ COWDIFF_TRACE_STATE=<index of my first state>` - my states start after the machi
 `call dword ptr [eax + 0x28]` jumping to 0, which means `[obj]` is not the vtable I pinned; the pins for
 `[obj+0x00] = &heap+0x2100` and `[vtable+0x28] = FAKE_A` are the two to check, and the asymmetry (A faults, B
 does not) says one side is not seeing my stub for the FAKE.
+
+
+## 79. 1000e250 to silver, and the 102e0ad0 unit bug a guided corpus walks into
+
+Two rows, both read rather than ground, and the second one did not end in a booking.
+
+**1000e250 (2,611 B) 291/945 -> 806/945, committed as a seed (`df4ca4bce`), not booked.** The row is a
+script/registry command parser. Three things were wrong, all of them visible only by reading the unit:
+
+1. The gate at `1000e379` is two `call ebx` on kernel32!lstrcmpiA with the strings at
+   `dword ptr [0x10329ad0]` / `[0x10329ac8]`. No state named them, so the shim dereferenced whatever
+   globals_plant had left and every state died *inside the shim*. That is the whole reason the 654 sites
+   below `1000e385` had never been executed in the history of the repo. Pin both slots to real strings - a
+   pinned NON-ZERO word survives globals_plant, which skips any global it finds already set (cowdiff.c:2808
+   `else if (cur || ...) continue`) - and answer lstrcmpiA outright.
+2. `0x10312190`, the compiler's stack probe the prologue calls with eax = 0x222c, must be LEFT ALONE. Its
+   job is `sub esp, eax`; a `--stub` can only ADD to esp, so answering it left side A with the frame never
+   reserved. The three pushes after it (`push ebx/esi/edi`) landed at ebp-4/-8/-0xc while the epilogue's
+   `lea esp, [ebp - 0x2238]` popped them back out of untouched stack. It presents as a unit bug: states
+   that agree on everything except `reg=ebx 37187821/00000000` - which is the address the harness bound for
+   lstrcmpiA, because the body had loaded it into ebx on the way out.
+3. The entry is a thiscall: `mov esi, ecx` copies the parser struct, so the state must name **ecx** (naming
+   only esi leaves ecx 0 and every state dies at the first `call 0x1000e0a0` reading 0). And `[ebp+8]` is
+   not a pointer, it is a registry KEY HANDLE that the unit hands to RegEnumKeyExA/RegDeleteKeyA/
+   RegDeleteValueA - `runtime/portable/reg.c` key_of() accepts the four pre-defined roots, so a state
+   passes 0x80000000..0x80000003 and the registry half opens up.
+
+Two harness limits that cost hours and are now written into the generator's comments:
+
+* cowdiff flattens a row's pinned states into ONE option/value array capped at `PIN_SRC_MAX` = 49,152
+  pairs (cowdiff.c:345, the loop at 4656). A byte-per-character string pin silently lost 574 of my states -
+  the tell was `states=816` repeating identically for two very different seed files. One contiguous `bytes`
+  pin costs one pair.
+* A state that both sides abandon at the per-state cap costs the row `row_budget / 64` (each side gets
+  `g_state_cap = g_row_budget / 128`, cowdiff.c). So **sixty-four spinning states consume any row budget,
+  whatever its size** - raising the budget does not help, it only raises the cost per spin.
+  `build/spinners.py` names them from the last run and accumulates them; the generator drops them.
+
+Tools added (build/, gitignored): `why_dropped.py` (reproduces lift_proof:273-282 and says exactly which
+`--stub` a state was refused for, and what pop the slot wants), `lastsite.py` (per pinned state: its note,
+its verdict and the last site side A ran - collapses a thousand states into a handful of exit shapes),
+`spinners.py`, `row_time.py`. Note that `judge2.import_pops()` (the table lift_proof gates stubs on) and
+`judge2.pin_import_list()` (what `build/stub_menu.py` prints) DISAGREE on some slots - 0x10329160 is 8 in
+one and 12 in the other - and the one that decides whether your state is silently dropped is import_pops.
+
+**102e0ad0 (930 B): the seeds work, the unit does not.** Same method, and coverage went 29/320 -> 309/320
+(the two `[obj+0x1060] == 1` guards, the chunked weight stream where each chunk's first word is its own
+size - a 0 there re-reads itself forever, the vtable reached by `call dword ptr [[self]+0 + 4]` which is
+two levels of indirection, and zero-filled index arrays because the unit uses fuzzed words as subscripts).
+But with those states installed the row goes from `weak/pass` to **`fail`, why=`callee-saved register`,
+`reg=ebx 009b9000/00000000` at a corpus-mutated state** (~state 214-220 of 2,000, seed 12345): side A comes
+back with ebx = the object pointer, side B with the callers value. Every callee it uses is already gold
+(0x102dd629 251/251, 0x10311bfb 7/7, 0x10317843 37/37, 0x102d31ed 16/16, 0x102dd8e6 34/34), so this is the
+unit. The plain fuzz never reaches the path; a corpus seeded by the designed states does, because a kept
+state inherits its parents stubs and world (cowdiff.c:3248). I reverted the seed - a `fail` row is worse
+than a `weak` one - and left the candidate in `build/seeds_near/102e0ad0.json` with
+`build/mk_102e0ad0_many.py` next to it.
+
+Next step for that row, in order: reproduce with `python build/pins_mine.py 102e0ad0 200
+COWDIFF_ROW_CPU_SECS=300 COWDIFF_ROW_WALL_SECS=900`; the divergent path is one of the two exits around
+`102e0e31`/`102e0e5e` where the unit publishes `g->ebx = self` (line 602) or restores `loc_4c = in_ebx`
+(line 668) - compare both against `generated/all/funcs_049.c` f_102e0ad0 and let the generated lowering be
+the authority on which exits restore ebx and from where.
