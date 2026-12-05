@@ -6999,3 +6999,48 @@ I saw was my own direct invocation, not the prover. Retracted. Two useful things
 * Cleanup discipline held: the killed run left a stray `lift_c000` (pid 8636) and an untracked
   `src/lifted/cow_10281850.c` (a scratch unit that would have made a parked row look like it had a
   unit). Both removed; tree verified clean, gold verified unchanged.
+
+
+## 2026-12-05 (late 9): +1 GOLD after six flat turns - 1000de80, and the recipe that found it
+
+    gold 19962 (+1)  98.780%   bytes moved: 171 B
+
+**The recipe.** Before writing any new state for a row whose sites are gated by a call, look at what the
+row's EXISTING seed answers for that call - and whether the polarity is backwards. `1000de80` (171 B,
+silver 68/75) had **no seed at all**, and its 7 unreached sites sit behind one test:
+
+    1000defa  call dword ptr [0x10329170]      ; push edx, judge pop 4   (CRT char-class)
+    1000df00  test eax, eax
+    1000df02  je   0x1000df14                  ; every fuzz state took this
+
+Answer that IAT slot NONZERO from the state's own stub table (legal for the booking gate because the pop
+equals `judge2.import_pops()`, and answered on BOTH sides so nothing can disagree), and the lead-byte
+tail runs. Three shape details from reading the disassembly, not from guessing:
+
+* arg1 = `[ebp+8]` is the source wide string -> pinned to an arena buffer holding `41000000` (L'A', NUL);
+* `WideCharToMultiByte` / the allocation are left UNANSWERED so the conversion is real on both sides -
+  that is what makes `cmp byte ptr [edi], 0` at 1000dec5 pass without faking memory;
+* `mov esi, ecx` makes ecx the object, and pinning **[esi] != [esi+4]** makes the `jne` at 1000ded7 skip
+  `call ebx` (0x103294b0) entirely - one fewer import to answer.
+
+Graded gold **3/3 identical** through the committed path (`75/75, clean=100, contract u32, grade
+contract`), booked with `--rerun`, `record src == file on disk: True`. Tool kept:
+`tools/cow/cow_seed_answer_gate.py`.
+
+**The same recipe applied once, and where it stopped.** `1032104e` (435 B, weak 69/150) has its 81
+unreached sites behind
+
+    103210c5 call 0x10324c86  /  test eax,eax  /  jne 0x103210d5   (skips 103210d0 and everything after)
+
+and its seed answers `0x10324c86` with `eax: "heap+0x2000"` - **nonzero, i.e. the wrong polarity for
+those sites**. Flipping it to `0x0` (and a `heap+0x2000|0x0` sequence variant) was mechanically correct -
+all four states ran, states 2017 -> 2021 - and reached nothing, because the path 103210d0 opens calls
+`0x10321895`, which the seed does not answer, so the state faults and its coverage is discarded. So the
+rule is: **flipping the gate is necessary but you must also answer what the newly-opened path calls**,
+one call deeper each iteration. Kept as `build/mk_1032104e_seed.py` for whoever wants to walk that chain.
+
+**One knob trap found while at it:** for a `hang`/`timeout` row, raising `COWDIFF_ROW_WALL_SECS` alone
+does nothing useful (the solo fuse is clamped to `judge2.ROW_WALL_SECS + 15`), and on `100575a0` raising
+the clock actively REGRESSED the row from `weak/pass` (clean 33, 199 states) to `hang` - the extra
+budget let it reach a state that never returns. So more clock is not monotonically better; ask what the
+row does with it first.
