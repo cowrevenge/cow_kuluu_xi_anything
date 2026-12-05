@@ -6977,3 +6977,25 @@ scratch unit, runs the row both with and without `--self`, and removes the unit 
 New tools kept: `tools/cow/cow_self_parked.py`, `tools/cow/cow_budget_retry.py` (stages a scratch unit
 and re-grades through lift_proof with `COWDIFF_ROW_*_SECS` and `--idle-secs` raised).
 
+
+
+### Correction, 20 minutes later: 101c4d80 is NOT a prover-fuse question
+
+I wrote above that 101c4d80 might be "a prover-fuse question, not a hang" because the raw exe answered in
+80 s. Tested properly - `COWDIFF_ROW_{CPU,WALL}_SECS=300` **and** `--solo-idle-secs 600` (the fuse that
+`run_chunk` uses for a solo row, which the env knob does not move: `a.solo_idle_secs = max(arg,
+judge2.ROW_WALL_SECS + 15)` = 135 s by default) - the row is still
+
+    101c4d80  hang  "run alone; silent for 600s"
+    102a2740  hang  "run alone; silent for 600s"
+
+Ten times the original fuse and both rows stay silent, so they are **genuine hangs**, and the 80 s finish
+I saw was my own direct invocation, not the prover. Retracted. Two useful things came out of it anyway:
+
+* **`--solo-idle-secs` is the knob for solo rows, not `--idle-secs`** - and because the solo fuse is
+  clamped to `judge2.ROW_WALL_SECS + 15`, raising `COWDIFF_ROW_WALL_SECS` alone silently keeps booking
+  `hang` while appearing to give the row more time. Anyone re-asking a timeout/hang row must move BOTH,
+  or the experiment measures nothing. (`tools/cow/cow_budget_retry.py` now does both.)
+* Cleanup discipline held: the killed run left a stray `lift_c000` (pid 8636) and an untracked
+  `src/lifted/cow_10281850.c` (a scratch unit that would have made a parked row look like it had a
+  unit). Both removed; tree verified clean, gold verified unchanged.
