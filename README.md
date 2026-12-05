@@ -5,7 +5,7 @@
 
 **3,094,435 of 3,140,766 code bytes** (20,878 of 21,038 functions) are C that the judge has shown to be equal to the original. Today: **+0.00%**, goal +1.00% a day (not yet). At the goal pace the rest takes 2 days.
 
-**Line: finished its queue.** Judge check: recheck ok, audit ok (2026-12-04). Updated 2026-12-05 16:36 UTC+9; this block is rewritten with every push, about every 30 minutes while the line runs. <!-- now -->
+**Line: finished its queue.** Judge check: recheck ok, audit ok (2026-12-04). Updated 2026-12-05 16:46 UTC+9; this block is rewritten with every push, about every 30 minutes while the line runs. <!-- now -->
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/cow/progress-dark.svg">
@@ -37,7 +37,7 @@
 - **trivial (awaiting a row): 915** more entries the meta calls <=8 bytes, still `todo`: same kind of shape, not yet classified by `tools/cow/mktable.py`. Kept out of the 19,190 so the denominator is only functions with logic; listed here so they stay visible.
 - Our own C: 5,273,303 lines in 21,433 files under `src/` and `layout/`; machine lift: 21,384 units written, 21,348 proven.
 - Names: 625 confirmed, 250 guess, 19 placeholder.
-- This block: commit `83aa5908e`, worklog: the 102d481d attempt - the driver is named (vtable item type plus args1 giving the item count), the draft states are not clean yet; two seed-writing bugs recorded
+- This block: commit `96c65a8ac`, 102d481d weak to silver (186/340 to 285/340): 183 hand states name the vtable item type, the item count, the allocator answers and the item vtable the unit calls through
 - [STATUS](docs/cow/STATUS.md) · [MAP](docs/cow/map.svg) · [NAMES_TODO](docs/cow/NAMES_TODO.md) · [LOOP](docs/cow/LOOP.md) · [STYLE](docs/cow/STYLE.md) · [MACHINERY](docs/cow/MACHINERY.md) · [SETUP](docs/cow/SETUP_REPORT.md)
 
 </details>
