@@ -8999,3 +8999,59 @@ rather than left in the tree, and cow/rise_x87_mul_m.json was reset to the one e
 Tree: clean, precommit clear, no orphans, pushed (4201d82d8 the unit, seed and list; 5d8aee606 the rise
 change). Gap now 25,902 B: parked/no-unit 14,968 - hand 6,213 - weak 2,884 - hang 854 - fail 530 - silver
 269.
+## 93. What the parked bucket is actually waiting for, named row by row
+
+No booking. This section exists so the next reader does not re-walk the same four dead ends, and so the
+14,968 B "parked, no unit" bucket stops being one blob and becomes four named things.
+
+FIRST, a verdict I had recorded from the buggy tool and never re-tested: `build/stubability.py` used to call
+`judge2.callee_purge(index, int(t,16))`, which is the wrong key type (the table is keyed by the eight hex
+digits AS A STRING), so it saw None for everything and called every callee "not answerable". With the key
+fixed the verdict happens to have been RIGHT for the rows that matter, but for a reason worth writing down.
+The stranded callees - 0x103161a8, 0x102bcb20, 0x101b94a0, 0x10315dad, 0x1031680c - have NO `ret` anywhere in
+their generated body, because the recompiler ended them with
+
+    { uint32_t t = rd32(A); REGS_STORE; rt_call_indirect(g, t); return; }
+
+an indirect call to an address read out of memory. There is nothing to read a purge off, so
+`judge2.callee_purge` correctly returns None, so `pin_stub_list` correctly refuses to answer them, so side A
+runs them for real, dispatches through a word of fuzz, and the state ends with code e000000d. That is the
+whole `no clean state` family in one sentence, and it is a property of the CALLEE's row, not of the unit or
+the seed under test.
+
+DEAD END 1 - point the stranded indirect call at a `ret`. build/find_ret_target.py finds 393 entries whose
+body is a single `ret` (purge 0), so there is somewhere safe to send a dispatch; build/mk_frame_seed.py grew
+`--obj-const ADDR`, which lays the object with every word set to that address instead of self-addressing, so
+the callee's `rd32([edx+0x14])` arrives at a return. Tested on the nine rows that have a stranded callee
+(0x102bcb20, 0x102dbb3e, 0x102ef234, 0x102bc97e, 0x10326e60, 0x1032708c, 0x10128507, 0x101c2ef9, 0x10315ce7 -
+1,159 B): all nine stay `fail no clean state, clean=0`. The states never get that far.
+
+DEAD END 2 - the same routing on the remaining `fail why=memory` rows. Recorded in section 92: the memory-fadd
+helper fired (24 cow_fmul_m and 5/8 cow_fadd_m in the lifted files) and the records did not move at all, and
+0x10151e40 has no memory float operations whatsoever. The patch was deleted rather than left unexercised.
+
+DEAD END 3 - the NaN lever on the `noisy` rows. 0x10321bf1, 0x10316696, 0x1031b616, 0x10319fc8 (700 B) are
+`noisy`, which means the harness disagrees with ITSELF on the unit (`--self` fails), so a failure there says
+nothing about the unit. Routing their memory fmuls through cow_fmul_m did move one number - 0x10321bf1 went
+from clean=1999 to clean=2019 - and the tier stayed `noisy`, because the tier is a statement about the
+harness's reproducibility, not about the C.
+
+WHAT IS LEFT OF THAT BUCKET, and the one that is not my lane: 0x102dbb3e (27 B), 0x102bcb20 (124 B) and
+0x102ef234 (29 B) have `judge2.noreturn == True` and, on the trace, both sides fault IDENTICALLY -
+`A fault esp=00cc37c0 last=00000084 / B fault esp=00cc37c0 last=00000084`, `fault 0/0`, `asym=0`. They agree
+on every state and are failed only by the fail-safe at cowdiff.c:4201 ("no state ever completed"). The
+exemption beside it (cowdiff.c:4198, judge 20) is exactly made for this - `!mismatches && clean == 0 &&
+g_noret && crash == total_states && afault == total_states && !asym` - and g_noret is True for these three.
+What is not visible from the outside is whether `crash == total_states`: the FAIL line prints clean, afault
+and asym but not crash or the state total, and the corpus includes fuzz states that may end some other way.
+So this is one named question, not a mystery: on a row that agrees everywhere and never returns, does the
+fuzz corpus produce a state that is neither a crash nor an afault, and should that state hold the judge-20
+exemption off? Whoever can print those two counters on the fail-safe path answers it; from my side of a
+hashed file I cannot.
+
+The other 0x1032xxxx rows in the family (0x10326e60, 0x1032708c, and the ones whose units have NO
+cow_entry_fix at all) stay a rise ask: they have zero startable blocks in a fresh lift, so there is no block
+for a --pin-entry state to name.
+
+Tree: clean, precommit clear, no orphan chunk processes. cow/rise_x87_mul_m.json is back to the single entry
+it has earned, 0x1016e930.
