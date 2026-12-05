@@ -8062,3 +8062,30 @@ I reverted the tail edit I had made to `src/lifted/cow_102ef267.c` (build/patch_
 script): the `rt_fatal(... "no way on")` sits after `cow_fastcall(0x102ef234)`, and that call never returns on
 either side, so completing the tail changes no verdict - both sides fault inside the callee chain at 102ef251.
 It is dead code either way, and this tree does not keep unproven code in a unit.
+
+
+## 77. 0x102d481d (960 B, weak at 222/340): the driver is found, the states are not yet right
+
+`build/unreached_list.py` says 59 sites, all in `102d4953..102d4bd1`, and reading the guards names the driver
+exactly: the object's vtable answers the item type (`[vtable+0x28]`, which must be 3, 4 or 5 or the entry leaves
+with `0x8876086c`), and `args[1] == 4` **with type 5** is what makes `[ebp-0x30]` (the item count) 6 instead of 1
+- the count is what the two outer loops run on, and only a second iteration makes `[ebp-0x1c]` non-null, which is
+the guard on the whole missing region. `build/stub_menu.py 102d481d` lists all twelve callees as answerable with
+their `ret N` counts. The draft is `build/mk_102d481d_many.py` (69 states).
+
+Not booked: every state faults (`0 clean, 69 faulting, asym=49`), so the graph is still wrong. Two bugs it did
+teach me, both now in the toolbelt:
+
+1. **A `--stub` EAX is an ABSOLUTE guest address unless it is a region token.** `pin_value` parses it, so
+   answering the allocator with the offset I laid my window at (`0x3000`) hands the code an unmapped page and
+   every state dies reading `-4`. Name answers `heap+0x3000` (bare token - the `&` prefix is `--pin-mem`'s only).
+2. **`build/pins_mine.py` REPLACES the row's seed.** That is what makes the note labels line up with the
+   `COWDIFF PINSTATE` numbers, but it also drops the machine's synthesized states, so the coverage it reports
+   (28/340 for this row) is *my states alone* and says nothing about the row. Read the merged number with
+   `build/row_run.py` (which merges) before concluding anything.
+
+Next step if it is picked up: trace one of my states at the first vtable call (`row_run.py 102d481d 30
+COWDIFF_TRACE_STATE=<index of my first state>` - my states start after the machine's 20). It dies on
+`call dword ptr [eax + 0x28]` jumping to 0, which means `[obj]` is not the vtable I pinned; the pins for
+`[obj+0x00] = &heap+0x2100` and `[vtable+0x28] = FAKE_A` are the two to check, and the asymmetry (A faults, B
+does not) says one side is not seeing my stub for the FAKE.
