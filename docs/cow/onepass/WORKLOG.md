@@ -7404,3 +7404,35 @@ tag, i.e. an infinite loop - so the deep packets are landing on my own padding r
 terminator. That, not the model, is the next thing to fix; it is a seed edit, and the unit is already passing
 on what it can reach.
 
+### 4. GOLD from the hand-model lane: 1002cb80 (303 B), 19962 -> 19963, 98.780% -> 98.789%
+
+The first gold this session that came from writing a unit rather than from a seed or a shim. What it took, in
+order, because the sequence is the finding:
+
+1. `tools/cow/cow_model_queue.py` picked it: 303 B, 99 instructions, **zero calls, 0% x87**.
+2. `tools/cow/cow_row_facts.py 1002cb80` gave the ground truth; the decompiler's `CONCAT31` was the tell for
+   the epilogue (`mov eax,[ebx] / test eax,eax / setne al` returns the top 24 bits of `*pp` with only the low
+   byte replaced by the predicate - I modelled it as `(v & 0xffffff00) | (v != 0)` and the pinned state with
+   `*pp = 0x11223344` came back `0x11223301` on both sides).
+3. The row had **never had a clean state in its life**: the tag walk only stops on `0xffff`, the advancing
+   tags are `kind 0 -> +0x12`, `kind 1 -> +0x2e`, and `0x54/0x43/0x4353/0x5453`, and *any other word
+   re-reads itself forever*. So no fuzz state and no luck could ever judge it - a packet had to be built.
+4. First packet set: PASS, but only 15/100 sites. Two causes, both in the seed, not the model:
+   * the gap words between tags were **zero**, and `0x0000` is a positive unhandled tag - an infinite loop.
+     Padding with `0xffff` (the one word that is safe to land on by accident): 15 -> 40 sites.
+   * a single `mem` write longer than ~32 bytes at `heap+0x9000` **does not take**: every state that read
+     past `0x9020` faulted with `code=e000000e` exactly there, while states whose stride stayed inside 32
+     bytes were clean. Laying the packet down as 16-word chunks fixed it: 40 -> **100/100**, and silver.
+5. Silver was only a COUNT problem - GOLD needs `clean >= GOLD_CLEAN = 100` and I had 77. `build/mk_1002cb80_many.py`
+   spread the same packet along the axes that change behaviour (`*pp`, the stride `e`, the hop count, the
+   kind-1 `u` nibble and `blk[7]`, and one variant with `self` elsewhere to prove the `+0x69` store): 45
+   states, all clean, **clean=100, 100/100, asym=0 -> gold**, 3/3 on `build/ship_lift.py`, booked with
+   `record src == file on disk: True`.
+
+`src/lifted/cow_1002cb80.c` + `cow/seeds/1002cb80.json` are the shipping artifacts. Note for the accounting:
+the unit carries no `COW_OWNER:` line, so the scoreboard still counts 12941 "model-written" functions - it is
+mine, and the judge's, not the conveyor's, and I am not going to claim a station I was not.
+
+Two reusable rules for the next hand unit: **pin every byte a walk can reach, in <=32-byte chunks, and never
+let a padding word be a value the machine can act on.**
+
