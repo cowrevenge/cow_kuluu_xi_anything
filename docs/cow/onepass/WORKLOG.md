@@ -7690,3 +7690,79 @@ not have captured, so side A's writes carry into side B and across states. That 
 several `fail / memory` rows and it is worth the judge owner's attention more than another hand unit is.
 
 authoritative accounting: gold 19964 / 3,103,669 B / 98.819%
+
+
+---
+
+## 10321740 - gold, the third hand unit booked (the REGS_STORE rule)
+
+`gold 19965 (+1) 98.822%  bytes moved: 3,103,755` (+86 B). Booked 3/3 reproducible: `tier=gold
+verdict=pass blocks=34/34 clean=100 states=273 afault=173 asym=0 grade=exact`, and `record src == file on
+disk: True`. Unit: `src/lifted/cow_10321740.c` (archived at `docs/cow/onepass/handunits/cow_10321740.c`),
+states: `cow/seeds/10321740.json` from `build/mk_10321740_many.py` (archived as
+`docs/cow/onepass/handunits/mk_10321740_many.py.txt`).
+
+An SEH-guarded forwarder: build a frame, register a handler through `fs:[0]`, and if `[[obj+0x1c]+4]` is
+non-zero forward `(obj+0x18, that target)` through `0x103162d3`, then restore the handler chain and `leave`.
+
+### What the row actually is, read out of the disassembly before a grade was spent
+
+Three reachable branches, not four: `obj == 0` (skip), `[[obj+0x1c]+4] == 0` (skip), and the call. A state
+with `[obj+0x1c] == 0` is NOT one of them - there is no null check between `mov ecx,[eax+0x1c]` and
+`mov ecx,[ecx+4]`, so that state faults on both sides and buys no coverage (the first version of the
+generator wasted three states on it).
+
+`0x103162d3` is not a function, it is a **tail-jump thunk**:
+
+    pop eax / pop ecx / xchg dword ptr [esp],eax / jmp eax
+
+so the SECOND argument is executed as code, with ecx = the first argument and the original return address
+back on top. Two consequences, both of which the row charged for:
+
+1. a call-path state must name a FAKE target (`0xC0DE00xx`) AND pair it with a `--stub` on that same FAKE
+   (`pop 0`, `nargs 0` - the thunk already consumed both argument words). `cow_pinned_stub` is the runtime's
+   indirect seam, so `rt_call_indirect` answers the FAKE for the original and the unit alike
+   (`tools/cow/cowdiff.c:570`). The first revision pinned small integers (1, 2, 3, 0x10) there and got
+   `indirect call/jump to an address with no translation` at `00000010` / `00000017` - the values themselves.
+2. the return-address word is load-bearing, because the function the thunk jumps to returns *through* it.
+   `layout/cow_call.h:36` documents exactly this class ("It was 0 for every call ('nothing may depend on its
+   value'), and something does") and the mechanism is `COW_RET(site)`. The machine's own `call` is
+   `esp -= 4; wr32(esp, 0x10321783u + RD)` (`generated/all/funcs_053.c:33078`), so the unit says
+   `COW_RET(0x10321783u)`.
+
+### THE RULE THIS SESSION BOUGHT, for every hand unit with a call in it
+
+**A hand unit must do what the recompiler does around a call: `REGS_STORE`, call, `REGS_LOAD`.** The
+recompiler keeps the registers in C locals and publishes them to `g` before every callee
+(`generated/all/funcs_053.c:33079`: `REGS_STORE; f_103162d3(g); REGS_LOAD;`), because that is where the
+callee reads them from. Keeping them unit-side is invisible until the callee looks at one:
+
+* not syncing `g->esp` before `cow_stdcall` -> the callee's arguments land on top of the unit's SEH record
+  (`esp=00cc37d4/00cc37cc`, and `[recomp] FATAL at 1034a5c0`, the scope constant reached as code);
+* not syncing `g->ebp` (and `g->ecx`) -> side A's callee starts with the frame base and side B's starts with
+  the *entry's* ebp (0 in that state), so the callee dereferences `[ebp+0xc]` and only side B faults. That is
+  the whole of the 10-mismatch failure: `TRACESTATE 74 A clean esp=00cc37d4 eax=00000001 / B fault
+  esp=00cc37a4 eax=10321796 last=0000000c`;
+* `ret` is `esp += 4; REGS_STORE; return;`, so the unit's FINAL `g->ecx` is the word `mov ecx,[ebp-0x10]`
+  loaded, its final `g->ebp` is the word `leave` read, and its final `g->esp` is what `leave` left - not what
+  the callee or the entry had. An adapter that ends with `g->esp = sp0` masks the `leave`; the `ret` pop is
+  all the adapter may do.
+
+How it was found, in one line worth reusing: table mode calls `run_entry(..., quiet=1)`
+(`cowdiff.c:4727`) so `build/try_pair.py` only ever prints `first at state 74`, but **`COWDIFF_TRACE_STATE=<st>`
+traces that one state** - `build/trace_state.py <entry> <state> [srcdir] [KEY=VALUE ...]` installs the pair,
+grades, runs with the trace on, and takes both back out. The trace showed side A completing the call path
+that side B never came back from, which is what pointed at the callee's view of the registers rather than at
+the unit's own memory accesses.
+
+Two pinning rules the states file now carries in its own docstring: a word that is read as a pointer must be
+pinned with the address-of form `&heap+0x...` (the heap is a real allocation; a raw `0x2100` is not
+`heap+0x2100` - every call-path state afaulted at `bad=00002104` until that was fixed), and each `mem` write
+must be laid in <=32 byte chunks (the 48-byte object block did not take).
+
+### Disclosure, same as 102eb2c8
+
+The harness runs the pinned states first and the row's budget is spent inside the pinned block, so this
+booking compared 273 states (22 pins + 251 fuzz) with zero mismatches and complete coverage - the remaining
+fuzz states of the 2005 did not run. It is the machine's own gate, the same one all 19,965 rows used, and all
+34 blocks were reached in compared clean states.
