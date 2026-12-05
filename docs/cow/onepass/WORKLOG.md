@@ -8152,3 +8152,66 @@ COWDIFF_ROW_CPU_SECS=300 COWDIFF_ROW_WALL_SECS=900`; the divergent path is one o
 `102e0e31`/`102e0e5e` where the unit publishes `g->ebx = self` (line 602) or restores `loc_4c = in_ebx`
 (line 668) - compare both against `generated/all/funcs_049.c` f_102e0ad0 and let the generated lowering be
 the authority on which exits restore ebx and from where.
+
+
+## 80. 1000e250's gate table, and where its last sites are stuck
+
+The row is committed at **887/945 silver** (`b47ca1469`, 1,366 pinned states). It is not gold and I stopped
+pushing it deliberately: the remaining ~90 sites are one region, the brace-recursion tail, and every further
+sweep I tried moved the number by a handful either way (853, 854, 887) while costing 10-20 minutes a run.
+This is the table I built reading the unit, so the next session does not have to rebuild it.
+
+| site | what a state has to make true |
+|---|---|
+| 1000e379 | the SECOND lstrcmpiA answers 0 (or the first answers 0 with the second non-zero) - both slots must be named |
+| 1000e39b | the byte the cursor is on is `'` (0x27) - a QUOTED token in that position |
+| 1000e3b5 | `0x1000eec0` (the doubled-quote predicate) answers 0 |
+| 1000e450 | `[ebp+0x10]` != 0 - the third argument, the registry-half gate |
+| 1000e49f/1000e4a7 | the keyword-table compares (calls #3 and #4 of the lstrcmpiA answer list) answer NON-zero, else `je 0x1000e54c` skips the whole half |
+| 1000e4c7.. | `0x1000ed20` answers 0 |
+| 1000e4f2..1000e526 | `RegEnumKeyExA` answers ERROR_SUCCESS, and answers it a bounded number of times - a `|`-list like `[0, 0, 1]`, because the loop at 1000e4f2 asks again while it is told success and a state that never returns is a spinner |
+| 1000e4fc.. | `0x1000ed70` answers 0 |
+| 1000e621 | the FIRST byte of the caller's buffer is `=` (0x3d) - so the FIRST token of the line starts with `=`, not any later one |
+| 1000e961 | `lstrlenA` answers exactly 1 - this is the gate for `call 0x1000e250` at 1000e973, the parser recursing on itself |
+| 1000e982..1000e985 | the recursion came back NON-NEGATIVE (`test edi,edi / jl 0x1000ec37`) |
+| 1000e99e | `[ebp+0x14]` == 0 - the FOURTH argument |
+| 1000e9c2 | the byte at edi is `=` |
+| 1000e9d1/e9ee/e9fe | the three `0x1000e0f0` calls answer negative - these are the error tails 1000ec50 / 1000ec5b |
+| 1000eb48 | the token starts with `{` (0x7b) for the second recursion at 1000eb5a |
+| 1000eb7b | `[ebp+0x10]` == 0 (the fourth argument again) to reach the table walk instead of 1000e994 |
+| 1000eb94 | `0x1000f320` answers NON-zero, else the keyword table at 0x1034f260 is not walked |
+| 1000eba4 | lstrcmpiA answers 0 for a table entry to jump back to 1000e982 |
+
+What is actually blocking the tail: the nested `call 0x1000e250` shares the parser struct AND the cursor with
+its parent, and every one of my ~1,500 states makes the nested parse leave through an error tail, which
+returns a negative HRESULT, so `1000e97c jl 0x1000ec37` fires and 1000e982 onward is never executed. The
+answer lists are shared per target (the k-th call takes the k-th value and the last repeats), so the nested
+parse's answers are the tail of the same list the parent consumed - the sweep space is (line shape x answer
+list x the five argument words) and the successful combination is a *well-formed sub-block*, which is a
+grammar question, not an answer-list question. Two concrete next steps, in order of cost:
+
+1. Read `0x1000ec2f`/`L_1000ec2a` and the `1000e340` block again and find which return value is non-negative
+   and which block sets `edi` to it - I did not finish that, and it is the door.
+2. Use `COWDIFF_CALLS=1` on one BRACE state and read the call log to see how many answers the parent
+   consumes, then index the nested parse's answers deliberately instead of by luck.
+
+Two things worth repeating because they each cost an hour:
+
+* `PIN_STATES_MAX` is 1536 pinned states for the WHOLE row including `cow/seeds_auto`, so the hand file has
+  to stay near 1,460. Coverage is NOT monotone in the number of states: my trims moved 887 back to 853, so
+  keep `cow/seeds/1000e250.json` (the committed 887 set) as the base and merge candidates into it rather than
+  regenerating from scratch - `build/try_seed.py` merges, `build/pins_mine.py` replaces.
+* The per-state cap makes 64 spinners fatal (see section 79). `build/spinners.py` accumulates the names and
+  `build/mk_1000e250_many.py` drops them at write time; if a new family starts losing coverage, check first
+  whether it pushed the spinner count up.
+
+**102e0ad0 (930 B), sharpened:** the candidate (111 states, `build/seeds_near/102e0ad0.json`, generator
+`build/mk_102e0ad0_many.py`) takes it 29/320 -> 309/320 and then the row FAILS on `reg=ebx` at a
+corpus-mutated state. The experiment that matters: pinning ebx to `0x11223344` at entry gives
+`reg=ebx 009b9000/11223344` - the UNIT restores the caller's ebx correctly and the ORIGINAL comes back with
+the third allocator window in it, i.e. on side A the value that `pop ebx` reads is not what `push ebx` at
+102e0add put there. So this is a frame-layout disagreement (the unit's model of where the SEH prologue
+`0x10317730` + `sub esp, 0x38` put the three callee-saved saves), not a missing restore - and it is not a
+callee's fault, since every callee is gold (0x102dd629 251/251, 0x10311bfb 7/7, 0x10317843 37/37, 0x102d31ed
+16/16, 0x102dd8e6 34/34). Compare the unit's `wr32(sp0 - 0x4cu, in_ebx)` / `loc_4c = rd32(sp0 - 0x4cu)`
+against `generated/all/funcs_049.c` f_102e0ad0's `push ebx` at 102e0add and its `pop ebx` at 102e0e68.
