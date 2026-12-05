@@ -58,9 +58,27 @@ def run(entry, new_states):
     with open(seed, 'w', encoding='utf-8', newline='\n') as fh:
         json.dump(doc, fh, indent=1)
     R.drop_stale_chunk(entry)
+    # THE GRADE MUST NOT BE ALLOWED TO ANSWER FROM THE PREVIOUS RUN. rec_of() reads
+    # build/scratch_<entry>.json, which the grader overwrites only when it finishes; a run that dies on the
+    # row's time budget writes nothing at all, and the tool then printed the OLD record as the new result.
+    # Three consecutive "identical" verdicts for 100575a0 (6 states, 24 states, and two different stub pops)
+    # was this bug, not three reproductions: identical clean/afault/asym across differing inputs is
+    # impossible. Delete first, and treat a missing file as "did not finish" - never as a comparison.
+    scratch = os.path.join('build', 'scratch_%s.json' % entry)
+    if os.path.isfile(scratch):
+        os.remove(scratch)
     R.cmd_grade(entry)
     after = rec_of(entry)
-    print('  after :', {k: after.get(k) for k in KEYS} if after else 'NO RECORD')
+    print('  after :', {k: after.get(k) for k in KEYS} if after else
+          'NO RECORD - the grade did not finish (the row timed out); this is NOT a verdict')
+    if after is None:
+        if had:
+            shutil.move(bak, seed)
+        else:
+            os.remove(seed)
+        print('  DID NOT FINISH - seed restored; raise the row budget (tools/cow/cow_budget_retry.py) '
+              'or shrink the state set')
+        return False
     if blocks_of(after)[0] <= blocks_of(before)[0]:
         if had:
             shutil.move(bak, seed)

@@ -7226,3 +7226,73 @@ buffer and two running counts - so a one-byte token dies before the case dispatc
 problem as 1032104e's C++ throw: it wants a real multi-word object graph built per case, not a knob turned.
 Seed restored by `tools/cow/cow_try_seed.py`; nothing booked; tree clean.
 
+## 2026-12-05 (leg 4): every name the game loads by GetProcAddress, and what 100575a0 costs to open
+
+authoritative accounting: `python build/proven_c.py` -> gold 19962 / 3,102,437 B / 98.780% of 3,140,766 B.
+No ledger write happened this leg: `git diff -- cow/lift_proof_all.json` was empty after every probe, and
+the rows I poked still carry their old records (100575a0 weak 280/429, 1000e250 weak 291/945, 1032104e
+weak 69/150, 102e74df silver 20/26, 1006cce0 weak 32/117, 102d481d weak 186/340, 10152150 no record).
+
+### 1. The missing-shim survey is CLOSED as a lane (tools/cow/cow_loaded_names.py)
+
+It finds every call through the GetProcAddress IAT slot (direct `ff 15 <slot>` and the cached-register form
+`mov r32,[slot]` then `call r32`), reads the pushed name string out of the image, and checks it against the
+shim tables the prover actually links. Result: **18 call sites, 14 names.** Three already fixed today
+(`GetActiveWindow`, `GetLastActivePopup`, `MessageBoxA` - all reported as `SHIM (user32.dll)` from ole.c,
+which is the survey confirming the shipped change). The rest:
+
+* `UnRegisterTypeLib` - no shim anywhere (ole.c has LoadTypeLib/RegisterTypeLib but not this); one site, and
+  no non-gold row dies on it.
+* `KeyInput`, `KERNEL32` - not APIs; module-name strings the heuristic picks up beside the real fetch.
+* `XInputGetState_/XInputSetState_/XInputEnable_`, `ValidateVertexShader`, `ValidatePixelShader` - shims
+  exist in `dinput.c`/`d3d8.c`, which the judge image does not link, so they WOULD fatal if reached.
+  `build/noshim_scan.py` asked the rows: **1000e250, 100575a0 and 102d481d produce zero `no shim yet` fatals
+  in 2005 states each.** So there is no evidence to act on and I did not add speculative shims - a host
+  answer that no state reaches is a change to the machine's behaviour for nothing.
+
+### 2. 100575a0 (1,423 B, weak 280/429, clean 32/2000): what it actually takes, and what it then costs
+
+Read to the bottom of the row:
+
+    10057628 mov edx,[esi] / 1005762a push 1 / 1005762e call [edx+0x18]        1 stack arg, no add esp after
+    10057a4d push 7 / push ecx / 10057a52 call [edx+0x1ec]                     3 pushes, no add esp after
+    10057a91 push 7 / push ecx / 10057a96 call [edx+0x1ec]
+    10057666 mov eax,[esi+0x88] / 1005766c mov ecx,[eax] / and ecx,0xff / add ecx,-2
+    10057677 cmp ecx,0x83 / ja default
+    10057685 mov dl,byte ptr [ecx+0x10057b4c]     the 132-byte index table
+    1005768b jmp [edx*4+0x10057b30]               7 cases: 100576c7 100579c4 10057a1d 10057692
+                                                  10057a79 10057a35 10057abd(default)
+
+The tracked seed answers all 29 direct callees with stubs and pins almost everything at `heap+0x2000`, but
+it never pins `[esi]` itself, so the vtable pointer is 0 and the three virtual calls fatal at 00000000 in
+every state that reaches them. Two things this row taught me, both recorded because they generalise:
+
+* **A FAKE vtable slot must be PAIRED with a stub for the same FAKE target.** My first attempt pointed
+  `[vtable+0x18]` and `[vtable+0x1ec]` at 0xC0DE0000 alone, and both sides then died at
+  `FATAL at c0de0000: indirect call/jump ...` - a same-crash, which buys **no coverage at all** because
+  coverage from a non-clean state is discarded (`cowdiff.c:3219-3232`). `cow/seeds/102d481d.json` shows the
+  sanctioned shape: the vtable word set to `0xc0de0010`/`0xc0de0020` AND `--stub` entries naming those same
+  targets (which `lift_proof.py:273 _ok` admits because they are inside `[seek.FAKE_LO, +0x100000)`).
+* **The x87 gate here is pinnable from memory, without the register ask.** Every `fnstsw ax / test ah / jp`
+  in this row compares ST0 against `[0x103295d8]` - and ST0 always comes from `fld dword ptr [esi+0x98]`.
+  The seed pins that constant to `&heap+0x2000` (3.07e-37f) and pins nothing at `[esi+0x98]`, so ONE word
+  chooses every branch direction in the dispatcher. That is a `mem` pin, not `--pin-reg st(0)`.
+
+With the pairing in (3 float directions x 7 switch selectors, `build/mk_100575a0_seed2.py`) the row's clean
+count went **32 -> 201**, i.e. the states really do go deep. It then stops being a coverage problem and
+becomes a fidelity problem: `asym=19` and `tier=timeout` (`first at state 702 (timeout)`, blocks 0/0). The
+19 asymmetries are the machine's stub answer versus our unit's `cow_thiscall(g, rd32(rd32(self)+0x18u),
+self, 1, 1u)` / `cow_thiscall(..., 0x1ecu, eax, 3, ...)` - the same class as the fail/edx and fail/memory
+rows, and the reason per-site store/value logging (already on the ask list) is worth more than another
+seed. I did NOT raise the row clock on it: the ledger entry for this row has regressed to `hang` at 900 s
+before, and `blocks 0/0` is not an improvement I can book. Seed restored every time; nothing booked.
+
+### 3. Fixed a real defect in my own instrument (tools/cow/cow_try_seed.py)
+
+`rec_of()` reads `build/scratch_<entry>.json`, which the grader overwrites **only when it finishes**. So a
+run that dies on the row budget left the PREVIOUS verdict on disk and the tool printed it as the new one.
+Three consecutive identical results for 100575a0 - 6 states, 24 states, and two different stub `pop` values -
+was this bug: identical `clean/afault/asym` across different inputs is impossible. `run()` now deletes the
+scratch file before grading and a missing file is reported as `NO RECORD - the grade did not finish ... this
+is NOT a verdict` instead of being compared. Same lesson as the ghost-exe trap, one layer up.
+
