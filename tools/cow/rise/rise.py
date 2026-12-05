@@ -3154,7 +3154,7 @@ class Lifter:
         memop = next((o for o in ins.operands if o.type == X.X86_OP_MEM), None)
         A = self.address(ins, memop) if memop is not None else None
 
-        def arith(r, d, s, form='m'):
+        def arith(r, d, s, form='m', mem_addr=None):
             # r: 0 add 1 mul 4 sub 5 subr 6 div 7 divr;  form: 'm' memory operand, 'r' st(0) op st(n),
             # 'p' the popping st(n) op st(0). The form is part of the instruction, and for an addition it
             # decides which NaN comes back when both operands are one: the reference's answer is whichever
@@ -3171,6 +3171,15 @@ class Lifter:
                 d = s = self.share(d)
             if r == 0 and form == 'p':
                 return E.fr(('fn', 'cow_faddp', 'd', (d, s)))
+            if mem_addr is not None and r == 1 and form == 'm':
+                # THE MEMORY FMUL READS ITS OPERAND INSIDE THE HELPER. Emitted bare, this is one folded C
+                # expression and the compiler decides where the intermediate lives; with two NaNs that is
+                # enough to choose the sign of the answer (0x1016e930: 44 states where the unit stored
+                # +nan and side A stored -nan, from byte-identical inputs). cow_fmul_m takes the ADDRESS
+                # and does the rdf32 itself, which reads the operand at the point the model reads it.
+                # Opt-in per entry - see cow/rise_x87_mul_m.json and the header's warning about routing
+                # the ADD forms the same way.
+                return E.fr(('fn', 'cow_fmul_m', 'd', (d, mem_addr)))
             x = {0: ('+', d, s), 1: ('*', d, s), 4: ('-', d, s), 5: ('-', s, d), 6: ('/', d, s), 7: ('/', s, d)}[r]
             return E.fr(E.dbin(*x))
 
@@ -3189,7 +3198,8 @@ class Lifter:
                     return
                 if reg not in (0, 1, 4, 5, 6, 7):
                     raise Refuse('x87 %02x/%d' % (op, reg))
-                self.st_set(0, arith(reg, self.st_get(0), src, form='m'))
+                self.st_set(0, arith(reg, self.st_get(0), src, form='m',
+                                    mem_addr=(A if bits == 32 and _mul_m_forced(self.entry) else None)))
                 return
             if op == 0xD9:
                 if reg == 0:
@@ -4747,6 +4757,35 @@ def _guest_forced(entry):
     except (TypeError, ValueError):
         return False
     return a in _guest_frame_entries()
+
+
+_X87_MUL_M = None
+
+
+def _x87_mul_m_entries():
+    """entries whose memory-form `fmul` is emitted through cow_fmul_m (build/patch_rise_mul_m.py).
+
+    Per entry and opt-in because the choice is made per site by the compiler: layout/x87.h records that
+    routing the memory forms of ADD through their helpers cost two proven gold units and fixed none, so a
+    rule measured at one shape does not license every site. Each entry named is re-lifted and re-proven.
+    """
+    global _X87_MUL_M
+    if _X87_MUL_M is None:
+        try:
+            with open(os.path.join(ROOT, "cow", "rise_x87_mul_m.json"), encoding="utf-8") as fh:
+                _X87_MUL_M = {int(x, 16) for x in json.load(fh).get("entries", [])}
+        except (IOError, OSError, ValueError):
+            _X87_MUL_M = set()
+    return _X87_MUL_M
+
+
+def _mul_m_forced(entry):
+    """is `entry` on the memory-fmul-helper list? (int or hex string)"""
+    try:
+        a = entry if isinstance(entry, int) else int(str(entry), 16)
+    except (TypeError, ValueError):
+        return False
+    return a in _x87_mul_m_entries()
 
 
 def _lift(img, entry):
