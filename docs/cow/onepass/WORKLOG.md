@@ -7923,3 +7923,26 @@ there and the trace run is answering them from somewhere else. Next session: run
 `gold 19969 / 3,104,167 B / 98.835%`, judge `bc154ee97832` unchanged all session. This sitting added five hand
 units - 10321740 (86 B), 10152150 (110 B), 10139b00 (196 B), 10070820 (52 B), 10260880 (54 B) = **+498 B**, all
 3/3 reproducible with complete block coverage and `asym=0`, all committed and pushed.
+
+
+### 1031b616, adjudicated by the tooling itself
+
+Running the shipping path directly settles which side is wrong:
+
+    judge 2  id bc154ee97832  retuse rows 21838  states<=2000  clean target 100
+    chunk c000: 0/1 pass  (5s)
+    self control: 1 failing row(s) re-run against themselves, 1 are harness noise
+    LIFT PROOF  0/1 pass (0.0%)   failures by pattern:
+      memory   0x1031b616  10 mismatch(es), first at state 134 (memory) @... x1 image store=value A:1/# B:1/#
+
+`self control` re-runs a failing row against itself; a row that still fails there is **the harness, not the
+model**, and lift_proof says so in its own output. So this row is not a unit defect and I am not going to keep
+bending the unit to chase it. Recorded as: a row whose entry calls a *stateful* import (a bound thunk that
+returns a freshly allocated address) is uncomparable in fuzz states, and the tooling will label it harness
+noise rather than pass it. If it is ever booked, it will be by giving the fuzz states the same answer - which
+is a harness change, and `tools/cow/cowdiff.c` is hashed.
+
+Two rows in this sitting now share that root (this one via the allocator, 10320a3b via the same thunk family),
+and it is the same underlying fact as the `0x10488f3c` "run-variant global" note: **imports whose answer is a
+fresh allocation make every fuzz state that reaches them uncomparable.** Worth putting on the list beside the
+FSW-exception-flags ask, because it is the class, not the row.
