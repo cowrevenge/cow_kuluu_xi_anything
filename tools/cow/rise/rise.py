@@ -6115,9 +6115,24 @@ def assemble(L):
               '/* BLOCK ENTRY (judge 14): the guest made to agree with what the unit assumes at a block, before both',
               '   sides start there (tools/cow/cowdiff.c, --pin-entry). 0: not a block the unit can start at. */',
               'int cow_entry_fix_%s(Guest* g, uint32_t at)' % hexe, '{', '    const uint32_t sp0 = g->esp%s;' % bias_]
-        if 'sp1' in words or (L.guest and L.sp1 is not None):
+        # the words the BLOCK-ENTRY lines use THEMSELVES. The main body never has to name sp1: a function
+        # that aligns its frame on the way to a block, where the fall-through leaves esp alone, is written
+        # with guest locals and never mentions it - yet a block started there still fixes esp to what the
+        # unit has at that block, and that expression is sp1-based. Deciding from the main body's words
+        # alone emitted `g->esp = sp1 + 8u;` with no declaration, and 0x102fb770 (`push ebx; mov ebx, esp;
+        # sub esp, 8; and esp, -16; add esp, 8; jmp 0x102fb781`) took its whole chunk down with
+        # `error C2065: 'sp1': undeclared identifier`.
+        fxwords = set(re.findall(
+            r'\b[A-Za-z_][A-Za-z0-9_]*\b',
+            '\n'.join(' '.join(list(s) + list(f) + list(rs) + list(pr))
+                      for s, f, _d, rs, pr in support.values())))
+        if 'sp1' in words or 'sp1' in fxwords or (L.guest and L.sp1 is not None):
             k, m = L.sp1
             fx.append('    const uint32_t sp1 = (sp0 - 0x%xu) & 0x%xu;' % ((-k) & 0xFFFFFFFF, m))
+        if 'sp2' in fxwords and not any('sp2' in d for _s, _f, d, _rs, _pr in support.values()):
+            # the same class for the jumped-on/alloca frame base: the prelude assigns it, so the function
+            # has to have a variable to assign to
+            fx.append('    uint32_t sp2;')
         fx += ['    switch (at)', '    {']
         for a in sorted(support):
             sets, fixes, decls, _restores, _prelude = support[a]
