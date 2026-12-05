@@ -8888,3 +8888,61 @@ REGRESSION CHECK for the CFG change: 30 random rows with committed units, re-lif
 refusals. All 30 differ in size from the file git carries, which is the same staleness that cost 0x1000e250
 274 of its startable blocks and is what the cycle's rise station resolves under its own rank rule when the user
 starts it.
+## 91. 0x1016e930 moves fail -> silver on six reads it was not making
+
+No booking this section; a fact about the biggest reachable row (1,967 B) that changes what the next attempt
+has to be.
+
+The row has been `fail why=memory, blocks 0/0, clean=187`, 10 mismatching states, the first at state 94, and
+the disagreement is always the same word: side A stores 0x00ffc000 at self+0x341a4, the unit stores
+0x007fc000. Everything that could explain it as arithmetic has been tested and killed - the FCW (the two
+sides' control words printed identical, 007f/027f across states), double rounding through fr(), faddp landing
+in the wrong slot (x87_sN are top-relative, the unit matches the lowering line for line), the callee's float
+shape, and four legal renderings of the store itself: `float pf = (float)-d29; wrf32(..., pf)`, `volatile
+double`, `volatile float`, and volatile on all 59 x87 temporaries. All four graded EXACTLY like the raw
+store, byte for byte: clean=187.
+
+What moves it is not the store. build/probe_1016e930.py inserted, in front of that one store, a block that
+READ the six frame words the three products come from (sp0-0x60/-0x50, -0x64/-0x54, -0x68/-0x58) and called
+fopen/fprintf/fclose. The row went to PASS - `COWDIFF PASS states=2000 blocks=382/543 clean=510`, and
+grade_only booked nothing because it is silver (382 of 543 sites, clean=510). Since a printf that prints
+nothing cannot change a value, build/readtouch_1016e930.py reduced it to the minimum: no call, no file, six
+
+    { volatile uint32_t t6 = 0; t6 += rd32(sp0 - 0x60u); ... (void)t6; }
+
+immediately before the store. `raw fail memory 0/0 clean=187` against `touch6 silver blocks=382/543
+clean=510 states=2000`. Reproduced twice, and the earlier probe run's numbers match it exactly.
+
+So the unit is wrong about those six words, and reading them through the harness is enough to make the row
+agree. That is the shape of the C-locals frame model biting: the function hands four addresses inside its own
+frame to 0x1016fa20, which writes the results the float tail then multiplies; the unit keeps a word it
+computed for itself and reads that, and the two sides disagree on the word - which is what the escape rule at
+rise.py:3803 exists to prevent, except that rule only covers words AT OR ABOVE sp0 (argument words and the
+return address, which are the caller's memory anyway). Words BELOW sp0 - the function's own locals - are not
+covered.
+
+What has been tried against that and did NOT work, so it is not to be retried blind: the escape rule
+extended to `k >= 0xFFFFF800` (a call receiving an address below sp0 forgets every held slot, exactly what
+forget_frame does when the unit stores through a pointer). It changes the LIFT - six `wr32` of frame
+addresses drop out of the file - and it changed the RECORD on none of the seven rows tried (1016e930,
+10151e40, 102cc6d0, 102cea40, 102bb630, 10305638, 101bc100): identical tier, identical clean, identical
+afault. Deleted rather than parked, because it moved the lifter stamp for nothing.
+
+The difference between the two attempts is the next question, and it is a rise question, not a seed one:
+forgetting a slot at the CALL is not the same as the value never having been read from memory at the STORE.
+The unit reads those words as C locals and the state it compares is the one the local held; six reads that
+the compiler cannot fold away make the harness - which owns the pages - answer for them instead. Any rise
+change in this area is a C-locals-frame change, and it touches every one of the 12,955 proven units, so it
+goes through the full gate (measure, then the cycle's rank rule), not a probe beside a live pass.
+
+Also measured this section, and put back exactly as the ledger describes them: the frame-seed recipe with
+NOW-CORRECT callee pops on the 18 remaining `no clean state` rows (0 gold; 15 stay `no clean state`, 3 go to
+`why=esp`), the same recipe on the 11 rows never lifted with the current rise (all of them have ZERO
+startable blocks - that family has no cow_entry_fix at all, which is a rise ask, not a seed one), the 4
+`noisy` rows with no seed at all (all stay `noisy why=memory`; 0x10321bf1 sits at clean=1999 of 2000 - one
+state from passing, and a row the harness cannot reproduce against itself cannot be booked whatever the unit
+says), a budget scan on 0x100575a0's 116-state seed (clean moves 32 -> 53 -> 28 across 40/80/117 states,
+which is the search re-rolling its children, not progress toward the 100 it needs), and the two hang rows
+(0x101c4d80, 0x10247960) which hung past a 300-second probe and were left alone: they hang inside the harness,
+which is the watchdog ask, not a state-laying one. An orphan `lift_c000` from one of those was found and
+killed; the tree is empty and nothing was committed but this worklog.
