@@ -7766,3 +7766,58 @@ The harness runs the pinned states first and the row's budget is spent inside th
 booking compared 273 states (22 pins + 251 fuzz) with zero mismatches and complete coverage - the remaining
 fuzz states of the 2005 did not run. It is the machine's own gate, the same one all 19,965 rows used, and all
 34 blocks were reached in compared clean states.
+
+
+---
+
+## The hand-model lane after three bookings: what the blocker really was
+
+`gold 19967 / 3,104,061 B / 98.831%` (+392 B this sitting: 10321740 86 B, 10152150 110 B, 10139b00 196 B).
+All three were booked the same way, and in all three the thing that had been filed as a blocker was a defect in
+my own unit:
+
+| row | what it was blamed on | what it was |
+|-----|----------------------|-------------|
+| 10321740 | `fault`, 10 fuzz mismatches | the unit kept esp/ebp/ecx in C locals, so the callee read the entry's frame base and dereferenced `[ebp+0xc]` |
+| 10152150 | "the run-variant global `0x10488f3c`" | the registry callee stores the return address it is GIVEN, and the bridge passes 0 unless the unit says `COW_RET` |
+| 10139b00 | "needs an object graph", 0 clean states | every designed state pinned the format-object pointer as a raw `0x2100` instead of `&heap+0x2100` |
+
+The rule for any hand unit with a call in it, now written into all three units' headers:
+
+    REGS_STORE; call; REGS_LOAD;            (publish eax ecx edx ebx esi edi ebp esp into g, take them back)
+    COW_RET(<the call's own return site>);  (before the call - a callee may keep the address it was called from)
+    every argument with a real guest push at the machine's esp; every pop as a real guest READ that assigns
+    the register the machine assigned (a `pop ecx` that is skipped is a lost read; a `pop esi` that is only
+    stepped over leaves a callee-clobbered register standing where the entry's should be)
+    a word that is read as a pointer is pinned `&heap+0x...`; mem writes in <=32-byte chunks; declare `nargs`
+    when the entry reads more stack slots than its contract pops
+
+and the tooling that made it visible, all committed under docs/cow/onepass/handunits:
+`build/trace_state.py <entry> <state> [srcdir] [KEY=VALUE...]` (the only way to see a fuzz state - table mode is
+`quiet=1`, and `COWDIFF_TRACE_STATE=<st>` is the seam), `build/pin_verdicts.py` (joins `PINSTATE` lines back to
+the state `note` that produced them - this is what found the raw-pointer pins twice), `build/replica_state.py`
+(rebuilds a fuzz state from the `in=eax:..,args=..` on the FAIL line and runs it N times, which separates a
+model bug from leaked machine state), `build/show_ins.py`, `build/seed_check.py`, `build/install_pair.py`.
+
+### Two harness facts worth knowing before writing another seed
+
+1. **A `--stub` on a callee that is not on the row's answerable list costs the row its ENTIRE pin list.** The
+   list is `judge2.pin_stub_list` - direct callees whose purge is decidable and which do not touch x87. On
+   102bc97e I stubbed the debug tail `0x102bcb20` (which formats through the `0x10314d95` strlen/vsnprintf
+   family, so it fails the x87 test); the prover then ran `COWDIFF TABLE FAIL ... pinned=0` with all 229
+   designed states silently dropped and the record reading `no clean state` - indistinguishable from a unit
+   whose states all fault. `build/seed_check.py` prints what `_seed_states` and `stub_targets` actually yield
+   and is the 30-second way to tell the two situations apart.
+2. **`COWDIFF PINSTATE <e> <n> clean` means the state did not fault, not that the sides agreed** - so the fault
+   ADDRESS in that same line (`bad=`, `code=`, `last=`) is the fastest signal there is. `bad=0000214c` on
+   10139b00 said "a raw 0x2100 was dereferenced" before I had read any C.
+
+### 102bc97e, parked but improved
+
+The unit is rewritten to the rule above (literal frame, `COW_RET` at `0x102bc9fb`/`0x102bca04`, the `push edi`
+around the `rep movsd`/`rep movsb` pair, `mov edx,ecx` rather than the edi I first wrote, the pops as reads
+that assign). Its states are now 229, and every one of them still same-crashes at `bad=00000008`: the tail hook
+`0x102bcb20` formats the word through `0x10314d95` (strlen/vsnprintf family) and then `0x103161a8`, and that
+chain dereferences a CRT stream object that no pin supplies. That is a real object-graph blocker, not a model
+defect, and it is the argument for the synthesising lane rather than more hand writing. Kept at
+`build/handunits/cow_102bc97e.c` + `docs/cow/onepass/handunits/`, NOT booked, tree otherwise clean.

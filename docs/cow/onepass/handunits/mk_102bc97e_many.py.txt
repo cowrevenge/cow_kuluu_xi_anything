@@ -42,7 +42,7 @@ def w(v):
     return struct.pack('<I', v & 0xffffffff)
 
 
-def state(note, text, flags=0, hook=False, obj_extra=None):
+def state(note, text, flags=0, hook=False, obj_extra=None, regs=None, eax=0, ecx=0, edx=0, tail_eax=0):
     buf = bytearray(text.encode('latin-1') if isinstance(text, str) else bytes(text))
     while len(buf) < 0x20:
         buf += b'\x00'
@@ -52,17 +52,30 @@ def state(note, text, flags=0, hook=False, obj_extra=None):
     ob = bytearray(0x80)
     ob[0x6c:0x70] = w(flags)
     if hook:
-        ob[0x40:0x44] = w(CB_FAKE)
+        ob[0x40:0x44] = w(CB_FAKE)          # a FAKE is an absolute address, so the raw form is right HERE
     for off, val in (obj_extra or {}).items():
         ob[off:off + 4] = w(val)
     mem += [{'where': 'heap', 'off': hex(OBJ + i), 'bytes': bytes(ob[i:i + CHUNK * 4]).hex()}
             for i in range(0, 0x80, CHUNK * 4)]
     st = {'note': note,
           'args': ['@heap+0x%x' % OBJ, '@heap+0x%x' % STR, '0', '0'],
-          'regs': {'ebx': '0', 'esi': '0', 'edi': '0', 'ebp': '0'},
-          'mem': mem}
+          # the callee at 0x102bcb20 is handed this function's ebx/esi/ebp/esp through g (REGS_STORE), and the
+          # two pushes at 102bc984/102bc988 save the entry's ebx/esi for the pops to give back - so the entry
+          # values of the callee-saved registers are part of the state, and are varied rather than left zero.
+          'regs': dict({'ebx': hex(eax), 'esi': hex(ecx), 'edi': hex(edx), 'ebp': '0'}, **(regs or {})),
+          'mem': mem,
+          # NOT stubbed, and this is the finding: 0x102bcb20 formats the word through 0x10314d95 (strlen /
+          # vsnprintf family) and then 0x103161a8, and that chain dereferences a stream object that does not
+          # exist in a prover image, so every state - pinned or fuzzed - same-crashes at bad=00000008. A --stub
+          # would be the answer, but judge2.pin_stub_list only lets a PIN answer a callee whose purge is
+          # decidable and which does not touch x87, and the printf family fails that, so the stub is not on the
+          # row's answerable list. Putting it in the seed anyway does not merely fail to answer: the row runs
+          # with pinned=0, every designed state is dropped, and the record reads `no clean state` as though the
+          # unit had no states at all. build/seed_check.py is what tells the two apart.
+          }
     if hook:
-        st['stubs'] = [{'target': hex(CB_FAKE), 'eax': '0x0', 'pop': '0x0', 'nargs': 2}]
+        # pop 0: 102bc9fb's `pop ecx / pop ecx` are the CALLER's, so the hook itself pops nothing
+        st['stubs'].append({'target': hex(CB_FAKE), 'eax': '0x0', 'pop': '0x0', 'nargs': 2})
     return st
 
 
@@ -104,6 +117,35 @@ S.append(state('flags 0x80000 only, not a #, long line', 'averyveryverylongline'
 # a space beyond the fourteen-byte window must NOT be found
 S.append(state('space at offset 15 - outside the scan, so the word runs to 14 bytes',
                '#abcdefghijklm op', flags=0x80000))
+
+# ---- the sweep that carries the clean floor: GOLD_CLEAN is 100 COMPARABLE states, pinned ones run first, so
+# ---- the designed set has to supply them. Every flag combination x a text family x the hook closed or open,
+# ---- with the callee-saved entry registers varied because the unit publishes them to g before both calls.
+TEXTS = ['#foo bar', 'plain', '', '#', '# ', '#a b', '#ab cd ef', '#abcdefghijklmno',
+         '#one two three', '0', '0 1 2', '#x', '#  double space', '#tab\there',
+         '#UPPER lower', '#1234 5678', 'no-hash-at-all-here', '#a' * 12 + ' b']
+for flags in (0x0, 0x40000, 0x80000, 0xc0000, 0x100, 0x100000, 0xc0100):
+    for t in TEXTS:
+        S.append(state('sweep flags %#x line %r' % (flags, t), t, flags=flags))
+for t in TEXTS[:8]:
+    S.append(state('sweep hook flags 0xc0000 line %r' % t, t, flags=0xc0000, hook=True))
+    S.append(state('sweep hook flags 0x80000 line %r' % t, t, flags=0x80000, hook=True))
+for i, (a, b, c) in enumerate(((0, 0, 0), (0x1000, 0x2000, 0x3000), (0xffffffff, 1, 2),
+                               (0x0099fffc, 0x103467b0, 0x80000000), (1, 0x40, 0x100))):
+    for t in ('#foo bar', 'plain', '# x'):
+        S.append(state('sweep saved regs %#x/%#x/%#x line %r' % (a, b, c, t), t,
+                       flags=0x80000, eax=a, ecx=b, edx=c, hook=(i % 2 == 0)))
+# the tail hook's ANSWER is what this function returns (its `ret` publishes eax with REGS_STORE and the unit
+# never writes eax after the call), so the answer is varied: a unit that returned something it computed itself
+# would differ on these.
+for tail in (0, 1, 0x7fffffff, 0xffffffff, 0x10000, 0x40000000):
+    S.append(state('tail hook answers %#x' % tail, '#foo bar', flags=0xc0000, tail_eax=tail))
+    S.append(state('tail hook answers %#x, no #, TRIM' % tail, 'plain', flags=0x80000, tail_eax=tail))
+for sp in range(1, 15):                              # where the first space sits decides the copied length
+    S.append(state('space at offset %d' % sp, '#' + ('z' * sp) + ' tail', flags=0x80000))
+    S.append(state('space at offset %d, no TRIM' % sp, '#' + ('z' * sp) + ' tail', flags=0x40000))
+for i in range(6):                                    # repeats: each state restores the world, so a second
+    S.append(state('repeat TRIM copy %d' % i, '#foo bar', flags=0xc0000, hook=True))
 
 out = os.path.join('build', 'seeds_near', '102bc97e.json')
 with open(out, 'w', encoding='utf-8', newline='\n') as fh:

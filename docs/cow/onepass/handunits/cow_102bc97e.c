@@ -23,17 +23,40 @@
    Without the '#', TRIM instead synthesises the word "0".
 
    Then, in order, the optional callback at [ebx+0x40] as cdecl (ebx, the word) and 0x102bcb20 as cdecl
-   (ebx, the word); both are followed by `pop ecx / pop ecx`, so the callee pops nothing.
+   (ebx, the word); both are followed by `pop ecx / pop ecx`, so the callee pops nothing - and the second of
+   those pops is the last thing that touches ecx before the `ret`, which is why ecx is read back out of the
+   stack here rather than left alone.
 
    The word lives at [ebp-0x10], which is GUEST stack (this function's own frame), because the two callees are
    handed a pointer to it - a host C array would not be an address they can read. EAX and EDX are both
    compared at the `ret` and neither is written here: the two callees leave them, so the unit returns what
    they left rather than a value it computed.
+
+   WHAT THIS VERSION CHANGES, the lesson from 10321740 / 10152150 / 10139b00 (all three of which were sitting
+   on it too):
+
+     * the frame is built with real guest writes - `push ebp`, `sub esp,0x10`, `push ebx`, `push esi` - and
+       taken down with real guest reads (`pop esi`, `pop ebx`, `leave`), because the judge compares the stack
+       and the callee is handed an address into it;
+     * every call is wrapped the way the recompiler wraps one: REGS_STORE, the call, REGS_LOAD. The callee at
+       0x102bcb20 is handed this function's own ebx/esi/ebp/esp through g; with them kept in C locals it got
+       the entry's;
+     * COW_RET names each call's return site (0x102bc9fb, 0x102bca04), because a callee may keep the address
+       it was called from (layout/cow_call.h:38).
 */
 #include "cow.h"
 #include "cow_call.h"
 
 /* COW_CONTRACT ret=strict stack_args=2 */
+
+#define COW_STORE()                                                    \
+    do { g->eax = eax; g->ecx = ecx; g->edx = edx;                     \
+         g->ebx = ebx; g->esi = esi; g->edi = edi;                     \
+         g->ebp = ebp; g->esp = esp; } while (0)
+#define COW_LOAD()                                                     \
+    do { eax = g->eax; ecx = g->ecx; edx = g->edx;                     \
+         ebx = g->ebx; esi = g->esi; edi = g->edi;                     \
+         ebp = g->ebp; esp = g->esp; } while (0)
 
 static void cow_copy_bytes(uint32_t dst, uint32_t src, uint32_t n)
 {
@@ -41,74 +64,121 @@ static void cow_copy_bytes(uint32_t dst, uint32_t src, uint32_t n)
         wr8(dst, rd8(src));
 }
 
-void cow_fn_102bc97e(Guest* g, uint32_t obj, uint32_t str, uint32_t buf)
+void cow_fn_102bc97e(Guest* g, uint32_t sp0)
 {
-    uint32_t flags = rd32(obj + 0x6cu);                /* 102bc98c mov ecx,[ebx+0x6c] */
-    uint32_t esi = str;
+    uint32_t esp = sp0;
+    uint32_t eax = g->eax, ecx = g->ecx, edx = g->edx, edi = g->edi;
+    uint32_t ebx = g->ebx, esi = g->esi;
+    uint32_t ebp;
 
-    if ((flags & 0xc0000u) != 0u)                      /* 102bc98f test ecx,0xc0000 / je 102bc9f0 */
+    esp -= 4u; wr32(esp, g->ebp);                        /* 102bc97e push ebp */
+    ebp = esp;                                           /* 102bc97f mov ebp,esp */
+    esp -= 0x10u;                                        /* 102bc981 sub esp,0x10 - the 16-byte word buffer */
+    esp -= 4u; wr32(esp, ebx);                           /* 102bc984 push ebx */
+    ebx = rd32(ebp + 8u);                                /* 102bc985 mov ebx,[ebp+8]  the object */
+    esp -= 4u; wr32(esp, esi);                           /* 102bc988 push esi */
+    esi = rd32(ebp + 0xcu);                              /* 102bc989 mov esi,[ebp+0xc] the line */
+    ecx = rd32(ebx + 0x6cu);                             /* 102bc98c mov ecx,[ebx+0x6c] the parse flags */
+    const uint32_t buf = ebp - 0x10u;                    /* the word the callees are handed a pointer to */
+
+    if ((ecx & 0xc0000u) != 0u)                          /* 102bc98f test ecx,0xc0000 / 102bc995 je */
     {
-        if (rd8(str) == 0x23u)                         /* 102bc997 cmp byte[esi],0x23 ('#') */
+        if (rd8(esi) == 0x23u)                           /* 102bc997 cmp byte ptr [esi],0x23 ('#') */
         {
-            uint32_t eax = 1u;                         /* 102bc99c..102bc99e xor eax,eax / inc eax */
-            for (;;)                                   /* 102bc99f..102bc9a9 */
+            eax = 1u;                                    /* 102bc99c..102bc99e xor eax,eax / inc eax */
+            for (;;)                                     /* 102bc99f..102bc9a9 */
             {
-                if (rd8(str + eax) == 0x20u) break;    /* the first space, searched from +1 */
+                if (rd8(esi + eax) == 0x20u) break;      /* the first space, searched from +1 */
                 ++eax;
-                if (eax >= 0xfu) break;                /* cmp eax,0xf / jl - so 15 stops the scan */
+                if (eax >= 0xfu) break;                  /* cmp eax,0xf / jl - so 15 stops the scan */
             }
-
-            if ((flags & 0x80000u) == 0u)              /* 102bc9ab test ecx,0x80000 / je 102bc9d9 */
+            if ((ecx & 0x80000u) == 0u)                  /* 102bc9ab test ecx,0x80000 / 102bc9b1 je */
             {
-                esi = str + eax;                       /* 102bc9d9: no copy, just step past the word */
+                esi = esi + eax;                         /* 102bc9d9 add esi,eax - no copy, just step past it */
+                goto L_102bc9f0;
             }
-            else
+            ecx = 0u;                                    /* 102bc9b3 xor ecx,ecx - the terminator index */
+            --eax;                                       /* 102bc9b5 dec eax */
+            if ((int32_t)eax > 0)                        /* 102bc9b6 test eax,eax / 102bc9b8 jle */
             {
-                uint32_t n = eax - 1u;                 /* 102bc9b5 dec eax */
-                uint32_t term = 0u;                    /* 102bc9b3 xor ecx,ecx - the terminator index */
-                if ((int32_t)n > 0)                    /* 102bc9b6 test eax,eax / 102bc9b8 jle 102bc9d2 */
+                ecx = eax;                               /* 102bc9ba mov ecx,eax */
+                esp -= 4u; wr32(esp, edi);               /* 102bc9bc push edi - the copy uses edi, so the
+                                                            machine saves it here and pops it at 102bc9d1 */
+                edx = ecx;                               /* 102bc9bd mov edx,ecx - and EDX is compared at the
+                                                            ret, so this value is part of what the function
+                                                            leaves behind unless a callee changes it */
+                ++esi;                                   /* 102bc9bf inc esi - skips the '#', and it is never
+                                                            restored: 102bc9ed overwrites esi with the buffer */
                 {
-                    term = n;                          /* 102bc9ba mov ecx,eax */
-                    /* 102bc9bd..102bc9cd: rep movsd (n>>2 dwords) then rep movsb (n&3 bytes), from str+1
-                       into the frame at [ebp-0x10] - `inc esi` at 102bc9bf is what skips the '#' */
-                    cow_copy_bytes(buf, str + 1u, n);
+                    uint32_t d = ebp - 0x10u;             /* 102bc9c0 lea edi,[ebp-0x10] */
+                    uint32_t s = esi;
+                    uint32_t n = ecx;                     /* 102bc9c3 shr ecx,2 / 102bc9c6 rep movsd */
+                    for (; n >= 4u; n -= 4u) { wr32(d, rd32(s)); d += 4u; s += 4u; }
+                    n = edx & 3u;                         /* 102bc9c8 mov ecx,edx / 102bc9ca and ecx,3 */
+                    for (; n != 0u; --n) { wr8(d, rd8(s)); ++d; ++s; }   /* 102bc9cd rep movsb */
                 }
-                wr8(buf + term, 0u);                   /* 102bc9d2 and byte ptr [ebp+ecx-0x10], 0 */
-                esi = buf;                             /* 102bc9ed lea esi,[ebp-0x10] */
+                ecx = eax;                               /* 102bc9cf mov ecx,eax - the COUNTER is reloaded from
+                                                            eax, so the terminator index is the count this path
+                                                            copied; when the path was skipped ecx stayed 0,
+                                                            which is what makes "# x" the EMPTY word */
+                (void)rd32(esp); esp += 4u;                       /* 102bc9d1 pop edi */
             }
+            wr8(ebp + ecx - 0x10u, (uint8_t)(rd8(ebp + ecx - 0x10u) & 0u));   /* 102bc9d2 and byte,[ebp+ecx-0x10],0 */
+            esi = buf;                                   /* 102bc9ed lea esi,[ebp-0x10] */
         }
-        else if ((flags & 0x80000u) != 0u)             /* 102bc9dd test ecx,0x80000 / je 102bc9f0 */
+        else if ((ecx & 0x80000u) != 0u)                 /* 102bc9dd test ecx,0x80000 / 102bc9e3 je */
         {
-            wr8(buf + 1u, 0u);                         /* 102bc9e5 and byte ptr [ebp-0xf], 0  - FIRST */
-            wr8(buf, 0x30u);                           /* 102bc9e9 mov byte ptr [ebp-0x10], 0x30 ('0') */
-            esi = buf;                                 /* 102bc9ed */
+            wr8(ebp - 0xfu, (uint8_t)(rd8(ebp - 0xfu) & 0u));   /* 102bc9e5 and byte ptr [ebp-0xf],0 - FIRST */
+            wr8(ebp - 0x10u, 0x30u);                     /* 102bc9e9 mov byte ptr [ebp-0x10],0x30 ('0') */
+            esi = buf;                                   /* 102bc9ed */
         }
     }
 
-    /* 102bc9f0..102bc9fc: the object's own hook, if it has one - cdecl, the caller pops both words */
+L_102bc9f0: ;
+    /* 102bc9f0..102bc9fc: the object's own hook, if it has one */
     {
-        uint32_t cb = rd32(obj + 0x40u);
+        uint32_t cb = rd32(ebx + 0x40u);
         if (cb != 0u)
-            cow_cdecl(g, cb, 2, obj, esi);
+        {
+            esp -= 4u; wr32(esp, esi);                   /* 102bc9f7 push esi */
+            esp -= 4u; wr32(esp, ebx);                   /* 102bc9f8 push ebx */
+            COW_STORE();
+            COW_RET(0x102bc9fbu);
+            cow_stdcall(g, cb, 0);                       /* 102bc9f9 call eax - cdecl: the pops below are ours */
+            COW_LOAD();
+            ecx = rd32(esp); esp += 4u;                  /* 102bc9fb pop ecx */
+            ecx = rd32(esp); esp += 4u;                  /* 102bc9fc pop ecx */
+        }
     }
     /* 102bc9fd..102bca05: then the common tail */
-    cow_cdecl(g, COW_IMG(0x102bcb20u), 2, obj, esi);
+    esp -= 4u; wr32(esp, esi);                            /* 102bc9fd push esi */
+    esp -= 4u; wr32(esp, ebx);                            /* 102bc9fe push ebx */
+    COW_STORE();
+    COW_RET(0x102bca04u);
+    cow_stdcall(g, COW_IMG(0x102bcb20u), 0);              /* 102bc9ff */
+    COW_LOAD();
+    ecx = rd32(esp); esp += 4u;                           /* 102bca04 pop ecx */
+    ecx = rd32(esp); esp += 4u;                           /* 102bca05 pop ecx */
+
+    /* 102bca06..102bca09: pop esi / pop ebx / leave / ret */
+    esi = rd32(esp); esp += 4u;                           /* 102bca06 pop esi - the word the push at 102bc988
+                                                            saved, i.e. the entry's esi: what a callee did to
+                                                            g->esi is undone here, the way the machine undoes
+                                                            it, and the ret's REGS_STORE then publishes that */
+    ebx = rd32(esp); esp += 4u;                           /* 102bca07 pop ebx */
+    esp = ebp;                                            /* 102bca08 leave */
+    ebp = rd32(esp); esp += 4u;
+    /* the ret's REGS_STORE publishes every local, so the frame the callee may have moved is what stands */
+    g->eax = eax; g->ecx = ecx; g->edx = edx;
+    g->ebx = ebx; g->esi = esi; g->edi = edi;
+    g->ebp = ebp; g->esp = esp;
 }
 
 /* COW_ADAPTER BEGIN */
 void cow_adapter_102bc97e(Guest* g)
 {
     const uint32_t sp0 = g->esp;      /* [sp0] is the return address; stack argument i is rd32(sp0 + 4 + 4*i) */
-    uint32_t obj = rd32(sp0 + 4u + 0x0u);              /* 102bc985 mov ebx,[ebp+8] */
-    uint32_t str = rd32(sp0 + 4u + 0x4u);              /* 102bc989 mov esi,[ebp+0xc] */
-    /* 102bc981 sub esp,0x10 and the word at [ebp-0x10]: the callees are given a POINTER to it, so it has to
-       be real guest memory at the address the machine used, not a host array. */
-    const uint32_t buf = sp0 - 0x10u;
-    const uint32_t in_ebx = g->ebx, in_esi = g->esi, in_edi = g->edi, in_ebp = g->ebp;
-    cow_fn_102bc97e(g, obj, str, buf);
-    g->ebx = in_ebx; g->esi = in_esi; g->edi = in_edi; g->ebp = in_ebp;
-    g->esp = sp0;
-    rt_return(g, g->eax, 0u);                          /* 102bca09: leave / ret - a bare ret, the CALLER pops
-                                                          the two words (contract stack_args=2) */
+    cow_fn_102bc97e(g, sp0);
+    rt_return(g, g->eax, 0u);                             /* 102bca09: bare ret - the CALLER pops the two words */
 }
 /* COW_ADAPTER END */
