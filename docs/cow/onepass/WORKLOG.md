@@ -6885,3 +6885,45 @@ So the temptation to "fix the lifter's constant folding" is priced: 120 B, again
 Not worth it, and I will not spend another turn on that row. Recorded so the number is on file rather
 than re-derived next time.
 
+
+
+## 2026-12-05 (late 7): 102d2440 (477 B) - the store exists, the caller does not, and no knob can say who wrote it
+
+Went after the second-biggest hand-fixable row with the instruction bytes, not with CPU, and it ended in
+a place worth writing down because it is the argument for the logging ask, stated as a measurement.
+
+The judge says (first of 10 mismatches, state 14):
+
+    @1001e428  00042444/05042444   image   store=value  A:1/00000000  B:1/00000005
+
+Read the bytes at that address (`generated/all/funcs_002.c:8938`): the only thing there is the
+instruction
+
+    /* 1001e42b: mov dword ptr [esp + 4], eax */          (owner entry 0x1001e410, lifted cow_1001e410.c)
+
+so the word the two sides disagree about is written by a `mov [esp+4], eax` whose `eax` was 0 on the
+machine and 5 on ours. Three follow-ups, each killing a hope:
+
+1. **`COWDIFF_CALLS=1` says NEITHER SIDE MADE A CALL in that state** - `A made 0, B made 0`. The call
+   that reaches 0x1001e410 goes through no seam, so the harness has no record of the frame it was
+   entered with, which is the one number that would say why `eax` differs.
+2. **The row unit never names the callee**: `grep 1001e410 src/lifted/cow_102d2440.c` = no match. So the
+   disagreement is not a wrong argument in a call the row models; the callee is reached through a path
+   the row's own text does not mention.
+3. **There is no address-specific write watch to fall back on.** `COWDIFF_WATCH_CHECK` /
+   `COWDIFF_WATCH_LOG` are not what I hoped: the watch is the OS page watch over the whole tracked span
+   (`g_watch_lo/hi`, `g_page_region`, page-granular pending sets) used to decide which pages to compare -
+   it never names a store site, and COWDIFF_WATCH_CHECK only changes how pending pages are COLLECTED.
+
+So on this row the judge can tell me the word, the two final values, and that each side stored to it
+exactly once - and nothing in the harness, and no read-only knob I can add without editing a JUDGE file,
+can tell me which instruction of our translation produced the 5. That is ask #2 (per-site store/value
+logging) with a concrete, reproducible example: 477 B on this row, 969 B on 102bb630 (same shape: one
+word, `store=value`, both sides stored 15 times, class mislabelled "other" because region_class has no
+case for the repair range), 306 B on 10321bf1 (`store=missing`, an out-of-region write through a pointer
+a callee got from a dropped `mov [esp+0x34], eax`). ~1.75 KB of gold, one logging field.
+
+Tool kept: `tools/cow/cow_calls_of_row.py` - grade the row, then run it with COWDIFF_CALLS=1 and print
+both sides' call lists for the first differing state. `A made 0, B made 0` is itself a finding: it says a
+call bypassed the comparison seam, and it is the check to run before blaming a store.
+
