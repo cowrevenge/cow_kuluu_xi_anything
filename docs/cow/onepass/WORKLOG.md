@@ -9108,3 +9108,44 @@ startable, and the reason entry_support gave for it. Run it after build/grade_on
 the chunk the unreached list is read from.
 
 Tree: clean, precommit clear, no orphan chunk processes. gold 19984 / 3,114,864 B / 99.175%, gap 25,902 B.
+## 95. Ten for ten still gold, and 0x102e84df is a named block-entry defect
+
+No booking. One verification that matters for the relift the user has to start, one precise defect named, and
+one lever examined and deliberately not used.
+
+VERIFICATION: every row booked this session was re-graded against the CURRENT toolchain - after the CFG split
+after string instructions and after the memory-fmul helper routing, both of which postdate some of them.
+10 of 10 still gold, same numbers: 0x103214e6 11/11 clean=100, 0x102bb630 278/278 clean=100, 0x101bc100
+317/317 clean=261, 0x10326a91 41/41 clean=100, 0x102fb770 56/56 clean=100, 0x102d2440 148/148 clean=512,
+0x10315141 22/22 and 0x10315dad 17/17 (the judge-20 noret route, clean=0 by design), 0x1016e930 543/543
+clean=299, 0x1000e250 945/945 clean=495. The scoreboard itself (build/proven_c.py) is unchanged at 19984
+functions / 3,114,864 B / 99.175%. So the rise changes did not quietly rot a booking, and the cycle's relift
+has nothing to undo.
+
+THE ROW-BUDGET LEVER, examined and refused. `lift_proof._row_budget_env` uses setdefault, so
+COWDIFF_ROW_CPU_SECS / COWDIFF_ROW_WALL_SECS can be raised from the environment without touching a hashed
+file, and 0x100575a0 (1,423 B, stuck at clean=44 with every seed shape I tried) is exactly the kind of row
+that might pass with more seconds. It is not a booking path: the cycle re-grades at the DEFAULT, so a gold
+earned at 600 CPU-seconds is a row the ledger cannot reproduce - a fake booking, which is worse than no
+booking. The measurement is the user's ask (#6, a row-budget policy), not mine to exploit. The first probe
+attempt at the raised budget ran past the shell window and left an orphan `lift_c000` (23 CPU-seconds) plus a
+runaway python; both were found and killed, and the seed the killed run had modified was restored with git
+checkout. That is the cost of not thinking about the reproducibility rule before pushing the knob.
+
+0x102e84df (570 B, weak 30/224, clean=899) IS a defect, and it now has a name. The row PASSES on the pure
+fuzz corpus. Add ANY pinned entry state and it FAILS with `why=callee-saved register` - not a state that
+merely never completes, a genuine MISMATCH (clean went 899 -> 0, blocks -> 0/0). Bare states do it; RICH
+states do it (build/cover_weak.py grew --no-bare to separate the two, and both fail). The guest-frame switch
+- the lever that fixed exactly this register class on 0x101bc100 and 0x1031de3a - raises the row's clean count
+(899 -> 945, so it is touching the right machinery) but does not fix the disagreement, and the entry stays
+off cow/rise_guest.json because an unproven entry there only changes what a relift produces.
+
+What that tells us: at those block entries the unit's callee-saved register (ebx/esi/edi/ebp, held as a C
+local) does not hold what the guest holds once the harness has started a state there. The COW_BLOCK_ENTRY
+prelude does assign locals from g (`case 0x1016e9b9u: eax = g->eax; ... self = g->esi; edi = g->edi; ...`),
+so the shape is right in general - this is a specific block where the unit's assumption and the fix case
+disagree. That is a rise block-entry fidelity bug, findable the same way the last two were: take the failing
+block, diff the unit's assumption there against what cow_entry_fix says, and see which one the original
+disagrees with. It is 570 B and it is the sharpest remaining thread in my lane.
+
+Tree clean, precommit clear, no orphan processes, nothing but this worklog committed.
