@@ -105,12 +105,18 @@ MULTI_STAR_RE = re.compile(r"(\*+)\s*\(\s*([^()]+?)\s*(\*+)\s*\)\s*")
 C_ALLOWLIST = frozenset("""
     abs labs llabs fabs sqrt fabsf sqrtf floor ceil floorf ceilf round roundf trunc truncf
     memcpy memset memmove memcmp strcmp strncmp strlen strcpy strncpy strcat strncat
-    # `_strncpy` is the CRT's underscore spelling of `strncpy` immediately above - the same
-    # function in the same header, so allowing it keeps "it compiles" meaning "it links".
-    # Measured: 3 functions, 1,051 bytes, refused only because the disassembly names the
-    # underscore form (build/nounit_bytes.py). Win32 entries (ImmGetContext, GetLastError,
-    # EnumSystemLocalesA) are deliberately NOT added: they are host APIs, not this contract.
-    _strncpy
+    # NOT allowed, and do not add it back without the two proofs: `_strncpy` (the x86 decorated
+    # spelling Ghidra prints). (1) It does not link - a lift that emitted it died with `unresolved
+    # external symbol _strncpy`, rc=1120, because the underscore is cdecl DECORATION the compiler
+    # adds, not a CRT name, and the prover builds x64. (2) It is not the C library: every call the
+    # decompiler spelled `_strncpy` in this image is `call 0x10312090`, a function the game ships
+    # itself (meta 0x10312090..0x1031218e; the recompiler's own call site is f_10312090(g)). Letting
+    # it through turns a guest function into a host call, which is precisely the substitution the
+    # differential exists to catch. The right admission is a BRIDGE to 0x10312090 (and the lift must
+    # also reproduce the stack the machine had under that call - see the machine's own
+    # `NOTE(machine): this entry also pushes N word(s) in the middle of its body`). Win32 entries
+    # (ImmGetContext, GetLastError, EnumSystemLocalesA) are deliberately NOT added either: they are
+    # host APIs, not this contract.
     malloc free calloc realloc powf pow exp log sin cos tan atan atan2 fmod
 """.split())
 

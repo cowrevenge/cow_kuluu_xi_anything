@@ -2581,7 +2581,8 @@ by its own measurement - all three worth writing down because each of them looke
    cannot be answered'. That is four different jobs where the table showed one.
 2) THE REAL BUG: seek calls m.img.read(a, n) in six places (the jump-table scan in satisfy_switch, the
    image-constant and float-constant folds at 1053/1064/1193/1203, the fixed-index compare at 1666).
-   rise.Image never had ead - recomp.Program does - and every one of those calls sits inside a broad
+   rise.Image never had 
+ead - recomp.Program does - and every one of those calls sits inside a broad
    xcept Exception (or is caught upstream with the others), so the AttributeError was swallowed and
    reported as a finding about the program. Verified before touching anything: hasattr(Image,'read') False,
    hasattr(prog,'read') True, even after importing seek. Added the delegate.
@@ -7087,4 +7088,107 @@ ran, 0 new sites - the gate flip is necessary but the opened path dies on the mi
 adding `0x10321895` to a stub list, which got the states DROPPED by the booking gate (a pinned answer is
 only legal for a callee on the row's rewrite list, an address in the FAKE range, or an import whose pop
 equals `judge2.import_pops`).
+
+## 2026-12-05 (leg 3): the shim belongs in ole.c, `_strncpy` was a false admission, and what the parked 20 KB actually is
+
+authoritative accounting: `python build/proven_c.py` -> gold 19962 / 3,102,437 B / 98.780% of 3,140,766 B
+(gap 38,329 B). judge bc154ee97832, never touched this leg.
+
+### 1. Why a user32.c shim is invisible to the prover (settles last leg's open question)
+
+`runtime/portable/user32.c` is NOT in `tools/build.py:PORTABLE` - it is in `HOST_BASE`. The prover image is
+compiled from `gen + list(upstream.PORTABLE)` only (`tools/cow/ghidra/lift_proof.py:537`,
+`_cached_image_objs`), so user32.c is never compiled for the judge at all: the exe had **0** occurrences of
+`GetActiveWindow` and `build/lift/img/` has no `user32.obj`. Nothing was stale. The sanctioned extension
+point is a PORTABLE file whose `*_init()` the harness calls - `tools/cow/cowdiff.c:4434-4447` calls
+`gwin_init, gt_init, k32_io_init, k32_misc_init, ole_init` - and `runtime/portable/ole.c` already carries
+the precedent `{ "user32.dll", "CharNextA", sh_CharNextA }`. Shipped there (unhashed, verified in
+`build/lift/lift_c000.exe`: each new name appears once, like the existing `GetForegroundWindow`).
+
+The three names were not guessed. `0x10324d90` is the game's error reporter: `LoadLibraryA("user32.dll")`
+at 10324da2, then GetProcAddress(`MessageBoxA`@0x1034b2cc, `GetActiveWindow`@0x1034b2bc,
+`GetLastActivePopup`@0x1034b2a8) into `[0x109b2a48]/[4c]/[50]`, then three INDIRECT calls (0, 1 and 4
+argument words - `push ebx / call eax` etc.). `k32.c:154 sh_GetProcAddress` turns ANY name into a thunk via
+`thunk_for`, and `thunk_dispatch` fatals a name with no shim: so this class is **not** an import (it cannot
+be listed in `judge_import_pops.h` and no seed stub may answer it) - it is a missing shim. New tool
+`tools/cow/cow_str_at.py` reads exactly those name strings; `tools/cow/cow_unanswered_imports.py` measured
+the IAT side of the same question: **0** IAT entries are answered by neither a linked shim nor
+`judge_import_pops.h`.
+
+### 2. `_strncpy` in `ghidra_c.py:C_ALLOWLIST` was wrong; reverted (12 insertions / 6 deletions)
+
+The entry was admitted on "it is the CRT's underscore spelling of strncpy, so it-compiles means it-links".
+Two proofs against it:
+
+* **the link** - a machine lift of `0x10152150` emitting `_strncpy(_Dest,param_4,0x20)` died with
+  `LNK2019: unresolved external symbol _strncpy` (rc=1120) 3/3 runs. The underscore is x86 cdecl
+  DECORATION the compiler adds; MSVC's CRT has no `_strncpy`, and the prover builds x64.
+* **the machine** - the callee is not the C library. `1015217f push 0x20 / 10152181 push eax /
+  10152182 push edi / 10152183 call 0x10312090 / 10152188 add esp, 0xc`, and the dump for the row says
+  `callees = 0x10151ad0,0x10312090`. 0x10312090 is a function the game ships (meta
+  `0x10312090..0x1031218e`; the recompiler's own call site is `generated/all/funcs_023.c:92745`
+  `REGS_STORE; f_10312090(g); REGS_LOAD;`). Ghidra's function-ID renamed it.
+
+So the allowlist admitted a **rename of a guest function** and would have let a host call stand in for the
+game's own code - the exact substitution the differential exists to catch. Verified the refusal is back:
+`lift.py --entries 0x10152150` -> `calls_unknown_symbol__strncpy`. No shipped unit was affected (zero units
+in `src/lifted` call `_strncpy(`), and `strncpy` (the real CRT name) remains allowed. This moves the lifter
+stamp; the cycle relift stays the user's supervised lane.
+
+### 3. Why the hand-bridged version of that lift still failed (a live lead on fail/memory)
+
+I installed what the lifter *should* have emitted - `cow_bridge_10312090` (+ prototype + `COW_ADDR_LIFT_10152188`
+via `tools/cow/layout_merge.py`, which correctly added 0 things because the other bridge already existed) -
+and graded 3/3. It failed identically: `tier=fail why=memory clean=16 afault=33`, first mismatch
+`state 4 @10488f3c ... A:7787acf9 B:a9e0f16b` - a word **below the callee's arguments**. The emitted unit
+says why itself:
+
+    NOTE(machine): this entry also pushes 3 word(s) in the middle of its body that Ghidra turned into a
+    local; the lift does not reproduce that stack write, and cowdiff is what says whether it mattered.
+
+The adapter models the head pushes and `rt_return(g, g->eax, 12u)`, and resets `g->esp = sp0` at the end, so
+unmodelled mid-body pushes are invisible to the return - but a callee that reads `[esp+0x14]` (and this one
+does: `1031209d mov esi,[esp+0x14]`) sees a stack that is not the one the machine had. Everything else
+reconciled instruction by instruction (guards, the arg order, `cleanup=12`, `ret 0xc`), so the stack depth
+under the call is the live suspect. That is a candidate mechanism for part of the **fail/memory** class
+(6,102 B parked + 1,976 B judged), which earlier probes could not pin down. All of it was REVERTED - the
+tree is clean, the layout files are back to HEAD, the unit is gone. Nothing unprovable shipped.
+
+### 4. The CPUID ask is 56 B, not 953 B - corrected
+
+`102e74df` (silver 20/26, clean=2000) is unreachable at its last 6 sites because
+`runtime/runtime.c:255` answers `cpuid(0x80000000).eax = 0x80000000 /* no extended leaves */` on x64/arm64
+hosts, so every `cmp eax,0x80000001 / jb` skips. Priced by reading instead of assuming: **7 units call
+`rt_cpuid`, 6 of them are already gold** (their site lists do not include the block) - so the whole class is
+ONE row, 56 B. The one-line change would be to report extended leaves and keep 3DNow!/MMX clear in leaf
+0x80000001, but `runtime/runtime.c` is hashed: not mine to make, and now known not to be worth 21k verdicts.
+
+### 5. 1032104e is a C++ throw, not a polarity problem
+
+The flipped candidates run (2017 -> 2021 states, 2 more clean) and reach NOTHING new (69/150 unchanged).
+`cow_trace_pins` shows side A's last row site is `1032106e: call 0x10321895` and A **faults inside it** with
+`eax=103209e4` - which is the MSVC `type_info` probe (`cmp dword [eax],0xe06d7363 / [eax+0x10]==3 /
+[eax+0x14]==0x19930520`), i.e. the path THROWS. 0x10321895 installs an SEH frame (`fs:[0]`) and calls the
+global at `[0x103d2ea0]`. Reaching those 81 sites needs a real exception object graph (an object whose
+`[obj]` is a vtable whose first words are 0xe06d7363, then 3, then 0x19930520), and it cannot be answered
+away: the row's stub table is empty (`cow_stubs_1032104e = 0, 0u`) and `lift_proof.py:273 _ok` refuses a
+pinned stub for anything off the rewrite list because "side A answers only those, so any other would be
+answered on one side and run on the other". The ole.c shims did not move it (the reporter is never reached
+because the throw kills the state first).
+
+### 6. What the parked 20,005 B actually is (62 rows, read from the ledger + a read-only lift)
+
+* **36 rows have a stale record and NO unit file** - hang 4 / 5,411 B (101c4d80 2,689, 10247960 1,920,
+  102a2740 414, 10281850 388), timeout 4 / 3,970 B, fail 7 / 6,102 B (1016e930 1,967 memory, 102eb2c8 929,
+  101bc100 888 edx, 10151e40 699, 102cc6d0 604, 1019fb10 565, 102cea40 450), error/no_row_output 3 / 1,249 B.
+  These are units that were released/deleted; re-offering them to the model is the cycle's job, not mine.
+* **26 rows were never lifted at all - 3,200 B.** The refusal histogram, from
+  `lift.py --entries-file build/nolit_entries.txt --reasons-out` (report-only, tree untouched):
+  `unresolved_register_or_overlay` 12 / 1,035 B, `no_ret_in_body` 9 / 399 B,
+  `string_op_not_modelled_operand_stack_frame` 2 / 349 B, `bare_deref_width_unknown` 2 / 251 B,
+  `indirect_call_not_modelled_tail_call_body` 2 / 133 B, `x87_not_modelled_op_not_in_slice:fsqrt` 1 / 52 B,
+  `argcount_mismatch_100eb490_ghidra3_push2` 1 / 196 B, `calls_unknown_symbol_*` 4 / 576 B
+  (EnterCriticalSection, GetCommandLineA, HeapCreate, SetUnhandledExceptionFilter - host APIs, refused by
+  design; rsqrtss is an SSE intrinsic the no-SIMD model must not answer), `leftover_code_ptr` 1 / 86 B.
+  The single row the lifter DOES emit today (10152150, 110 B) is the `_strncpy` one above.
 
