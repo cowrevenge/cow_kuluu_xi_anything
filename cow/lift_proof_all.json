@@ -339234,6 +339234,21 @@
   "verdict": "none",
   "why": "no_row_output"
  },
+ "10315141": {
+  "afault": 2200,
+  "asym": 0,
+  "blocks": "22/22",
+  "clean": 0,
+  "contract": "void",
+  "grade": "contract",
+  "judge": "bc154ee97832",
+  "pass": true,
+  "src": "7f29e3d38651e2f60a149f1376c888bd442ee245",
+  "states": 2200,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
+ },
  "10315180": {
   "afault": 8,
   "asym": 0,
@@ -339700,6 +339715,21 @@
   "tier": "error",
   "verdict": "none",
   "why": "no_row_output"
+ },
+ "10315dad": {
+  "afault": 2180,
+  "asym": 0,
+  "blocks": "17/17",
+  "clean": 0,
+  "contract": "void",
+  "grade": "contract",
+  "judge": "bc154ee97832",
+  "pass": true,
+  "src": "7968327f245ac2c28cb5519aed71496a603d8522",
+  "states": 2180,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
  },
  "10315ddf": {
   "afault": 16,
