@@ -8946,3 +8946,56 @@ which is the search re-rolling its children, not progress toward the 100 it need
 (0x101c4d80, 0x10247960) which hung past a 300-second probe and were left alone: they hang inside the harness,
 which is the watchdog ask, not a state-laying one. An orphan `lift_c000` from one of those was found and
 killed; the tree is empty and nothing was committed but this worklog.
+## 92. 0x1016e930: the dumps said NaN sign, so the fix was to stop the compiler choosing it
+
+gold 19984 functions / 3,114,864 B / 99.175% of 3,140,766 B. The biggest row in the gap is gone, and it was
+never a float-model question - it was which sign a NaN came back with, decided by the compiler instead of by
+the instruction.
+
+HOW IT WAS NARROWED, since the method is the useful part. Two builds, same seed, same state numbering, each
+one printing the six frame words its failing product reads and the word it stores (build/dump_1016e930.py).
+340 states, and in every one the six INPUT words are identical; 44 of the STORED values differ, and each of
+those 44 is a NaN: the unit produces +nan (0x7fc00000) where side A has -nan (0xffc00000). That single
+comparison killed four theories at once - the FCW, double rounding through fr(), the faddp landing in the
+wrong slot, and the held-C-local story I had been carrying from the previous section (both builds already
+spell the operands `rdf32(sp0 - 0x60u)`; the slots were never involved). What the harness is comparing is a
+sign bit on a quieted NaN, and layout/x87.h has said for a long time that this is where the model's answer
+comes from "whichever operand it happened to leave in the destination register, which no reordering of a C
+expression reaches".
+
+THE FIX IS AN EXISTING HELPER, not a new one. rise emits the memory-form `fmul` as bare folded C
+(`fr(g, (double)rdf32(a) * (double)rdf32(b))`), so the compiler keeps the intermediate and picks its own
+rounding path; the popping form already goes through `cow_faddp` for the same class of reason.
+`cow_fmul_m(st0, address)` in layout/x87.h takes the ADDRESS and does the rdf32 inside itself, so the operand
+is read at the point the model reads it and the chain is broken where the model breaks it. rise.py:3182 now
+emits it, for the entries named in cow/rise_x87_mul_m.json and nobody else (build/patch_rise_mul_m.py). The
+list is per entry and opt-in because the header records routing the memory ADD forms through their helpers
+costing two proven gold units and fixing none - "the choice is made per site by the compiler, so a rule
+measured at one shape does not license every site". Unlisted entries lift byte-identically.
+
+WHY THE BOOKING IS A rise UNIT AND NOT MY PROBE. My first proof was a regex over the lifted file that rewrote
+9 products; the lifter routes 16, and the file in src/lifted is what `rise.py` prints for the entry with the
+list set, verified before booking (111,670 B, gold on three identical grades, record src == file on disk). A
+hand-edited unit that the toolchain cannot reproduce is not a booking, it is a future discrepancy.
+
+THE OTHER HALF WAS THE SAME SEED RECIPE THAT BOOKED 0x102bb630 AND 0x101bc100: 102 startable blocks, one BARE
+--pin-entry state each (306 states, three per block), which took coverage 382 -> 497 -> 524. The last 19
+sites were mid-block behind something that faults - six after an `fcomp dword ptr [esp+0x3c] / fnstsw ax /
+test ah,5 / jnp` in the block starting 0x1016ee50, twelve after `mov [ecx],edx / mov edx,[eax+4] /
+mov [ecx+4],edx / mov eax,[eax+8] / mov [ecx+8],eax / mov al,[edi+0x34128]` in the block at 0x1016f0a6. Those
+got 6 RICH states each (registers naming a self-similar object so the loads and stores land in laid memory),
+which is what closed it: 543/543, clean=299. Two cost lessons from getting that shape wrong, both recorded so
+nobody re-pays them: laying the object as 1,150 four-byte pins, or as a 0x48000-byte blob in 4 KB string
+literals, does not compile at all (tier=nocompile, compile_blocked) - three wide pins plus the one PAGE the
+deep byte read lands on is enough, because the block only walks a few words deep; and putting 24 rich states
+per block ahead of the cheap ones starved the row budget and coverage FELL from 524 to 382.
+
+MEASURED AND REVERTED, lifter stamp unmoved: the same routing for the memory `fadd` (cow_fadd_m), added to
+the three remaining `fail why=memory` rows. The route fired - 24 cow_fmul_m and 5/8 cow_fadd_m in the lifted
+files - and the records did not move at all (clean 370 / 52 / 32, byte-identical to without it). 0x10151e40
+has no memory float operations whatsoever, so its mismatch is a different animal. The patch was deleted
+rather than left in the tree, and cow/rise_x87_mul_m.json was reset to the one entry it has earned.
+
+Tree: clean, precommit clear, no orphans, pushed (4201d82d8 the unit, seed and list; 5d8aee606 the rise
+change). Gap now 25,902 B: parked/no-unit 14,968 - hand 6,213 - weak 2,884 - hang 854 - fail 530 - silver
+269.
