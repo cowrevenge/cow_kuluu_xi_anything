@@ -1207,6 +1207,23 @@ def is_unimpl(i):
         and i.reg_name(i.operands[0].reg) in ('es', 'cs', 'ss', 'ds', 'fs', 'gs')
 
 
+def is_string_op(i):
+    """a string instruction: `movsb`, `stosd`, `rep movsb`, `cmpsb`... the same test the emit path uses
+    (rise.py:2506), with the prefix word off the front the way it takes it off.
+
+    It matters to the CFG because it is the one thing in the middle of a block that can END the state: the
+    loop reads or writes at esi/edi with however many at ecx, and a state the fuzz handed junk pointers faults
+    partway through it. Whatever follows in the same block - which for a memcpy wrapper is the `pop x5; ret`
+    that is the function's way out - then belongs to a block whose beginning the state never survived, and
+    block entry (judge 14) can only start states at block boundaries. Splitting after the loop is what makes
+    those sites startable (0x101bc100, 29 of its 317 sites).
+    """
+    mn = i.mnemonic or ''
+    if ' ' in mn:
+        mn = mn.split(' ', 1)[1]
+    return mn[:4] in ('movs', 'stos', 'lods', 'scas', 'cmps') and len(mn) == 5 and mn[4] in 'bwd'
+
+
 TAIL_KEY = 1 << 40       # the block key of a synthetic tail-call block: TAIL_KEY + target
 
 
@@ -1271,6 +1288,11 @@ def build_cfg(img, entry):
             if k + 1 < len(ins):
                 leaders.add(ins[k + 1].address)
         if mn == 'ret' or mn in ('int3', 'int') or is_unimpl(i):
+            if k + 1 < len(ins):
+                leaders.add(ins[k + 1].address)
+        if is_string_op(i):
+            # THE INSTRUCTION AFTER A STRING LOOP IS A BLOCK TOO. Same argument as the return site below: it
+            # is where a state can start, and the only way to reach what follows a loop that faults.
             if k + 1 < len(ins):
                 leaders.add(ins[k + 1].address)
         if mn == 'call' and k + 1 < len(ins):
