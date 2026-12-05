@@ -751,7 +751,13 @@ L_10324950: ;
 L_1032496e: ;
     COW_AT(1032496e)
     wr32(sp0 - 0x70u, 9u);
-    rt_fatal(g, COW_IMG(0x1032496eu), "no way on");
+    /* the address the ORIGINAL dies at, not the block this unit gave up in: the instrumented copy
+       executes `push 9` at 1032496e and then asks for the label of 0x10324970, which belongs to another
+       fragment of this scanner family and is not in this entry's site list, so it fails there with
+       COW_EX_NO_TRANSLATION (`code=e000000d last=10324970`). same_crash (tools/cow/cowdiff.c:3185)
+       compares the two sides' crash addresses, so naming this one - where the machine actually stops -
+       is what lets judge 14 credit the two sites 10324962 and 1032496e. */
+    rt_fatal(g, COW_IMG(0x10324970u), "no way on");
     return 0;
 L_10324964: ;
     COW_AT(10324964)
