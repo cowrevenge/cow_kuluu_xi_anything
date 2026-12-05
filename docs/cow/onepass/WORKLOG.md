@@ -7044,3 +7044,47 @@ does nothing useful (the solo fuse is clamped to `judge2.ROW_WALL_SECS + 15`), a
 the clock actively REGRESSED the row from `weak/pass` (clean 33, 199 states) to `hang` - the extra
 budget let it reach a state that never returns. So more clock is not monotonically better; ask what the
 row does with it first.
+
+
+## 2026-12-05 (late 10): 1032104e is blocked on a MISSING HOST SHIM - and the prover cannot currently prove a shim edit
+
+`cow_trace_pins 1032104e` says, for every pinned state that crosses the flipped gate:
+
+    [recomp] FATAL at fff01270: no shim yet for user32.dll!GetActiveWindow (called from 10324dea)
+
+So the row's 81 unreached sites are not a state-shape problem at all: the path reaches an import the
+harness has no shim for, `thunk_call` turns it into `rt_fatal`, the state is afault, its coverage is
+discarded. **That is the cheapest blocker on the board** - `runtime/portable/user32.c` is NOT in
+`judge2.JUDGE_FILES` (open ask #6 is precisely whether it should be), so the fix is one line beside the
+other window shims:
+
+    static void sh_GetActiveWindow(Guest* g) { RET(0, 0); }      /* MSDN: NULL if the thread has no active window */
+    { "user32.dll", "GetActiveWindow", sh_GetActiveWindow },     /* in ShimDef USER32[] */
+
+**Why it is not shipped: the edit is currently unprovable, and I will not ship what I cannot measure.**
+I added it, and the row did not move. The reason is a cache I could not defeat:
+
+    GetActiveWindow occurrences in build/lift/lift_c000.exe : 0
+    GetForegroundWindow (a shim that already exists)         : 1
+
+The exe was rebuilt after the edit (11:48, after `drop_stale_chunk`), yet the string is absent: the
+prover links the harness/portable sources from an object cache that is not `build/lift/obj_<chunk>` (I
+deleted that too, and `build/all64/*user32*.obj` does not exist). So `cow_row_state.drop_stale_chunk`
+and even my new obj-dir deletion do not invalidate the *host* sources - only unit/layout sources. An
+edit to a shim is invisible to the committed path until someone who owns `_cached_image_objs` says which
+directory holds them. Reverted (`git checkout -- runtime/portable/user32.c`); the shim text is above for
+whoever can build it in, and `1032104e` (435 B) is then a one-answer-followed-by-a-flip row, not a
+mystery.
+
+**Tool fix kept:** `tools/cow/cow_row_state.py:drop_stale_chunk` now also removes
+`build/lift/obj_<chunk>` - deleting only `.c/.exe/.rsp` relinks from cached objects, which is how a
+compiled-in source that is not the unit silently never reaches the binary. Same family as the
+stale-chunk and ghost-exe traps, and it cost four runs today.
+
+Also tried and rejected this pass, both graded through the committed path: `1032104e` seed variants that
+answer the stream-lock `0x10324c86` with `0x0` and with the `heap+0x2000|0x0` sequence (4 states, all
+ran, 0 new sites - the gate flip is necessary but the opened path dies on the missing shim above); and
+adding `0x10321895` to a stub list, which got the states DROPPED by the booking gate (a pinned answer is
+only legal for a callee on the row's rewrite list, an address in the FAKE range, or an import whose pop
+equals `judge2.import_pops`).
+

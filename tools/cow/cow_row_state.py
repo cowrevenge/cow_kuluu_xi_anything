@@ -34,6 +34,7 @@ Everything here READS. Nothing books, installs, or commits.
 import glob
 import json
 import os
+import shutil
 import re
 import subprocess
 import sys
@@ -113,8 +114,17 @@ def drop_stale_chunk(entry):
             continue
         name = os.path.basename(tgt)[len('lift_target_'):-len('.c')]
         for p in (tgt, os.path.join('build', 'lift', 'lift_%s.exe' % name),
-                  os.path.join('build', 'lift', 'lift_%s.rsp' % name)):
-            if os.path.isfile(p):
+                  os.path.join('build', 'lift', 'lift_%s.rsp' % name),
+                  # THE OBJECTS TOO. Deleting only the .c/.exe/.rsp makes the next build relink from
+                  # build/lift/obj_<name>/ - so an edit to a compiled-in source that is NOT the unit
+                  # (a shim in runtime/portable/user32.c, a layout header) never reaches the exe, and
+                  # the row keeps reporting the old behaviour with total confidence. That burned four
+                  # runs on 1032104e: the GetActiveWindow shim was on disk, compiled, and invisible.
+                  os.path.join('build', 'lift', 'obj_%s' % name)):
+            if os.path.isdir(p):
+                shutil.rmtree(p, ignore_errors=True)
+                removed.append(os.path.basename(p) + '/')
+            elif os.path.isfile(p):
                 os.remove(p)
                 removed.append(os.path.basename(p))
     if removed:
