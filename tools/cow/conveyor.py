@@ -891,7 +891,19 @@ THE GUEST MODEL
   character. Some take the `Guest* g` - `fr(g, x)`, `fpush(g, v)`, `fpop(g)`, `cow_fsw(g, a, b, depth)`,
   `cow_ret_float(g, v)` - and the memory accessors and the arithmetic helpers do NOT - `rd32(a)`, `wr32(a, v)`,
   `cow_x87_quiet(x)`, `cow_f2bits(x)`, `cow_fscale(x, s)`, `cow_muls(a, b)`. Passing `g` where the prototype
-  does not take it, or leaving it out where it does, is a compile error.
+  does not take it, or leaving it out where it does, is a compile error. THE SINGLE MOST COMMON WAY TO GET THIS
+  WRONG is `fr`: it is `fr(g, x)` - TWO arguments, the guest first - and writing `fr(x)` reaches you as
+  `error C2440: cannot convert from 'double' to 'Guest *'` together with `'double fr(Guest *,double)': too few
+  arguments for call`, which is one mistake wearing two hats. Check every `fr(` in your unit has a `g` before
+  the comma before you answer. THE RULE FOR WHICH SIDE A HELPER IS ON: anything that can RAISE or touch the
+  guest's own state takes `g` - `fr(g, x)`, `fpush(g, v)`, `fpop(g)`, `cow_fsw(g, a, b, depth)`,
+  `cow_ret_float(g, v)`, `cow_take_float(g)`, and every divide and modulo (`cow_divu`, `cow_modu`, `cow_divs`,
+  `cow_mods`, `cow_divu64`, `cow_modu64`, `cow_divs64`, `cow_mods64`) because a zero divisor is a #DE the
+  original really takes. Anything that is only arithmetic or a memory access takes NOTHING before its
+  arguments - `rd32(a)`, `wr32(a, v)`, `rdf32(a)`, `wrf32(a, v)`, `cow_mulu(a, b)`, `cow_muls(a, b)`,
+  `cow_imul_ovf32(a, b)`, `cow_bswap32(v)`, `cow_x87_quiet(x)`, `cow_f2bits(x)`, `cow_bits2f(u)`,
+  `cow_fscale(x, s)`. When in doubt copy the PROTOTYPE below character for character; it is parsed from the
+  header, so it is the truth and my prose is only a summary of it.
 - A constant that is an address INSIDE the program image (0x10000000 to 0x10C15000: a global, a table, a
   string, a function) must be written COW_IMG(0x10xxxxxxu). A bare 0x10xxxxxx address is always a bug.
   (In the recompiler's C below, such a constant is written `0x10xxxxxxu + RD`: that is the same thing.)
