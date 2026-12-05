@@ -127,6 +127,14 @@ PROMPT_VERSION = "p5"         # bump when the prompt changes materially: parked 
                               #        C2065 on `edi` and `cl` (0x102cf0a0) - the p4 bullet listed three
                               #          registers as examples; a model reads three as an exemption list.
                               #          The bullet now names all of them, byte halves included.
+                              #        C4013 `cow_rsqrtss` (0x102fb770) - there is a whole lane API in
+                              #          runtime/simd.h that the helper menu never mentioned (it had no
+                              #          `sse_` name and no `xmm` in it at all), while 86 proved units call
+                              #          it. facts() now sets `sse` when an instruction names an xmm
+                              #          register and the menu gains the SSE block, whose name list was
+                              #          harvested from what the recompiler itself emits, not from the
+                              #          header - most of those helpers are macro-built, so they do not
+                              #          parse and the spelling is the thing that has to be shown.
 # Tiers that are NOT an answer about the unit. `error`/`none` is the server or the prover saying nothing;
 # `cut_off` is a reply the server stopped mid-unit (see run_batch's cut-off rule). None of them may be
 # counted as an attempt, spent against the attempt cap, or used as a park reason: a function cannot be
@@ -586,6 +594,7 @@ def facts(entry):
     ins = listing(body)
     rets, calls, slots = set(), [], set()
     x87 = False
+    sse = False
     own = {a for a, _t in ins}
     for i, (addr, text) in enumerate(ins):
         mnem, _, op = text.partition(" ")
@@ -605,6 +614,8 @@ def facts(entry):
                 rets.add(-1)
         elif mnem.startswith("f") and mnem not in ("fs",):
             x87 = True
+        if re.search(r"\bxmm\d*\b", text.lower()):
+            sse = True
         for s in re.findall(r"\[0x(10[0-9a-f]{6})\]", text.lower()):
             slots.add(s)
         if mnem == "call":
@@ -614,7 +625,7 @@ def facts(entry):
             calls.append({"at": addr, "op": op, "callee": d.group(1) if d else None, "tail": False,
                           "caller_pops": int(m.group(1), 0) if m else (4 if nxt.strip().lower() == "pop ecx" else 0)})
     return {"ins": ins, "lines": len(body), "rets": sorted(rets), "calls": calls, "x87": x87,
-            "slots": sorted(slots)}
+            "sse": sse, "slots": sorted(slots)}
 
 
 def callee_note(callee):
@@ -1025,6 +1036,16 @@ GUEST_HELPERS = ("rd8", "rd16", "rd32", "wr8", "wr16", "wr32", "rdf32", "rdf64",
 X87_OPS = ("cow_x87_quiet", "cow_fmul_m", "cow_fmul_r", "cow_fadd_m", "cow_fadd_r", "cow_faddp",
            "cow_fsub_m", "cow_fsub_r", "cow_fchs", "cow_fsw", "cow_fscale", "cow_fsqrt",
            "cow_f2bits", "cow_bits2f", "cow_bits2d", "cow_ret_float", "cow_take_float")
+# The SSE lane operations, harvested from what the recompiler itself emits (generated/all/funcs_*.c), because
+# simd.h builds most of them with macros and a name the model has never seen is a name it invents: 0x102fb770
+# (212 B) came back parked on `C4013: cow_rsqrtss undefined` - the right idea, the wrong prefix, and the menu
+# had never shown the spelling. Keep this in step with the lowering, not with the header.
+SSE_OPS = ("sse_addpd", "sse_addps", "sse_addss", "sse_andnps", "sse_andpd", "sse_andps", "sse_cmpps",
+           "sse_cmpss", "sse_cvtpd2ps", "sse_cvtpi2ps", "sse_cvtps2pd", "sse_cvtps2pi", "sse_divps",
+           "sse_maxps", "sse_movhlps", "sse_movlhps", "sse_movmskps", "sse_mulpd", "sse_mulps",
+           "sse_mulss", "sse_orps", "sse_rcpps", "sse_rcpss", "sse_rsqrtss", "sse_shufps", "sse_sqrtps",
+           "sse_sqrtss", "sse_subpd", "sse_subps", "sse_subss", "sse_unpckhps", "sse_unpcklps",
+           "sse_xorps")
 INT_OPS = ("cow_divu", "cow_modu", "cow_divs", "cow_mods", "cow_divu64", "cow_modu64", "cow_divs64",
            "cow_mods64", "cow_imul_ovf8", "cow_imul_ovf16", "cow_imul_ovf32", "cow_mulu", "cow_muls",
            "cow_bswap32", "cow_f2bits", "cow_bits2f", "cow_bits2d", "cow_dlo", "cow_dhi",
@@ -1044,7 +1065,7 @@ def _block(title, rel, names, why=None, seen=None):
     return out + ["      %s" % x for x in got]
 
 
-def helpers_menu(x87=False):
+def helpers_menu(x87=False, sse=False):
     """THE HELPER API THIS UNIT IS COMPILED AGAINST, as prototypes. Two things have to be true for this to be
     worth the prompt tokens, and both had to be fixed for it to be true at all: the names must be the ones the
     harness has (it was inventing `fpush_abs`, `fcom_st1`, `x87_top`, `__builtin_popcount`), and the unit must
@@ -1078,6 +1099,16 @@ def helpers_menu(x87=False):
                         "`cow_fsw(g, a, b, depth)` is what an fcom/fucom leaves in the flags: `depth` is the "
                         "stack slot compared with st(0), and the result feeds the branch - it is not a C "
                         "comparison. There is no `fcom`, no `fcomi`, no status register to read.", seen)
+    if sse:
+        lines += _block("the SSE lanes: the register file is g->xmm[0..7], one operation per mnemonic",
+                        "runtime/simd.h", SSE_OPS,
+                        "`rsqrtss xmm3, xmm3` is `g->xmm[3] = sse_rsqrtss(g->xmm[3], g->xmm[3]);` - the name "
+                        "is `sse_` plus the mnemonic, exactly as the recompiler spells it in its own lowering. "
+                        "Most of these are built by macros in runtime/simd.h, so a prototype may not print "
+                        "under the name; the NAME is still the one to use, with two GuestXmm operands (and an "
+                        "`int` third for the immediate forms, like sse_shufps and sse_cmpps). There is no "
+                        "`cow_rsqrtss`, no `__m128`, no `_mm_rsqrt_ss` and no GCC or MSVC intrinsic here - a "
+                        "lane name you invent is a C4013 and the unit is thrown away unread.", seen)
     return "\n".join(lines)
 
 
@@ -1163,7 +1194,7 @@ def build_prompt(entry, station, history, c):
     # section denied to every function over max_prompt_body_lines, which is almost every function worth
     # drafting - so it invented an API (build/aid_ab2/prove.log: fpush_abs, fcom_st1, x87_top) and, once the
     # names were given, called them in shapes the headers never declared (C2197 too many arguments).
-    menu = helpers_menu(x87=bool(fc.get("x87")))
+    menu = helpers_menu(x87=bool(fc.get("x87")), sse=bool(fc.get("sse")))
     if menu:
         lines += ["", "THE HELPERS THIS UNIT IS COMPILED AGAINST - these and nothing else, with the arguments "
                       "exactly as printed. Nothing here is optional C library code: it is what the harness "
@@ -3066,6 +3097,15 @@ def _selftest():
     strung = good.replace("(void)g;", '(void)"a`b";')
     scode, _, sprob = extract_unit(strung, "10001000")
     check(not sprob and '"a`b"' in (scode or ""), "a backtick inside a string literal is data and stays")
+    # the SSE vocabulary: hidden unless the function has lanes, named when it does, and it names the spelling
+    # the model invented wrongly (cow_rsqrtss) as NOT a name. 0x102fb770 died on exactly that C4013.
+    check("sse_rsqrtss" not in helpers_menu(), "no SSE vocabulary for a function that has no lanes")
+    _sm = helpers_menu(sse=True)
+    check("sse_rsqrtss" in _sm and "cow_rsqrtss" in _sm and "g->xmm" in _sm,
+          "the SSE block names the lane spellings and rules out the invented one")
+    check(bool(facts("102fb770").get("sse")), "facts() flags the rsqrtss function as SSE")
+    check(not facts("1000add0").get("sse") and bool(facts("1000add0").get("x87")),
+          "the SSE flag does not leak onto an x87-only function")
     full = assemble("10001000", "draft", 1, code, summary)
     check(OWNER_MARK in full and '#include "cow_call.h"' in full and judge2.parse_contract(full), "assembled file")
     check(extract_unit("```c\nint x;\n```", "10001000")[2].startswith("the reply has no `void cow_adapter"), "no adapter")
