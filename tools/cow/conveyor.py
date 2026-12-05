@@ -109,7 +109,13 @@ PROMPT_VERSION = "p5"         # bump when the prompt changes materially: parked 
                               #      `no clean state`/`noisy` ones stay parked, as park_holds insists.
                               # p5 = what the compiler objected to AFTER p4, read the same way out of the
                               #      newest drafts of the 8 live nocompile parks (11,112 B) by
-                              #      build/nocompile_words.py. Four separate causes, none of them the model
+                              #      build/nocompile_words.py. CORRECTION, measured after the fact: that tool
+                              #      does not filter rows the scoreboard already counts gold, and 29 of its 34
+                              #      parks (9,955 B) ARE gold - the lifter won those units long after the
+                              #      author pass gave up on them. The author-addressable set is the other 5
+                              #      rows / 7,101 B, and 2,611 B of that (0x1000e250) is seed-limited, proved
+                              #      by grading a different, correct unit over it. So p5 is aimed at ~4.5 KB,
+                              #      not 11 KB; fix the tool before quoting its number again. Four causes:
                               #      being wrong about the function:
                               #        C2065 `local_28` (0x1000e250, 2,611 B) - the p4 bullet named Ghidra's
                               #          VALUE names but not its spellings of the FRAME and of CODE
@@ -131,6 +137,16 @@ PROMPT_VERSION = "p5"         # bump when the prompt changes materially: parked 
                               #          block now says so, gives the shape to write, and states that a zero
                               #          divisor is NOT a trap there - only integer idiv/div traps, which is
                               #          what COW_RT_DIVIDE is for.
+                              #        C2065 x10 over `sock`/`sret`/`rret` (0x1026be74) - not invention: the
+                              #          draft declared each of them, once, INSIDE a block, and named them
+                              #          after the block closed. Bullet (2) now states the scope rule, and
+                              #          bullet (4) the other half of what that row then died on
+                              #          (`C2094: label 'next_iter' was undefined` - a goto to a label the
+                              #          draft never emitted). Measured with build/p5_probe.py on that one
+                              #          row, same model, same budget: 10 diagnostics -> 1 -> cl exit 0 with
+                              #          three C4101 unused-variable warnings. It then TIMES OUT under the
+                              #          judge, and its row is gold anyway via the lifter, so that is the
+                              #          shape of the remaining work: the compiler is no longer the wall.
                               #        C2065 on `edi` and `cl` (0x102cf0a0) - the p4 bullet listed three
                               #          registers as examples; a model reads three as an exemption list.
                               #          The bullet now names all of them, byte halves included.
@@ -859,11 +875,18 @@ THE GUEST MODEL
   `sock_ptr`, `bytes_left`, `offset`, `remaining` - all of these are on the pile of units the compiler threw
   away unread, read out of the batch logs by build/nocompile_words.py). Want a short name? Declare it:
   `uint32_t edx = g->edx;`. (2) Every local is declared with a type
-  before its first use; nothing else is a name here, and no GCC builtin is either. (3) Call only the helpers
+  before its first use, AND IT IS ALIVE ONLY INSIDE THE BRACES IT WAS DECLARED IN: a `uint32_t sock;` written
+  inside an `if { ... }` block does not exist after that block, and naming it there is C2065. That exact shape
+  cost 0x1026be74 (3,548 B) ten C2065s over three names - `sock`, `sret`, `rret` - each of which the draft HAD
+  declared, once, inside a block it later left. Declare at the top of `cow_fn_...` every name used across blocks
+  and give it a starting value. Nothing else is a name here, and no GCC builtin is either. (3) Call only the helpers
   printed below with exactly the arguments their prototype shows - `cow_thiscall(g, target, self, nargs, ...)`
   takes five before the varargs - and a helper you did not see printed, like `cow_fdiv_m`, does not exist.
   (4) There are no labels and no `goto`: `label_10312d32` is an address in a disassembly, not a C label. Write
-  the control flow with `if`/`else` and loops.
+  the control flow with `if`/`else` and loops. The thing that still gets past that rule is a label of your own
+  that you `goto` and then forget to define - 0x1026be74 (3,548 B) died on `error C2094: label 'next_iter' was
+  undefined` for exactly that. If you write `goto x;`, `x:` has to appear later in the SAME function body;
+  otherwise drop the `goto` and structure the loop instead.
 - THE HELPERS DO NOT ALL TAKE THE SAME FIRST ARGUMENT, so copy the PROTOTYPE as printed below, character for
   character. Some take the `Guest* g` - `fr(g, x)`, `fpush(g, v)`, `fpop(g)`, `cow_fsw(g, a, b, depth)`,
   `cow_ret_float(g, v)` - and the memory accessors and the arithmetic helpers do NOT - `rd32(a)`, `wr32(a, v)`,
