@@ -8324,3 +8324,102 @@ Housekeeping: a shell that times out does **not** kill the row exe - I found `bu
 file lock so the next `drop_stale_chunk` died with `PermissionError`. After any timeout: `Get-Process lift_*`
 before concluding anything, and never trust a verdict read out of a `build/pinsmine_*.txt` that the failed run
 did not rewrite.
+
+
+## 82. What p5 actually bought, and two verification traps that nearly produced a false result
+
+### p5 measured, not assumed
+
+The p5 bump (434ce8828, 0a8602b85, 6f8fdbd27, 46fb14b1f) was justified by reading the compiler's own words out
+of the newest drafts of the live `nocompile` parks. `build/p5_probe.py` now asks the model once and stops at
+the compiler - `build_prompt -> llm -> extract_unit -> assemble -> cl /Zs` - and the result on the row that
+started it:
+
+    python build/p5_probe.py 1000e250
+    prompt 7048 + 74949 chars | x87=False sse=False | version p5 | max_tokens=32000
+    reply 28176 chars, finish=stop
+    cl exit=0, 0 diagnostic(s)
+    COMPILES CLEAN
+
+where every p4 draft of that row died on `C2065: 'local_28': undeclared identifier` followed by `C2143`. So the
+prompt half of the claim is good: **the author route can now reach the judge for 0x1000e250**, which it could
+not do before.
+
+What happens next is the honest part. Grading that authored unit (properly - see the trap below) says
+
+    1000e250  tier=fail verdict=fail why=call args blocks=0/0 clean=0 states=0
+
+so the unit is not equivalent: it hands its callees different arguments from the original. The machine unit
+came back from `git checkout` and re-grades its usual 887/945. p5 removed a compile blocker; it did not make
+this row winnable by the author pass, and `call args` is now the named thing the retry feedback has to work on.
+
+Four findings from the same pass, all verified rather than reasoned:
+
+- **there is no `cow_fdiv` anywhere in the tree** and never was - the lowering writes the plain expression
+  (`x87_s0 = fr_cw(x87_cw, x87_s0 / rdf32(A));` at 0x100019fe). Every *other* arithmetic form has a helper, so
+  the model completed the pattern and invented `cow_fdiv_m`. The x87 menu block now says division is an
+  expression, and that a zero divisor is not a trap there (only integer `idiv`/`div` traps - `COW_RT_DIVIDE`).
+- **no `popcnt` exists in the image at all** (zero occurrences in the whole lowering), so a unit that reaches
+  for a popcount is not missing a helper - it is inventing an instruction.
+- **`runtime/simd.h` has the entire lane API and the helper menu showed none of it**: no `sse_` name, no
+  `xmm`, while 86 already-proved units call it. 0x102fb770 was parked for `C4013: cow_rsqrtss undefined` -
+  right idea, wrong prefix, never shown. `facts()` now sets `sse` when an instruction names an xmm register and
+  the menu gained the block; the 33 names are harvested from what the recompiler *emits*, because simd.h builds
+  most of them with macros and they do not parse out of the header.
+- **`layout/cow.h` and `layout/cow_rise.h` both defined `COW_AT`**, with different arity and meaning: the
+  three-argument view macro next to `COW_VIEW`, and the one-argument block label used 99,561 times in
+  src/lifted. MSVC said `warning C4005: COW_AT: macro redefinition` on every unit that saw both, and which
+  expansion won was decided by include ORDER, not intent. The dead half had zero users anywhere, so it is gone
+  (46fb14b1f) rather than renamed. `cow_102e0ad0.c` compiles clean and 1000add0 / 102e0ad0 still grade gold
+  through the edited header.
+
+### TRAP: `COW_LIFT_SRC` is stripped, so a scratch-tree grade silently grades the committed unit
+
+`tools/cow/cow_row_state.py:51`:
+
+    STRIP = ('COW_LIFT_SRC', 'COW_SITES_DIR', 'COWDIFF_UNREACHED', 'COWDIFF_PINS', 'COWDIFF_TRACE', ...)
+
+The prover's child environment has `COW_LIFT_SRC` removed. So setting it and running
+`python build/grade_only.py 1000e250` graded the COMMITTED unit and reported
+`887/945 clean=2113 afault=1423 states=3536` - **byte-for-byte the same numbers as the committed run**. Read
+casually that is a wonderful result ("two independent implementations, identical verdicts, so the row is
+seed-limited not unit-limited"). It is nothing of the kind: the scratch file was never compiled. The
+`lift_proof.py:69` comment that advertises `COW_LIFT_SRC` is true of lift_proof itself and wrong for anything
+routed through cow_row_state.
+
+What caught it was the control I now consider mandatory: change something in the scratch unit and see whether
+**anything moves**. (`int state = 0;` to `int state = 7;` produced no change at all - which is what proved the
+file was not being read, not that the change did not matter.) Then check where the candidate actually landed:
+`Get-ChildItem build -Recurse -Filter cow_<e>.c` showed the PROBE-marked copies only in my own two directories
+and none in the chunk tree.
+
+To grade a candidate unit, copy it over `src/lifted/cow_<entry>.c` - it is a content file,
+`build/grade_only.py` writes only `build/scratch_<entry>.json` and never the ledger, and `git checkout --` is
+the revert. Verify afterwards by size: 90,894 B came back, which is the machine unit, not the 24,400 B authored
+one.
+
+### TRAP: `conveyor.py one` parks what it probes, under the key you just freed
+
+`run_batch` parks a row after `rounds` attempts with key `<judge>/<PROMPT_VERSION>` (conveyor.py:1901-1907), and
+`park_holds` returns True whenever the key matches. So the obvious single-row diagnostic re-locks a row under
+p5 - exactly the rows the p5 bump had just released. `--show` and the absence of `--promote` only stop it KEEPING
+a unit; they do not stop the park. Use `build/p5_probe.py` for probes and leave `one` to a supervised run.
+
+### and one about the probe itself
+
+My first probe of 0x1016e930 came back `finish=length` with no adapter, which reads as "the model cannot fit
+this unit into one reply" - and would have been a lie about the model. `run_batch` does not use the bare
+`max_tokens`: conveyor.py:1753-1754 gives every function
+
+    room = min(hard_max_tokens, max_tokens + 40 * len(facts(e)["ins"]))
+
+so a 1,967 B row gets ~20k tokens, and at that budget the same model returned a complete 36,810-char reply with
+`finish=stop`. p5_probe.py now mirrors that formula by default; `--max-tokens` overrides it. Any probe that does
+not scale the budget is measuring its own truncation.
+
+### where that leaves the remaining bytes
+
+1000e250 (2,611 B) is seed-limited: 58 blocks sit behind the self-recursion returning non-negative, and the
+unit is not the constraint (the machine unit and the authored unit disagree about correctness, not about
+coverage). The author route re-queued by p5 can win the rows whose blocker was the compiler; it cannot win this
+one, and I should stop offering it as the reason to start the cycle for this row in particular.
