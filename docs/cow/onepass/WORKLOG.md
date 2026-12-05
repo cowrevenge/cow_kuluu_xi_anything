@@ -6763,3 +6763,40 @@ Tooling added this pass (build/, uncommitted by design): `init_sweep.py` (class-
 experiment with restore + an empty-file guard), `wr_probe.py` (kept as the worked example of probe
 perturbation), `trace_pins.py` (merge candidate states, trace the pinned states, restore).
 
+
+
+## 2026-12-05 (late 4): 10323f62 - the state now reaches the epilogue; two token/check facts banked
+
+Pushed the 120 B silver row (36/43) one step further and learned two things worth having.
+
+**1. Why the block-start state is rejected is written INTO the unit.** The epilogue at
+`src/lifted/cow_10323f62.c:130-140` is rise's model of `lea esp,[ebp-0x38] / mov fs:[0],ecx / pop x3 /
+leave / ret`, and it ends with a check rise itself emits:
+
+    sp2 = in_ebp;
+    if (sp2 + 4u != sp0) rt_fatal(g, COW_IMG(0x10323fd9u), "returns from another frame");
+
+`sp2` there is the unit's own stack pointer and `sp0 = COW_ENTRY_SP0(g)`, so the requirement on any
+state that starts mid-function is precise and simple: **the state's pinned `ebp` must be (its esp) - 4**,
+because the machine's `leave; ret` walks the frame from ebp and rise checks that it lands back on the
+harness's frame. The existing states spell that `ebp: "frame+0xffc"`, which is exactly that when the
+`frame` token resolves against the state's esp (frame = state_sp - 0x1000). So the two candidate states
+that answered the import at `0x103292c4` and reached the ret are failing this check, and the next step is
+to read `in_ebp` and `sp0` per state (COWDIFF_TRACE_STATE / the PINFIX line) rather than keep guessing
+values for them.
+
+**2. `--pin-reg` does not accept `@absolute`, and a bad register token fails the WHOLE row.** I tried to
+pin `ebp` as `@0x00cc37cc` to test whether the `frame` token resolves against the wrong base. The record
+went from `silver, clean 583, afault 1429` to **`fail / no clean state, clean 0, afault 2000`** - not the
+"pins were dropped, fuzz states carried on" signature (`states == 2000`), but the row dying outright
+because cowdiff refuses a row whose pinned states do not parse. Add it to the token table:
+
+    args  -> arena | stack | image | @absolute            (NOT heap, NOT frame, NOT @abs-for-others)
+    regs  -> region tokens incl. heap+off, frame+off ...   (NOT @absolute - and it kills the row)
+    mem.bytes -> raw little-endian hex, no 0x; or &region+off for an address-of
+    mem.where -> a region token, or a BARE hex absolute address ('@0x..' there yields '@@..' and drops
+                 every pinned state of the row)
+
+The tracked seed was restored by `cow_try_seed` on the no-improvement path and the tree is clean; nothing
+was booked. 10323f62 stays silver at 36/43 with the mechanism now reduced to one register condition.
+
