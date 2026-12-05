@@ -6800,3 +6800,72 @@ because cowdiff refuses a row whose pinned states do not parse. Add it to the to
 The tracked seed was restored by `cow_try_seed` on the no-improvement path and the tree is clean; nothing
 was booked. 10323f62 stays silver at 36/43 with the mechanism now reduced to one register condition.
 
+
+
+## 2026-12-05 (late 5): 10323f62 read to the bottom - the guard is folded away, and the pinned state
+## dies on the unit's OWN frame check
+
+Nine turns on a 120 B silver row, and it is now fully characterised. Two findings, one dead end of mine
+recorded honestly.
+
+**1. rise constant-folded the guard that gates the seven sites.** From the unit's own text:
+
+    COW_AT(10323f62)
+    sp2 = rd32(in_ebp - 0x18u);              /* 10323f62 mov esp,[ebp-0x18] */
+    t1 = rd32(in_ebp - 4u);
+    wr32(in_ebp - 4u, 0xffffffffu);          /* 10323f69 or dword [ebp-4],-1 */
+    if (1u)                                  /* <-- RISE DECIDED THE BRANCH AT LIFT TIME */
+    {
+        edx = in_edx;
+        goto L_10323fc6;
+    }
+    COW_AT(10323f71)                         /* the seven sites are downstream of here */
+
+The machine computes it: `xor edi,edi / xor ebx,ebx / cmp ebx,edi / je 10323fc6`. Both operands are 0
+*when the function is entered at its entry*, so the fold is right for entry states and makes 10323f71
+downward **dead C** in the unit. It is not fatal for coverage, because the block-entry switch jumps
+`goto E_10323f71` past the folded branch - but it means no ENTRY state can ever reach those sites, only
+block-start states can. That is the honest statement of why "run more fuzz states" was never going to
+work on this row.
+
+**2. The unit's model of the path is faithful - I checked it instruction by instruction.** The block is
+
+    t3 = rd32(in_ebp + 0x10u);                      /* mov ecx,[ebp+0x10] */
+    wr16(t3 * 2u, (uint16_t)(t2 | 0xffffu));        /* or word ptr [esi], 0xffff     (esi = 2*ecx) */
+    wr16(t3 * 2u - 2u, (uint16_t)(t4 | 0xffffu));   /* or word ptr [esi-2], 0xffff */
+    ... five pushes ...
+    g->ebx = 0u;  g->esi = t3 * 2u;  g->edi = t3 * 2u;  g->esp = sp2;
+    COW_RET(0x10323fa2u);
+
+so with `[ebp+0x10]` pointing into committed heap, both words become 0xffff, the compare at 10323fa5
+takes `je 10323fc6`, and the state reaches the epilogue.
+
+**3. Where it actually dies - the check rise emits at the `ret`:**
+
+    sp2 = in_ebp;
+    if (sp2 + 4u != sp0) rt_fatal(g, COW_IMG(0x10323fd9u), "returns from another frame");
+
+and the register dump `rt_fatal` printed for my two candidates said `esp=00cc37cc` with the guest's
+`ebp` NOT the pinned frame. So the requirement is now exact and checkable rather than guessed: for a
+state that starts at 10323f71 the value the unit calls `in_ebp` (its `g->ebp` at the fix) must be
+`sp0 - 4`, where `sp0 = COW_ENTRY_SP0(g) = cow_entry_sp0` (the esp the state was arm-time entered
+with). The pinned `ebp: "frame+0xffc"` gives exactly that for the states that start at 10323fa2 and
+later (they are clean), so the discrepancy is specific to starting EARLIER - the frame the state
+supplies no longer matches the frame the code in between expects.
+
+**My dead end, recorded so it is not repeated.** I hypothesised "the unit reads an uninitialized `ebx`
+local at 10323f83 (`lea esi,[edi+ebx]`)" and shipped a patch adding `ebx = g->ebx;` to three block-entry
+switch cases. **`tier=nocompile`** - the unit has no `ebx` local at all (it declares eax, ecx, edi, edx,
+esi, sp2, t1..t15 only), because rise models that `lea` as `t3 * 2u` with the guest ebx folded to 0
+(`g->ebx = 0u`). Reverted, 3/3 not gold, nothing booked. Lesson: read the block's model before claiming
+the shape; `cow_liveness_survey`'s count is a lead, not a verdict.
+
+**What would actually close this row (120 B), in order of honesty:**
+  (a) a block-start state whose `ebp` pin is derived from the same quantity rise compares against
+      (`sp0 - 4`), not from the `frame` token - i.e. have `tools/cow/cow_forest.py` pair the pin with
+      `COW_ENTRY_SP0` for early blocks, which is the same class of fix as the fix-case liveness work; or
+  (b) rise stops folding a `cmp` of two guest registers it set to zero itself when a block downstream
+      can be a block-entry target (the fold is only sound for entry-start states).
+Both are lift-side, both are the supervised-relift ask; (a) is also reachable by hand for this one row
+if the pin can name the esp it wants (and `@absolute` is not a legal `--pin-reg` token - measured, it
+fails the whole row, clean 583 -> 0).
