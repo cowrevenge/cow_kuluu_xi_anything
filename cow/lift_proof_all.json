@@ -345110,6 +345110,21 @@
   "verdict": "none",
   "why": "no_row_output"
  },
+ "10321740": {
+  "afault": 173,
+  "asym": 0,
+  "blocks": "34/34",
+  "clean": 100,
+  "contract": "void",
+  "grade": "exact",
+  "judge": "bc154ee97832",
+  "pass": true,
+  "src": "d254a13e2ee440d1ab58b92decb216c67a6e1604",
+  "states": 273,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
+ },
  "10321796": {
   "afault": 50,
   "asym": 0,
