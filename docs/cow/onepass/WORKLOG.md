@@ -7946,3 +7946,35 @@ Two rows in this sitting now share that root (this one via the allocator, 10320a
 and it is the same underlying fact as the `0x10488f3c` "run-variant global" note: **imports whose answer is a
 fresh allocation make every fuzz state that reaches them uncomparable.** Worth putting on the list beside the
 FSW-exception-flags ask, because it is the class, not the row.
+
+
+## The weak/silver lane adjudicated row by row - 9,097 B, and none of it is a missing-states problem
+
+`build/nearest_gold.py` lists the rows that already PASS under judge 2 and sit at `weak` or `silver`: 14 rows,
+the biggest non-parked block left (`weak` 9 fn / 7,820 B, `silver` 5 fn / 1,277 B). These looked like the
+cheapest gold in the repo - a unit exists, the row passes, and the gold gate only wants `clean >= 100`
+comparable states and every block reached in a clean state, which is exactly what designed pins supply. So each
+was run through `build/unreached.py` and its missing sites read against the disassembly. Every one of them is
+blocked on something the harness cannot express, not on the states:
+
+| row | blocks | the missing sites need |
+|-----|--------|------------------------|
+| 102f5979 | 22/26 | `pushfd / pop edx / xor edx,0x200000 / popfd / pushfd / xor edx,eax / je` - the CPUID-availability probe. `popfd` cannot remember bit 21 (EFLAGS is nine C variables), so the `je` is always taken and the `cpuid` block is unreachable. The 897 B eflags ask. |
+| 102e74df | 20/26 | the same probe (`mov eax,0x80000001 / cpuid / test edx,0x80000000 / setne al`) - same ask. |
+| 1031b269 | 45/58 | two groups: `mov eax,8` behind `fnstsw ax / and ax,0x20` (the FSW exception bits `fstsw_top` does not model), and the NaN/infinity branch which needs **st0's exponent pinned** (`fld/fxch/fscale/fabs/fcomp/fnstsw/sahf`). |
+| 100e5fc0 | 8/12 | the fall-through writes to the ABSOLUTE guest address `0x2cf48` - outside image/arena/stack/heap/TEB, so no page is committed there. A state cannot pin memory that does not exist. |
+| 103246d8 | 273/275 | `10324962: jmp 0x1032496e` / `push 9` - the block's tail falls into code that is not in this entry's block set (`COW_EX_NO_TRANSLATION`), so it can only ever be reached in a faulting state, and coverage from a faulting state is discarded. The range knot. |
+| 102d481d | 186/340 (222 with this session's paired vtable stubs) | `0x10311bfb` answering non-zero, i.e. the resource manager behind `0x10313014/0x1031d1ae` - an object graph. |
+| 10323f62 | 36/43 | seven sites behind the fragment's own `xor ebx,ebx / xor edi,edi / cmp ebx,edi / je`, which is always taken; `--pin-entry` at `0x10323f86` was passed and did **not** move the start (the trace of the pinned state still begins at `10323f62: entry`). Open question for the next session: what makes `--pin-entry` take - the record carries no site list (`build/site_list.py` shows only `blocks`), so the block's registration cannot be checked from the ledger. The 27 states are archived and `build/try_seed.py` correctly refused to keep them. |
+| 1000d400 / 1000e250 / 1006cce0 / 102e0ad0 / 102e84df / 1032104e | 29/170, 291/945, 32/117, 29/320, 30/224, 69/150 | far from complete coverage; these are the synthesising lane's work (object graphs), not states. |
+
+New tools for this lane, all under `docs/cow/onepass/handunits/`: `nearest_gold.py` (rank the passing rows by
+bytes with their coverage gap and whether a seed exists), `try_seed.py` (trial a seed against an already-booked
+unit and keep it only if the record strictly improves - grading into `build/scratch_<entry>.json` cannot
+regress a booked row), `pin_faults.py` (install a seed only, print each pinned state's `bad=`/`code=` with its
+`note`, takes extra `KEY=VALUE` prover env), `site_list.py` (what the ledger actually records about blocks).
+
+**Net:** with the hand lane's five bookings this session (`+498 B`, gold 19969 / 3,104,167 B / 98.835%), the
+remaining 36,599 B is now mapped to four asks rather than to untried rows: the eflags round-trip, the FSW
+exception bits + x87 st0/top/fcw pinning, committed pages for absolute low writes, and answers for stateful
+imports - plus the synthesising lane for the object graphs.

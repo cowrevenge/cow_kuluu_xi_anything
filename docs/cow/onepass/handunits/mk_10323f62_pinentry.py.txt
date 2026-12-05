@@ -1,0 +1,110 @@
+"""States for 10323f62 - the SEH-resume fragment whose own entry block skips everything.
+
+    10323f62: mov esp,[ebp-0x18]        (a __finally resume, not a normal entry)
+    10323f65: xor edi,edi
+    10323f67: xor ebx,ebx
+    ...
+    10323f6d: cmp ebx,edi / 10323f6f: je 10323fc6      <- ALWAYS taken: both were just zeroed
+
+so from this row's own entry the rest of the body is unreachable by construction, and seven sites sit at
+`weak` coverage forever: 10323f8b, 10323f91, 10323f92, 10323f95, 10323f98, 10323f9b, 10323f9c. The blocks are
+there in the unit (rise gives every block a COW_AT label), and the harness's judge 14 starts a state AT a
+block on both sides - which is what these states do: entry 0x10323f86, with ebx/edi/eax named rather than
+zeroed by instructions that never ran.
+
+What the block needs, and why each pin is there:
+
+  ecx = [ebp+0x10] ; edi = ecx+ecx ; esi = edi+ebx      so esi is a sum of two pinned values. With
+                                                        [ebp+0x10] = 0 and ebx = heap+0x2100 it lands inside a
+                                                        window this file pins, because the block WRITES
+                                                        `or word ptr [esi],0xffff` and `or word ptr [esi-2],
+                                                        0xffff` - esi-2 has to be writable too, so the window
+                                                        starts below it.
+  [ebp-0x28], [ebp-0x2c], [ebp+8]                       pushed as arguments: read, so pinned.
+  eax                                                    pushed as an argument and handed to the import: varied
+                                                        between 0, a heap pointer and an image pointer,
+                                                        because the callee may dereference it.
+  [0x103292c4]                                           the import called by `call dword ptr [...]` at
+                                                        10323f9c. Deliberately NOT pinned to a FAKE: the real
+                                                        bound thunk answers on both sides (that is what booked
+                                                        10260880's two import calls). A pinned FAKE that the
+                                                        row cannot answer makes every state fault, and coverage
+                                                        from a faulting state is discarded.
+
+  python build/mk_10323f62_pinentry.py && python build/try_seed.py 10323f62
+"""
+import json
+import os
+import struct
+import sys
+
+REPO = r'D:\Projects\ffxi_disassembly\Cow_kuluu_xi_anything'
+os.chdir(REPO)
+sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+
+BLOCK = '0x10323f86'          # the block the seven unreached sites live in (judge 14 starts here)
+FRAME = 0xf00                 # the frame base within the 4 KB `frame` region
+ESI_AT = 0x2100               # the heap offset esi must land on (esi-2 has to be writable too)
+
+
+def w(v):
+    return struct.pack('<I', v & 0xffffffff).hex()
+
+
+def state(note, ebx=ESI_AT, ecx10=0, eax='0', g7b8=0, extra=()):
+    """One state that starts inside the unreachable tail of the fragment."""
+    mem = [
+        # the caller's frame this fragment resumes into: the words the block reads, and the two it writes
+        {'where': 'frame', 'off': hex(FRAME + 0x8), 'bytes': w(0x11111111)},    # pushed as an argument
+        {'where': 'frame', 'off': hex(FRAME + 0x10), 'bytes': w(ecx10)},        # -> ecx -> edi = ecx+ecx
+        {'where': 'frame', 'off': hex(FRAME + 0x14), 'bytes': w(0)},            # read on the next block
+        {'where': 'frame', 'off': hex(FRAME + 0x1c), 'bytes': w(0)},            # the eax source
+        {'where': 'frame', 'off': hex(FRAME + 0x20), 'bytes': w(0)},
+        {'where': 'frame', 'off': hex(FRAME - 0x28 & 0xfff), 'bytes': w(0x22222222)},
+        {'where': 'frame', 'off': hex(FRAME - 0x2c & 0xfff), 'bytes': w(0x33333333)},
+        {'where': 'frame', 'off': hex(FRAME - 0x18 & 0xfff), 'bytes': w(0)},
+        {'where': 'frame', 'off': hex(FRAME - 0x4 & 0xfff), 'bytes': w(0)},
+        # the window esi and esi-2 write into (a couple of chunks around ESI_AT, <=32 B each)
+        {'where': 'heap', 'off': hex(ESI_AT - 0x40), 'bytes': ('00' * 32)},
+        {'where': 'heap', 'off': hex(ESI_AT - 0x20), 'bytes': ('00' * 32)},
+        {'where': 'heap', 'off': hex(ESI_AT), 'bytes': ('00' * 32)},
+        {'where': 'heap', 'off': hex(ESI_AT + 0x20), 'bytes': ('00' * 32)},
+        # the global the tail reads when [ebp+0x1c] is zero
+        {'where': 'image', 'off': hex(0x109b27b8 - 0x10000000), 'bytes': w(g7b8)},
+    ]
+    mem += list(extra)
+    return {'note': note,
+            'entry': BLOCK,
+            'args': ['0', '0', '0', '0'],
+            'regs': {'ebp': 'frame+0x%x' % FRAME, 'ebx': hex(ebx), 'edi': '0',
+                     'eax': eax if isinstance(eax, str) else hex(eax),
+                     'ecx': '0', 'edx': '0', 'esi': '0'},
+            'mem': mem}
+
+
+S = []
+
+# ---- the tail itself, across what the import is handed ---------------------------------------
+for i, (eax, g7b8) in enumerate((('0', 0), ('0', 0x44444444), ('heap+0x3000', 0),
+                                 ('image+0x34a3a4', 0), ('0x7fffffff', 0), ('0xffffffff', 0x1000))):
+    S.append(state('tail with eax=%s [0x109b27b8]=%#x' % (eax, g7b8), eax=eax, g7b8=g7b8))
+
+# ---- esi = 2*[ebp+0x10] + ebx: the two writes have to land in pinned, writable memory ---------
+for ecx10 in (0, 1, 2, 0x10, 0x40):
+    S.append(state('ecx10=%#x (edi=%#x) with ebx=heap+%#x' % (ecx10, 2 * ecx10, ESI_AT),
+                   ecx10=ecx10, ebx=ESI_AT, eax='heap+0x3000'))
+for ebx in (ESI_AT, ESI_AT + 4, ESI_AT + 0x10, ESI_AT + 0x1c):
+    S.append(state('ebx=heap+%#x' % ebx, ebx=ebx, eax='0'))
+
+# ---- repeats: the block writes through esi, so a second identical state proves the writes are
+    # ---- reproducible rather than left over from the previous one
+for i in range(12):
+    S.append(state('repeat tail %d' % i, eax='heap+0x3000', ebx=ESI_AT + (i % 4) * 4))
+
+out = os.path.join('build', 'seeds_near', '10323f62.json')
+with open(out, 'w', encoding='utf-8', newline='\n') as fh:
+    json.dump({'comment': 'pin-entry states for 10323f62 (build/mk_10323f62_pinentry.py): the fragment entry '
+                          'block zeroes ebx and edi and then tests them equal, so its tail is unreachable '
+                          'from the entry and has to be started with --pin-entry',
+               'states': S}, fh, indent=1)
+print('wrote %s with %d states' % (out, len(S)))
