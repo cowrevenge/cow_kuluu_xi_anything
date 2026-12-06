@@ -14229,3 +14229,114 @@ Seeds and probes reverted, tree clean, judge `bc154ee97832`, no hashed file touc
 processes running. Next: `102ef267` (37 B, the other LEAF - `push ebp / sub esp,0x50` then two calls into real
 guest code, so its callees run for real on both sides), and a decision on whether the reporting question above
 is worth a `--json` capture from the single-row path.
+## 185. The adjustor-thunk class booked 8 rows with nothing hashed; 11 rows today; two ask-N claims withdrawn
+
+`build/classify_no_clean_state.py` (184) said the `no clean state` family held 2 leaves, 12
+adjustor thunks and 2 IAT jumps, and I told the user last turn that the thunks were ask N's
+population. That was wrong, and reading instead of grinding is what caught it: every member is two
+instructions, and the second one jumps into a five-instruction **dispatch** thunk, so what the row
+needs is a coherent object graph in the *state*, not an answered callee and not a coverage
+relaxation.
+
+    10260c90: sub dword ptr [esp + 4], 0x8c        ; the second base of a multiply-inherited object
+    10260c98: jmp 0x1025fc70
+
+    1025fc70: mov eax, [esp + 4]    ; the adjusted this, read straight back out of our caller's slot
+              mov eax, [eax - 8]    ; the containing object
+              mov [esp + 4], eax
+              mov ecx, [eax]        ; vtable
+              jmp [ecx + K]         ; K = 0, 4 or 8
+
+### what was actually broken
+
+The machine units replayed only the tail bridge (`cow_bridge_tail_1025fc70(g, g->ecx, g->edx,
+g->eax); return;`) and never replayed the `sub`, so side B handed the callee a `this` 0x8c bytes off
+and made none of the stores side A made. The stored verdict said exactly that -
+`why=no clean state ... store=missing`, `afault=2000`, `seed=NONE` - and the same classification had
+written the header's false `Arguments: 0 register argument(s) [-], 0 stack word(s)`. lift.py:1667 is
+the writer and nothing parses that line back, so I corrected it by hand for the rows I booked: a file
+whose whole purpose is to be read must not state the opposite of what the function does.
+
+Two of the eight adjustor thunks (`1021e320`, `1021e360`) were a different generator's work - `rise`
+units, `cow_tailcall` based - that already replayed the store correctly; for those the seed was the
+entire job, which is why `build/try_thunk.py` has a `--seed-only` mode. Of the classifier's 12
+`THUNK/FALLTHROUGH` rows, 11 are gold now and the twelfth is the declined `1020f210` below.
+
+### the state is a graph, and the terminator is chosen not guessed
+
+`args[0]` -> `this`, `[this-8]` -> containing object, `[containing]` -> vtable, `[vtable+K]` ->
+`0x100010e0` (`mov eax,0x103515a0; ret`), picked from 1426 candidates as one that reads nothing and
+calls nothing so it cannot disturb the compared world. No pinned stub is wanted or possible: the tail
+runs the recompiled original on side B too (`layout/lifted_bridges.c`: the bridge just calls
+`f_<T>(g)`), and `judge2.stub_list` (855) refuses to give a stub list to a `COW_OWNER: conveyor` row
+at all - symmetry wins over convenience there, as 183 established.
+
+All eight came back `gold, clean=100, afault=0, grade=exact` with `blocks=3/3` - the entry plus the
+two instructions - and **STABLE x3**, the six machine rows and the two rise rows alike. The row early-stops at 100
+clean states (judge2.py:98, cowdiff.c:4179), so 111 authored states is the right order of magnitude
+with no waste.
+
+### the seed-grammar trap that cost one round
+
+The first attempt printed `afault=2000, blocks=0/0` - identical to the stale record, which should
+have been the tell. `build/rawfail.py` (which never rebuilds, so it read the chunk grade_only had
+just compiled from my seed) printed the truth: **`COWDIFF FAIL ... its pinned states do not parse`**.
+`parse_pin_args` (cowdiff.c:2389) recognises a bare region token only for `@`, `arena`, `stack` and
+`image` - **not `heap`** - while `pin_value`, used for registers, accepts all four including `heap`.
+So `args: ["heap+0x518c"]` silently drops every state and the row falls back to pure fuzz, while
+`args: ["@heap+0x518c"]` works. Two lessons already in the notes and re-proved: a result identical to
+the old one means the instrument, not the world, changed nothing; and read the failure from the
+harness rather than inferring it from the disassembly.
+
+### the IAT pair, and the value of a unit that does not exist yet
+
+`102d8f9b` / `102d902c` are 6-byte entries whose entire body is `jmp dword ptr [0x103cc4xx]` - an
+import-address-table tail jump. `lift.py` refuses them (`no_ret_in_body`), `rise.py` emitted nothing,
+and the rows sat with a verdict and **no unit at all**: nothing had ever been offered to the judge,
+which is not the same as a lift that failed. I authored them by hand in the machine's tail-jump shape
+(`rd32(COW_IMG(slot))` then `rt_call_indirect`, no epilogue, no purge), modelled on the gold hand unit
+for the neighbouring slot (`src/lifted/cow_102d6280.c`). Both faulted on all 2000 states, because
+those two slots are empty in the image the harness loads - and the honest fix is a state that plays
+the loader: pin the slot to the same returning function. `2/2, clean=100`, STABLE x3, both directions
+counted: the `parked (no unit)` bucket went 40 -> 38 rows / 13,062 -> 13,050 B.
+
+### 10311570: when the un-pinnable thing is a flag, the answer is arithmetic
+
+`adc al, [eax]` ; `add byte [ecx + 0x10456a2c], ah` ; `jmp [eax + 0x12d0]`. The unit is already
+faithful, so this was pure state authoring - with one twist worth writing down. The hop's address is
+computed from eax **after** the adc: `eax_after = (eax & 0xffffff00) | (uint8_t)(cf + [eax] + al)`,
+and `cf` is fuzzed per state (cowdiff.c:2896) and **cannot be pinned** - `--pin-reg` knows only the
+seven GPRs (cowdiff.c:2667). So with `al` and `[eax]` both even, half the states land on the pinned
+dword and half read it one byte off, get a garbage pointer, and fault on both sides. A both-side fault
+costs nothing and proves nothing, so this is not a bar, it is a **counting** problem: author 400
+states and let half be clean. `gold, blocks=4/4, clean=100, afault=44` - the row stops the moment the
+100th clean state appears. The general shape: when a state cannot control a bit, double the states
+instead of trying to control it.
+
+### declined, with the reason
+
+`1020f210` (17 B) stores three bytes into the object and tail-jumps `1020ee70`, which calls
+`1020eed0` (which itself does `call [vtable+0x74]`, calls `101f7020`, then `jmp 1020e530`), calls
+`101c8c30` (an indexed read of the table at `0x10662e50`) whose result is walked twice more
+(`[eax]`, `[eax+0x12c]`), and calls `1020ebf0`. That is five or more levels of object graph to reach a
+`ret`, for 17 B, with a discovery round per level - the same depth I refused for `102ef267` at 37 B
+(184). Stopped by rule, not by fatigue, and the three remaining leaf rows are listed as the whole of
+ask N's real population below.
+
+### the number, and the two claims I withdrew in print
+
+Board: **gold 20011 (+11) / 3,118,205 B / 99.282%** of 3,140,766 B; the `fail` bucket went 12 rows /
+191 B -> 3 rows / 85 B, and `parked (no unit)` 40 -> 38. Judge id unchanged at `bc154ee97832`; no
+hashed file was touched, `git diff HEAD` is empty on `cowdiff.c`, `judge2.py`, `guest.h`, `runtime.c`,
+`k32.c`, `kobj.c`.
+
+Withdrawn, and both were mine: (i) that the classifier's 12 `THUNK/FALLTHROUGH` rows needed ask N -
+they needed states, and 11 of them are gold now (8 adjustor thunks, 2 IAT wrappers, `10311570`) with
+the judge untouched; (ii) that `102d8f9b` / `102d902c` were parked without a
+unit, which ask N's row repeated in print. `build/price_ask_N.py` re-run after the bookings finds
+**0 rows** in the store blocked by coverage, and an honest bound of 6 rows / 2,771 B of which 2,110 B
+belongs to ask B and 3 rows / 85 B are this ask's real size. The row on `ASK_SHEET.md` now says so.
+
+New instruments (all gitignored, none committed): `build/try_thunk.py` (parse the class from
+`generated/all`, patch the unit, author the graph, grade, confirm x3, book),
+`build/patch_thunk_header.py`, `build/try_iat.py`, `build/try_10311570.py`.
