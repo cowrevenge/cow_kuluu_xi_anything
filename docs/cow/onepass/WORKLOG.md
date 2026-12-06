@@ -14340,3 +14340,104 @@ belongs to ask B and 3 rows / 85 B are this ask's real size. The row on `ASK_SHE
 New instruments (all gitignored, none committed): `build/try_thunk.py` (parse the class from
 `generated/all`, patch the unit, author the graph, grade, confirm x3, book),
 `build/patch_thunk_header.py`, `build/try_iat.py`, `build/try_10311570.py`.
+## 186. The parked bucket measured against what a state can actually name: st(0) cannot, so 468 B is ask J+O, not a grind
+
+No board movement this turn (`gold 20011`, 3,118,205 B, 99.282%). What came out of it is a map: the
+38-row / 13,050 B `parked (no unit)` bucket was worked with the deterministic lifter and the trace,
+and every row I could not book now has a *named* reason instead of a closed-class sentence.
+
+### rise on the rows that never had a unit
+
+`build/book_rise.py` (new) stages a `rise` unit into `src/lifted`, grades it through
+`build/grade_only.py`, and **deletes it again unless it is gold** - the tree never accumulates draft
+units. Fifteen rows went through `tools/cow/rise/rise.py` (it lifted all 15; `rise` needs no server
+and no model). Outcomes:
+
+| row | size | what the judge said |
+|---|---|---|
+| 1031de3a | 305 | **silver, `clean=1013`, `blocks=80/95`** |
+| 102cc6d0 | 604 | fail, `memory`, clean=21 - NaN payload (below) |
+| 1019fb10 | 565 | `no clean state`, afault=2000 - needs a full-coverage campaign |
+| 10128507 / 101c2ef9 / 102bc97e / 102bcb20 | 285/209/140/124 | `no clean state`, afault=2000 |
+| 10321379 / 10321738 / 1032179f / 1032181c | 45/8/8/72 | SEH fragments (below) |
+
+`clean=1013` on 1031de3a is the important one: ten times the gold bar of clean agreement, and the
+row still is not gold, on 15 instruction sites. That is the shape of the remaining gap - not
+disagreement with the original, but sites no state can reach.
+
+### why 1031de3a cannot be closed by authoring, proved by trace rather than by guess
+
+I authored 52 states (al at `ebp-0x90` × exponent class × `[ebp-0x2c8]&1` × the FCW word × the image
+global) and the trace shows them **working**:
+
+    COWDIFF TRACESTATE 0 ... 1031de49: mov al, byte ptr [ebp - 0x90] / 1031de4f: or al, al
+                            1031de51: je ... 1031de6d: mov ax,[ebp-0xa4] / 1031de78: jne ... 
+    COWDIFF TRACESTATE 43 ... 1031de53: cmp al, 0xff / 1031de55: je 0x1031de97   (the pin took)
+                            1031de97: mov ax,[ebp-0x2ca] / 1031de9e: and ax,0x7ff0
+                            1031dea7: cmp ax,0x7ff0 / 1031deab: je 0x1031dedd    (NOT taken)
+
+The frame pins are fine - the class selector moved. What moved nothing is that `mov ax,[ebp-0x2ca]`
+is **not a memory input at all**: the `fst qword ptr [ebp-0x2d0]` five instructions earlier stored
+st(0) there, so bytes `ebp-0x2ca..0x2cb` are the TOP 16 bits of that double, i.e. its sign and
+exponent. The two unreachable blocks test exactly that, and the harness builds every FP register as
+
+    g->st[i] = (double)(int32_t)fuzz_word() / 4096.0;        (cowdiff.c:2893)
+
+which can only ever be a finite normal value, while `--pin-reg` knows seven names and only seven
+(cowdiff.c:2667). Same finding on `1031b269` (163 B, silver `45/58`, `clean=2445`): `fst [esp];
+mov eax,[esp+4]; and eax,0x7ff00000` and `mov ax,[esp]; cmp ax,0x27f` - the exponent, then the low
+mantissa word, of the same value.
+
+### the correction that mattered: that population is ask J's, not new
+
+`build/x87_gate.py` (new) prices the class from the corpus instead of from my memory: **strict
+population 2 rows / 468 B, of which only 163 B is coverage-short**; the wider `fcom`/`fxam` net adds
+`100575a0` (1,423 B) as a candidate. Then I went to write it as ask O and found that ask J
+(worklog 161) already claims `1031de3a 305 + 1031b269 163`. Two asks on the same bytes is worse than
+no ask, so both rows were rewritten (`build/patch_O_reconcile.py`) to say what the trace shows: each
+of those two rows has **two** gates - `fnstsw ax / and ax,0x20` (ask J's bit the harness never sets)
+and the exponent test (ask O) - so **neither ask alone books the 468 B**, and J's row, which implied
+it did, now says it does not.
+
+### the SEH fragment cluster, and one row that is one state away
+
+`10321738`, `1032179f` are two instructions each: `mov esp,[ebp-0x18]` + `jmp 0x1032181c`, and
+`1032181c` is a real SEH prologue (`push -1; push 0x1034a5d0; push 0x1031d0ac; mov eax,fs:[0];
+mov fs:[0],esp; ... call 1031a04d; call [eax+0x60]`). Booking the pair means supplying a coherent
+exception chain through the TEB - the same depth I refused for `102ef267` (184) and for `1020f210`
+today. Worth recording precisely, because it is the second door in miniature: with the rise unit in
+place, `10321738` produces **1 mismatch in 200 states** (`clean=0, afault=200`) - 199 states crash
+identically on both sides, and if `noret` holds, that row is barred from gold by a single state's
+mismatch. `samecrash` and `noret` are not persisted in the record (worklog 180), so even that cannot
+be read from the store; it needs a live grade per row, which is exactly the ask C precondition.
+
+### 102cc6d0 declined, with the value
+
+604 B and the closest thing to a fixable defect in the bucket: the rise unit gets 21 clean states and
+fails on `memory`, one arena word differing - side A `ffc00000`, side B `fffffff8`. Both are NaNs. The
+loop that produces them is `102cc894: fld dword [ecx-4]; fmul dword [edi]; faddp st(1)`, so this is
+NaN *payload* propagation, the class declined before on the same grounds: matching it means mirroring
+x87 NaN materialisation in our C, not authoring a state. Left alone deliberately.
+
+### geometry learned, because it decides which rows are even possible
+
+    state_sp(nargs) = (STACK_LO + 0x4000 - 0x800 - 4*(nargs+1)) & ~0xF     (cowdiff.c:2711)
+    frame  base = state_sp - 0x1000        deep base = state_sp - 0x80000
+    stack  base = STACK_LO, heap = REPAIR_LO (2 MB), arena = 0x10000
+
+The consequence separates two rows I had been treating alike. `102cc6d0` reads `mov edx,[esp+0x125c]`
+- `state_sp + 0x125c` is `STACK_LO + 0x4A3C`, **past the end of the 16 KB stack region**, so no pin
+can name it and esp itself is not pinnable (`--pin-reg` has no `esp`; judge 19's `frame_bias` is the
+only thing the harness moves it with). The row is not *dead* there - 21 states got past it, because
+the page above the region is host-mapped by adjacency and reads from it are tolerated - but the word
+is then a value no state controls, and everything after it (`rep movsd` of 138 dwords from
+`that + 0x2800`) copies a world I cannot author. Its own `__chkstk` probe of `0x1254` is the tell:
+the caller allocated a frame the harness does not lay down. `1019fb10`, by contrast, reads `[esp+0x25c]` = `STACK_LO + 0x3A3C`, **inside** the
+region: it is seedable with a `stack` pin, and what stops it is not geometry but the gold bar itself -
+565 B of function whose every branch would have to be covered, which is a `seek`/`aim` campaign and
+not an evening of reading. I stopped at the measurement rather than grind at either.
+
+New instruments (all gitignored): `build/book_rise.py`, `build/x87_gate.py`, `build/try_1031de3a.py`
+(with a `--stage` mode that leaves the unit and seed for `rawfail`), `build/add_ask_O.py`,
+`build/patch_O_reconcile.py`. Judge stays `bc154ee97832`; nothing hashed was touched; the tree is
+clean and no orphan processes are running.
