@@ -13612,3 +13612,90 @@ verdict line that says do not measure with it.
 Not touched: the ledger, the proof store, the judge (still `bc154ee97832`), and every hashed file. The board is
 still **gold 19998 / 3,117,969 B / 99.274%**, and the `hang` rows are still 6,265 B of *answered-never* rather
 than 6,265 B of gold - ask G buys a verdict where there is none, which is the honest pitch.
+## 176. +75 B booked by reading, the epilogue class proven at exactly one row, and `noisy` turns out to be cross-side leakage through k32.c's process globals
+
+**The board moved for the first time in this stretch: gold 19998 -> 19999, 3,117,969 -> 3,118,044 B, 99.274% ->
+99.277%, the `fail` bucket 14 -> 13.** That is `100acea0` (75 B), closed by reading one row instead of
+grinding a population (commit 0e5a583d3).
+
+`build/closeable_now.py` asks the question the ask-table cannot: which non-gold rows have a unit on disk, are
+not hand rows, and have a record that is about *that file* (a stale `src` sha is a different job from a wrong
+unit). 21 rows / 3,353 B, and 0 of them stale. Sixteen of them sit behind a hashed ask or the closed
+no-clean-state class, but one had a reason no ask covers: `why=callee-saved register`.
+
+Its record was fully self-explanatory once read against the reference:
+
+    reg=esi A:ffffffff B:00b01730   esp A:00cc37dc B:00cc37d4   store=missing
+
+`generated/all/funcs_012.c:10039` (`f_100acea0`) executes `100acedd: pop edi`, `100acede: pop esi` **before**
+`100acedf: mov [eax+ecx], 0x3f800000` and before `100acee6: jmp 0x100acef0`. The machine lift had claimed the
+opposite in its own header - `no pops, no ret - ends in jmp 0x100acef0` - and the adapter's closing comment
+said "no epilogue: the target's own `ret` returned for this entry". One wrong assumption produces all three
+fields: `esi` came back holding what `100acea5: mov esi,[esp+0xc]` loaded (00b01730 - the caller's second
+word, visible in the record's `args`), esp came back 8 bytes low because the two pushes were never popped, and
+`100aceb3: mov [esp+0x10], 1` / `100acebb: mov [esp+0xc], edx` - the entry writing into the caller's argument
+words - were never emitted, which is the `store=missing`. There was a fourth defect nobody had seen: the
+reference recomputes `100aced7: lea eax,[edx+0x63]` / `100aceda: shl eax,4` and *that* is the eax the tail jmp
+hands to `0x100acef0`; the lift passed the first one. Fixed with `build/patch_100acea0_epilogue.py` (CRLF file,
+so a line script with asserted-unique anchors, dry-run default): `blocks 22/22, clean=100, grade=exact`,
+`STABLE: gold 22/22 every time` over three runs, and its only caller (`10043cb0`, gold 25/25) reaches the
+**reference** through the bridge, not our adapter, so it cannot be moved by the edit.
+
+**Then I proved the class is one row, not a family - and proved the proof.** The lift emits that epilogue
+claim structurally, so `build/missing_epilogue.py` scanned all 21,399 machine units and found **0** suspects,
+which is the kind of result this loop has been burned by before. `build/missing_epilogue_debug.py` counted each
+filter stage instead of trusting the intersection:
+
+    units in src/lifted                 : 21399
+    contain exact phrase               : 669
+    reference body found               : 669
+    reference has a `jmp` site         : 669
+    reference pops BEFORE that jmp     : 1      <-- and the control proves it can be nonzero
+    that one already replays the pops  : 1      (it is 100acea0, which I had just fixed)
+
+`f_100acea0` is the control: same regexes, same indexing, and it reports
+`[('100acedd','edi'), ('100acede','esi')]`. So 668 tail-jump entries genuinely do not pop before jumping, the
+lift's claim is right for them, and the epilogue class is closed at exactly the row I booked.
+
+**`noisy` does not mean noisy.** The park reason "the harness disagrees with itself on this function" had kept
+four rows unattempted; `rise` lifted 4 of 4 (free, deterministic) and `build/scratch_grade.py` ran each three
+times over the committed layout + `calls.c`. All four are **STABLE**:
+
+    10321bf1   306 B  memory   blocks=0/0  clean=1999  afault=0     STABLE
+    1031b616    93 B  memory   blocks=0/0  clean=0     afault=0     STABLE
+    10319fc8    84 B  memory   blocks=0/0  clean=0     afault=0     STABLE
+    10320a3b    13 B  eax      blocks=0/0  clean=11    afault=0     STABLE
+
+`10321bf1` agrees on 1,999 of 2,000 states and loses on one store (`A:1/00000002 B:0/00000000` at 005c0010).
+The 13-byte row explains why, and it is not the unit's fault. `f_10320a3b` is
+
+    10320a3b: push dword ptr [0x109b28c8]
+    10320a41: call dword ptr [0x103292cc]      ; kernel32!SetUnhandledExceptionFilter
+    10320a47: ret
+
+and the harness's own import (`runtime/portable/k32.c:616`) is
+
+    static void sh_SetUnhandledExceptionFilter(Guest* g) { uint32_t old = g_top_filter; g_top_filter = ARG(0); RET(old, 1); }
+
+Side A ended with `eax = 103209e4`; side B ended with `eax = 00000000`. `g_top_filter` is a
+**process-lifetime static** (`k32.c:615`) - side A reads the old value and then *installs* the new one, so
+side B reads what side A wrote. B's `0` is exactly the value A stored (`rd32(0x109b28c8)` is 0 in this state),
+which is the whole proof: the second side returned the first side's write. The two sides cannot agree on any
+state, because the answer depends on who ran first - that is what was filed as "the harness disagrees with
+itself".
+
+`k32.c` keeps a whole family of these: `g_next_heap` (`:205`, so two `HeapCreate` calls get different handles
+depending on order), `g_tls_used` (`:266`), `g_cs_epoch` / `g_cs_waiters` (`:314`), `g_cmdline` / `g_env_a` /
+`g_env_w` (`:553`), `g_top_filter` (`:615`). The harness *does* have the right machinery - `k_cow_save()` /
+`k_cow_restore()` (`runtime/portable/kobj.c:151`, `:176`, declared in `kobj.h:63-64`) exist precisely to put
+host-side state back between sides, and the comment at `k32_io.c:659` shows the author was thinking about
+exactly this ("a name a run registered would outlive the handle it names"). These globals are simply not in
+it. So **ask I is not the 44 B row it was sold as: it is "snapshot k32.c's process globals in
+k_cow_save/k_cow_restore", and its measured population is the noisy family 496 B (306 + 93 + 84 + 13) plus the
+44 B it already claimed.** Both files that would have to change, `k32.c` and `kobj.c`, are in
+`judge2.JUDGE_FILES`, so it stays the user's call - but it is now a named mechanism with a named API and four
+rows that stop being mysterious, not a vague "reproducible world".
+
+Nothing else moved. No hashed file was edited (`k32.c` and `kobj.c` were only read), no park was rewritten,
+`rise` output and all scratch trees were removed after the measurement, and the only content change is the one
+committed unit.
