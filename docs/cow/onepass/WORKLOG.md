@@ -15116,3 +15116,79 @@ iterations) for whoever picks this up; the staged rise unit and the seed are rem
 clean, no proof record touched (capped grades write only `build/scratch_*.json`), judge
 `bc154ee97832`, no orphan processes, nothing launched detached. Board **gold 20011 / 3,118,205 B /
 99.282%** - unmoved since the adjustor-thunk turn, and what is left is still exactly the ask sheet.
+## 197. Why the `answers` field was inert, read out of the hashed source - and the 4,595 B lead it exposes
+
+Worklog 196 ended with an inference ("`answers` looks inert for machine rows"). This is the read that
+replaces the inference, plus the thing it turned out to be pointing at.
+
+### the mechanism, verbatim
+
+`--pin-answer` is not a general lever. It fires only for a name that is in a five-entry hardcoded table
+(cowdiff.c:441):
+
+```c
+static const char* const g_pinned_imports[] = {
+    "winmm.dll!timeGetTime",
+    "kernel32.dll!GetTickCount",
+    "msvcrt.dll!time",
+    "msvcrt.dll!clock",
+    "msvcrt.dll!rand",
+    NULL
+};
+```
+
+and the answer path checks membership before it uses the state's value (cowdiff.c:759-769:
+`if (!same_import(name, g_pinned_imports[i])) ... ; if (g_active_pin && g_active_pin->nanswer > 0) {
+g->eax = g_active_pin->answer[...] }`), with a few more clock-ish imports special-cased just above it
+(`QueryPerformanceCounter`, `GetSystemTimeAsFileTime`, `GetSystemTime`, `GetLocalTime`, lines 725-733).
+
+The table is deliberate - the comment says its purpose is that only the *shape* of the answer is fixed
+while "a PASS never quietly depends on a pinned import", and every entry is cdecl with no callee cleanup.
+So: **`101c2ef9`'s FindNextFile at `[0x10329120]` is not in the allowlist, and my `answers: ["0"]` was
+dead on arrival before the chunk ever ran.** Four iterations of pins could not have moved it, and I
+should have read this table first instead of spending them. That is the same lesson as worklog 185
+(read the fact from the harness) applied one level up: read the *policy* from the source before
+engineering around it.
+
+### what that exposes, measured
+
+`build/import_wall.py` (new) census-es non-gold, non-hand rows that make an indirect import call - the
+only shape of row a state can be stuck on an answer for. It carries a control that caught me: the first
+regex anchored on `0x1032` + five hex digits, matched nothing, and printed a confident `0 rows` until I
+made it assert the case I had personally read in the corpus (`101c2ef9` calling `0x10329120`). With the
+regex fixed:
+
+```
+non-gold, non-hand rows making an INDIRECT IMPORT CALL: 10 rows / 6723 B   [judge bc154ee97832]
+
+by IAT slot:
+   0x103290f8     3 rows /   4595 B      <-- 102480e0 (2,110, timeout) + 10247960 (1,920, hang)
+   0x103291c0/.c8/.cc, 0x10329414/.18/.20, 0x10329488/.8c/.90   100d8520 1,256 (timeout, 9 slots)
+   0x103291f4      1019fb10   565
+   0x103292d8/.dc/.e0   10321bf1  306    (the ask I row, worklog 195)
+   0x1032911c/.20  101c2ef9   209        (FindClose/FindNextFile, worklog 196)
+   0x10329218/.78/.7c  10315ce7 167      (the ask N poster child)
+   0x103290bc/.78  1031b616 93 ;  0x103290cc/.218/.27c  10319fc8 84 ;  0x103292cc  10320a3b 13
+```
+
+**Three rows, 4,595 B, are stuck behind one IAT slot - `0x103290f8`** - and they are precisely the two
+timeout/hang giants I have been attributing to asks B and G, plus `1019fb10`. So there is now a
+competing explanation for the largest single block of the remaining gap: not (only) an unreachable state
+budget, but a loop that cannot end because the import it polls cannot be answered by policy.
+
+### what I am NOT claiming
+
+None of those ten rows has ≥100 clean states today, so I cannot say widening `g_pinned_imports[]`
+books anything - and I have spent this session learning what an unpriced ask costs, so it is not on the
+sheet. It is a lead with a size on it, and the first test is cheap and specific: **name the import at
+`0x103290f8`.** If it is a poll/wait call (`GetOverlappedResult`, `WaitForSingleObject`, a socket recv)
+the giants' story changes from "no budget can reach the spin" to "the spin is waiting on an answer we
+refuse to give", which is a different file, a different fix, and a different argument to you. I went to
+read it out of the PE myself - the harness resolves it at runtime from `FFXiMain.dll` in `g_game_dir`
+(k32.c:179, set by `k32_init` from `host64.c:1329`) - and I stopped after four failed attempts to
+locate that DLL on this machine rather than burn the turn on a path hunt. Whoever takes this: the map is
+`IAT RVA 0x3290f8` in the import directory, and `build/iat_names.py` is the shape of tool to write.
+
+Housekeeping: only `build/` files added (gitignored), nothing staged in `src/`, no seed left behind, no
+proof record touched, `git status` clean, judge `bc154ee97832`, no orphan processes, nothing launched
+detached. Board **gold 20011 / 3,118,205 B / 99.282%**.
