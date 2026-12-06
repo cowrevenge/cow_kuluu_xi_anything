@@ -11628,3 +11628,47 @@ nondeterminism rather than lift bugs?" cannot currently be answered from the led
 this row, unknown until the class is made visible) and its §4 line about 10321bf1 is corrected from "the closest
 thing to gold" to "cannot be graded reproducibly - `self: memory`". Nothing installed, no ledger write, tree
 clean, no orphan `lift_*`.
+## 140. I tested my own proposal on 100575a0 and it failed: the seed size is not the lever, and the promotion axis is now genuinely closed
+
+No gold (`gold 19996 (+0) 99.274%`). Last turn I said 100575a0's only obstacle was that the row "cannot PASS
+only because the timeout hides coverage", and implicitly that a leaner seed might let it finish. **I ran that
+experiment rather than asserting it, and it does not work.**
+
+**The seed-size bisect on 0x100575a0 (1,423 B), fresh rise unit throughout, real callees, nothing raised:**
+
+| pinned block-start states | verdict | `clean` | where it died |
+|---|---|---|---|
+| 117 (the tracked seed) | `weak PASS 280/429` | **33** | finished |
+| 250 | `timeout` | **183** | state 767 |
+| 400 | `timeout` | **183** | state 917 |
+| 600 | `timeout` | **183** | (same offending state) |
+
+Two things fall out. **(1) `clean` saturates at 183** - the extra pins past ~250 buy nothing, so the row is not
+"one extra hundred states from gold". **(2) Cutting the seed does not avoid the failure** - 250, 400 and 600 pins
+all reach the same offending **corpus** state and die on the side-B branch; the pin count only changes how far
+the run gets before it. So "trim the seed to fit the budget" is dead as a strategy for this row, and the single
+expensive state is the whole obstacle. That is ask **B** (print side B's sites on the timeout path,
+`cowdiff.c:3917` after the `break` at :3795) - now with the added detail that the harness already tells us
+*which* state (767 / 917), just not what our side was doing in it.
+
+**And the promotion axis is now actually finished**, closing the three rows my notes listed but never ran (an
+earlier batch containing them had timed out):
+
+- **10109180 (30 B, `hang`)** - fresh rise lift is 98 lines with **zero loops**, and with the working instrument
+  and its control it still reads `cpu-of-a-core while parked: 99.7%, 99.1%` → **SPINNING**. Side A, like
+  0x10281850 and 0x10306a9d. That completes the `hang` family as **three side-A register-only spins**, all
+  waiting on the per-state abandonment in ask **G**, not on a unit.
+- **1021e360 (13 B)** and **1021e320 (10 B)** - fresh rise lifts still `fail no clean state`, and disassembling
+  them says why in two instructions each:
+
+      1021e360: sub dword ptr [esp + 4], 0xd4     1021e320: sub dword ptr [esp + 4], 4
+      1021e368: jmp 0x1021df50                    1021e325: jmp 0x1021df40
+
+  **Adjustor thunks** (the COM multiple-inheritance shape: shift the return address, tail-jump). They are not
+  functions a state can start at; they belong with the `1026xxxx`/`10265xxx` thunks and the `__except` tails in
+  the "needs `cow_entry_fix` cases, 23 bytes, not worth a stamp move" pile.
+
+Everything reverted: `git checkout` restored the tracked unit and seed for 100575a0 and the unit for 10109180,
+the staging directory and all `.preentry`/`.pregrab`/`.prenr`/`.pretrim` siblings are gone, `git status` is
+clean, `precommit_check` is clear, `build/audit_touched.py` reports **no divergence** for all four rows, and no
+orphan `lift_*` survived the two timed-out grade runs.
