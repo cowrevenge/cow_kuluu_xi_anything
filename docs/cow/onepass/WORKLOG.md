@@ -10757,3 +10757,80 @@ Revised classification of the hang/timeout family, so the pile is only as big as
 
 Candidates removed, tree clean, judge `bc154ee97832`, no orphan processes, nothing launched detached.
 No gold this stretch: **19,996 / 3,117,954 B / 99.274%**, gap 22,812 B.
+## 124. 10281850 SPINS, does not park - and the probe that said otherwise is fixed to say 100% when it cannot
+
+Closed the two rows worklog 123 left labelled "untraced - do not assume". Both are now traced, one of them
+against my own earlier reading, and the reason my first reading was wrong is worth more than the finding.
+
+**build/park_cpu.py was lying.** Its first version asked `GetProcessTimes` for the parked process's kernel
+and user time through the handle `subprocess.Popen` keeps. That handle does not carry
+`PROCESS_QUERY_INFORMATION`, and `GetProcessTimes` answers with **success and four zeroes**. The probe
+printed "cpu-of-a-core while parked: 0.0%, 0.0%" and, in the format I gave it, the verdict "ASLEEP IN A HOST
+CALL (a shim parks it; no budget can reach it)". Sleep and spin lead to completely different fixes - a shim
+ask against a hashed file versus a state design on my side - so the wrong word there costs a day. The probe
+could not have said 100% to anything, and I did not ask it to prove that it could.
+
+**How it was caught:** `build/park_threads.py` (psutil for the thread list, `OpenThread`/`SuspendThread`/
+`GetThreadContext`/`ResumeThread` for the instruction pointer - no debugger needed) printed
+
+    1 thread(s) alive:
+      tid=40280   cpu= 25.00s   rip=unreadable
+
+25.00 CPU-seconds in 25 wall seconds. The row is not asleep, it is burning a core. park_cpu now samples
+through psutil and refuses to run unless a **control** - a python thread deliberately burning a core for the
+same window - reads near 100%. An instrument is not allowed to hand me a clean, confident, wrong answer
+again:
+
+    CONTROL: a known-busy thread read 101.6% of a core (must be near 100)
+    cpu-of-a-core while parked: 100.0%, 100.0%, 100.0%
+    VERDICT: SPINNING (guest code runs; a budget or lift question)
+
+**What the spin is.** 0x10281850 is a singleton-initialiser: `mov eax, [0x109b29d4]` decides uninitialised /
+loaded / failed, it calls through three IAT slots and `call ebp` on `[0x103292e4]`, and at 0x1028199a it
+executes `call dword ptr [ecx + 0x50]` - a **vtable call**. With a fuzzed `ecx` that fetches a value from
+guest memory that is a real address in the image, the recompiler translates and runs arbitrary bytes, and a
+loop in them never exits: guest code touches no memory the write-watch tracks and issues no import, so there
+is no `COW_MEM_TICK` checkpoint (runtime/guest.h:73) and no in-process budget can reach it. This is the
+register-only-loop mechanism, seen live rather than inferred, and it is a **state-design problem on my side**
+(the row needs a `ecx` that is a real object with a real vtable), not a hashed-shim ask. Not booked; the
+candidate unit and seed were removed.
+
+**Two instruments landed / built here, and one candidate retired on measurement.**
+
+* `runtime/portable/thunk.c` is **not** in `JUDGE_FILES` (verified: judge stayed `bc154ee97832`), and now
+  answers `COW_THUNK_PRE=1` by printing the shim's name **before** it runs. `FFXI_RECOMP_TRACE` cannot do
+  this job: it prints the result, so it is silent for exactly the shim that never returns. One line, off by
+  default, nothing about a verdict depends on it. It is what named `kernel32!OutputDebugStringA` as the last
+  thunk-dispatched call before the spin.
+* The census that came out of reading the wait path: **five uncapped `plat_wait32` sites can park a row** -
+  `k32.c:357` (a critical section whose `OwningThread` is fuzz), `kobj.c:398` and `kobj.c:441` (suspend and
+  the `CreateThread` tid wait), `gthread.c:44` (the guest-lock FIFO hand-off) and `gfx_queue.c:281/323/588`
+  (the render queues). `plat_wait32` has no timeout at all (`plat_win.c:147` is
+  `WaitOnAddress(..., INFINITE)`, `plat_posix.c:227` a futex with NULL timeout); the capped
+  `plat_wait32_ms` is what every *guest-visible* wait uses, and `host_wait_cap_ms` (20 ms) is why a guest
+  `Sleep(INFINITE)` never parks a row. Note who is hashed: `k32.c` and `kobj.c` yes; **`gthread.c`,
+  `gfx_queue.c` and `plat_win.c` are free**.
+* `build/patch_k32_foreign_owner.py` (a critical section owned by a tid that never entered one is taken,
+  with real two-thread contention preserved by a registry of entering tids) was built, applied, compiled and
+  graded. **It does not unhang 10281850** - the row still reads `hang`, now with the harness's own detail
+  "spins without returning; every other row of its chunk graded", which is the truth I had mis-read. Reverted;
+  judge re-verified `bc154ee97832`. It stays a candidate only for a row demonstrated to contend on a
+  critical section, and no row is yet demonstrated to do that.
+* Also measured and rejected along the way: `plat_debug`'s host `OutputDebugStringA` is not the blocker. The
+  guest hands it a short terminated string ("creating texture", 17 bytes) and the same host call from a plain
+  python process returns in 0.00 s. `plat_win.c` was `git checkout`'d back.
+
+**The no-unit pile, re-lifted through the current rise (20 rows / 11,381 B is the pool).** Four rows graded
+from a fresh lift with the standard recipe (rise lift + `mk_frame_seed --entries-only --stub-callees` +
+`entry_frame_states --count 6`), none gold, all removed again:
+
+| row | B | result | note |
+|---|---|---|---|
+| 102cc6d0 | 604 | fail memory, clean=17 | A stored fffffff8 at 00994978, B stored ffffffff7 - an off-by-one in a value our side computes |
+| 102cea40 | 450 | fail memory, clean=48 | A stored ffffffff at 0099b1dc, B stored ffffffff9 |
+| 10321bf1 | 306 | **noisy memory, clean=2205, exactly ONE mismatch** | A stored 2 at 005c0010 (`store=missing`, untracked region); the closest row to gold in this pile |
+| 1031de3a | 305 | fail st0, clean=975 | the x87 depth class, still declined on the risk stated in the x87 note |
+
+10321bf1 is the one to come back to: 2,205 clean states and a single divergent store, which is a specific
+missing write, not a broken function. The two `memory` rows are each their own arithmetic bug - different
+addresses, different deltas - so there is no shared lifter defect to fix once.

@@ -89,6 +89,7 @@ const char* thunk_name(uint32_t addr)
 /* FFXI_RECOMP_TRACE=1: every shim call, with its call site, first four arguments and the result
  * (the portable counterpart of R2's boundary trace, runtime/win32/bridge.c). */
 static int g_trace = -1;
+static int g_pre = -1; /* COW_THUNK_PRE=1: the shim's name before it runs, for the one that never returns */
 
 void (*thunk_timer)(uint64_t ns);
 uint32_t thunk_prof_thread;
@@ -144,6 +145,22 @@ int thunk_dispatch(Guest* g, uint32_t target)
     {
         const char* e = getenv("FFXI_RECOMP_TRACE");
         g_trace = e && *e == '1';
+    }
+    /* COW_THUNK_PRE=1: the name of a shim BEFORE it runs. The trace below prints the RESULT, so it is
+       silent for the shim that never returns - exactly the case that needs the name: a row booked `hang`
+       is parked inside one of these, and which one decides the fix (a fuzz handle in k_wait, a critical
+       section whose OwningThread is fuzz, the CreateThread tid wait, the guest-lock hand-off, a render
+       queue). Off by default: nothing about a verdict depends on it. */
+    if (g_pre < 0)
+    {
+        const char* pe = getenv("COW_THUNK_PRE");
+        g_pre = pe && *pe == '1';
+    }
+    if (g_pre)
+    {
+        fflush(stdout);
+        fprintf(stderr, "[pre] %s\n", name);
+        fflush(stderr);
     }
     if (g_trace)
     {
