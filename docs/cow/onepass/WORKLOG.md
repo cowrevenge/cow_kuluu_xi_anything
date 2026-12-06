@@ -13489,3 +13489,49 @@ are the side to delete.
 Caveat, stated rather than hidden: per the rule above, *booking* any of these 21 into the
 store means re-confirming it in the real tree (build/install_relifted.py). Nothing was booked
 here. This is the measurement the decision needs, not the decision.
+## 174. The confirm step ask H was told to want does not exist - it would manufacture the ask K defect
+
+Section 173 ended by saying that *booking* the 21 scratch-gold hand rows still needs the real-tree
+confirm from build/install_relifted.py. Checked, and it is wrong: for a hand unit that step is not
+merely slower, it is structurally unavailable, and framing ask H as "measure first, then confirm"
+would have sent the next reader into a loop that cannot close.
+
+`build/hand_confirm_check.py` (read-only, uses `cow_adapter_dupes.scan`, the checker that already
+strips comments before counting definitions) asked, for each of the 21: if the human unit were
+installed at `src/lifted/cow_<entry>.c`, how many *external* definitions of `cow_adapter_<entry>`
+would the tree then hold? All 21 answer **2**:
+
+    of the 21 scratch-gold hand rows, 0 already have a file at src/lifted;
+    21 would become ask-K-class duplicates if confirmed in the real tree
+
+Two, because the human file already defines the adapter (`adapter=Y` for every one of the 32 in the
+staging pass) and `cow_build` walks all of `src/**`, so the copy in `src/lifted` and the ledger-named
+file in `src/geom`, `src/net`, `src/ui`, `src/unsorted` are both in the object set. That is the
+precise defect of ask K - the one whose LNK2005 output is in worklog 163 - manufactured on purpose,
+21 times, by a procedure whose whole point is to prove a unit honestly. `build/remove_dup_adapters.py`
+exists to delete exactly this shape.
+
+So ask H's option set is two doors, not three, and both are the user's to open:
+
+1. **Credit the scratch verdicts.** They are as close to a real-tree verdict as this harness can
+   make one: the units were `shutil.copyfile` copies whose `judge2.file_sha` matches the ledger-named
+   file, the scratch tree was handed the committed `lifted_addresses.h`, `lifted_bridges.h`,
+   `lifted_bridges.c` and `layout/calls.c` verbatim rather than a regenerated set, none of the 32
+   uses a `COW_ADDR_LIFT_*` macro that could have differed, and the scratch lane is *stricter* than
+   the committed one (`/we4013`). 21 rows / 1,945 B at clean=100 with full block coverage -
+   99.3361%.
+2. **Move the 21 units into `src/lifted` and delete the `src/<area>` files** (update the ledger `file`
+   column and `runtime/cow/cow_wraps.c` registration, which is what names the human path today). That
+   removes the duplicate problem instead of creating it, and the confirm then runs for real. It is
+   also the ask-K direction applied to 21 more entries, and it makes the machine lane *count* units a
+   human wrote - which is precisely what the `hand` definition exists to keep out (tools/cow/status.py:813-823:
+   a row where the model reproduced what a human wrote is excluded *on purpose*). Doing it to make the
+   number go up would be laundering, so I will not do it unasked either.
+
+What did NOT change: the 21 are not booked, `cow/lift_proof_all.json` and its mtime are untouched,
+the ledger is untouched, no hashed file was edited, judge is still `bc154ee97832`,
+and the board still reads **gold 19998 / 3,117,969 B / 99.274%**. The committed lane was regression-
+checked after the prover change with three machine-lane golds graded through the normal path (no
+`COW_LIFT_SRC`, no `COW_LIFT_EXTRA_SRCS`): `10001000 45/45`, `10001070 22/22`, `100010a0 25/25`, all
+gold - so the `_cached_obj` refactor that `COW_LIFT_EXTRA_SRCS` rides on did not disturb the path
+that produces every verdict the board counts.
