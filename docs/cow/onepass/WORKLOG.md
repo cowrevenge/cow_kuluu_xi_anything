@@ -13900,3 +13900,53 @@ seven of its eleven files-of-record are not hashed.
 Verification: `git status --porcelain` clean (the temporary unit was removed by `git clean` in the `finally`
 and the run printed `git status after: (clean)`), judge `bc154ee97832`, `cow/lift_proof_all.json` untouched,
 no hashed file modified, no processes running.
+## 180. Two probes that came back empty, and the second one was empty because my instrument could not see it
+
+Follow-ups to the `blocks=0/0` finding, both read-only, both worth writing down because each closes a route
+somebody would otherwise spend a week on.
+
+**The coverage-reporting artifact is not currently costing gold at the first door.** `cowdiff.py:99 instrument()`
+seeds the site list with an `entry` pseudo-site, so a row in the harness's table cannot have a zero
+denominator - which made `blocks=0/0` on a well-comparing row a candidate for "demoted by the report, not the
+evidence", and potentially the cheapest gold in the tree. `build/demoted_by_report.py` asked the store for
+exactly that shape - not gold, `clean >= judge2.CLEAN_TARGET` (100), and coverage `None`/`0`:
+
+    records with clean >= 100 and EMPTY coverage (demoted by the report, not the evidence): 0 rows / 0 B
+
+So the defect is real (worklog 179's `10320a3b`: 4 wired sites in the rendered chunk, `0/0` in the record) but
+it is not, today, holding any row out of gold - because no row that reports empty coverage also reaches 100
+clean states. It stays a defect worth fixing on its own merits (a row *could* be demoted by it), not a payout.
+
+**The second door could not be assessed from the store, and I say that instead of concluding it is shut.**
+`judge2.tier` has a second way to be gold, built for rows the original never completes: `noret and clean == 0
+and cov[0] == cov[1] and samecrash >= GOLD_CLEAN`. That is precisely the shape of the `fail / no clean state`
+population (afault=2000: both sides fault on every state - 13 rows with units, 234 B, plus the bulk of the 40
+parked rows' 13,062 B), so if any of them were at `samecrash >= 100`, it would be sitting outside gold behind
+the same empty-coverage report.
+
+`build/second_door.py` looked for those fields and found none:
+
+    record fields present in the store: afault, asym, blocks, carried_from, clean, contract, depth, detail,
+                                        grade, judge, note, pass, raw, src, states, tier, verdict, why
+    records with clean==0 that carry a samecrash / noret field: 0 rows / 0 B
+
+Before writing that up as "the door is dead code", I checked where the fields come from. They are **not**
+produced by the store, and they are not absent from the judge: `judge2.py:1181`
+
+    _KV_RE = re.compile(r"\b(clean|afault|asym|judge|samecrash|noret)=(\d+)")
+
+pulls `samecrash` and `noret` off the live `COWDIFF PASS` line, and `cowdiff.c:4788` prints them
+(`printf(" samecrash=%u inconclusive=%u", run.crash, run.inconcl);`). They simply are not among the keys the
+verdict record persists. So the second door is **live at grade time and invisible in the ledger** - my probe
+could not see it because it read the wrong artifact, exactly the mistake pattern this loop keeps hitting (a
+field that is absent from a store is not a field that never existed).
+
+The consequence for the `no clean state` class is that it is still not priced, and the way to price it is not
+another store scan: it is to re-grade a handful of those rows and read the `samecrash=` value off the PASS line
+itself (`build/rawfail`-style: the row's existing chunk, no rebuild). If any come back `samecrash >= 100` with
+`noret`, that is a real door and ask C changes shape entirely; if they come back 0, the class is closed for a
+*demonstrated* reason rather than the inferential one in worklog 149. Either answer is worth having, and I did
+not want to leave the sheet holding a claim I could not have defended this morning.
+
+Nothing else: no unit written, no record booked, no hashed file touched, `git status` clean, judge
+`bc154ee97832`, board unchanged at **gold 19999 / 3,118,044 B / 99.277%**.
