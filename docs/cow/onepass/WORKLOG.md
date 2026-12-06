@@ -16054,3 +16054,101 @@ states, probe artifacts removed, `git status` empty, 0 orphan graders. Board unc
 **Kept rule:** `--states` on `lift_proof.py` is the knob, and a `states=` count that tracks it proves states
 ran - the same class of check as `afault` moving by exactly the number of states I added (worklog 206). Both
 are cheap, and both have now saved me from publishing a wrong mechanism.
+## 209. +350 B at last, from reading the gate instead of grinding: four seeds had been silently dead since they were written
+
+Seven turns of 0 B ended by opening the instrument rather than the row.
+
+### The defect
+
+`lift_proof.py:276-296` renders a row's pinned states into the chunk, but it drops an **entire state,
+silently**, unless every `--stub` target passes `_ok()`:
+
+```python
+def _ok(v):
+    t = int(v.split('=')[0], 16)
+    if t in listed or 0xC0DE0000 <= t < 0xC0DF0000:                 # row's rewrite list, or FAKE range
+        return True
+    return t in imps and int(v.split(',')[1], 16) == imps[t]        # IMPORT IAT SLOT + the judge's own pop
+if any(o == '--stub' and not _ok(v) for o, v in pairs):
+    continue                                                        # whole state discarded, no warning
+```
+
+The four IME seeds named the **thunk** the disassembly calls - `0x101aff50`, `0x102bc87c`, `0x102bc882`,
+`0x101aff60` - instead of the **IAT slot** the thunk jumps through. So `_ok` failed on every state, every
+state was discarded on every grade ever run, and the rows sat `silver` coverage-short while their own unit
+headers cited the seed as proof they exercised the branches.
+
+The tell that made it certain, not argued: grading `101b41f0` with **only the closed-path state** produced
+byte-identical `clean`, `afault` and `states` to grading it with **no pinned states at all**. An inert file.
+
+The two seeds in the tree that *do* book gold - `10245db0` (`0x103291c8`, `0x103290f8`) and `1000de80`
+(`0x1032913c`, `0x10329170`) - all name **slots**. Same rule, opposite outcome.
+
+### Why thunks cannot be legal here - and why that is correct, not a bug
+
+I chased this one step further rather than assuming. `pin_stub_list` returned `[]` even though
+`trivial_audit.body_index()` **does** have a 238-line body for `101b41f0` with 40 site lines and 5 calls. The
+filter is `judge2.py:895-897`:
+
+```python
+pop = callee_purge(index, c)
+if pop is not None and not touches_x87(index, c):
+    out.append((int(c, 16), pop))
+```
+
+A one-instruction `jmp dword ptr [slot]` thunk has no `ret` and therefore no purge, so `callee_purge` returns
+`None` and the thunk is excluded from the rewrite list **by design**. The sanctioned way to answer an import
+from a pinned state is the slot, with the judge's own pop - which is exactly the branch of `_ok` my fix uses.
+So this was **mis-authored seeds, not a broken tool**, and the fix is the intended usage.
+
+Thunk → slot (from the import directory via `pefile`, and the names are **IMM32.dll**, not the `user32!` the
+headers claim - corrected):
+
+| thunk | import | slot | pop |
+|---|---|---|---:|
+| `0x101aff50` | ImmGetContext | `0x10329070` | 4 |
+| `0x102bc87c` | ImmGetOpenStatus | `0x10329090` | 4 |
+| `0x102bc882` | ImmGetConversionStatus | `0x10329094` | 0xc |
+| `0x101aff60` | ImmReleaseContext | `0x10329074` | 8 |
+
+Only the target needed to change; the seeds' pops already matched the judge.
+
+### Result: the judge did the booking, not me
+
+`build/fix_ime_seed_slots.py <entry>` rewrites the targets and re-grades. All four came back gold at **full
+coverage**, each confirmed **STABLE x3** and booked through `lift_proof --rerun`, with the ledger path moved by
+`setstatus --file` as part of the dead-zone move into `src/lifted`:
+
+| row | B | before | after |
+|---|---:|---|---|
+| `101b41f0` | 104 | `silver 36/41` | **gold 41/41 clean=100 grade=exact** |
+| `101b40d0` | 98 | `silver 29/38` | **gold 38/38** |
+| `101b4140` | 82 | `silver 29/33` | **gold 33/33** |
+| `101b41a0` | 66 | `silver 19/26` | **gold 26/26** |
+
+This also retires the false "ask Q" reasoning I finally killed in 206 from the other side: these rows were
+never blocked by `g_pinned_imports` - they were blocked by their own stub targets. And the `ask N` "dead path"
+story I had for some of them was wrong too; the paths were reachable all along, the seed just never ran.
+
+**Board: 20,981 → 20,985 functions / 3,123,370 → 3,123,720 B / 99.446% → 99.457%.** `hand` bucket 9 rows →
+5 rows / 867 B.
+
+### The audit this leaves behind
+
+`build/audit_inert_seeds.py` now classifies all 122 seeds: **63 LIVE, 28 PARTIAL, 30 DEAD, 1 EMPTY**, with a
+control that refuses to print unless it flags `101b41f0`. Two honest caveats on that list:
+
+* **DEAD is an upper bound.** A stub naming a legitimate *internal* callee is legal only when
+  `callee_purge` can give it a pop; the audit cannot see each row's rewrite list without redoing that work,
+  so it counts such seeds as misses. The ones whose targets are import thunks (like these four) are the
+  genuinely fixable class.
+* **Several rows I booked gold earlier this session appear on it** (`102d8161`, `102d7ef1`, `102da1d8`,
+  `102da2b2`, `102d8be9`, `100dbe30`, `100dbe50`, `101b3f70`…), meaning **the seeds I authored for them were
+  inert and their gold came from the fuzz states alone.** Nothing is un-proven - the judge verified the bytes
+  on disk under the current judge, which is the only thing that ever counted - but the unit headers and my own
+  commit messages claiming the seeds did the work are not accurate, and I am recording that rather than
+  letting it stand.
+
+Next in this lane, by size: the remaining DEAD seeds whose stub targets are **import thunks** (same one-line
+fix), and the still-`fail: memory` geom pair `102d8019` 328 B / `102d7c47` 258 B, whose dead seeds stub
+`0x102d64b1` - an internal callee, so they need the `callee_purge` test to pass, not a slot remap.
