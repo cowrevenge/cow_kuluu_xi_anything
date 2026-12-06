@@ -15568,3 +15568,79 @@ territory (18 rows / 1,737 B recovered), and this worklog closes the one open qu
 * `build/bucket_rows.py` + `build/rec_read.py` together are the triage pair: the first names the rows in a
   bucket, the second shows whether a row is coverage-short or clean-short, which decides whether a seed
   could help at all (`afault=0, clean=2000` said "seedable" for `102e74df` - and cflow said otherwise).
+## 202. The parked bucket's "never judged" 20 rows are now judged: 0 B gained, and ask I grows by two
+
+Worklog 199-200 taught me that a `state_of == none` label can hide real bytes (27 rows / 1,737 B of dead-zone
+gold), so I pointed the same suspicion at the parked bucket instead of trusting its labels - especially since
+worklog 185's precedent said such labels are often worthless: 11 of the 12 rows carrying a
+`no clean state: the original completes on no generated input` park were gold within days, with nothing hashed.
+
+### Inventory first, CPU second
+
+`build/parked_rise_inventory.py` (new) splits the 38 parked rows by whether a **rise** candidate already sits
+on disk and whether it has ever been judged by the current judge. `rise.py` is the deterministic lifter - no
+server, no model, no cycle - so this is not ask A and needs no ruling:
+
+| | rows | B | meaning |
+|---|---:|---:|---|
+| A | 18 | 11,369 | already graded under judge `bc154ee97832` - the park is earned |
+| B | **20** | **1,681** | **a rise unit exists but NO record at all** - never judged |
+| C | 0 | 0 | never lifted deterministically at all |
+
+**C = 0 is itself the news:** every parked row already has a rise candidate somewhere in the tree (5-13 copies
+each across the staging dirs), so there is no un-lifted territory left for `rise` to attack. The script prints
+that as a control precisely because a uniform zero has fooled me four times this session.
+
+B was the hypothesis worth testing: 1,681 B with a candidate unit and no verdict, i.e. the cheapest gold in
+the repo if worklog 185's precedent held.
+
+### The grades: 20 rows, one outcome
+
+`build/book_rise.py <rows> --dir build/rise_park --states 200` (stage, grade, delete unless gold). All 12
+rows that were missing from `build/rise_park` I staged there first from `build/grab_out`, newest-wins.
+
+**18 of 20: `fail: no clean state`, `blocks=0/0`, `clean=0`, `afault=2000`, first mismatch at state 0** - side
+A faults on every single generated input:
+
+    10321379 1032181c 10321895 10321868 103218d6 102dbb3e 10128507 101c2ef9
+    102bc97e 102bcb20 10326e60 1032708c 10315ce7 1031ae50 1031b22b 10317251 102ef234 10320a3b
+
+**2 of 20 are different, and they are new information:**
+
+| row | tier | blocks | clean | afault | mismatch |
+|---|---|---|---:|---:|---|
+| `1031b616` (93 B) | `noisy` | 0/0 | 0 | **0** | 10x, state 0, `x1 image store=value A:1/# B:1/#`, contract `u32` |
+| `10319fc8` (84 B) | `noisy` | 0/0 | 0 | **0** | same shape |
+
+`afault=0` separates them from the other 18: **side A does not fault at all** - the row runs and our side
+disagrees on one image word. And `build/confirm.py --times 3` says **STABLE: noisy every time** for both, so
+despite the tier name they do *not* disagree with themselves. That is precisely the signature the sheet
+already uses for **ask I** ("the four `noisy` parks (all STABLE across 3 runs, so they do not disagree with
+themselves)... side A writes a `k32.c` static, side B reads it back"). So ask I's population grows from
+6 rows / 846 B to **8 rows / 1,023 B**.
+
+### Verdict on the hypothesis
+
+**The B class gained 0 B.** Worklog 185's precedent did not repeat, and the reason is visible in the data:
+those 12 rows were parked for a fact about the *original*, not about the lifter - `afault=2000` at state 0
+means no generated input ever lets the original complete, so there is no clean state to compare a draft
+against, whichever lane wrote the draft. That is what the park reason literally claims, and it is now verified
+under the current judge instead of inherited from a label.
+
+Two caveats I am carrying forward rather than hiding:
+
+* **`--states 200` did not bound these runs.** Every record says `states=0 afault=2000`, the same as the
+  default - the cap bounds the clean-state stream, not the 2000-state fuzz baseline. My "bounded probe" was
+  bounded in wall-clock only, and any future decision that depends on a state cap must be told that.
+* The 18 `no clean state` rows are graded on a rise unit **staged into `src/lifted` and then deleted**, so
+  the board never saw them and the tree stayed clean (`git status` empty at every step). No park row was
+  re-labelled or removed: the parks are still correct, and re-labelling them would let the conveyor spend
+  model asks on rows that cannot complete.
+
+### What this closes
+
+The parked bucket is now fully accounted for with current-judge evidence: 18 rows judged before + 20 judged
+today, **0 of them seedable or liftable without a ruling**. Combined with worklog 201 (every non-parked row
+has a named hashed cause), the grind's conclusion is unchanged and now complete: **the remaining 17,396 B is
+ask A (the user starts the cycle, 13,050 B) plus hashed-file asks I (now 1,023 B), C2/O, F (560 B), J/O, N,
+P, and Q (559 B).**
