@@ -10421,3 +10421,45 @@ curiosity. The right way is a scratch copy of the tree or the supervised run, wh
 
 Tree clean apart from the machinery commit, judge `bc154ee97832`, no orphan processes.
 Scoreboard: **19,994 gold / 3,117,683 B / 99.265%**, gap 23,083 B.
+## 117. 0x102f5979 books - and I was wrong to label it CPUID-gated yesterday
+
+**0x102f5979 (50 B) is gold**: `26/26 blocks, clean=100, states=100, afault=0, asym=0`, three identical
+grades, record src == file on disk. It came from re-lifting with the current rise (after `pushfd`/`popfd`
+and the callee-saved `cow_entry_fix` fix) + `mk_frame_seed --entries-only --stub-callees`, with no extra
+states at all.
+
+**That contradicts section 115**, which put it in the "unlocked by the EFLAGS shadow (hashed)" column. My
+evidence for that was a body scan saying it contains `pushfd`/`popfd` and no extended leaf - i.e. I inferred
+the blocker from which instructions appear, not from what the harness refuses. It grades gold today, so the
+ID-flag round trip is **not** on its critical path. Correction, with the class restated:
+
+| row | bytes | was claimed | actual |
+|---|---|---|---|
+| 1000d400 | 504 | EFLAGS shadow | still stands - the trace showed the ID probe at `1000d421` deciding the branch |
+| 102f5979 | 50 | EFLAGS shadow | **wrong - now gold** |
+| 102e74df | 56 | unreachable by design | unchanged, and see below |
+
+so the hashed EFLAGS ask is **504 B, not 554 B**. The lesson is the same one as section 113: an instruction
+present in the body is not the same as an instruction on the path that matters. Read the trace or the
+refusal, or say "suspected".
+
+Three things checked and closed this stretch, all cheap, all so nobody re-spends on them:
+
+- **`pushal`/`popal` is not worth a fix.** `102e74df`'s fresh lift now refuses with
+  `verbatim instruction on esp: pushal` - the same family as `pushfd` - and the recompiler's C
+  (`recomp/x86c.py:456-460`) plus `esp_of` give the same copy-the-precedent recipe. But the population is
+  **one non-gold row** (`102e74df`, 56 B) and one gold row, and that row's last 6 sites sit behind the
+  extended-CPUID leaf the harness deliberately does not report (section 115). A `pushal` handler would buy
+  effectively nothing. Skipped on measurement, not on instinct.
+- **The budget machinery is already coherent**, so the row-budget question really is the user's.
+  `g_stretch` (cowdiff.c:3517) arms the 3x budget only when `g_clean_target && !r.mismatches && r.clean &&
+  r.clean < g_clean_target && cov_complete()` - i.e. precisely for "every site reached, just needs more
+  clean states". A row that times out for any other reason is not being withheld a legitimate stretch; it
+  has a mismatch or incomplete coverage, and raising `judge2.ROW_CPU_SECS` (a hashed file) is a policy
+  change, not a bug fix.
+- **Re-lifted the other two named cheap rows with the current rise; nothing moved.** `100e5fc0` stays
+  `weak 8/12, clean=1371` (no startable block owns its 4 sites) and `1031b269` stays `silver 45/58,
+  clean=2074` (that single corpus state on `st0`). Both candidates reverted; only the booked row's files are
+  modified.
+
+Scoreboard: **19,995 gold / 3,117,733 B / 99.267%**, gap 23,033 B.
