@@ -10366,3 +10366,58 @@ So the actionable part of the class is the EFLAGS shadow (bit 21 / the ID flag r
 
 Tree clean, no untracked candidates, judge `bc154ee97832`, no orphan processes. No gold this stretch:
 **19,993 / 3,117,113 B / 99.247%**, gap 23,653 B.
+## 116. The callee-saved `cow_entry_fix` bug: 570 B, and what it cost to trust the patch
+
+**0x102e84df (570 B) is gold** - `224/224 blocks, clean=100, asym=0`, three identical grades, record src ==
+file on disk (bccd5d519). The biggest row outside the gated classes, and it fell to the same pattern as
+`pushfd`: a rise branch that does half the job, fixed by copying the branch above it.
+
+How it was hiding. The row sat at `weak 30/224 blocks, clean=899` - it *passed* the fuzz corpus, so nothing
+looked wrong. It only broke the moment a state started at one of the row's **own** startable blocks:
+
+    COWDIFF FAIL 102e84df 3 mismatch(es), first at state 0 (callee-saved register)
+      reg=ebx 00000000/daf63419  esp=00cc37e0/00cc37e0  clean=817
+
+The mechanism (`build/patch_rise_fix_locals.py`, which was already written and waiting from an earlier
+bisect onto block `0x102e8511`): `cow_entry_fix` made the **guest** hold the constant the unit assumes there
+(`g->edi = 0u;`), so side A starts with 0 - but the unit's own C local `edi` was initialised from `g->edi`
+*before* the fix ran and nothing on the block-entry path wrote it again. At the end `REGS_STORE` reports
+`g->edi = edi`, and the harness compares callee-saved registers **with no dead allowance**
+(`saved_differ`, cowdiff.c:3832/3954), so the unit returned a register it never touched. The lifter already
+does both halves one branch up (rise.py:6101-6103, for registers named by the registers themselves); the
+"the unit assumes a constant here" branch at 6109 did only the guest half. The patch makes it do both for
+`ebx, esi, edi, ebp`.
+
+Coverage came from `seek`, which had to be run properly: `build/seek_reached.py` wrote the 194 unreached
+sites, `seek --out build/seek_out` (my `--out` went elsewhere and `merge_seek` silently reported "no seek
+output" - **`merge_seek` reads `build/seek_out`, full stop**), and the merged 32 states plus the fixed unit
+produced 224/224. The row had **no committed seed** at all before; the seek states are now its proof.
+
+**Trusting the patch took a second, different comparison.** My first blast check re-lifted gold units and
+diffed against the files on disk, and reported `0 identical, 8 differ` - which was **worthless**, because
+booked units carry adopted symbol names (`ZoneSetUp_Fv`, not `cow_fn_10094190`) and other post-processing,
+so every unit differs whatever the lifter does. The only sound comparison isolates the patch: lift the same
+deterministic sample twice, once with and once without (`build/fl_dump.py <dir>` / `--compare`).
+
+That says the patch changes emitted text for **8/8 sampled** gold units, in **807** units that set a
+callee-saved guest register in `cow_entry_fix` - exactly the added assignments it intends:
+
+    without: (void)sp0;                                without: case 0x1029d78du: ... esi = g->esi; goto
+    with   : g->ebx = 0u;                              with   : case 0x1029d78du: ... esi = g->esi; edi = ...
+
+Why it is safe to keep, and the limits of that argument:
+
+- the relift station re-lifts **non-gold rows only**, so no booked unit's file is rewritten and no gold
+  record goes stale from this - the same position I accepted for the tail-call change (1,044 units) and for
+  `pushfd` (3 units);
+- the added assignment writes the local the value the guest was just **forced** to hold, which is what the
+  unit's own code assumes at that block - it cannot make an agreeing unit disagree;
+- if a forced full relift ever did produce a worse unit, the station is monotone and keeps the better text.
+
+What is *not* done, and should be before a full relift is trusted: an **actual re-grade** of a sample of
+those 807 with the patch applied. I did not do it, because grading a re-lifted unit in place would overwrite
+a gold record whose `src` then no longer matches the committed file - polluting the ledger to satisfy
+curiosity. The right way is a scratch copy of the tree or the supervised run, which is the user's call.
+
+Tree clean apart from the machinery commit, judge `bc154ee97832`, no orphan processes.
+Scoreboard: **19,994 gold / 3,117,683 B / 99.265%**, gap 23,083 B.
