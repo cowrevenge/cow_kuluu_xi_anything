@@ -12431,3 +12431,50 @@ end of the byte distribution (where a reversal would cost the most) and found no
 is a background audit beside the cycle, not a claim.
 
 Nothing tracked changed except this section: `build/` scratch only, judge `bc154ee97832`, `git status` clean.
+## 155. Where the number is thin: 89.7% of booked gold rows rest on exactly the 100-clean bar - and the 8 biggest of them survive the full corpus
+
+No gold (`gold 19998 (+0) 99.274% bytes moved: 0 B`). This is the fact the percentage should be quoted with, plus
+the evidence that it is not a weakness in practice.
+
+**Why "gold" hides a range.** `GOLD_CLEAN = 100` is the bar, and `judge2.py:53` + `cowdiff.c:4179` let a row that
+has covered every site **stop early** at 100 agreeing states. So a booked `gold` can rest on 100 inputs or on
+3,000 and the scoreboard prints the same word. `build/gold_margin.py` (new) buckets every booked gold row by the
+`clean` its record carries:
+
+    booked gold rows: 19,998 / 3,117,969 B
+      ON THE BAR (clean == 100 exactly)   17,944 rows   2,264,239 B
+      101-150                                459 rows     155,153 B
+      151-500                              1,044 rows     412,680 B
+      501-2000                               508 rows     240,935 B
+      > 2000 (deep)                           18 rows      43,844 B
+
+**So 89.7% of the gold rows, and 72.6% of the gold bytes, are resting on exactly 100 agreeing inputs.** That is
+not a defect - it is the policy doing its job (once every site is covered and 100 states agree on both sides, more
+states cost time and change nothing) - but it *is* the honest shape of the number, and it is the pool where a
+state-dependent tier like 1031b269's (worklog 134) would hide. Nobody has said this out loud in the 150-odd
+worklogs, so it is written down.
+
+**The 8 biggest thin rows were then stress-run over the full corpus** (`build/gold_stress.py`, `--clean 0`, 4005
+states - the early stop removed, so the whole input stream is actually fed):
+
+    10222bf0   9458 B  clean 100  -> 4005   17/17      gold      <-- booked on 100 states; all 4005 agree
+    1017de20  13056 B  clean 100  -> 1008   3483/3483  gold
+    10171930   8286 B  clean 100  ->  898   1783/1783  gold
+    1001ee60   7486 B  clean 100  -> 1119   2034/2034  gold
+    100c63d0   7763 B  clean 100  ->  868   2091/2091  gold
+    1009b550   6454 B  clean 100  -> 2644   1712/1712  gold
+    1002f1d0   6098 B  clean 100  ->  960   1887/1887  gold
+    100311a0   5881 B  clean 100  ->  949   1849/1849  gold
+
+**0 of 8 left gold.** The standout is `10222bf0`: its record says `states=100` - the whole proof was 100 inputs -
+and under the full corpus **every one of 4005 states agreed**, with coverage still 17/17. That is the answer to
+"what if the bar is thin": the rows that stop at the bar are stopping because they have nothing left to disagree
+about, not because the disagreeing input had not been drawn yet.
+
+**Cumulative integrity position** (sections 154 and 155 together): **19 distinct booked gold rows / 175,813 B =
+5.6% of the denominator stress-tested, 19 of 19 hold**, chosen as the six biggest conversions plus a random draw
+plus the eight biggest thin ones. Still not a proof of the whole population - a full sweep is ~20k rows x ~60 s at
+these sizes, which is a supervised background audit, and the honest framing remains: ask A starts the line, and a
+stress sweep can run beside it.
+
+Nothing tracked changed beyond this section; `build/` scratch only, `git status` clean, judge `bc154ee97832`.

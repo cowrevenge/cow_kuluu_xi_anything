@@ -1,10 +1,11 @@
 # What is left between 99.274% and 100% - a decision sheet
 
-`gold 19996 functions / 3,117,954 B / 99.274% of 3,140,766 B` (judge `bc154ee97832`, counted by
+`gold 19998 functions / 3,117,969 B / 99.274% of 3,140,766 B` (judge `bc154ee97832`, counted by
 `build/proven_c.py`, re-verified in both directions this session: `build/gold_sample_audit.py` re-grades booked
-gold and it reproduces; `build/recency_sweep.py` re-graded 24 non-gold records and none of them was a stale win).
+gold and it reproduces; `build/recency_sweep.py` re-graded 24 non-gold records and none of them was a stale win;
+`build/gold_stress.py` re-runs booked gold over the full corpus - 19 rows / 175,813 B, 19/19 hold).
 
-**The gap is 22,812 B and none of it is un-investigated.** Every row below has been lifted, seeded, graded or
+**The gap is 22,797 B and none of it is un-investigated.** Every row below has been lifted, seeded, graded or
 read, and has a named reason. What separates the remaining bytes from gold is a small number of decisions, not
 effort. Each one lists the exact change, what it books, the evidence, and the risk.
 
@@ -57,12 +58,15 @@ effort. Each one lists the exact change, what it books, the evidence, and the ri
 - **The no-unit pile is fully worked** - but the sentence needs its number: the scoreboard's `parked (no unit)`
   bucket is **40 rows / 13,062 B**, and every one of them has now been lifted, seeded and graded, or read
   (worklog 131, 134, 141, 146). The older "20 rows / 11,381 B" was one slice of it, not the total.
-- **The gold number is now stress-tested on 11 rows / 111,331 B (3.5% of the denominator), 11/11 hold.**
-  `build/gold_stress.py` re-runs a booked gold row over the full corpus and the tier survives. Two traps it
-  documents: **a stress run must pass `--clean 0`** (`judge2.py:98` gives every row `--clean 100` and
-  `cowdiff.c:4179` stops a fully-covered row early, so re-running at 4005 states prints *identical* numbers and
-  proves nothing), and **`judge2.parse_line()` returns no `tier`** - call `judge2.tier(res)`, or you will
-  "discover" that the three biggest conversions in the repo fell out of gold (worklog 154).
+- **The gold number is stress-tested on 19 rows / 175,813 B (5.6% of the denominator), 19/19 hold - and know what
+  "gold" is resting on.** `build/gold_margin.py`: **89.7% of booked gold rows (17,944 of 19,998) and 72.6% of gold
+  bytes agree on exactly `GOLD_CLEAN = 100` inputs**, because `judge2.py:53` + `cowdiff.c:4179` let a row that has
+  covered every site **stop early at 100**. So one word covers 100 inputs or 3,000; quote the percentage knowing
+  that. The eight biggest thin rows were then re-run with the stop removed - `10222bf0`, booked on 100 states,
+  agreed on **all 4005** (worklog 155). Two traps `build/gold_stress.py` documents: **a stress run must pass
+  `--clean 0`** (otherwise a covered row stops at the same state and prints *identical* numbers, which looks
+  reassuring and proves nothing), and **`judge2.parse_line()` returns no `tier`** - call `judge2.tier(res)`, or you
+  will "discover" that the three biggest conversions in the repo fell out of gold (worklog 154).
 - **The `dead` and thunk classes hold nothing back.** `build/dead_gold.py`: **thunk** (313 rows / 1,606 B) has
   **zero** gold records; **dead** (701 rows / 3,101 B) has **388 gold records / 1,495 B** sitting outside the
   denominator - and they are correctly excluded. Their note claims a full-image scan of *rel32 call **and jmp**
