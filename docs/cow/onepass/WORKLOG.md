@@ -10834,3 +10834,75 @@ from a fresh lift with the standard recipe (rise lift + `mk_frame_seed --entries
 10321bf1 is the one to come back to: 2,205 clean states and a single divergent store, which is a specific
 missing write, not a broken function. The two `memory` rows are each their own arithmetic bug - different
 addresses, different deltas - so there is no shared lifter defect to fix once.
+## 125. What is actually left: two rows proved unreachable-by-design, one row proved one-store-from-gold, and the work list with its evidence
+
+No gold this turn (`gold 19996 (+0) 99.274%`). What it bought is that four rows now have a *proved* reason
+instead of a guess, and the remaining gap is a list where every line says what would have to change.
+
+**100e5fc0 (44 B, weak 8/12, clean=1329) - unreachable by design, and I can name the instruction.** It is a
+null-initialiser:
+
+    100e5fc0: mov ecx, dword ptr [0x104dfd98]      ; the game-state pointer
+    100e5fc6: xor eax, eax
+    100e5fc8: cmp ecx, eax
+    100e5fca: jne 0x100e5fe9                        ; non-null: skip everything (the game always does this)
+    100e5fcc: mov byte ptr [0x2cf48], al            ; the unreached block STARTS two instructions later
+    100e5fd1: mov ecx, dword ptr [0x104dfd98]
+    100e5fd7: mov byte ptr [ecx + 0x2cf49], al
+    100e5fdd: mov edx, dword ptr [0x104dfd98]
+    100e5fe3: mov byte ptr [edx + 0x2cf4a], al
+    100e5fe9: mov al, 1 / ret
+
+`COWDIFF UNREACHED` names exactly those four sites. To reach them a state must pin `[0x104dfd98] = 0` - a
+pin the seed grammar can express (cowdiff.c:2351 takes a bare number as well as a region token) - and then
+the state must *survive* `mov byte ptr [0x2cf48], al`, an **absolute store to guest address 0x2cf48**. The
+tracked regions are built by `regions_from_committed()` which scans **from 0x00100000** (cowdiff.c:2132);
+nothing below 1 MB is ever committed, so that store faults on both sides, the state is a same-crash, and the
+block is never entered. `cover_weak --passes 2` confirmed it from the other side: "no startable block owns
+any unreached site". So this is not a state I have not written yet, it is a state no seed can make run.
+Same category as the null-jump rows (122) and the CPUID-feature-gated sites (115).
+
+There is a harness change that would make it reachable - commit and track a low page so a null-derived
+pointer writes instead of faulting - and I am **not** proposing it as cheap: today a null-path state is a
+same-crash, and a writable low page turns that class into silent writes, which can only change behaviour for
+rows that currently agree by faulting. It is a hashed ask (cowdiff.c) with a blast radius I cannot bound
+from here.
+
+**10321bf1 (306 B) is the closest thing to gold in the whole pile, and it is not this unit's bug.** From a
+fresh rise lift: `noisy memory`, **clean=2205 with exactly ONE mismatching state** (36). The line is
+
+    @005c0010 00000002/00000000  other  store=missing  A:1/00000002 B:0/00000000
+
+Side A stored 2 once at guest address 0x005c0010 (region class "other" - a heap-metadata word outside the
+snapshotted set), side B stored there zero times. `COWDIFF_TRACE_STATE=36` shows side A walking every block
+of the function through to `ret`, so the unit is not stuck on a branch: this function contains **no register
+-store of 2 at all** (its only store of 2 is the absolute `mov dword ptr [0x109b29d4], 2` at 0x10321c30,
+which the unit does emit). The missing write is made by a CALLEE - the function is
+`if (g_state) return; ... call 10312fd6 (alloc); call 103169e0 (copy); call [0x103292d8] (free)`, and the
+allocator's bookkeeping is what lives at 0x5c0010. All three image callees are **gold** (checked: 10312fd6,
+10312eed, 103169e0), so this is the allocator's behaviour depending on heap history, blamed on the caller.
+One state, one word. I stopped rather than spend the turn: fixing it means a heap-state difference, not a
+lift defect in this row.
+
+**The provenance pile is now measured, not assumed.** `not_rise` says 13 rows / 825 B are not rise products;
+`nr_promote` (fresh rise lift + `mk_frame_seed --entries-only --stub-callees` + `entry_frame_states --count 6`)
+took the six `1026xxxx`/`10265xxx` ones (13 B and 10 B each) and all six still read `fail no clean state` -
+they are the thunk/adjustor family, and the standard recipe is spent on them. `tier_rows fail` shows why the
+rest will not fall either: **the overwhelming majority of the fail rows have `seed=False`** - 100acea0,
+10071e90, 102ef267, 10317730, 1020f210, 10311570, 1021e360/320, 10260c90/ca0/cb0, 10265900/910/920 - they run
+on the fuzz corpus alone, and where a seed was tried by promotion they still do not start a clean state.
+
+**The work list, with what each line is waiting for** (from `tier_rows weak silver fail`):
+
+| row | B | state | waiting on |
+|---|---|---|---|
+| 100575a0 | 1,423 | weak 280/429, clean=32 | the row/state budget (clean=201 was demonstrated at a raised budget, which is not bookable) |
+| 102cc6d0 | 604 | fail memory, clean=21 | A stored fffffff8 at 00994978, B ffffffff7 - its own arithmetic bug |
+| 1019fb10 | 565 | fail no clean state (fresh lift) | side B out-runs side A; the unit's two `while (ecx) wr32(...)` rep-stosd/movsd loops are the suspects - the same shape exists in hundreds of gold units, so it is a large-ecx case, not a bad loop |
+| 102cea40 | 450 | fail memory, clean=18 | its own arithmetic bug (different address, different delta from 102cc6d0: no shared defect) |
+| 1000d400 | 504 | weak 29/170, clean=1430 | the EFLAGS ID bit (hashed ask) |
+| 1031b269 | 163 | silver 45/58, clean=2445 | the x87 st0 class - declined on risk |
+| 102e74df | 56 | silver 20/26, clean=2000 | CPUID extended leaf - must stay unreachable or gold becomes machine-dependent |
+| 100e5fc0 | 44 | weak 8/12, clean=1329 | **proved unreachable**: an absolute store to 0x2cf48, below the region floor |
+
+Everything above that is the hashed asks and the relift, which are the user's calls.
