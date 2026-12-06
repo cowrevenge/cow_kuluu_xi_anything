@@ -13699,3 +13699,59 @@ rows that stop being mysterious, not a vague "reproducible world".
 Nothing else moved. No hashed file was edited (`k32.c` and `kobj.c` were only read), no park was rewritten,
 `rise` output and all scratch trees were removed after the measurement, and the only content change is the one
 committed unit.
+## 177. Ask M landed with a proof that cost no build, and the two `hang` rows turned out to be gradeable - which changes what ask G is worth
+
+**Ask M is done, not queued.** `tools/cow/build_check.ps1` now runs `tools/cow/cow_adapter_dupes.py` after the
+`python` resolution and before the build lock (commit a8a35f17c). The checker has existed since a2e1e43f3, with
+the allow list from 6dd50f1a7 so it fails closed on *new* clashes only - but it had no caller, so the class
+proved in worklog 163 (five entries with two external `cow_adapter_<hex>` definitions, which makes the next
+whole-image build die in `link.exe` on `LNK2005`) was guarded only by somebody remembering to run a script.
+
+It is gated on `$TargetList -contains 'boot64'`, and the reason is the loop, not laziness: the script's own
+header says the loop calls it *as a per-unit precheck*, so an unconditional scan adds 3.8 s to every call and
+hours to a pass - while the defect can only surface in the whole-image link (21,514 objects into
+`boot64.exe`). `host` and `difftest` never link that object set, so they cannot fail this way and must not be
+slowed or blocked for it.
+
+And "prove a build-path edit needs a real build" turned out to be false. `build/verify_ask_M.ps1` does it in
+seconds, five assertions:
+
+    1. parse errors in build_check.ps1: 0                    (language parser, not execution)
+    2. guard block: 25 lines, 1 invocation line(s)
+    3. targets host,difftest -> exit 0                       (the checker must not even run)
+    4. targets boot64, real checker on today's tree -> exit 0
+    5. stubbed checker -> exit 1 with the LNK2005 message, after asserting that EXACTLY the invocation line
+       differs from the shipped block (2 lines in Compare-Object = the one line)
+
+Assertion 5 is the one that matters and the one that is easy to fake: a guard that cannot fail closed is a
+comment. The stub replaces only the invocation, and the test refuses to run if anything else differs.
+
+**The `hang` rows answer if you do not ask them to hang.** The two rows in proven_c's `hang` bucket
+(`10306a9d` 824 B, `10109180` 30 B = 854 B) carry the harness's own surrender - *"run alone; silent for 135s
+(parked in a host call or a register-only loop - no in-process budget can reach it)"* - and I have been
+treating that as a wall that only ask G can move. It is a wall only at the default state count. `--states` is
+an existing, unhashed knob, so:
+
+    --states 1     -> both rows ANSWER in 6 s:  fail `no clean state`, clean=0 afault=1, blocks=0/0
+    --states 1000  -> both rows hang:  814 s, then `hang` again
+
+So the spin is not at state 0 - it lives somewhere in states 2..1000, and below it these functions compare
+normally. That is worth writing down for two reasons. First, it retires a sentence: the `hang` rows are not
+"unkillable", they are killable by *not reaching* the state that kills. Second, it puts the real price on the
+grind-and-bisect route: gold would need three things at once - a state cap below the hanging state, at least
+100 clean states inside that cap (the one state it does get is an all-zero degenerate that faults on both
+sides), and complete block coverage. Each bisect probe is 2-13 minutes of wall clock to test one of the three.
+That is shoving CPU at a question with maybe a one-in-eight chance, so I stopped at the measurement, per the
+standing instruction.
+
+The finding also sharpens **ask G's pitch**, which is the honest way to use it. With a back-edge budget
+(`build/patch_ask_G_yield.py`, one hashed file, written, anchored, compile-proved, env-gated on
+`COW_G_SAFEPOINT`), these rows would not need a cap chosen by bisection at all: they would run the full 2,000
+state budget and have the spinning state end by itself - *"Running out of time is not a disagreement"*
+(`cowdiff.c:899-913`) already says that is the intended behaviour; it just has no caller on a loop that
+touches no memory. Ask G does not promise 854 B of gold. It promises that the 854 B can be asked properly,
+once, instead of by coin-flip.
+
+Nothing else moved. Board still **gold 19999 / 3,118,044 B / 99.277%**, judge `bc154ee97832`, no hashed file
+touched, no proof record written (the two probes went to `build/hangcap.json`, since removed), no process left
+running, and the tree is clean.
