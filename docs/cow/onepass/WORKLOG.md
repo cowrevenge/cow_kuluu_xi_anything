@@ -13115,3 +13115,50 @@ timed-out grade were killed by command line, and the unrelated `C:\Strata` pytho
 not a grind. ~14 KB of the 22,797 B gap sits behind hashed files (B, E, G, C2, D, F, J), 2,804 B behind a
 denominator ruling on generated shapes (L), 2,462 B behind your own units (H), 455 B behind ask K's link fix, and
 169 B behind bodies with no owner. Nothing left is a row I can win by trying harder.
+## 167. The whole 22,797 B gap now sits in one table, and it says ask A is worth 1,054 B - not the 10,448 B the sheet quoted
+
+`gold 19998 (+0) 99.274% bytes moved: 0 B`. Zero again, and I am not going to dress that up. What this turn
+produced is the thing the sheet did not have: **one arithmetic view of the entire remaining distance**, with each
+row assigned to the single ask that blocks it.
+
+`build/unlock_map.py` walks `conveyor.load_functions()`, drops the rows proven_c counts as gold, and files every
+other row under one ask. Rows with their own evidence are pinned by that evidence rather than by a park-reason
+string (`100575a0`->C2, `1000d400`->F, `100e5fc0`->I, `1031b269`/`1031de3a`->J, `10315136`->X, `10307b3c`->B, the
+five duplicates->K). **The column sums to 22,797 B - proven_c's gap exactly**, which is the check that makes it a
+map and not a list of opinions.
+
+| ask | B | rows | character |
+|---|---|---|---|
+| B | **9,932** | 9 | a **door**, not a payout - the side-B timeout trace; 44% of the whole gap is `timeout`/`hang` rows where the harness goes silent exactly where it would help |
+| H | 2,954 | 27 | bookkeeping on your units |
+| L | 2,804 | 943 | a **ruling**: generated compiler shapes sitting in the denominator; +0.0887 pp for zero new proof |
+| X | 2,663 | 45 | closed classes (laid-world `no clean state`, no-owner bodies, `int3`, sub-1MB store, CPUID, x87 NaN) |
+| C2 | 1,423 | 1 | one row, `100575a0`, already at `clean=183` |
+| A | **1,054** | 2 | what the model lane can actually win |
+| F | 504 | 1 | one row, EFLAGS ID bit |
+| C | 496 | 4 | a door for the `noisy` parks |
+| K | 455 | 5 | **0 B** - the next whole-image link |
+| J | 468 | 2 | two rows, the `fstsw` PE bit |
+| I | 44 | 1 | one row, region-`other` word |
+
+**Two numbers on the sheet were wrong, and this is the correction.**
+
+1. **Ask A: 1,054 B, not 10,448 B.** The 10,448 figure came from `build/parked_reasons.py` counting eleven
+   `retry-eligible` parks as the model's to win. Over worklogs 165-167 I took those eleven one at a time to the
+   deterministic lifter and the judge, and all eleven are now accounted for: **seven are the harness's clock**
+   (ask B: `101c4d80`, `102480e0`, `10247960`, `100d8520`, `102a2740`, `10281850`, `10307b3c`), **one is the
+   hashed `fstsw` gate** (`1031de3a`, ask J), **one is really `no clean state`** (`10315136`, X), and **two remain
+   for the model** - and both of those are `fail: memory` store defects (`102cc6d0` 604, `102cea40` 450) where a
+   re-ask is a coin-flip. **Starting the cycle is not the big lever this sheet has been implying; ask B is.**
+2. **Ask H: 2,954 B / 27 rows, not 6,213 B / 975.** The blended hand figure included the 943 tabled shapes (L) and
+   the no-owner rows (X), and `build/verify_ask_H.py` shows none of the 32 named human units carries a verdict
+   for the file on disk.
+
+**What I would do with your yes, in order:** B (it unblocks 44% of the gap for diagnosis, and today nobody can
+even tell you *where* those nine rows stop), then L (free 0.089 pp, no proof involved), then C2 (1,423 B, one
+row, the cheapest real payout per unit of risk), then K (0 B but it stops the next whole-image build from
+failing). A goes last of those, because it is now known to be the smallest of them.
+
+Housekeeping: `git status` shows only the two documents; the instrument is `build/unlock_map.py` (read-only, no
+exe, no writes); judge `bc154ee97832`; nothing launched; nothing hashed touched; no unit, seed, ledger, table or
+proof record modified.

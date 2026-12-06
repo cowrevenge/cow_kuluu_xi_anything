@@ -9,6 +9,32 @@ gold and it reproduces; `build/recency_sweep.py` re-graded 24 non-gold records a
 read, and has a named reason. What separates the remaining bytes from gold is a small number of decisions, not
 effort. Each one lists the exact change, what it books, the evidence, and the risk.
 
+## 0. What one decision actually buys - recomputed from the tree today
+
+`build/unlock_map.py` walks every non-gold row in `conveyor.load_functions()` and assigns each to the single ask
+that stands between it and gold; individually-evidenced rows are pinned by their own finding, not by a reason
+string. **The column sums to proven_c's gap exactly (22,797 B)**, so this is the whole remaining distance, not a
+selection from it.
+
+| ask | bytes | rows | what it takes | is that bytes, or the door to them? |
+|---|---|---|---|---|
+| **B** | **9,932** | 9 | hashed: `cowdiff.c` side-B timeout trace | **a door, not a payout.** Every row here is `timeout`/`hang`: the row's clock ends inside our side and the harness prints nothing about where it stopped. The trace makes them diagnosable, not fixed. Biggest bucket in the repo - and `10307b3c` proves it is not the model's fault: the lifter's own 35,557-byte unit still returns `timeout blocks=0/0 clean=0` (worklog 166). |
+| **H** | 2,954 | 27 | your hand units | bookkeeping. `build/verify_ask_H.py`: **0 of 32** named human units match their own record's `src` sha, so this is "accept the ledger's word" or "re-grade the human files" - not both. (Not the 6,213 B the sheet quoted: 2,804 B of that was the tabled shapes, below.) |
+| **L** | 2,804 | 943 | denominator ruling | **99.2742% -> 99.3629% for zero new proof.** `status.py:813-823` is the repo's own ruling that these are `a compiler shape, not a function somebody wrote`, kept out of `done` - yet they still sit in the denominator as not-gold. |
+| **X** | 2,663 | 45 | nothing - closed classes | proved unreachable or declined: `no clean state` against a laid world (321 laid states, 321 side-A faults, worklog 149), no-owner bodies, `int3` stubs, sub-1MB stores, the CPUID extended leaf, the x87 NaN family (it has already cost two proven units to chase). |
+| **C2** | 1,423 | 1 | hashed: the mirror of `cowdiff.c:3798` | a real payout, one row: `100575a0`, already sitting at `clean=183`. |
+| **A** | **1,054** | 2 | start the cycle (model lane writes the unit) | what the model can actually win - **not the 10,448 B this sheet quoted for ask A.** Worklogs 165/166 tested the eleven retry-eligible parks by hand with the deterministic lifter and moved them to B, J and X; two remain (`102cc6d0` 604 B, `102cea40` 450 B) and both are `fail: memory` store defects, where a re-ask may or may not help. |
+| **F** | 504 | 1 | hashed: EFLAGS ID bit (`guest.h`) | `1000d400` - its `pushfd/popfd; xor 0x200000` probe can only take one branch today. |
+| **C** | 496 | 4 | hashed: samecrash/btrace on the FAIL path | a door for the four `noisy` parks (the harness disagrees with itself on them). |
+| **K** | 455 | 5 | remove the 5 duplicate machine copies | **0 B booked** - it fixes the *next* whole-image link (prospective and certain, worklog 166). |
+| **J** | 468 | 2 | hashed: `fstsw` PE bit (`guest.h`) | `1031de3a` 305 + `1031b269` 163. Both are gated on a branch that reads a bit the harness never sets, so no seed can reach it (worklog 161). |
+| **I** | 44 | 1 | hashed: reproducible world | `100e5fc0` - the region-`other` word at `0x104dfd98`, behind a sub-1MB store. |
+
+**Read it this way.** The two figures worth acting on are **B** (44% of the gap is one bucket nobody can
+currently diagnose, because the harness goes silent exactly where it matters) and **L** (2,804 B that is already
+proved and only needs a ruling on what the denominator means). The model lane - ask A, the thing that has been
+"not running" - is worth **1,054 B**, not 10 KB: I measured it rather than quoting the park file.
+
 ## 1. Decisions only you can make
 
 | # | the change | books | evidence | risk |
