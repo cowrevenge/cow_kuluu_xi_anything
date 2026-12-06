@@ -10985,3 +10985,53 @@ addresses** at the displacement the code dereferences - correct for a field that
 that is *called*, which is why a called field lands in the arena and faults. The seed grammar already has a
 per-state `on_call` / `--pin-call` key (cowdiff.py:638) whose semantics I have not read; that, not a new
 harness feature, is the first thing to check before hand-writing 100 such states.
+## 127. The callable-field seed, tried four rounds deep on 0x102ef267 - and the wall it hits
+
+No gold (`gold 19996 (+0) 99.274%`). This turn spent itself testing last turn's loaded idea to a conclusion
+instead of leaving it as a lead, and the conclusion is worth having: **the `fail no clean state` family is not
+seedable one field at a time.** Recorded with the four rounds, because each round's failure is the reason the
+next round's state looked the way it did.
+
+**What was built.** `build/callable_seed.py` writes states that give a row's object argument a *real callable
+field*: `--arg 0 --obj-off 0x2000 --field 0x40 --ret 0x100035a0 --fill 0x200 --count 120`, where `--ret` comes
+from `build/find_ret_entry.py` (1,858 metadata functions of 8 B or fewer; the smallest are a single `ret`). The
+seed grammar resolves the code pointer as `&image+0x35a0` so the base is the harness's, not mine.
+
+**Round 0 (the first idea, and why it was half right).** 120 states, arg0 = `@heap+0x2000`, only `+0x40` laid
+as the `ret`. Every state still faulted; `COWDIFF_PINS=1` gave `PINSTATE ... afault bad=00000008` and
+`PINFIX ... mem=009b2010 span=c` - **the harness names the exact word that held the bad pointer**, which makes
+this loop cheap to run if anyone ever wants to run it. `0x9b2010` is object+0x10: another field, read as a
+pointer, dereferenced at `[0+8]`.
+
+**Round 1 (self-similar fill).** Every field 0..0x200 laid as `&heap+0x2000`, the way `build/forest.py`'s
+object works for a row whose fields are *read*. Wrong here: the new fault was
+`[recomp] FATAL at 009b2000: indirect call/jump to an address with no translation` - a `call [obj+k]` jumped
+**into the object**, because a self-pointer is exactly the wrong value for a field that is called. (Ordering
+trap found on the way: a fill entry and the field entry landing on the same four bytes is decided by
+application order, so the called field has to be excluded from the fill, not appended after it.)
+
+**Round 2 (every field = the `ret`).** Now the field is demonstrably loaded - `PINSTATE ... eax=100035a0` - so
+the mechanism works, and the callee that was the whole reason for the exercise is no longer the problem. The
+next fault is `bad=57575750`, which is the heap's own **`WVWV` uninitialised-page pattern** (`0x57575757` minus
+the displacement): a callee further down reads a pointer out of heap my fill does not cover - a structure the
+*game* would have initialised at startup, several levels below the row.
+
+**The wall, stated precisely.** 0x102ef267 is a 37-byte wrapper whose callees are
+`102ef17e` (gold, scans a string at `arg0+0x10c` and writes through a pointer field at `arg0+0x10`),
+`102ef234` (has no unit at all, and does `mov esi,[esp+8]; mov eax,[esi+0x40]; test eax,eax; call eax`, then
+`push 1; push esi; call 0x103161a8`), and `0x103161a8` (a CRT free-family routine handed my object as its
+block). Each field I make correct exposes the next field the callee trusts. This is not "write the state that
+reaches it" - it is "replay the client's heap initialisation", which is a different and much larger piece of
+work than anything left on this list, and it is the reason the ~250 B of `fail no clean state` rows
+(102ef267, 1020f210, 10311570, the six `1026xxxx` adjustors, 1021e360/320) are not on my work list any more.
+They stay reachable in principle; they are not reachable one hand-written field at a time.
+
+**Two things worth keeping from the attempt.** (1) `COWDIFF_PINS=1` plus `PINFIX` turns this class of problem
+into a mechanical loop - it prints the register, argument or memory word that held the faulting pointer and
+how far past it the code got - and nobody has to guess again. (2) `--pin-call` is *not* the knob I went looking
+for: cowdiff.c:387 and :2251 show it is a write a **pinned import** performs when it answers, for modelling a
+callee that replaces a global. `--pin-mem` is the one that takes an absolute guest address
+(`@0x1034f02c=0000`, cowdiff.c:2251).
+
+Everything removed afterwards: no seed, no unit, `git status` clean, `precommit_check` clear, no orphan
+`lift_*`.
