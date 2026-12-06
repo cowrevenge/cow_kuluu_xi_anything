@@ -10906,3 +10906,82 @@ on the fuzz corpus alone, and where a seed was tried by promotion they still do 
 | 100e5fc0 | 44 | weak 8/12, clean=1329 | **proved unreachable**: an absolute store to 0x2cf48, below the region floor |
 
 Everything above that is the hashed asks and the relift, which are the user's calls.
+## 126. The last units rise does not own, and why "no clean state" is mostly a two-levels-down fault
+
+No gold this turn (`gold 19996 (+0) 99.274%`), but the not-gold population that has a unit on disk is now
+censused for the first time, and one of its biggest buckets got a mechanism.
+
+**`build/unit_refuse.py` - every non-gold, non-hand row with a unit, asked what the CURRENT rise does with
+it** (fresh process, the authoritative `R.lift(img, entry)`, never `lift_mode`, which invents refusals by
+bypassing the TRACK_SW / BIAS / FACT_DROP retries). Control printed first, as always: 20,418 gold rows read
+by the same reader.
+
+| bucket | B | rows |
+|---|---|---|
+| rise lifts it - the tracked unit is not what rise makes | 3,223 | 24 |
+| `lift() REFUSE: verbatim instruction on esp: pushal` | 56 | 1 (102e74df) |
+| `lift() REFUSE: entry is a loop head` | 43 | 1 (10071e90) |
+| `lift() REFUSE: ret with esp off the return address (-16) at 10317730` | 31 | 1 |
+
+So the *entire* remaining refusal population is three rows and 130 B, and two of the three are single shapes:
+`pushal` (measured worthless - that row's tail sits behind the extended CPUID leaf, which must stay
+unreachable or gold becomes machine-dependent) and the negative-`esp` case at rise.py:4743, where the BIAS
+retry matches only `(\d+)` - a **positive** offset - while the repair path at rise.py:4895 does understand
+`(-?\d+)`. Worth a look only if that shape ever has bytes behind it; today it is 31 B.
+
+**Promotions, measured not assumed.** `nr_promote` (fresh rise lift + `mk_frame_seed --entries-only
+--stub-callees` + `entry_frame_states --count 6`) took 100acea0, 102ef267, 1020f210, 10311570, the six
+`1026xxxx/10265xxx` rows and 10071e90/10317730: **none reached gold**. The recipe is spent on this pile.
+
+**Why `fail no clean state` is not what its name suggests, for the rows that have a real body.** 102ef267
+(37 B) is a plain wrapper - `push ebp; mov ebp,esp; sub esp,0x50`, two calls, `leave; ret`. Its record is
+
+    tier=fail why=no clean state blocks=0/0 clean=0 states=0 afault=2000 asym=0 grade=none
+    1 mismatch(es), first at state 0 ... @00000000 00000000/00000000 x0 - store=missing A:0/# B:0/#
+
+**afault == states == 2000, and state 0 (the bare pinned entry state) is already a fault.** Every state the
+corpus can build faults on side A, so no state is ever compared, and the fail-safe calls that a mismatch.
+The judge-20 exemption that is supposed to forgive exactly this (cowdiff.c:4198) requires
+`g_noret && r.crash == total_states && r.afault == total_states && !r.asym` - and this function **returns**
+(`leave; ret`), so `g_noret` is false and the exemption cannot fire. The fault is not in the row: it is two
+levels down, in callee `0x102ef234`, which does
+
+    mov esi, [esp+8]          ; the caller's first argument, straight from the state
+    mov eax, [esi + 0x40]     ; a function pointer out of the object
+    test eax, eax / je ...
+    call eax                  ; <-- with a fuzzed object this is a jump to anywhere
+
+`--stub-callees` answers the ROW's direct callees, so the row's own calls are safe; nothing answers an
+indirect call made *inside* a callee. Same mechanism as 0x10281850's vtable spin, and the reason 1019fb10
+has `afault` but no clean state either.
+
+**What would actually book this shape** (recorded so the next attempt starts here, not at a guess): the seed
+must give the first argument a real object, and that object's `+0x40` a real function pointer - i.e. an args
+entry of `&heap+0x40` and four bytes at `heap+0x80` holding `&image+<off of a lone ret>`. Both sides then
+execute the same `ret` and the state is comparable. It is a `token_seed.py`-shaped state, not a harness
+change; no such state has been written yet, and I did not spend the turn writing it for 37 B.
+
+**One metadata-quality find, from the same pile.** 0x10311570 (14 B) "disassembles" as
+
+    10311570: adc al, byte ptr [eax]
+    10311572: add byte ptr [ecx + 0x10456a2c], ah
+    10311578: jmp dword ptr [eax + 0x12d0]        (tail)
+
+That is not a function, it is **data read as code** - `add [ecx+0x10456a2c], ah` names an absolute in the
+image's own data section, and the tail jump goes through `[eax+0x12d0]` with a fuzzed `eax`. A row whose
+bytes are data can never have a clean state by any means available to me, and it belongs to the same
+unreachable-by-design set as the null-jump rows (122) and the CPUID-leaf sites (115), not to the work list.
+1020f210 (17 B) is the neighbouring legitimate shape: three byte stores then `jmp 0x1020ee70` (gold) - a real
+tail thunk, gated on the deep-jump path at rise.py:4294 rather than on a fault.
+
+**Two more facts in hand for whoever writes that state** (found after the paragraph above was written, so they
+are recorded rather than acted on). (1) There are **1,858 metadata functions of 8 bytes or fewer, and the
+smallest are a bare `ret`** - `0x100035a0`, `0x1000bb10`, `0x1000bb20`, `0x1000d620` ... (listed by
+the new `build/find_ret_entry.py`). A `ret`-only entry is exactly the harmless target a planted function
+pointer needs: both sides execute one instruction and come back, and it is a real metadata entry so side B's
+dispatch is the same function as side A's. (2) Why the corpus never produces one by itself: the state
+generator's pointer plant (cowdiff.c:1988-1992, `fields_plant` under `--stategen 2`) plants **arena
+addresses** at the displacement the code dereferences - correct for a field that is read, wrong for a field
+that is *called*, which is why a called field lands in the arena and faults. The seed grammar already has a
+per-state `on_call` / `--pin-call` key (cowdiff.py:638) whose semantics I have not read; that, not a new
+harness feature, is the first thing to check before hand-writing 100 such states.
