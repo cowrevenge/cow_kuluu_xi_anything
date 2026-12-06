@@ -6299,7 +6299,10 @@ def assemble(L):
         fn = fn + '\n' + fixfn
     tail_check = ('    if (g->esp > sp0)\n        return; /* left through a tail call: the callee returned for us */\n'
                   if L.has_tail else '')
-    if getattr(L, 'has_away', False):
+    if getattr(L, 'has_away', False) or L.has_tail:
+        # every tail call says it returned (cow_rise.h cow_tailcall sets cow_away), so a unit with one
+        # needs the check - and the CLEAR, because cow_away is one static per unit translation unit and
+        # a 1 left standing would be read by the next state of the same row
         tail_check = ('    if (cow_away)\n    {\n        cow_away = 0;\n        return; /* left on the stack it jumped to */\n'
                       '    }\n') + tail_check
     if getattr(L, 'has_away', False) and not getattr(L, 'has_ret', True):
@@ -6313,7 +6316,7 @@ def assemble(L):
     if tail_check is not None:
         adapter = ('/* COW_ADAPTER BEGIN */\nvoid cow_adapter_%s(Guest* g)\n{\n    const uint32_t sp0 = COW_ENTRY_SP0(g)'
                    + bias_ + ';\n%s\n%s    g->esp = sp0;\n    rt_return(g, %s, %du);\n}\n/* COW_ADAPTER END */\n') % (
-            hexe, ('    cow_away = 0;\n' if getattr(L, 'has_away', False) else '')
+            hexe, ('    cow_away = 0;\n' if (getattr(L, 'has_away', False) or L.has_tail) else '')
             + (('    const uint32_t r = %s(g);' % fn_name) if not void else '    %s(g);' % fn_name),
             tail_check, 'r' if not void else 'g->eax', L.ret_pop)
     use = L.img.retuse.get(hexe)
