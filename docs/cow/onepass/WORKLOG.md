@@ -11242,3 +11242,58 @@ and I will not start any process on this desktop to get it.
 
 Everything removed afterwards: candidates and seeds deleted, `git status` clean, `precommit_check` clear, no
 orphan `lift_*`.
+## 132. 10281850's chain hypothesis: built, tested, and falsified - and the trace I trusted was DLL startup
+
+No gold (`gold 19996 (+0) 99.274%`). This turn was one experiment, run to an answer instead of left as a lead.
+The answer is "my theory was wrong", and the way it was falsified is worth keeping.
+
+**The theory (from worklog 124).** 0x10281850 (388 B, `hang`) reaches
+
+    10281965: push 0x103b48d8              ; "creating texture"
+    1028196a: call 0x102858b0
+    10281972: mov  eax, [0x1066941c]       ; an absolute global in the image's data
+    10281982: mov  ecx, [eax]              ; one dereference
+    1028199a: call dword ptr [ecx + 0x50]  ; a vtable slot
+
+and spins at 100 % of a core with no import and no memory checkpoint, so the story was: a fuzzed `[0x1066941c]`
+sends the `call` into translated bytes that loop. If the chain is rooted at an **absolute address**, a state can
+pin it (cowdiff.c:2251 documents `--pin-mem @0x1034f02c=0000`, "absolute guest address instead of a region
+token"), so I built `build/chain_seed.py` to lay exactly that chain and end it on a bare `ret`:
+
+    [0x1066941c]  = &heap+0x2000
+    [heap+0x2000] = &heap+0x2100
+    [heap+0x2100 .. +0x200] = &image+0x35a0   (a one-instruction `ret`, build/find_ret_entry.py)
+
+**Two runs, both negative.** (1) 40 chain states appended to the row's own 372-state recipe seed: the grade
+still hangs. (2) The seed rewritten to contain **only** the 40 chain states, chunk rebuilt from scratch: it
+**still hangs** - and this time `COWDIFF_PINS=1` printed **zero `PINSTATE` lines**, which is the decisive
+observation:
+
+**The row dies in state 0.** A `PINSTATE` line is printed after side A returns, so zero of them means side A
+never finished the very first state - my 40 states were never reached, and no pin in them could have mattered.
+That also retires the evidence my worklog 124 attribution rested on: the `[pre] ... OutputDebugStringA` tail
+("creating texture" x4) is **the DLL's own CRT start-up**, not the row - the identical block (82 `HeapSize`,
+74 CS pairs, 8 `InitializeCriticalSection`, `DisableThreadLibraryCalls`, then those four prints) appears for
+0x10306a9d too, a row that issues no import at all. The trace did not end where I thought it ended.
+
+**So the spin is on the entry path, before any of that.** The candidate now on record, untested: the function
+opens with a scan whose bound comes out of the state -
+
+    1028186c: cmp ecx, edi
+    1028188c: inc edi
+    10281890: cmp edi, ecx
+    10281896: jne 0x102818ef
+    10281898: cmp ecx, 0x200
+
+- so a fuzzed `ecx` of `0xffffffff` is ~4.3e9 iterations, and the question is why the memory-tick checkpoint
+(`guest.h:73`, `cow_mem_check` every 65536 touches) does not bound it. That is the same question
+`0x10306a9d` poses (worklog 130), and it is why both of them are stated as needing **per-state abandonment on
+side A** rather than a better seed.
+
+**Keep this diagnostic.** `COWDIFF_PINS=1` and counting `PINSTATE` lines now answers, in one run, "does this
+row die in state 0, or at state N?" - which is the difference between "no state can ever work" and "one state
+is bad". Zero lines: stop writing states, go read the entry block. A high N: the states before N are fine and
+the corpus is worth bisecting.
+
+Everything removed afterwards: candidate unit and both seeds deleted, `git status` clean, `precommit_check`
+clear, no orphan `lift_*`, no stray python from the two timed-out grade runs.
