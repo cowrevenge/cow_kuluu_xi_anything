@@ -12874,3 +12874,72 @@ unreachable on both sides: ask I plus a closed class, not seed-craft. `102dc580`
 clean=0` with `fault @00000000` - the closed no-clean-state family. `10316dae` (12 B) is
 `push ebp; mov ebp,esp; sub esp,0; push eax/edx/ebx/esi/edi; int3` - the closed `int3` stub class. None of them
 is a byte I can book without one of the asks.
+## 163. Reading found a real build defect: five entries carry TWO `cow_adapter_<hex>` definitions, and `link.exe` rejects them
+
+`gold 19998 (+0) 99.274% bytes moved: 0 B`. No gold this turn, but it found something that is not about gold at
+all, and it came from reading, not from CPU.
+
+**How I got there.** I went looking for gold the scoreboard was not counting: `build/invisible_gold.py` found no
+gold filed under a dead judge and no unit without a record, but it printed the mismatch that mattered - **21,390
+records say `tier=gold` on judge `bc154ee97832` while `proven_c` counts 19,998**. `build/discounted_gold.py`
+accounted for the difference as 970 rows / 5,435 B that are `hand` (so `proven_c` never asks their verdict) and
+388 dead rows already closed in worklog 153. So the remaining question was what those 970 actually are.
+
+**Ask H is not one decision, it is three** (`build/ask_H_split.py`, and the sheet now says so as ask **L**):
+
+| class | rows | B | what it is |
+|---|---|---|---|
+| tabled shapes | 943 | 2,804 | `status=done`, `file=src/tables/cow_trivial.c`, machine unit on disk, `state_of() == gold` |
+| duplicate adapters | 5 | 455 | the defect below |
+| no-owner rows | 4 | 169 | `100dc0a0`, `100dc0e0`, `102d9ec4`, `100dc050` - already closed (worklog 151) |
+| named human units | 18 | ~2,400 | **none has a verdict for the file on disk**: `build/verify_ask_H.py` reports `gold+sha=True` for **0 of 32** |
+| no record at all | 9 | 947 | `build/hand_lists.py` lists them by name (`102d7ef1` 230 B, `100dbf20` 175 B, `101b41f0` 104 B, ...) |
+
+Two corrections come out of that. First, the 943 tabled rows are **not** authorship: `status.py:813-823` is the
+repo's own ruling that a tabled shape is `a compiler shape, not a function somebody wrote`, kept out of `done`
+because `counting those as converted claimed 948 functions when 5 had been read` - yet `proven_c` still counts
+their 2,804 B in the denominator as not-gold, so asking you to "take the hand rows" was quoting 6,213 B as one
+question when only ~2,462 B is your authorship. Second, the hand lane is stale bookkeeping rather than free gold:
+not one of the 32 named human units matches its own record.
+
+**The defect.** Five entries - `100dbeb0`, `100dbfe0`, `100dc1b0`, `1015ee40`, `102d9502` - define
+`cow_adapter_<hex>` **twice**: in the human unit that the ledger's `file` column and the generated registration
+`runtime/cow/cow_wraps.c` name, and again in a machine copy. `build/dup_adapter_census.py` walks exactly what
+`cow_build` walks (21,429 `.c` under `src/` and `layout/`, comments stripped, definitions only) and finds **5**
+such entries out of 21,426 distinct adapters. This is the one accident `conveyor.taken_entries()` exists to stop,
+in its own words: *"The conveyor must never write a second `cow_adapter_<hex>` for one of these - two definitions
+of one symbol break the link of every build that carries both."*
+
+And `link.exe` says so plainly - I ran it, not a simulation:
+
+```
+cow_102d9502_plane_from_three_points.obj : error LNK2005: cow_adapter_102d9502 already defined in cow_102d9502.obj
+```
+
+Why nothing caught it: `cow_build.sources_for()` compiles every `.c` under `src/`, and its only collision guard
+is on identical **basenames** - `cow_102d9502.c` and `cow_102d9502_plane_from_three_points.c` differ, so it
+walks straight past a symbol clash. `dumpbin` confirms both are `External`. The two whole-image response files
+still on disk (`build/cowdiff/cowdiff_100d8520.rsp`, `cowdiff_10321740.rsp`, 21,494 objects each) name **both**
+halves of all five pairs and neither produced an `.exe`, and the newest cowdiff exe anywhere is 2026-12-04 10:53 -
+before the copies entered `build/all64` at 2026-12-05 14:40. (I could not re-run those two links end to end:
+`link.exe` on the full response file dies in my shell with `LNK1181: cannot open input file
+'synchronization.lib'`, an env problem, not the defect. The LNK2005 above is the proven part.)
+
+**Who did it.** Relift commit `278a7d059` (2026-12-04), *"relift: 7 rows the ledger calls done had no unit at
+all - rise proves them now"*. Its premise was wrong for five of the seven: they did have a unit - the human one,
+which the relift's "no unit at all" test missed because it looks only at `src/lifted`. Three entries
+(`10323f5e`, `10326a8d`, `10326afc`) genuinely had nothing and stay. `build/relift_overwrote_hand.py` shows the
+same commit rewrote those five records from `tier=fail` to `tier=gold` **with `src` set to the machine copy's
+sha** - so for five of the 23 "human" units the only current proof describes a file that should not exist, which
+is also why `verify_ask_H.py` finds no matching sha.
+
+**What I did NOT do.** I wrote `build/remove_dup_adapters.py`, which deletes the five machine copies plus their
+stale `build/all64` objects - it asserts for each entry that the human file exists, defines the adapter itself,
+and is the one `cow_wraps.c` registers, and it dry-runs unless given `--apply`. I ran it, **restored the files
+with `git checkout`**, and left the tree exactly as committed. Reason: one candidate side is your own unit, the
+rows are `hand` so deleting the copies books **0 B** either way, and re-grading proved grading does not need them
+(`100dbeb0 gold 20/20 clean=100`, `102d9502 gold 70/70 clean=100`, from the chunk path). Choosing which twin
+ships is your call, not a number I should move. It is ask **K** with the command ready.
+
+Nothing hashed was touched, the judge is still `bc154ee97832`, `git status` shows only the two documents, and no
+process was launched.
