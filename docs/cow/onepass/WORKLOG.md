@@ -9612,3 +9612,69 @@ Also measured and rejected this stretch, so nobody re-tries them:
   takes NO arguments and its keys are the 8 hex digits as STRINGS.
 
 No gold this stretch. Scoreboard unchanged: **19,991 gold / 3,116,681 B / 99.233%**, gap 24,085 B.
+## 103. Two of the four "hang" monsters are not hangs: one event, two routes, and the wrong one wins
+
+Continuing the trace method from section 102 on the remaining `hang` rows - with the host wait already
+clamped, "parked in a host call" was no longer a credible story for them. It is not the story at all.
+
+`build/park_probe.py 10247960 --trace-state 0` (0x10247960, **1,920 B**, filed `hang, verdict=none`):
+
+    [recomp] FATAL at 102479b1: divide error (#DE)
+      eax=00060000 ecx=00000000 edx=00000000 ...   (ecx is the divisor; the fuzz left it 0)
+
+`build/park_probe.py 102a2740 --trace-state 0` (0x102a2740, **414 B**, also `hang, verdict=none`):
+
+    [recomp] FATAL at 2f4c9235: indirect call/jump to an address with no translation
+      ebx=00000004 ... guest stack: 1028199d ... 102a27ce ...
+    [recomp] FATAL at 00990010: indirect call/jump to an address with no translation
+
+Neither is a wait, a sleep, or a register-only loop. Both are the harness killing its own row over an event
+it is already built to absorb. `run_side` (tools/cow/cowdiff.c:3030-3036) catches, **per state**, exactly:
+
+    COW_EX_ACCESS_VIOLATION, COW_EX_ILLEGAL_INSTRUCTION, COW_EX_INT_DIVIDE_BY_ZERO,
+    COW_EX_STACK_OVERFLOW, COW_EX_NO_TRANSLATION, COW_EX_STATE_BUDGET
+
+and records `o->faulted = code`: the side faulted, the state proves nothing, the row carries on.
+cowdiff.c:3002 *raises* `COW_EX_NO_TRANSLATION` (0xE000000D) itself, and cowdiff.c:3194 lists both the
+divide and the no-translation codes as crashes a state may legitimately end in. But the runtime's emulated
+checks for those same two events do not raise them - `runtime/guest.h:184-185`:
+
+    #define RT_BADJUMP(addr) do { REGS_STORE; rt_fatal(g, (addr), "jump to an address with no translation"); } while (0)
+    #define RT_DIVIDE(addr)  do { REGS_STORE; rt_fatal(g, (addr), "divide error (#DE)"); } while (0)
+
+- `rt_fatal` (runtime/runtime.c:193) logs the FATAL, calls the fatal hook, and ends the ROW.
+
+So a divide by zero reached as a real host exception is an afault and a divide by zero reached through the
+recompiler's own divisor check is a dead row. One fuzzed divisor, or one vtable slot the fuzz left at a
+heap address, and the row never gets a verdict - permanently `hang, verdict=none`, which is exactly the
+state these two rows have been in for their whole life in the ledger.
+
+The candidate is `build/patch_guest_faults.py`: `RT_DIVIDE`/`RT_BADJUMP` raise the codes the filter already
+accepts, through a `cow_raise_guest_fault` helper in cowdiff.c that keeps `rt_fatal` for the one case where
+the old route was right - a fault outside a state (DllMain), where nobody is set up to catch anything.
+
+**MEASUREMENT BLOCKED, AND THAT IS ITSELF THE FINDING.** The first run of the patched build still printed
+`[recomp] FATAL ... divide error (#DE)`, which is impossible with the patch in the source: `RT_DIVIDE` is a
+**macro inlined into every translated object**, and `drop_stale_chunk` (tools/cow/cow_row_state.py:106-131)
+clears only `build/lift/obj_<name>` - it does not clear `build/all64`, where the 21,514 `funcs_NNN.obj`
+files live with the old expansion baked in (`findstr /m` confirms `funcs_041..049.obj` still contain the
+string, and deleting `funcs_040.obj`/`funcs_045.obj` did not change the verdict). A hashed file that is a
+HEADER cannot be A/B tested against a warm cache; a trustworthy measurement of it needs a cold rebuild of
+the whole image, which is the same supervised operation the judge change itself requires. So: patch kept,
+not landed, judge id re-verified as `bc154ee97832`, both rows left exactly as they were, and no unit or
+seed installed for them.
+
+This does not replace the section 102 ask, it widens it. The `hang`/`timeout` pile splits into three
+different harness decisions, all of them in hashed files, none of them a lift defect:
+
+| row | bytes | the real reason | the ask |
+|---|---|---|---|
+| 100d8520 | 1,256 | original spins on `WaitForSingleObject` with a fuzzed handle; `k_wait` says FAILED, the game retries forever | unknown handle = signalled (`build/patch_kobj_unknown_handle.py`, measured: `timeout` -> `no clean state`, afault 97 -> 2000) |
+| 10247960 | 1,920 | `div` with ecx=0 -> `RT_DIVIDE` -> `rt_fatal` ends the row | raise `COW_EX_INT_DIVIDE_BY_ZERO` instead |
+| 102a2740 | 414 | `call [garbage]` -> `RT_BADJUMP` -> `rt_fatal` ends the row | raise `COW_EX_NO_TRANSLATION` instead |
+| 101c4d80 | 2,689 | `Sleep` behind 0x103290f8, called in a loop; the 20 ms clamp makes it slow, not stuck | row budget policy |
+
+~6.3 KB of the remaining 24,085 B is these four rows, and every one of them is a decision about what the
+harness does with a fault, not about what the lift says.
+
+No gold this stretch. Scoreboard unchanged: **19,991 gold / 3,116,681 B / 99.233%**, gap 24,085 B.
