@@ -9873,3 +9873,54 @@ still silver-or-worse in the ledger and unbooked.
 This is also the strongest case yet for the section 103 patch: with `RT_DIVIDE` raising the exception the
 per-state filter already accepts, a fuzzed zero divisor would cost one state instead of the row, and this
 2,110 B row would grade on the states that did compare.
+## 107. No free gold in the ledger; the rest of the no-unit pile is one family
+
+Three checks that had never been done, all cheap, all negative - recorded so nobody spends a session on them:
+
+1. **There is no stale work sitting in the tree.** `build/stale_rows.py` walks every non-hand row that has a
+   unit on disk and asks `judge2.is_valid(record, file_sha(unit), judge_id)`:
+
+       0 STALE rows with a record but the wrong file/judge: 0 B
+       0 rows with a unit and NO record at all: 0 B
+
+   which matters because two rise fixes landed this session and a rise change moves the lifter stamp - I
+   expected a queue of units whose stored verdict was graded on different text. There is none, so nothing
+   is bookable by a free re-grade, and the ledger is internally consistent at `bc154ee97832`. (My first
+   version of the probe counted nothing at all because it filtered `state_of in ('stale','none')` *before*
+   the file check - `state_of` returns `'stale'` for exactly the condition being tested. Re-checked with
+   the filter removed.)
+2. **The cheap-coverage pool is four rows, and all four are the x87 pin family.**
+   `build/near_parity_owner.py`: units with `clean >= 100` and <= 60 block starts short of parity -
+   `100e5fc0` (44 B, 4 short), `102e74df` (56 B, 6 short), `102f5979` (50 B, 4 short), `1031b269` (163 B,
+   13 short), 313 B total, every one "left aside by the round-top filter (stopped moving)". `100e5fc0` has
+   no startable block owning its unreached sites; `1031b269` goes `fail st0` the moment any pin-entry state
+   is added. So the `10323f05` pattern (clean high, coverage short, `cover_weak` closes it) has no further
+   supply.
+3. **The triage's `refuse` column is wrong again, and for the same reason as before.** `1032181c` (72 B),
+   `10321895` (61 B), `1031ae50` (47 B), `1031b22b` (42 B) were listed as rise refusals; all four produce
+   units from the CLI and grade. `build/nounit_triage.py` calls rise in-process, and rise keeps
+   module-level state (`FACT_DROP`, `BIAS`) between attempts in one process that a fresh CLI process does
+   not have. Treat that column as a question for the CLI, never an answer.
+
+What the pile actually is, once they all grade:
+
+| family | rows | bytes | blocked on |
+|---|---|---|---|
+| `noreturn() == True`, every state faults (`10315ce7`, `102bc97e`, `102bcb20`, `102ef234`, `102dbb3e`) | 5 | 487 | the `samecrash`/`crash` emit that section 105 proves is missing |
+| returns structurally, **no completing state** (`10128507`, `101c2ef9`, `10326e60`, `1032708c`, `1032181c`, `10321895`, `1031ae50`, `1031b22b`, `10317251`, `10321868`, `103218d6`) | 11 | ~877 | a state - the brief's "build the state that reaches it" |
+| `timeout` under the full recipe (`1019fb10`, `10307b3c`, `102480e0`) | 3 | 2,976 | the row/state budget and the `RT_DIVIDE` route |
+
+`1019fb10` (565 B) and `10307b3c` (301 B) were handed the complete winning recipe for the first time this
+turn - guest-frame lift, bare per-block states with callees answered, six entry-frame states - and both
+came back `timeout, clean=0`. They are budget/shim rows, not coverage rows.
+
+`10128507` got one more honest attempt: the pointer that `mov esi, [esp+0x14]` reads was laid at
+`frame+0xfec..0xffc` (below `sp0`, inside the block my own frame states were zeroing) as well as at
+`frame+0x1004..0x1014`, the states ran (`afault` 2348 = 2005 corpus + 343 pinned), and the row is still
+`no clean state, clean=0`. It is removed; nothing is installed. The remaining inch on that row is the exact
+word `cow_entry_fix` leaves `esp` at for its blocks, and `build/mk_frame_seed.py:103-106` already records
+why guessing it is a trap: **"pinned states run first and become the corpus parents, so adding one re-rolls
+which children the search explores"** - which is also why `cover_weak --frame` on `102480e0` lost ground
+into `hang` rather than gaining sites.
+
+No gold this stretch. **19,992 gold / 3,116,770 B / 99.236%**, gap 23,996 B.
