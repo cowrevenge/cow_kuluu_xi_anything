@@ -14180,3 +14180,52 @@ first, because that artifact is the reason this population cannot even be counte
 for all 18 rows, so `price_ask_N.py` cannot distinguish "coverage short" from "coverage not reported", and the
 234 B is an upper bound on rows whose real coverage we cannot currently see. The order is therefore: fix the
 reporting (cheap, and it is a defect regardless), then re-price, then decide.
+## 184. The `no clean state` family classified at last: 2 bookable leaves, 12 adjustor thunks, 2 IAT jumps - and a row whose trace contradicts its counters
+
+**What landed this stretch was `10071e90` (+43 B, gold 20000 / 3,118,087 B / 99.278%, commit 323a8043d)**; this
+section is the follow-up on the two remaining leaf-shaped rows and a label that does not survive its own trace.
+
+**Classification, so the family stops being one undifferentiated 234 B blob.**
+`build/classify_no_clean_state.py` reads each row's *instruction stream* from `generated/all` and sorts it:
+straight-line `ret` (LEAF - the state is wrong, bookable by authoring), `adjust this; jmp <method>`
+(THUNK - completion depends on a callee we cannot answer, because `judge2.stub_list` returns no stub list for a
+`COW_OWNER: conveyor` unit), or a jump through an IAT word. Result:
+
+    LEAF (bookable, no ruling)      2   -> 102ef267 (37 B), 10317730 (31 B)
+    THUNK / FALLTHROUGH (ask N)    12   -> the 10260c90/ca0/cb0 and 10265900/910/920 adjustor trios
+                                           (`sub [esp+4],0x8c ; jmp <method>`), 1021e320/1021e360, 1020f210,
+                                           10311570 (`jmp [eax+0x12d0]`), 102d8f9b/102d902c (`jmp [0x103cc4ec]`)
+    the row that turned out to be a bookable loop   -> 10071e90 (booked)
+
+The first version of that classifier was wrong in a way worth remembering: it used `trivial_audit.body_index()`,
+which **strips the `/* addr: mnemonic */` comments**, so all fifteen rows came back "0 instructions / MIXED". A
+uniform answer from a classifier is a broken classifier, not a uniform population.
+
+**`10317730` - the label and the counters disagree with each other.** No calls, ten instructions
+(`push -1 / push eax / mov eax,fs:[0] / push eax / mov eax,[esp+0xc] / mov fs:[0],esp / mov [esp+0xc],ebp /
+lea ebp,[esp+0xc] / push eax / ret`), and the unit at `src/lifted/cow_10317730.c` already replays it with
+comments naming each address. The ledger says `why=no clean state, afault=2000`, i.e. the original never
+completes. I wrote 120 probe states whose registers all sit inside mapped regions (`ebp=frame+0xffc`, `eax` a
+fixed in-image word) and asked the harness to trace state 0 - ordering it correctly this time, because pinned
+states are **compiled into the chunk** and `rawfail` never rebuilds, so `grade_only` has to run first:
+
+    TRACESTATE 0  A clean esp=00cc37c4 eax=00000000 last=00cc37c0 / B clean esp=00cc37c4 eax=00000000 last=00cc37c0
+    trace: 10317730: entry ... push -1 ... mov fs:[0],esp ... push eax ... 10317730: ret     (all 11 sites)
+
+Both sides walk the entire body and finish with **identical esp and eax** - yet the aggregate for the same run
+is `afault=2120` (2000 fuzz + exactly my 120 pins) and `clean=0`, `blocks=0/0`, `grade=none`, the mismatch
+reason `no clean state` with `store=missing A:0/00000000 B:0/00000000`.
+
+So this row is *not* the "original never completes" class its `afault=2000` asserts. Two readings are possible
+and I have not decided between them: either the per-state verdict is being rejected by the memory/store
+comparison (the body writes the caller's return-address slot at `[sp0]`, and `store=missing` is the field the
+FAIL line carries), or the pinned states' outcomes are not reaching the row's aggregates at all - which would be
+the same family as the `blocks=0/0` artifact of worklog 181, where a row with four wired sites was recorded as
+having none. What I refuse to do is pick one and write it up as established; the trace is the observation, the
+cause is an open question, and the difference matters because the first is a memory-modelling job on this row
+and the second is a judge-reporting defect affecting many.
+
+Seeds and probes reverted, tree clean, judge `bc154ee97832`, no hashed file touched, no record booked, no
+processes running. Next: `102ef267` (37 B, the other LEAF - `push ebp / sub esp,0x50` then two calls into real
+guest code, so its callees run for real on both sides), and a decision on whether the reporting question above
+is worth a `--json` capture from the single-row path.

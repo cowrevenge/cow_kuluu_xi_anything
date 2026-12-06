@@ -31,17 +31,17 @@
 <text x="44" y="158.4" text-anchor="end">100%</text>
 <line x1="52.0" y1="138" x2="52.0" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
 <text x="141.6" y="318" text-anchor="middle">Dec 3</text>
-<line x1="231.2" y1="138" x2="231.2" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
-<text x="320.8" y="318" text-anchor="middle">Dec 4</text>
-<line x1="410.4" y1="138" x2="410.4" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
-<text x="500.0" y="318" text-anchor="middle">Dec 5</text>
-<line x1="589.6" y1="138" x2="589.6" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
-<text x="679.2" y="318" text-anchor="middle">Dec 6</text>
-<line x1="768.8" y1="138" x2="768.8" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="231.1" y1="138" x2="231.1" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="320.7" y="318" text-anchor="middle">Dec 4</text>
+<line x1="410.2" y1="138" x2="410.2" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="499.8" y="318" text-anchor="middle">Dec 5</text>
+<line x1="589.4" y1="138" x2="589.4" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="678.9" y="318" text-anchor="middle">Dec 6</text>
+<line x1="768.5" y1="138" x2="768.5" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
 <line x1="52.0" y1="300.0" x2="810.0" y2="293.8" stroke="#f85149" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="816.0" y="297.8" style="fill:#f85149">goal</text>
-<path d="M52.0 300.0 H67.2 V159.7 H77.9 V157.6 H82.4 V157.6 H135.6 V157.5 H156.5 V157.5 H162.7 V157.3 H164.7 V157.1 H183.2 V157.0 H192.4 V156.7 H206.5 V156.7 H208.2 V156.8 H209.9 V156.8 H220.0 V156.8 H309.7 V156.7 H360.4 V156.6 H810.0 V155.4 V300.0 H52.0 Z" fill="#3fb950" fill-opacity="0.16"/>
-<path d="M52.0 300.0 H67.2 V159.7 H77.9 V157.6 H82.4 V157.6 H135.6 V157.5 H156.5 V157.5 H162.7 V157.3 H164.7 V157.1 H183.2 V157.0 H192.4 V156.7 H206.5 V156.7 H208.2 V156.8 H209.9 V156.8 H220.0 V156.8 H309.7 V156.7 H360.4 V156.6 H810.0 V155.4" fill="none" stroke="#3fb950" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M52.0 300.0 H67.2 V159.7 H77.9 V157.6 H82.4 V157.6 H135.6 V157.5 H156.5 V157.5 H162.7 V157.3 H164.6 V157.1 H183.1 V157.0 H192.4 V156.7 H206.4 V156.7 H208.1 V156.8 H209.9 V156.8 H219.9 V156.8 H309.6 V156.7 H360.3 V156.6 H810.0 V155.4 V300.0 H52.0 Z" fill="#3fb950" fill-opacity="0.16"/>
+<path d="M52.0 300.0 H67.2 V159.7 H77.9 V157.6 H82.4 V157.6 H135.6 V157.5 H156.5 V157.5 H162.7 V157.3 H164.6 V157.1 H183.1 V157.0 H192.4 V156.7 H206.4 V156.7 H208.1 V156.8 H209.9 V156.8 H219.9 V156.8 H309.6 V156.7 H360.3 V156.6 H810.0 V155.4" fill="none" stroke="#3fb950" stroke-width="2.2" stroke-linejoin="round"/>
 <circle cx="810.0" cy="155.4" r="4" fill="#3fb950"/>
 <text x="816.0" y="159.4" class="s" style="fill:#3fb950">99.35%</text>
 <text x="10" y="338">solid: published figures. dashed: the goal, 1% of the code a day.</text>
