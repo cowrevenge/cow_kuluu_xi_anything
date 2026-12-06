@@ -12214,3 +12214,58 @@ Ask H in `ASK_SHEET.md` is now split accordingly: **184 B of drift with a six-co
 
 Tree untouched otherwise: no unit, seed, ledger or judge file edited; `git status` empty; judge `bc154ee97832`;
 scratch records under gitignored `build/` only.
+## 151. Retracting yesterday's H2: those 184 B are not stale status - four of the six are bodies nobody enters, and two are 15 B with a name still owed
+
+Section 150 called the six `status=failed` rows "184 B of gold hidden behind a status the tool itself calls
+workable" and offered a six-command fix. That was wrong, and it was wrong because I read the ledger's `status`
+column and not its `note` column. Reading the notes and then checking them with the tree's own ownership tools
+splits the six three ways.
+
+**Four of them (169 B) are deliberately unbooked because nothing reaches them - and the tools agree with the
+ledger, not with me.**
+
+    100dc0a0  63 B  callers_of 0 | refs_to 0 | owner_index: 0 reference(s) - NO OWNER
+    100dc0e0  58 B  callers_of 0 | refs_to 0 | owner_index: 0 reference(s) - NO OWNER
+    102d9ec4  39 B  callers_of 0 | refs_to 0 | owner_index: 0 reference(s) - NO OWNER
+    100dc050   9 B  callers_of 0 | refs_to 0 | owner_index: 0 reference(s) - NO OWNER
+
+Their notes say so in as many words, e.g. 100dc0a0: *"no owner: callers_of.py 0, refs_to.py 0 at every alignment,
+and it is not a slot of any table (tools/cow/owner_index.py too). READ AND PROVEN anyway - cowdiff PASS with every
+instruction site reached ... the ledger says failed because the loop may not book a body nobody enters."* That is
+the same principle that keeps `dead` entries out of the denominator entirely (`load_functions`: *"They are not the
+user's code, so counting them is not proof, it is a denominator that flatters itself"*). My proposed fix would
+have booked four bodies no execution in the image can reach, which is exactly the self-flattering inflation that
+rule exists to stop. They move to the sheet's **proved-unreachable** section, not to the decisions section.
+
+**Two of them (15 B) really are mis-filed, but not for the reason I gave.**
+
+- **0x10003700 (9 B)** - note claims *"no owner: 0 callers and 0 data references ... nobody reaches it"*.
+  `tools/cow/owner_index.py` now answers otherwise: **`1 reference(s) - owned: call/jmp from 0x10003643`**, and
+  `callers_of.py` printing 0 for it while the owner index finds a call from inside the same 0x1000xxxx block is
+  the kind of blind spot (a jump table / data-driven edge) that the note's tooling did not see. It re-grades
+  `tier=gold verdict=pass blocks=5/5 clean=100` under judge `bc154ee97832`. So: reachable, proved, filed as
+  failed on a claim the tree's own index contradicts.
+- **0x100c3dd0 (6 B)** - note claims *"no vtable slot (vtable_model) - read but not booked"*, but
+  `refs_to.py` finds it **stored at `.rdata @ 0x10330aa0`** inside a run of function pointers
+  (`d02a0810 30af0a10 00000000 d03d0c10 70130010 30c90210 20c90210 ...`), and `owner_index.py` says owned. Its
+  real blocker is in the same note's other half: **`GATE FAIL 100c3dd0 names not in cow/names.csv:
+  cow_addr_unk_10330684, COW_ADDR_UNK_10330684`** - the gate refuses it until that unknown address is named. That
+  is a naming decision (it is in `docs/cow/NAMES_TODO.md`), which is the user's, not something I can answer by
+  picking a string.
+
+So H2, corrected: **15 B across two rows**, reachable and gold, needing (a) a status correction for `0x10003700`
+backed by the owner index, and (b) a real name for `0x10330684` before the gate will let `0x100c3dd0` through. Not
+184 B, and not a blanket `setstatus --status todo` - which would have booked four unreachable bodies.
+
+**Two rules from being wrong in public.**
+
+1. In this repo a ledger `status` is not the reason - the **`note` column is**. `proven_c.py` hides rows on the
+   `hand` flag, but the flag is derived mechanically (`status != todo or file or taken`), so "why is this excluded"
+   is answered by `note` plus the ownership tools (`callers_of.py`, `refs_to.py`, `owner_index.py`), never by the
+   status value alone.
+2. Do not run `tools/cow/status.py` to look at a number: it **rewrites `README.md`, `docs/cow/STATUS.md`,
+   `docs/cow/map.svg` and both progress SVGs**. I ran it for the vocabulary, the tree came back with four
+   modified files, and they were restored with `git checkout` (commit.py regenerates them on the next commit
+   anyway).
+
+Nothing else changed: no unit, seed, ledger or judge file edited, `git status` empty, judge `bc154ee97832`.
