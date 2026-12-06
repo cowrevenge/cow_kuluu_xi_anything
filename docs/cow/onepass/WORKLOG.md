@@ -11332,3 +11332,57 @@ never mattered). Recorded here so nobody spends a hashed-file conversation on it
 
 Everything removed afterwards: no unit or seed left installed, `git status` clean, `precommit_check` clear, no
 orphan `lift_*`.
+## 134. The no-unit pile is fully worked; 102480e0's 2,110 B is a provable lift bug, and one missing printf is the blocker
+
+No gold (`gold 19996 (+0) 99.274%`). Two closings and one sharpened ask.
+
+**The pile is empty.** The last four rows that had never been given the recipe - 1032179f (8 B), 10321738 (8 B),
+102d902c (6 B), 102d8f9b (6 B) - all come back `fail no clean state, 0/0, clean=0`. Disassembled (worklog 133's
+method rather than more grades), they are two more `mov esp,[ebp-0x18]` **`__except` tails** and two
+`jmp dword ptr [IAT slot]` thunks. **Every one of the 20 no-unit rows has now been lifted, seeded and graded,
+or read.** Nothing in it is untried.
+
+**0x102480e0 (2,110 B) re-lifted fresh: still `timeout`, and it is provably OUR bug, not the harness's.**
+With the instrument that has a working control:
+
+    cpu-of-a-core while parked: 100.0%, 99.7%
+    VERDICT: SPINNING (guest code runs; a budget or lift question)
+
+`why=timeout` is the side-B branch (cowdiff.c:3780-3795, "the row ran out of time inside OUR side, on a state
+the original finished"), and the unit's hot loops are the `rep` models:
+
+    478    cow_call_regs(g, COW_IMG(0x10311bf0u), g->eax, ecx, edx, 1, 1, ebx);
+    485        t36 = rd32(sp0 - 0x18u);              ; a LENGTH read out of the state
+    488        edi = t37;  esi = ebx;
+    489        ecx = t36 >> 2u;
+    490        while (ecx) { wr32(edi, rd32(esi)); esi += (g->df ? -4 : 4u); edi += ...; ecx--; }
+    492        while (ecx) { wr8(edi, rd8(esi));   ... }
+
+A fuzzed length makes that a ~1 GB copy per state. The natural excuse - "the harness must treat `rep`
+differently on side A, that's why the original finished" - **is false, and I checked rather than assumed it**:
+the recompiler emits the same loop for the original,
+
+    recomp/x86c.py:821    if prefix == 'rep' and kind in ('movs', 'stos', 'lods'):
+    recomp/x86c.py:822        return ['while (ecx) { %s ecx--; }' % body]
+
+so both sides run `while (ecx) {...}` over the same accessors. The models are symmetric, the original's copy
+terminates and ours does not, and the only remaining explanation is that **our side computed different
+`esi`/`edi`/`ecx` before the copy** - a lift bug in this unit, in the 4,530 lines I cannot diff by eye without
+knowing which state and which registers.
+
+**Which is the third time this session that one absent printf has been the wall.** Side B's per-state trace
+(`cow_b_trace[]`, printed at cowdiff.c:3917) is emitted on the PASS path, and the side-B budget branch
+`break`s out of the state loop at cowdiff.c:3795 **before** it. So a row that times out on our side can never
+say where our side went. Rows waiting on exactly that line: **0x102480e0 (2,110 B), 0x1019fb10 (565 B)**, plus
+the same class of `timeout` rows. That makes the queued "cowdiff.c fail-path emit" ask concrete - roughly one
+`printf` of values the harness already computes, gating ~2.7 KB - and it is still hashed, so still your call.
+
+**A tier that depends on the state count, recorded before it misleads anyone.** 0x1031b269 is stored as
+`silver 45/58, clean=2445`, but a run at `--states 2005` gives `FAIL ... first at state 1808 (st0)`: it fails
+at the x87-depth state before coverage is ever the question. (Its `COWDIFF_UNREACHED` line does not print on
+the FAIL path, so even the site list is unreachable there.) A row whose tier moves with `--states` is precisely
+what `build/gold_sample_audit.py` was written to catch on the gold side; on the non-gold side it means "check
+the record against the state count before believing it".
+
+Everything removed afterwards: the fresh candidate and its seed deleted, `git status` clean,
+`precommit_check` clear, no orphan `lift_*`, no stray python from the bounded grade runs.
