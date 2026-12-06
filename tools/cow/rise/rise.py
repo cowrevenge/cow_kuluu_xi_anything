@@ -4400,10 +4400,11 @@ class Lifter:
         # and a frame address SAVED in a frame slot (`mov eax, esp; and esp, -16; mov [esp+4], eax` ...
         # `mov esp, [esp+4]`): the same fact, kept while every path agrees on it
         fs = {}
+        dropped = FACT_DROP.get(self.entry, ())
         for off, sl in st.s.items():
             if off in shape and sl.size == 4 and sl.kind == 'u':
                 o = frame_split(sl.e)
-                if o is not None:
+                if o is not None and (s, off) not in dropped:
                     fs[off] = o
         fx = {'esp': self.esp_off(), 'ebp': ebp_off, 'slots': shape, 'x87': len(st.x), 'xd': st.xd, 'fr': fr,
               'fs': fs}
@@ -4467,7 +4468,13 @@ class Lifter:
         keeps = {o: v for o, v in old.get('fs', {}).items() if fs.get(o) == v}
         if keeps != old.get('fs', {}):
             if self.mode != 'scan':
-                raise Refuse('internal: frame slot facts changed at %x' % s)
+                # the code emitted so far used those facts, so it cannot be kept: name the slots, drop
+                # them, and let _lift_again run the whole lift again from the scan
+                lost = {(s, o) for o in old.get('fs', {}) if o not in keeps}
+                if not lost or lost <= FACT_DROP.get(self.entry, set()):
+                    raise Refuse('internal: frame slot facts changed at %x' % s)
+                FACT_DROP[self.entry] = FACT_DROP.get(self.entry, set()) | lost
+                raise Refuse('frame slot facts at %x: the lift starts again without them' % s)
             old['fs'] = keeps
             self.facts_changed = True
         keep = {r: o for r, o in old.get('fr', {}).items() if fr.get(r) == o}
@@ -4675,6 +4682,10 @@ NORET_HOLD = set()      # entries being lifted with "that call never returns" he
 # may have written is asked at every call of the function, so a lift during which the set grew is done again
 # with all of it known from the first instruction (the scan and the emit pass must see the same facts).
 ESCAPED = {}
+# (block, offset) frame-slot facts an emit pass found disagreed at a merge, by entry. The scan drops them
+# from the start and the lift runs again: a fact the emit pass cannot hold is not a reason to refuse the
+# function, it is a reason to lift it without that fact (see Lifter.merge, 'frame slot facts at %x').
+FACT_DROP = {}
 
 
 def lift(img, entry):
@@ -4682,6 +4693,7 @@ def lift(img, entry):
     back wherever an unknown callee's cleanup could be what is off (Lifter.merge, NORET_HOLD); when that does
     not come out, the way it always was."""
     BIAS.pop(entry, None)
+    FACT_DROP.pop(entry, None)
     try:
         try:
             return _lift_held(img, entry)
@@ -4718,14 +4730,14 @@ def _lift_held(img, entry):
 
 def _lift_again(img, entry):
     for _again in range(8):
-        n, m = len(NORET_CALLS), len(ESCAPED.get(entry, ()))
+        n, m = len(NORET_CALLS), len(ESCAPED.get(entry, ())) + len(FACT_DROP.get(entry, ()))
         try:
             out = _lift(img, entry)
         except Refuse:
             if len(NORET_CALLS) == n and len(ESCAPED.get(entry, ())) == m:
                 raise
             continue
-        if len(ESCAPED.get(entry, ())) == m:
+        if len(ESCAPED.get(entry, ())) + len(FACT_DROP.get(entry, ())) == m:
             return out
     return _lift(img, entry)
 
