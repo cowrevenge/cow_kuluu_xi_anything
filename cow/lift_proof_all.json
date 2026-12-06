@@ -92317,22 +92317,6 @@
   "verdict": "pass",
   "why": ""
  },
- "100dbf20": {
-  "afault": 114,
-  "asym": 0,
-  "blocks": "64/64",
-  "clean": 100,
-  "contract": "strict",
-  "grade": "contract",
-  "judge": "bc154ee97832",
-  "note": "a direct caller reads eax after the call; a direct caller reads edx after the call",
-  "pass": true,
-  "src": "0f2b14f4f02518c30c318868b871bc66d81712a6",
-  "states": 214,
-  "tier": "gold",
-  "verdict": "pass",
-  "why": ""
- },
  "100dbfd0": {
   "afault": 0,
   "asym": 0,
