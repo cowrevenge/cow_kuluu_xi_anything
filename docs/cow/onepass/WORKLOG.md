@@ -14819,3 +14819,59 @@ checkout` to undo it has the same hole; `build/book_rise.py` is safe because it 
 
 No board movement: **gold 20011 / 3,118,205 B / 99.282%**, judge `bc154ee97832`, nothing hashed, tree
 clean, no orphan processes.
+## 192. The scoreboard audited to the byte: 21,152 gold records verified, zero counted drift
+
+With the remaining gap entirely ask-gated, the useful thing left is to make sure the number I keep
+reporting is the number the tree actually supports. `build/proven_c.py` counts from
+`cow/lift_proof_all.json` - **stored verdicts** - and nothing in the standing end-of-session hygiene
+checked that each gold record still describes the file it was made from. `build/precommit_check.py`
+looks only at untracked units; the judge-id and hashed-file checks prove the judge did not move, not
+that the units did not.
+
+`build/audit_gold_sha.py` (new, read-only) closes that: for every gold record it finds the unit (the
+ledger's `file` column first, then `src/**/cow_<entry>.c`), recomputes `judge2.file_sha` (sha1 of the
+CRLF-normalised bytes - the same function the prover used), and compares. Result on
+**21,403 gold records**:
+
+    ok (record src == the file on disk)          : 21,152
+    shared TU (a table file, 232 rows)           : not comparable by design - and 0 of them counted
+    DRIFTED on a row the SCOREBOARD counts       : 0 rows / 0 B
+    drifted on a hand row (ask H, not counted)   : 5 rows / 561 B
+    MISSING unit under a counted gold record     : 0 rows / 0 B
+    booked under a DIFFERENT judge id            : 0 rows
+
+So **gold 20011 / 3,118,205 B / 99.282% is backed byte-for-byte**, with one caveat that is a fact about
+the instrument rather than the tree: 232 records live in a shared table TU (`src/tables/cow_trivial.c`
+and friends), where a per-entry `src` hash can never equal the file hash - the record hashed the row,
+the file is the table. Every one of those 232 is a hand row, so none of them is in the counted number;
+that is why the audit splits counted from hand before it prints anything alarming. The first version of
+this script, without that split, reported "237 drifted rows" and was one of those near-misses where the
+instrument manufactures a crisis.
+
+### the 5 drifted hand rows, and what their grading says about ask H
+
+`102da1d8` 218, `102da2b2` 191, `101b3f70` 75, `100dc1b0` 53, `100083b0` 24 - 561 B of ledger-named
+human units whose file has moved since their gold record was written. None of them affects the
+scoreboard (proven_c asks `hand` first), but they are ask H's population, and I tried to re-measure
+them the sanctioned read-only way - `build/hand_grade.py --grade`, which stages copies into
+`build/handlift` and honours `COW_LIFT_SRC` / `--out` so nothing outside `build/` is touched:
+
+    102da1d8   218  error  blocks=None  clean=None  STABLE   src/geom/cow_102da1d8_...c
+    102da2b2   191  error  blocks=None  clean=None  STABLE   src/geom/cow_102da2b2_...c
+    101b3f70    75  error  blocks=None  clean=None  STABLE   src/ui/cow_101b3f70_ime_has_composition.c
+    100dc1b0    53  error  blocks=None  clean=None  STABLE   src/net/cow_100dc1b0_net_clock_set_drift.c
+    100083b0    24  error  blocks=None  clean=None  STABLE   src/unsorted/cow_100083b0_counted.c
+
+Five for five come back **`error`, no verdict** - and `build/grade_only.py`, which looks in
+`src/lifted`, says the same thing from the other side (`no_adapter - no src/lifted file for this
+entry`). This is worklog 174 restated with a fresh sample: **there is no real-tree confirm for a hand
+unit.** The scratch prover cannot satisfy what a named human file references, and the only way to make
+it gradeable is to move the file into `src/lifted` - which is the ask-K direction and launders a hand
+row into the machine lane, a route I have refused before and refuse again. It is one of the two doors
+under ask H, and the instrument's inability to grade them is not a reason to open one unilaterally -
+the five drifted rows are themselves evidence that the audit can see drift at all, since a blind script
+would have called them clean.
+
+Nothing was written outside `build/`, no ledger row or proof record was touched, the tree is clean,
+judge `bc154ee97832`, no orphan processes, and the board still reads **gold 20011 / 3,118,205 B /
+99.282%** - now with the receipts.
