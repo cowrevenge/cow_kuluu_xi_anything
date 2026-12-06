@@ -9818,3 +9818,58 @@ triage's in-process attempts and not across fresh CLI processes, so treat the tr
 
 Nothing installed, tree clean, judge `bc154ee97832`. No gold this stretch: **19,991 / 3,116,681 B /
 99.233%**, gap 24,085 B.
+## 106. 0x102480e0's last 21 sites: two frame bytes, and the `#DE` that ends the run
+
+Booked this stretch: **0x10323f05, 89 B, gold 28/28 blocks clean=100** (ba30fc9f7) - from no unit at all,
+by the guest-frame lift + bare per-block states with callees answered + six entry-frame states, then
+`build/cover_weak.py --passes 2` closing 24/28 -> 28/28. Three identical grades, record src == file on disk.
+It was one of the 11 rows the **re-run** of `build/nounit_triage.py` surfaced; the pile had gone stale under
+the tail-call and FACT_DROP fixes, which is the second time this session a "pile exhausted" verdict was
+wrong because the tool that made it predated a lifter fix.
+
+Then 0x102480e0 (2,110 B) - the largest single row still not gold. Read to the bottom rather than swept:
+
+    102485d1  xor  edx, edx
+    102485d3  test eax, eax
+    102485d5  jne  0x10248616              ; eax != 0 takes the other path; the unreached sites need eax == 0
+    102485d7  mov  dl, byte ptr [ebp + 0x38]
+    102485da  mov  eax, dword ptr [esp + 0x14]   ; the dividend comes off the stack
+    102485de  mov  ecx, edx
+    102485e0  xor  edx, edx
+    102485e2  add  ecx, ecx                ; ecx = 2 * dl
+    102485e4  div  ecx                     ; #DE if dl == 0, or if the quotient overflows
+    102485e6  xor  ecx, ecx
+    102485e8  mov  dword ptr [esp + 0x18], eax
+    102485ec  mov  cl, byte ptr [ebp + 0x36]     ; upper bits were just zeroed, so ecx = 0..255
+    102485ef  cdq
+    102485f0  idiv ecx                     ; #DE if that byte is 0, or on overflow
+
+That is the whole reason seek reported these sites as "reached, but the run does not finish", and it is the
+same defect as section 103: a `#DE` here goes through `RT_DIVIDE` -> `rt_fatal`, which ends the ROW - so a
+state that leaves either frame byte at 0 does not merely lose the state, it kills the grading of everything
+the row had achieved. A site only counts in a state that completed cleanly on both sides, so the last 21
+sites of 662 are gated on **two bytes that the fuzz has never once set non-zero**.
+
+The state that closes them, spelled out so the next attempt is one shot and not an exploration:
+
+- `eax == 0` at `102485d3` (it is overwritten at `102485da` anyway - what matters is the branch);
+- **`[ebp+0x38] != 0`** and, to also dodge the overflow, large: `0xFF` makes the divisor 510;
+- **`[ebp+0x36] != 0`**: `0xFF` makes the second divisor 255;
+- the dividend `[esp+0x14]` **small and positive** (`1`), since `div` needs `eax < 2*dl` and `idiv` needs
+  `|eax| < [ebp+0x36]`; with `eax = 1`, `cdq` gives `edx = 0` and both divide safely;
+- `[ebp+0xd8]` laid too (`mov ecx, [ebp+0xd8]` follows immediately at `102485f2`, and it is a bound).
+
+With a frame state that pins `ebp = frame+0xffc`, those addresses are `frame+0x1032` and `frame+0x1034`, and
+the dividend slot is in the `frame+0x1004..0x1018` window - while `frame+0x1000` must stay 0 because that is
+what the final `ret` pops to come back to us.
+
+Measured on the way there, and worth keeping: `build/import_stubs.py` reproduces the row's silver from
+nothing (`503/662, clean=172`, one import: `0x103290f8` = kernel32!Sleep). But `build/cover_weak.py --frame`
+on top of it went **`hang`** and its grade did not return inside 45 minutes - the added states re-enter the
+Sleep park that section 101 clamped at the host layer, so coverage on this row is not a free ratchet: each
+extra state costs the row's whole wall clock. The candidate was removed and the tree left clean; the row is
+still silver-or-worse in the ledger and unbooked.
+
+This is also the strongest case yet for the section 103 patch: with `RT_DIVIDE` raising the exception the
+per-state filter already accepts, a fuzzed zero divisor would cost one state instead of the row, and this
+2,110 B row would grade on the states that did compare.
