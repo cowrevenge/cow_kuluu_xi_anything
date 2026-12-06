@@ -10205,3 +10205,51 @@ Two things the attempt settled that are worth more than the 343 B:
    "why does this entry refuse" question should go through `build/why_refuse.py`, not the CLI summary.
 
 Scoreboard: **19,993 gold / 3,117,113 B / 99.247%**, gap 23,653 B.
+## 113. There are no rise refusals left - and the probe that said otherwise was asking the wrong function
+
+Last session's 343 B came from a rise refusal that blocked an entry outright, so I censused the whole
+no-unit pile for more of them. `build/refuse_census.py` runs every no-unit, non-hand row through
+`build/why_refuse.py` in a fresh process and buckets the full `Refuse` text. It reported 1,021 B blocked:
+
+    347 B  2 rows  fnstsw without a compare in the block
+    285 B  1 rows  ret with esp off the return address (N)
+    209 B  1 rows  frame address in a string instruction / ret with esp off the return address
+    133 B  2 rows  frame address stored to memory / frame slot facts at 0xADDR
+     47 B  1 rows  ret with esp off the return address (N)
+
+**All of it was an artifact of my own probe.** `why_refuse.py` called `lift_mode(img, entry, guest)` - the
+*inner* lift. The retries that resolve these shapes live one level up, in `lift(img, entry)`: it opts the
+entry into `TRACK_SW` and retries `fnstsw without a compare in the block` (rise.py:4732-4736), sets `BIAS`
+and retries `ret with esp off the return address (N)` (4739-4747), and drops frame-slot facts and retries
+(`FACT_DROP`, the thing I added myself). Asking the inner function therefore reports a refusal for a row
+that rise resolves and lifts every time it is actually run. Re-asking through the authoritative entry point
+(`build/why_refuse.py`, rewritten):
+
+    1031de3a : LIFTS via lift(): 10590 B        1032181c : LIFTS via lift(): 6596 B
+    1031b22b : LIFTS via lift():  3711 B        10321895 : LIFTS via lift(): 4936 B
+    10128507 : LIFTS via lift(): 29178 B        1031ae50 : LIFTS via lift(): 3718 B
+    101c2ef9 : LIFTS via lift(): 21742 B
+
+**So the conclusion for the pile is: there is no un-liftable row left in it.** Every no-unit row either
+lifts - and is then blocked at the *state* level (`no clean state`, `fail st0`, `timeout`, `hang`) - or is a
+`hand` row, which `proven_c` excludes before it looks at a record. The `pushfd`/`popfd` case was the last
+**true** refusal in the tree: genuinely un-liftable, and liftable-and-reachable once modelled. That also
+means the "rise asks" line in the ask list is now down to the pieces that are not refusals at all:
+`cow_entry_fix` for the 9 rows with zero startable blocks (118 B), and the flags/`ret`-esp modelling behind
+individual state failures.
+
+Confirmed by re-grabbing the two `fnstsw` rows the census had flagged, with the full recipe (guest lift,
+bare per-block states with callees answered, six entry-frame states):
+
+    1031de3a   305 B  fail  st0             0/0  clean=19     <- the x87 st0 pin blocker (ask list item 5)
+    1031b22b    42 B  fail  no clean state  0/0  clean=0
+
+Neither books; both candidates removed, tree clean, judge `bc154ee97832`, no orphan processes.
+
+**The rule this leaves, which is the one I keep learning the hard way:** probe the entry point the product
+uses, not the nearest internal function. It has now cost a false conclusion three times in two sessions -
+`lift_mode` vs `lift`, `load_seeds` returning states the exe then rejects, and probes running a stale chunk
+exe whose pinned states were never compiled in. For each candidate conclusion, the question is "which
+function does the real pipeline call, and does my probe call *that* one?"
+
+No gold this stretch: **19,993 / 3,117,113 B / 99.247%**, gap 23,653 B.
