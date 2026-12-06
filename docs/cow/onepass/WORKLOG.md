@@ -14441,3 +14441,82 @@ New instruments (all gitignored): `build/book_rise.py`, `build/x87_gate.py`, `bu
 (with a `--stage` mode that leaves the unit and seed for `rawfail`), `build/add_ask_O.py`,
 `build/patch_O_reconcile.py`. Judge stays `bc154ee97832`; nothing hashed was touched; the tree is
 clean and no orphan processes are running.
+## 187. The parked tail has no hand-bookable rows left: every one of them is gated on something the harness itself forbids
+
+Continuing the parked bucket (38 rows / 13,050 B), the next tier after the giants is ~1.1 KB of small
+`no clean state` rows. `build/row_calls.py` (new) reads each row's own body out of
+`generated/all/funcs_*.c`, counts its instruction sites, and lists its callees - which decides the
+question without a single grade: **a site after a call can only be covered by a state that is clean,
+and coverage is saved only for a clean state** (`cowdiff.c:3619`), so a row that reaches the CRT
+printf or the SEH unwinder is not a state-authoring job, it is a project.
+
+The census, with the gate named for each:
+
+| row | B | gate |
+|---|---|---|
+| 102bcb20 | 124 | `call 0x10314d95` (printf-ish, 5 calls into the CRT) **and** `call 0x103161a8` (the SEH unwinder) |
+| 102bc97e | 140 | one callee: 102bcb20 - blocked transitively |
+| 102dbb3e, 102dc580 | 27, 11 | `call 0x103161a8` the unwinder |
+| 10326e60, 1032708c | 89, 89 | 6 callees each, including `10317730` (itself a not-gold row) |
+| 1031ae50 | 47 | begins `pop eax; ftst; fnstsw [ebp-0xa0]; test byte [ebp-0x9f],1` - the branch is **the sign of st(0)** (the x87 gate of 186, in a form my first regex missed) |
+| 10316dae | 12 | `int3` - a breakpoint stub: it faults by design |
+| 10315da2 | 11 | `mov esp,[ebp-0x18]` + `call 103158ff` + `call [0x103291dc]` - an SEH tail |
+| 10317251 | 23 | `push 0xa; call 10321d5c; push 0x16; call 103185ec; ...` - the error-report family |
+| 1031b22b | 42 | **a new structural gate, see below** |
+| 10128507, 101c2ef9 | 285, 209 | no bad callee - the two real candidates, and one of them is the anomaly below |
+
+### a gate nobody had written down: a fragment that reads its own return address can never see anything but zero
+
+`1031b22b` is 16 sites:
+
+    1031b22b: mov ax, word ptr [esp]      ; the word the CALLER left under the return address
+    1031b22f: cmp ax, 0x27f / je 1031b253
+    1031b235: and ax, 0x20   / je 1031b250
+    1031b23c: fnstsw ax; and ax,0x20; je 1031b250
+    1031b244: mov eax, 8; call 0x1031b137 ...
+
+`guest_fill` does `wr32(sp, 0u); /* the return address slot: the translations pop it and return to
+us */` (cowdiff.c:2870) - **always 0, and not pinnable**: `pin_apply` runs first and `guest_fill`
+overwrites that exact word afterwards, and `--pin-args` writes at `sp+4+4i`. So `ax` is 0 in every
+state, the `cmp 0x27f` arm and the `and 0x20` arm are dead, and gold (which needs full coverage) is
+unreachable for this row no matter how many states are authored. Same class as the x87 gate: not a
+missing input, a value the harness pins to a constant.
+
+### 10128507 (285 B): the states work, and the row still says clean=0 - which is ask C, not a lift problem
+
+The glyph decoder's inputs are all state-nameable (worklog 187 header): args[1] the stream, args[4]/
+[5] the optional output buffer, eax the element count, and - the reason it faulted on all 2000 fuzzed
+states - `ebp`, which this entry never initialises and then stores through. Pinned all of it and ran
+368 states (opcode x every selector the jump table at 0x10128624 admits x out-buffer null/real x
+element count), and the trace shows the original running the **whole function**:
+
+    trace: 1012851b: jbe 0x1012860c / 1012860c: mov eax,[esp+0x20] / 10128610: test eax,eax
+    trace: 10128617: mov eax,edi / 10128619: pop edi / 1012861a: pop esi
+    trace: 1012861b: mov word ptr [ebp], 0 / 10128621: pop ebx / 10128622: pop ebp / 10128623: ret
+
+`A clean ... / B clean ...`, both sides reaching `ret`. Yet the record is `clean=0, afault=2368` -
+exactly 2000 fuzz + 368 pinned, i.e. **every state counted as aborted**, and the only reported
+mismatch is `state 0 (no clean state) store=missing A:0/00000000 B:0/00000000` with every field zero,
+which names nothing.
+
+Two things to take from that, and I am not going to guess a third. First, a correction for whoever
+reads a trace after me: **the word `clean` in `COWDIFF TRACESTATE` is `!oa.faulted`**
+(cowdiff.c:3906) - "did not take an access violation" - and is NOT the row's clean verdict, which
+also requires the two sides to agree on registers, memory and stores. I read it as the verdict and
+lost two runs to the confusion. Second, the row is blocked by a fact the store does not keep: what
+made 368 completing states non-clean is not in the record and the FAIL line masks it, which is
+precisely **ask C** (persist `samecrash` / the per-state verdict on the FAIL path, `cowdiff.c`,
+hashed). This is no longer a hunch about a 285 B row; it is the reason that ask is now worth money.
+
+`101c2ef9` (209 B, 69 sites, 4 ordinary callees) is the other real candidate and is in the same
+position: worth a campaign **after** the FAIL path can tell us what it is seeing.
+
+### the instrument that lied, again
+
+The first version of the callee census was a `python -c` one-liner in PowerShell and it printed
+`sites=0 calls=NONE` for all fifteen rows - a uniform answer, which by the standing rule means the
+instrument, not the world. Rewritten as `build/row_calls.py` it gave the table above in one run. The
+rule has now saved this session twice.
+
+Board unchanged: **gold 20011 / 3,118,205 B / 99.282%**, judge `bc154ee97832`, nothing hashed, tree
+clean, no orphan processes. New instrument: `build/row_calls.py`.
