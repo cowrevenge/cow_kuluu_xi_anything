@@ -10313,3 +10313,56 @@ ledger still describes the committed model stub for this row and the relift stat
 genuine lift. Tree clean, judge `bc154ee97832`, no orphan processes.
 
 No gold this stretch: **19,993 / 3,117,113 B / 99.247%**, gap 23,653 B.
+## 115. The CPUID class, finished: 610 B, two mechanisms, and one third that must NOT be fixed
+
+Section 114 found the ID-bit mechanism on `1000d400`. Going around the rest of the shape (and correcting
+two things I had filed wrong), the whole class is now closed and is **3 rows / 610 B**, with a clean
+mechanism split:
+
+| row | bytes | tier | uses | unlocked by |
+|---|---|---|---|---|
+| `1000d400` | 504 | weak | `pushfd`/`popfd` **and** extended leaf | the EFLAGS shadow (hashed) |
+| `102f5979` | 50 | silver | `pushfd`/`popfd` only | the EFLAGS shadow (hashed) |
+| `102e74df` | 56 | silver | extended leaf + `pushal` only | **nothing - deliberately unreachable** |
+
+Two corrections to how these were filed, both from reading instead of accepting a label:
+
+1. **`1031b269` (163 B) is not "fail st0 on any pin".** `cover_weak --keep` reproduced `fail st0`, but the
+   authoritative run says `first at state 1808 (st0)` with `clean=1988, afault=59, asym=0` - one **corpus**
+   state disagrees on the x87 stack top, out of ~2,000 that agree. That is the ordinary x87-model corner,
+   not a pinning problem, and the `COWDIFF_TRACE_STATE=1808` x87 line (cowdiff.c:3908) does not print, so
+   reading it needs the harness print on the fail path that is already on the ask list. Seed removed (it was
+   never tracked).
+2. **`102e74df` (56 B) is not a coverage case.** It is `silver 20/26, clean=2000`, and `cover_weak` says
+   `no startable block owns any unreached site`. The six sites are `102e74f9..102e750b`, and the disassembly
+   says exactly why nobody ever gets there:
+
+       102e74eb  mov  eax, 0x80000000
+       102e74f0  cpuid
+       102e74f2  cmp  eax, 0x80000001
+       102e74f7  jb   0x102e750e          ; always taken here
+       102e74f9  mov  eax, 0x80000001     ; <- the six unreached sites
+       102e74fe  cpuid
+       102e7502  test edx, 0x80000000     ; 3DNow!/NX bit
+       102e7508  setne al
+       102e750b  mov  [ebp-4], eax
+
+   `runtime/runtime.c:237-240` - the `#else` branch that every non-`_M_IX86` host takes, **including the x64
+   host that does the grading and the arm64 target** - reports *"one fixed CPU, the same everywhere: a
+   Pentium III-class GenuineIntel ... and **no MMX, SSE, FXSR or extended leaves**"*. Leaf `0x80000000`
+   therefore never reaches `0x80000001`, the `jb` is always taken, and the path is dead on both sides on
+   every platform this project builds for.
+
+   **This one must not be "fixed".** The fixed CPU report is what makes a verdict mean the same thing on
+   Windows x86, Windows x64 and macOS arm64; passing the host's real extended leaves through would make
+   coverage - and therefore gold - machine-dependent, which is worse than 56 B. The honest status is:
+   **56 B of the gap is unreachable by design, and the ledger is right to hold the row at silver.** If it is
+   ever booked it should be by an explicit exemption for sites behind a CPUID feature gate, stated as such,
+   not by making the harness lie differently on different machines.
+
+So the actionable part of the class is the EFLAGS shadow (bit 21 / the ID flag round-tripping through
+`pushfd`/`popfd`), worth **554 B** across `1000d400` and `102f5979`, in `recomp/x86c.py` + `runtime/guest.h`
+(both hashed) plus the rise handlers that already exist.
+
+Tree clean, no untracked candidates, judge `bc154ee97832`, no orphan processes. No gold this stretch:
+**19,993 / 3,117,113 B / 99.247%**, gap 23,653 B.
