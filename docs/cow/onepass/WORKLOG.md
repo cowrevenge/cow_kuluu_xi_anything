@@ -13535,3 +13535,80 @@ checked after the prover change with three machine-lane golds graded through the
 `COW_LIFT_SRC`, no `COW_LIFT_EXTRA_SRCS`): `10001000 45/45`, `10001070 22/22`, `100010a0 25/25`, all
 gold - so the `_cached_obj` refactor that `COW_LIFT_EXTRA_SRCS` rides on did not disturb the path
 that produces every verdict the board counts.
+## 175. Ask G narrowed to one hashed file, and the `hang` family's cheap half is dead code that would have measured as a negative
+
+Three readings, one lifter run, and two candidates. None of them booked anything.
+
+**Ask B is two asks, and only one of them is a clock.** `build/ask_B_rows.py` splits the 9,932 B that the
+sheet files under B, and `build/ask_B_records.py` prints what the store already holds for each:
+
+    101c4d80 2,689  tier=hang    "run alone; silent for 135s (parked in a host call or a
+                                  register-only loop - no in-process budget can reach it)"
+    10247960 1,920  tier=hang    (same detail)
+    10306a9d   824  tier=hang    "spins without returning; every other row of its chunk graded"
+    102a2740   414  tier=hang    (same detail)
+    10281850   388  tier=hang    (same detail)
+    10109180    30  tier=hang    "spins without returning"
+    102480e0 2,110  tier=timeout blocks=0/0 clean=0 afault=652  first at state 653
+    100d8520 1,256  tier=timeout blocks=0/0 clean=0 afault=97   first at state 98
+    10307b3c   301  tier=timeout blocks=0/0 clean=0 afault=46   first at state 46
+
+6,265 B of that is `hang`, which is ask G's territory, and 3,667 B is `timeout`. A record carries only
+`detail, judge, pass, src, tier, verdict, why` - there is no `first_state` field, so my hope that the aborting
+state was already on disk was wrong; it is inside `detail`, along with something better: `afault` equals the
+aborting state on all three timeout rows, i.e. **every state before the abort was a side-A fault**, and the
+`raw` line shows the aborting state with `eax..esp` all `00000000`.
+
+**For the timeout third, a unit provably does not help.** None of the three has a unit or a seed on disk
+(`build/ask_B_records.py` + `Test-Path`), so their records are stale - the same "src matches no file" class
+`build/dupe_sweep.py` counted at 38. All nine ledger rows are plain `todo` with no name, no file and no refs,
+so lifting them cannot create an ask-K duplicate. Two of them had never been put through the deterministic
+lifter, so `rise` did the two big ones - `102480e0` (2,110 B) and `100d8520` (1,256 B) - which produced a
+123,761-byte and a 108,831-byte unit, and `build/scratch_grade.py` (new: stages a candidate tree over the
+**committed** layout trio plus `layout/calls.c`, stricter `/we4013` lane, `--out` to a scratch json) graded
+each twice:
+
+    102480e0    2110 B  timeout  0/0  clean=0  afault=659  STABLE
+    100d8520    1256 B  timeout  0/0  clean=0  afault=97   STABLE
+
+Same verdict as the stored one, from a brand-new unit, twice. That closes the "maybe the lift is bad" branch
+for these rows the way `10307b3c` was closed in worklog 166: the blocker is the clock, not the C. Which also
+means the honest yield of ask B's trace is the *hang* rows' behaviour, and those need ask G first.
+
+**Ask G's cheap half is a trap.** The sheet has pointed at `build/patch_gthread_state_budget.py` for this ask
+("already written and known to compile", in a file that is *not* hashed). It compiles and it can never run. It
+patches `yield_if_due()` to call `cow_mem_check()`, but `yield_if_due` is reached only through
+`rt_safepoint()`, and `RT_SAFEPOINT` (`runtime/guest.h:181`) calls that only `if (rt_lock_contended)` - which
+the guest-lock bridge (`gthread.c:34/46`, `win32/bridge.c:62/74`) raises only while a guest thread waits, so it
+is 0 for the life of a judge row. And the patched body still opens with `if (!t_held || t_noyield ||
+!rt_lock_contended || ...)`, which a row that holds no guest lock fails on the first test. Measuring that
+candidate would have produced "the `hang` family does not respond to a state budget" - a false negative about
+the harness, in the same family as the prover forgetting `calls.c` yesterday. Read the chain, then measure; not
+the reverse.
+
+**So ask G is exactly one hashed file, and it is written.** `build/patch_ask_G_yield.py`: install a yield hook
+in `tools/cow/cowdiff.c` and arm it at the row clock, reusing the policy that already exists seventeen lines
+above the insertion point - `cow_check_budget()` (`:930`) does state-cap -> `state_abort(1)`, row-budget ->
+`state_abort(2)`, then the fatal longjmp, and has simply never had a back-edge caller. `rt_safepoint()`
+(`runtime.c:154`) already calls the hook a platform installs with `rt_set_yield()`; the bridge installs one and
+the harness never did. Both anchors match exactly once; `build/cowdiff_candidate_check.py` gives control exit
+0 and patched exit 0; the gated env var is `COW_G_SAFEPOINT`, so applying it changes no verdict until someone
+sets it. It needs no `guest.h` and no `runtime.c` - the sheet's old framing (hashed `guest.h`, cold rebuild,
+"medium") was one file too many.
+
+**And the zero-hashed variant was disproved, not assumed.** `runtime/portable/gthread.c` is not hashed, the
+harness does call `gt_init()` (`cowdiff.c:4439`), and `cow_mem_check()` is extern (`guest.h:58`, defined at
+`cowdiff.c:981`) - so in principle the whole ask could live in a free file. It fails at the link: `gthread.c`
+is compiled into the *game* too, where nothing defines `cow_mem_check` (the whole hook sits inside
+`#ifdef COW_TICK_MEMORY` at `guest.h:56`, and the game never defines it). The standard answer is a link
+default, so `build/gthread_candidate_check.py` proved the idea properly with two real links instead of a
+`/Zs`: probe B (harness shape, a second TU defines `cow_mem_check`) links and prints `real=16`, so the strong
+definition does win the alias; probe A (product shape, no definition anywhere) fails
+`LNK2019: unresolved external symbol cow_mem_check` for **all three** `/alternatename` spellings, with the
+stub pinned by a volatile function-pointer initialiser so `/OPT:REF` cannot be the excuse, under the repo's own
+`CFLAGS64` (which has no `/GL` to blame). The candidate is left on disk with that evidence in its header and a
+verdict line that says do not measure with it.
+
+Not touched: the ledger, the proof store, the judge (still `bc154ee97832`), and every hashed file. The board is
+still **gold 19998 / 3,117,969 B / 99.274%**, and the `hang` rows are still 6,265 B of *answered-never* rather
+than 6,265 B of gold - ask G buys a verdict where there is none, which is the honest pitch.
