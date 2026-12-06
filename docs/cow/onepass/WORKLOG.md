@@ -13827,3 +13827,76 @@ machine copies rather than the human ones.
 
 Nothing else moved: no hashed file touched, judge still `bc154ee97832`, board still **gold 19999 / 3,118,044 B /
 99.277%**, no processes running, scratch removed.
+## 179. Ask I re-priced by census, and a claim of mine from earlier today was wrong: `blocks=0/0` on those rows is a reporting artifact, not a bar to gold
+
+Two readings, one of them against myself. Nothing was booked and no hashed file was touched.
+
+**Ask I's cost is not what the sheet says.** Ask I is "snapshot the host-side state the API stubs mutate, so
+side A and side B see the same world". The blocker I quoted was *`k32.c` is hashed, so it moves the judge id*.
+That is true of part of it and misleading about the whole of it. `build/host_static_census.py` enumerates the
+file-scope statics in the portable API layer, keeps only the ones an `sh_*` handler actually **writes**
+(snapshotting a variable nothing writes is dead code that reads like a fix), and asks `judge2.JUDGE_FILES` -
+imported, not transcribed - whether each file is hashed:
+
+    runtime/portable/k32.c      [HASHED]      g_next_heap (k32.c:205, sh_HeapCreate),
+                                              g_top_filter (k32.c:616, sh_SetUnhandledExceptionFilter)
+    runtime/portable/k32_io.c   [HASHED]      g_named_maps (k32_io.c:802), g_views (k32_io.c:885)
+    runtime/portable/user32.c   [not hashed]  g_adopt, g_cursor, g_cursor_count, g_focus, g_keys,
+                                              g_next_message                     <- 6 of the 11
+    runtime/portable/ws2.c      [not hashed]  g_watcher
+
+**Eleven handler-written statics, and seven of them live in files that are not hashed.** So the majority of the
+fix costs no judge-id move and voids no verdict; only four of the eleven (k32.c's two and k32_io.c's two) carry
+the ~21k re-prove price. `g_keys` (the keyboard state) and `g_focus` are in the free half. The call site is the
+one unavoidable thing: `k_cow_save()`/`k_cow_restore()` (`kobj.c:151`, `:176`) are called from exactly two
+places, `cowdiff.c:2059` and `:2072`, beside the TLS world save - so whichever files the state lives in, a hook
+has to be added at that call site, and `kobj.c`/`cowdiff.c` are both hashed.
+
+The census also caught me making exactly the error its own docstring warns about. The first version reported
+`g_top_filter` "written by sh_GetVersionExA", when I had *read* `k32.c:616` an hour earlier and it is plainly
+`sh_SetUnhandledExceptionFilter`. Cause: my function-start regex required the line to end after the parameter
+list, so a one-line definition `static void sh_Foo(Guest* g) { a = 1; }` never registered and its assignments
+were attributed to the previous function. Fixed (accept `) {` and report `file:line` evidence per write), and
+the corrected output now agrees with the direct read. An evidence column that is wrong is worse than none,
+because it gets trusted.
+
+**And I was wrong about `blocks=0/0`.** Earlier today I wrote that the four `noisy` parks (496 B of ask I's
+population) are barred from gold because `judge2.tier` refuses an empty coverage, and treated their
+`blocks=0/0` as a property of the rows. It is not. `cowdiff.py:99 instrument()` seeds `sites` with an `entry`
+pseudo-site unconditionally, so a row that is genuinely in the harness's table can never have a zero
+denominator - which makes `0/0` mean "the record's coverage did not come from the table". To settle it rather
+than argue it, `build/real_tree_check.py` ran the documented install shape on `10320a3b` (temporary file,
+graded by `build/grade_only.py` which writes only `build/scratch_*.json`, reverted in a `finally`), and then I
+read the chunk the harness had actually rendered:
+
+    /* 10320a3b: 4 instruction site(s) */
+    unsigned cow_cov_10320a3b[4];
+    static const char* const cow_sites_10320a3b[4] = { "10320a3b: entry",
+                                                       "10320a3b: push dword ptr [0x109b28c8]", ... }
+
+Four sites, with the counters wired (`cow_tick(&cow_cov_10320a3b[1])`) - and the record for the same run says
+`tier=noisy why=eax blocks=0/0 clean=11 states=0`, `src` matching the file on disk. So the coverage the judge
+reports for these rows is not the coverage the harness built. The practical consequences:
+
+  * my "cannot be gold" bar for the four `noisy` rows is **withdrawn** - they are not blocked by coverage;
+  * the rows' real symptom stands and is now better evidenced: `tier=noisy` is the judge's own `--self`
+    check disagreeing, which is precisely what a host static written by side A and read by side B produces
+    (the `10320a3b` case: `SetUnhandledExceptionFilter` returns the old `g_top_filter`, side A installs the
+    new one, side B returns side A's write); and
+  * there is a **separate, unfixed reporting defect** in the single-row path: a row with 4 instrumented sites
+    is booked `0/0`. That matters beyond these four rows, because `judge2.tier` reads `cov` to decide
+    gold/silver - a row whose coverage is silently reported as empty can be *demoted by the report*, not by the
+    evidence. `instrument()`'s own docstring already names this failure mode ("a counter that lands in the
+    wrong array silently reports 0/N instruction sites, which is the difference between a proof and a
+    shrug"); here the array name is right in the chunk and the count still reaches the record as 0.
+
+I did **not** write an ask I candidate on the back of this. The four rows' yield now depends on a number the
+harness is currently reporting wrongly, so a candidate would be built on a measurement I cannot vouch for, and
+the last thing this loop needs is another proposal whose evidence column is decorative. The order is: pin why
+the single-row path loses the coverage count, then re-grade the four, then price the snapshot work against what
+actually moves. What is solid and already useful is the census - whoever does decide on ask I should know that
+seven of its eleven files-of-record are not hashed.
+
+Verification: `git status --porcelain` clean (the temporary unit was removed by `git clean` in the `finally`
+and the run printed `git status after: (clean)`), judge `bc154ee97832`, `cow/lift_proof_all.json` untouched,
+no hashed file modified, no processes running.
