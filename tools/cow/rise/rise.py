@@ -6183,6 +6183,22 @@ def entry_support(L, words, declared):
                 bad = 'holds %s, which no location here says' % ', '.join(sorted(vs - have))
                 break
             fixes.append(wr % P.p(e))
+            # `and rd[3:] in declared`: the assignment is only needed, and only legal, where the unit HAS
+            # that local. A register the unit never names has no local, so REGS_STORE cannot report a stale
+            # one for it - and assigning it anyway does not compile (error C2065: 'ebp': undeclared
+            # identifier), which is what the first version of this patch did.
+            if rd.startswith('g->') and rd[3:] in ('ebx', 'esi', 'edi', 'ebp') and rd[3:] in declared:
+                # SAY IT IN THE LOCAL TOO. This fix makes the guest agree with what the unit assumes at the
+                # block, but the unit's own C local for that register was loaded from g at the top of the
+                # function - which, for a state STARTED at this block, is the value the harness pinned, not
+                # this one. Nothing else on the block-entry path writes it, so REGS_STORE would report the
+                # stale value, and callee-saved registers are compared with no dead allowance
+                # (cowdiff.c:3832/3954 saved_differ). 0x102e84df block 0x102e8511: the fix set g->edi = 0
+                # and the prelude assigned eax..esi but not edi, so the unit handed back the fuzz's edi.
+                # The branch above (rise.py:6101) has always done both halves for this same reason.
+                sets.append('%s = %s;' % (rd[3:], P.p(e)))
+                decls[rd[3:]] = names.get(rd[3:], ty)
+            fixes.append(wr % P.p(e))
             for v in vs & args:
                 decls.setdefault(v, 'uint32_t')
         if bad is None:
