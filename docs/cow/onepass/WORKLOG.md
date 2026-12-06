@@ -12152,3 +12152,65 @@ sentence is now measured against a laid world rather than inferred from fuzz, an
 Everything restored: the three candidate units, their seeds, the `.preargpin` siblings and their scratch records
 are gone, `git status` empty, `precommit_check` clear, `cowdiff.c` untouched, judge `bc154ee97832`, no orphan
 `lift_*` or stray python.
+## 150. 184 B of gold is hidden by a ledger status the tool itself calls workable - the hand bucket split into drift and policy
+
+No gold on the scoreboard (`gold 19996 (+0) 99.274% bytes moved: 0 B`) - but `build/hand_audit.py` (new) found
+**184 B that is already gold and simply not counted**, for a reason the same tool contradicts.
+
+**The bucket.** `conveyor.load_functions()` sets
+
+    "hand": r.get("status") != "todo" or bool((r.get("file") or "").strip()) or e in taken
+
+and `proven_c.py` / `scoreboard()` ask that flag *before* they look at the record, so a hand row cannot reach the
+gold count however good its proof. 981 rows / 6,397 B carry it. Audited by cause, it is two different questions:
+
+    == 3+1/2: a real hand adapter exists in the tree AND the ledger claims it   975 rows   6,213 B
+    == 1 only: ledger status is not todo, NO hand adapter anywhere                6 rows     184 B
+
+**The 975 are policy, and they are solid.** Every one of them has `status=done`, a `file` column, and I verified
+all 975 named files exist on disk (`ledger file column: present on disk 975 | MISSING on disk 0`) - real hand
+units under `src/geom/`, `src/ui/`, `src/net/`. 948 of them (3,259 B) also have a model-written unit in
+`src/lifted` that grades gold, which is the "the model reproduced what a human already wrote" case the definition
+excludes on purpose. Nothing to argue: that is ask H as written.
+
+**The 6 are not policy - they are the tool disagreeing with itself.**
+
+    100dc0a0  63 B  status=failed  file=-  unit=Y  clean=100 blocks=20/20   (rise, COW_OWNER: conveyor)
+    100dc0e0  58 B  status=failed  file=-  unit=Y  clean=100 blocks=17/17   (rise, COW_OWNER: conveyor)
+    102d9ec4  39 B  status=failed  file=-  unit=Y  clean=100 blocks=22/22   (rise, COW_OWNER: conveyor)
+    10003700   9 B  status=failed  file=-  unit=Y  clean=100 blocks=5/5     (Ghidra machine lift)
+    100dc050   9 B  status=failed  file=-  unit=Y  clean=100 blocks=4/4     (Ghidra machine lift)
+    100c3dd0   6 B  status=failed  file=-  unit=Y  clean=100 blocks=3/3     (Ghidra machine lift)
+
+No `file` column, not in `taken_entries()` (so no `cow_adapter_<hex>` exists anywhere outside `src/lifted`), and
+the units on disk are conveyor property - three rise units and three Ghidra machine lifts. The *only* thing making
+them `hand` is `status=failed`. And `tools/cow/cluster.py:182` says the opposite about that same value:
+
+    return (rows.get(e) or {}).get('status') in ('todo', 'in_progress', 'failed')   # ...the line may pick it
+
+One station treats `failed` as workable, the scoreboard treats it as somebody else's. They cannot both be right,
+and the ledger's whole vocabulary makes the accident visible: `{'todo': 20067, 'dead': 388, 'done': 975,
+'failed': 6, 'thunk': 325}` - `failed` is used by exactly these 6 rows, nothing else.
+
+**Verified rather than asserted.** All six were re-graded just now under the current judge, and all six reproduce
+as gold: `100dc0a0 tier=gold verdict=pass blocks=20/20 clean=100`, `100dc0e0 ... 17/17`, `102d9ec4 ... 22/22`,
+`10003700 ... 5/5`, `100dc050 ... 4/4`, `100c3dd0 ... 3/3`. `build/audit_touched.py` on all six: *"no divergence:
+every file on disk is the file the ledger describes"*. So this is not stale gold - it is live gold sitting behind a
+status field. Counted, it would read `gold 20002 functions / 3,118,138 B / 99.2798%`.
+
+**What I did not do.** `conveyor.py` is not in `JUDGE_FILES`, so reclassifying would not void a single verdict -
+but it moves the one number the user trusts, and the sanctioned lever is his: `tools/cow/setstatus.py` is *"the
+only sanctioned way to edit ledger/functions.csv"*, and for each of these six the honest command is
+
+    python tools/cow/setstatus.py 0x100dc0a0 --status todo        # ...and the other five
+
+which removes the phantom ownership claim (nothing in the tree says a human owns these) and lets the existing
+proof count. Side effect to know about before running it: `todo` also puts them back in the queue, so the line
+would spend a reply re-asking for six units it already has gold for - cluster.py already thinks it may, which is
+the other half of the contradiction.
+
+Ask H in `ASK_SHEET.md` is now split accordingly: **184 B of drift with a six-command fix**, separate from the
+6,213 B definitional hand bucket that stays the user's call.
+
+Tree untouched otherwise: no unit, seed, ledger or judge file edited; `git status` empty; judge `bc154ee97832`;
+scratch records under gitignored `build/` only.
