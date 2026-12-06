@@ -10079,3 +10079,61 @@ Two rules to carry, both bought with a wrong published conclusion:
 
 Seed restored to its committed text, nothing installed, tree clean, judge `bc154ee97832`, no orphan
 processes. No gold this stretch: **19,992 / 3,116,770 B / 99.236%**, gap 23,996 B.
+## 111. The coverable pool is four rows, and one rise refusal holds half of it - but the other half is a fabricated unit
+
+`cover_weak` closes coverage when a startable block **owns** an unreached site. When none does, the states
+have to be synthesized by `tools/cow/rise/seek.py` - and seek walks rise, which Refuses shapes outright.
+`build/seek_blockers.py` runs that over the only shape where coverage is the *sole* thing between a row and
+gold (non-hand, `tier == weak`, `clean >= GOLD_CLEAN`, blocks short of parity):
+
+    4 rows are weak with clean>=100 and blocks short of parity: 1461 B
+      102e84df     570 B  blocks= 30/224  states=1  synthesized
+      1000d400     504 B  blocks= 29/170  states=0  verbatim instruction on esp: pushfd
+      1006cce0     343 B  blocks= 32/117  states=0  verbatim instruction on esp: pushfd
+      100e5fc0      44 B  blocks=  8/12   states=1  synthesized
+
+    === what the coverable shape is blocked on ===
+         847 B   2 rows  verbatim instruction on esp: pushfd
+         614 B   2 rows  synthesized            (but only 1 state each)
+
+So the whole pool is small, and **one rise refusal accounts for 847 B of it** - the best ratio anything has
+shown in the last several legs. It is also unusually safe to touch: only **three** booked units mention
+`pushf`/`eflags` at all (`src/lifted/cow_1000d400.c`, `cow_1006cce0.c`, `cow_102f5979.c`), none of them a
+gold unit I would risk regressing, and the esp *effect* is already modelled - `esp_of` (rise.py:5258, 5266)
+knows `pushfd -> cur - 4` and `popfd -> cur + 4`. The refusal is only in the verbatim emitter:
+
+    rise.py:2739  words = set(re.findall(r'\b[a-z_][a-z0-9_]*\b', text))
+    rise.py:2740  if 'esp' in words:
+    rise.py:2741      raise Refuse('verbatim instruction on esp: %s' % ins.mnemonic)
+
+**Why I did not make that change.** Allowing an esp-mutating verbatim blob means rise's own slot/frame model
+no longer sees the push, so its frame-slot facts for the rest of the block would be computed against a stale
+esp - the failure mode is a unit that lifts, grades, and is *plausibly wrong*. Making it correctly needs the
+emitter to advance rise's esp state through the same `esp_of` rule, plus the six-check `aim --selftest`,
+plus an A/B of the three units. That is a careful sitting, not the last minutes of a long one, and a bad
+rise patch costs more than 847 B. It stays the top-ranked autonomous lead, with the how written down:
+
+1. in the verbatim path at rise.py:2739-2741, opt in `pushfd/pushf/popfd/popf` (the mnemonics `esp_of`
+   already accounts for), exactly as the `cpuid` case at 2730-2734 opts in by naming registers;
+2. after emitting, advance rise's esp by the same `esp_of` delta rather than letting the blob move it
+   invisibly;
+3. re-lift and re-grade only the three units that mention it, and `aim --selftest`.
+
+**The other half is not a coverage problem at all.** `src/lifted/cow_1000d400.c` is not a rise lift:
+
+    /* The original uses real CPUID and EFLAGS probing. There is no helper available in this unit to
+       re-enter the guest CPUID model, so the observable result is the one produced by the guest's CPUID
+       state on the main (ID-bit supported) path. For this unit that final value is the 64-bit result
+       0x0000000000000046 (EAX=0x46, EDX=0). */
+    g->edx = 0u;
+    return 0x46u;
+
+That is a **model-written unit with a fabricated CPUID/EFLAGS answer**, which is exactly why its coverage is
+frozen at 29/170 while `clean=1430`: the unit never contains the other 141 blocks, so no state - seek's or
+anyone's - can reach them, and `clean` is high only because the forced result agrees. `1006cce0` (343 B,
+32/117) is the same story. For these two the question is not "which state reaches the site" but "why is
+this unit a stub", and the honest answer is that the rise lift of these entries is the only thing that
+could close them - which is the same pushfd refusal one more time.
+
+Nothing installed, tree clean, judge `bc154ee97832`, no orphan processes. No gold this stretch:
+**19,992 / 3,116,770 B / 99.236%**, gap 23,996 B.
