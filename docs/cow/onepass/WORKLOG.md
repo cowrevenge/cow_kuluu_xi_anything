@@ -9342,3 +9342,76 @@ what the seed says. Every "the seed did nothing" reading from a probe that did n
   return address` (0x10128507 285 B, 0x101c2ef9 209 B, 0x1031ae50 47 B) are the remaining rise refusals worth
   money; `internal: frame slot facts changed` (0x1032181c 72 B, 0x10321895 61 B) is a scan/emit fixed-point
   disagreement at rise.py:4470, i.e. a bug report to myself rather than a missing model.
+## 99. The `no clean state` family read down to its last condition; the no-unit pile exhausted; nothing booked this stretch
+
+Scoreboard unchanged at **gold 19991 / 3,116,681 B / 99.233%**. This stretch was elimination: I ran every seed
+shape I have against the rows that are left, and then read the harness until the remaining wall had a name.
+
+### 1. What `no clean state` actually requires, condition by condition
+
+Seventeen rows sit at `fail ... why='no clean state'` with `clean=0`, `mismatches=0`, `asym=0`. Seven of them
+(1,089 B: 0x10315ce7, 0x102bc97e, 0x102bcb20, 0x102ef234, 0x102dbb3e, 0x1019fb10, 0x102ef267) have
+`judge2.noreturn() == True`, which is the only route to booking them: the judge-20 exemption at
+`cowdiff.c:4198-4199`
+
+    if (g_grade_contract && !r.mismatches && r.clean == 0u && g_noret && r.total_states
+        && r.crash == r.total_states && r.afault == r.total_states && !r.asym)
+        r.noret = 1;
+
+and otherwise the fail-safe at :4201 turns the row into `no clean state`.
+
+I had recorded that condition as "unobservable from my side". It is not, and reading the counters settles it.
+Every state of these rows is already `afault` (`cowdiff.c:3920-3933`): the original faults on all of them, and
+`asym=0` says side B faulted too. So `afault == total_states` holds and the condition that fails is
+**`crash == total_states`** - one state is not counting its crash, which means `same_crash()` returned 0 for it.
+`same_crash` (cowdiff.c:3185-3215) requires ALL of:
+
+| # | condition | who controls it |
+|---|---|---|
+| 1 | not capped, and both sides faulted with the same exception code | the state |
+| 2 | the code is one of ACCESS_VIOLATION, ILLEGAL_INSTRUCTION, INT_DIVIDE_BY_ZERO, NO_TRANSLATION | the fault |
+| 3 | `g_crash_acc[0] == g_crash_acc[1]` - the same accumulated fault address | the unit |
+| 4 | **`md.n_world == 0`** - the two sides left IDENTICAL guest memory outside the entry's frame (:2189, :2235) | the unit, or a real divergence |
+| 5 | `fresh_equal` and `oorv_equal` - the pages and words the harness had to invent are the same on both sides | the state |
+| 6 | same number of calls, same targets, same first four arguments | the unit |
+
+Condition 4 is the interesting one. A state fails `same_crash` because the two sides wrote **different guest
+memory before the fault**, and that is a behavioural difference, not a policy: it is exactly the kind of thing
+worth finding. What makes it unfindable is the reporting asymmetry at :4740-4793: the PASS line prints
+`samecrash=`, `inconclusive=`, `brokeframe=` and `noret=1`, and the FAIL line - which is the only line one of
+these rows ever emits - prints `clean/afault/asym` and none of them. So I can prove which condition is failing
+by arithmetic, but not which state, at which address, with which two values.
+
+**The ask, stated precisely:** print `crash`, `total_states`, `n_world` (and the offending state index) on the
+fail-safe path. It converts 1,089 B of "noreturn family, harness ask" into a list of named divergences, and it
+would be the third time this project found a class by reading a raw line nobody was printing.
+
+### 2. The no-unit pile is exhausted for every recipe I have
+
+`build/grab_nounit.py` across the whole 34-row pile in all four shapes (bare/frame x with/without
+`--stub-callees`, each with the entry-frame states): nothing further. What each remaining row needs:
+
+* `102cc6d0` 604 B, `102cea40` 450 B - `fail memory`. 0x102cea40 read down: `@0099b1dc ffffffff/fffffff9 x2
+  arena store=value`, both NaNs, so the `cow_faddp` payload rule again; `cow_fmul_m` routing (24 sites) did not
+  move it and was reverted.
+* `10321bf1` 306 B, `1031b616` 93 B, `10319fc8` 84 B, `10320a3b` 13 B - `noisy`: the harness disagrees with its
+  own `--self` run, so the failure says nothing about the unit.
+* `101c4d80` 2,689 B and three siblings - still `hang` with **all callees answered**, so the parking call is an
+  indirect dispatch (the row-budget ask).
+* `100575a0` 1,423 B - two callee-answering states take `clean` from 33 to **163**, but then the row is
+  `timeout`; eight of them cut coverage 280 -> 274. It needs sites and clean states and a budget that affords
+  both, at once.
+* `10305638` 221 B - its committed unit offers **zero** startable blocks and a fresh lift offers ten. With six
+  bare callee-answering states it reached `clean=100` and then `timeout`, `blocks=0/0`. The row is one budget
+  decision from gold.
+* `build/rich_entry_states.py --wide` (every pointer register into a contiguous self-addressing window) produced
+  not one clean state for the `no clean state` rows: they still end `afault ... code=c0000005`.
+
+### 3. Tools and fixes this stretch
+
+`build/rich_entry_states.py` (all-pointer-register rich states, `--wide` window), `build/stub_seed_first.py`
+(callee-answering states in front of a committed seed, restore unless gold), `build/dis_range.py` (disassemble
+through rise's own decoder, which is how `0x10128507`'s `ret with esp off the return address (4)` was read:
+`pop edi / pop esi / mov word ptr [ebp],0 / pop ebx / pop ebp / ret` at 10128619-10128623 - four pops, and a
+write through a ebp that is itself popped two instructions later). Tree clean, `precommit_check` clear, `audit_touched`
+no divergence, no `lift_*` processes; nothing launched detached.
