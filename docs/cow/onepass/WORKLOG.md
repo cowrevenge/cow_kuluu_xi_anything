@@ -12981,3 +12981,72 @@ ledger's word, or re-grade the human files - not both.
 
 Nothing touched: no unit, seed, ledger, table, proof record or hashed file; `git status` clean before and after;
 judge `bc154ee97832`; no process launched, no build run.
+## 165. I lifted six of the eleven retry-eligible parks with the deterministic lifter myself: all six still fail, and that changes what ask A is worth
+
+`gold 19998 (+0) 99.274% bytes moved: 0 B`. The number did not move; what moved is the estimate of the biggest
+open ask.
+
+**The question.** Ask A is "start the cycle", and 11 rows / 10,448 B of the remaining gap sit in the park file
+marked retry-eligible. I have said all session that they need the model lane. The cheap way to test that claim
+without launching anything is to do the station's own job by hand for a few rows: `tools/cow/rise/rise.py` is the
+deterministic lifter, it needs no server and no model, and `build/grade_only.py` grades a candidate without
+touching the ledger. If any of them came out gold, that would be bookable bytes with no user decision at all.
+
+**What I did.** Lifted six parks into `build/rise_parks` (`lifted 4 of 4`, `lifted 2 of 2` - every entry rise),
+installed each candidate into `src/lifted` as an untracked file, and graded:
+
+| row | B | rise's own verdict |
+|---|---|---|
+| 10315136 | 11 | `fail no clean state` blocks=0/0 clean=0 afault=2000 |
+| 10315da2 | 11 | `fail no clean state` blocks=0/0 clean=0 afault=2000 |
+| 102dc580 | 11 | `fail no clean state` blocks=0/0 clean=0 afault=2000 |
+| 102cc6d0 | 604 | `fail memory` blocks=0/0 clean=21 afault=48, first mismatch state 5, `x56 arena store=value` |
+| 102cea40 | 450 | `fail memory` blocks=0/0 clean=18 afault=22, first mismatch state 8, `x152 image store=value` |
+| (+ 10316dae, the `int3` stub) | 12 | the closed int3 class - not even reached |
+
+Then I added laid frame states to the three `no clean state` rows with `build/entry_frame_states.py --count 10`
+(the instrument that pins `ebp=frame+0xffc` and lays the frame below `sp0`, which is what a
+`mov esp, [ebp-0x18]` body needs): **all three still `clean=0 afault=2000`.** So the original itself completes on
+no input, exactly as `park_holds` claims, and it is not a missing-state-shape problem.
+
+**Why that matters more than the zero.** Three things follow.
+
+1. `no clean state` is now confirmed a third time by a route that does not trust the park file: `10315136` is
+   `retry-eligible` in `build/parked_reasons.py` (reason `fail: crash`), so the prompt bump **will** ask the model
+   for a unit for it, and get nothing - I supplied the deterministic lifter's own body and the original still
+   completes on no input (`clean=0 afault=2000`), with or without laid frame states. Its two siblings
+   `10315da2`/`102dc580` are correctly HELD on exactly that reason, and my run reproduces it independently. So
+   the queue is mis-classifying one row: `fail: crash` here *is* the no-clean-state class, and `PROMPT_INDEPENDENT`
+   in `conveyor.py` does not cover the wording. I have NOT widened it - that changes what the line picks, which is
+   ask A's territory - but it is a one-line change and it is now evidenced on the row itself.
+2. `102cc6d0` is parked on a `badreply` - "the reply has no `void cow_adapter_102cc6d0(Guest* g)`" - a reason the
+   file itself calls *not-ours-to-make*. I have now supplied a real adapter and a real body, and the row still
+   fails on `memory` with `clean=21`. So the park's reason was wrong **and** the outcome is still a fail: the
+   604 B is not a cut-off reply waiting to be retried, it is an arena-store defect (side A leaves `x56` with
+   `ffc00000`, side B with `fffffff8`). Same for `102cea40` (450 B, an image store). That retires the idea that
+   those two are the model's to win on a re-ask.
+3. Which leaves the honest shape of ask A. Its 11 rows / 10,448 B add up like this, and the arithmetic is worth
+   stating because it re-ranks the asks:
+
+   | family | rows | B | blocked on |
+   |---|---|---|---|
+   | `timeout` / `hang` | `101c4d80` 2,689, `102480e0` 2,110, `10247960` 1,920, `100d8520` 1,256, `102a2740` 414, `10281850` 388, `10307b3c` 301 | **9,078** | the harness (asks B, E, G) |
+   | the two memory parks | `102cc6d0` 604, `102cea40` 450 | **1,054** | a real store defect (side A `ffc00000` vs side B `fffffff8` at an arena word; an image word for the other) |
+   | `1031de3a` | 1 | 305 | hashed: `fstsw` PE bit (ask J) |
+   | `10315136` | 1 | 11 | no clean state, mis-filed as retry-eligible |
+
+   So **starting the line cannot realistically produce 10,448 B.** It re-asks the model for units on rows whose
+   blocker is the harness or a store defect, and the deterministic lifter has now tried six parks itself - all
+   three of the non-harness retry-eligible ones (`102cc6d0`, `102cea40`, `10315136`) included, and every one of
+   them still fails the way the park said it would. That puts **B, E and G above A** in expected value: the
+   timeout/hang family is 87% of ask A's bytes, and ~14 KB of the whole gap sits behind hashed files.
+
+**What this does not prove.** Six rows is not eleven, and rise is not the model: a hand-read unit can beat a
+mechanical lift (`100575a0` sat at `clean=183` for a reason). What it does prove is that for these six, the
+object to blame is not the reply that was cut off - which is the story two of the park rows tell. Ask A is still
+worth starting (it is the only thing that can touch the timeout/hang family once the harness lets them finish),
+but it should be started after B/E/G, not instead of them.
+
+Everything is cleaned: no unit left in `src/lifted`, no seed written, `build/rise_parks` removed, `git status`
+empty, `precommit_check` clear, no proof record touched (the grades went to `build/scratch_*.json`, which is
+gitignored), judge still `bc154ee97832`, and nothing was launched.
