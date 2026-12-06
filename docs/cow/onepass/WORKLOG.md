@@ -12050,3 +12050,54 @@ ask A rather than beside it.
 Hygiene: candidate unit and seed for 10307b3c removed, `cow/seeds` swept of scratch siblings, `git status` empty,
 `build/audit_touched.py 10307b3c 1031de3a` reports no divergence, `cowdiff.c` untouched this turn, judge
 `bc154ee97832`, no orphan `lift_*` and no orphan python from the timed-out first version of the sweep.
+## 148. The x87-stack rows are a two-row family with no gold control, and 0x10307b3c's `timeout` is a vtable dispatcher
+
+No gold (`gold 19996 (+0) 99.274% bytes moved: 0 B`). Two closures of open questions, one of them against my own
+earlier theory.
+
+**1. Ask J is 2 rows / 468 B, not a wide class - and there is no gold member to control against.** Worklog 146
+found 0x1031de3a failing on the x87 stack *depth* (`A top=7 / B top=0`, st0 values identical) and asked how big
+the class is. `build/fpu_controlfp_family.py` answers it by shape rather than by grade: it slices every reference
+function in `generated/all/funcs_*.c` and keeps the ones containing the CRT float-control block - `fscale`
+(`ldexp(`), `fabs(`, `fcom(g,`, and a control-word read (`fldcw`/`rd16(`):
+
+    family members: 2
+      gold:      0 rows /     0 B   (no controls - the family has never been booked)
+      not gold:  2 rows /   468 B
+        1031de3a   305 B  none    ref push/pop=5/5
+        1031b269   163 B  silver  ref push/pop=4/4
+
+Two consequences, both narrowing what anybody should spend on this. **(a)** It is a two-row ask; the "hazard for
+any row that ever reads `st0`" phrasing in the sheet was me over-generalising from n=1, and it is now corrected.
+**(b)** There is no gold sibling of this shape to use as the control that a proposed x87 rule is safe - which is
+exactly the missing evidence that killed the blanket `fadd` re-route in worklog 129 (it cost two proven gold units
+in an earlier attempt). A per-site rule here would be flying without a control, at 468 B.
+
+Also note both reference bodies are x87-**balanced** (5/5 and 4/4), so this session's `st0`-depth symptom is not
+the row's own code pushing an extra value. For 1031de3a the residue is in its callee chain (worklog 146:
+0x10324571 -> 0x1031fc0a -> 0x1031f6a5, `ref push/pop=(21,17)` against a unit with none), and 1031b269's own
+shortfall is coverage, not depth (below).
+
+**2. 0x1031b269 (163 B) re-measured: its blocker is the `--states` dependence, not a fixable x87 bug.** It is
+`PASS 45/58 clean=2450` - a PASS row 13 sites short - so I ran the coverage tool that exists for exactly that,
+`build/cover_weak.py --passes 3`, and it came back `pass 0: fail st0 blocks=0/0 clean=1983` and restored the seed.
+Same direction at higher counts: worklog 134 already caught it `silver 45/58` at the prover's flags and
+`FAIL ... first at state 1808 (st0)` at `--states 2005`. So the states that would carry coverage onto the x87 path
+are also the states on which the harness's own comparison flips - and in the passing run, TRACESTATE 1808 prints
+`A top=7 st0=68628.998 / B top=7 st0=68628.998` with the two sides' **eax differing** (`40f00000` vs `00000001`)
+yet the row still PASSes, because the contract grade ignores what the contract does not name. A row whose tier
+turns on `--states` is not bookable by more states; worklog 134's rule applies: believe a tier only through
+`cow_row_state.cmd_grade` at the prover's own flags, and this row fails that test.
+
+**3. 0x10307b3c (301 B): the last unnamed row in the parked bucket now has a mechanism.** Parked as
+`timeout: timeout`. `build/grab_nounit.py --keep-failures` gave it a fresh rise unit and block states; at 20
+states the honest reading is `first at state 0 (no clean state) clean=0 afault=236`, so the `timeout` was a
+state-count artifact. Its 112 instructions say why: `mov edi, [esi+0x1a4]`, `cmp dword [esi+0x64], 3`,
+and **two vtable dispatches** `call dword ptr [eax+4]` / `call dword ptr [eax+8]` with `eax = [esi]`. A state for
+it needs a laid object *and* a laid vtable of live code pointers - the callable-object family that worklogs 127
+and 141 each measured to death on other rows (pins take effect, next fault lands levels below the row in the
+client's own `WVWV` heap). Third confirmation of that family, not a timeout and not a lift bug. Candidate unit
+and seed removed.
+
+Everything restored: `git status` empty, `precommit_check` clear, `audit_touched` no divergence for the rows
+touched, `cow/seeds` swept of scratch siblings, `cowdiff.c` untouched, judge `bc154ee97832`, no orphan `lift_*`.
