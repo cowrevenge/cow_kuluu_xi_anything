@@ -12759,3 +12759,71 @@ net zero is **not** equivalent to the instruction sequence it replaces, because 
 
 Everything reverted: no unit, seed or scratch left on disk, `git status` empty, `audit_touched` no divergence, no
 hashed file touched at any point, judge `bc154ee97832`. The four build/ instruments stay for the next attempt.
+## 161. Both float-control rows are hashed-blocked, not seed-blocked: `fstsw_top` cannot set the bit their branch reads
+
+No gold (`gold 19998 (+0) 99.274% bytes moved: 0 B`), and this section closes the question worklog 160 left open -
+in a way that partly contradicts what I wrote there, which is the part worth reading.
+
+**What I claimed last time and why it was wrong.** I split the 14 unreached sites into "2 blocked by a hashed gap
+(`fstsw`)" and "12 needing seed-craft plus the slot model", and said the second was *mine to try*. The second half
+was pointless as stated: **the 2 sites alone make gold impossible**, so no amount of seed-craft on the other 12
+can book either row. Saying otherwise would have set up another day of work for a result that cannot exist.
+
+**The proof, both halves.**
+
+*No route in.* In `generated/all/funcs_052.c`, `f_1031de3a` contains **no `L_1031de83` label at all** (the only
+`L_1031de8*` labels in the body are six occurrences of `L_1031de8f`). Its entry is pure fall-through:
+
+```
+    /* 1031de81: je 0x1031de8f */
+    {
+        if (zf) goto L_1031de8f;
+    }
+    /* 1031de83: mov dword ptr [ebp - 0x8e], 8 */
+```
+
+*The branch is unconditional.* `zf` comes from `and ax, 0x20` applied to what `fnstsw ax` wrote, and the reference
+spells that as `eax = (eax & 0xFFFF0000u) | fstsw_top(g, x87_top);` while `guest.h:222-225` composes
+
+```
+(g->c3 << 14) | ((top & 7u) << 11) | (g->c2 << 10) | (g->c1 << 9) | (g->c0 << 8)
+```
+
+Bits 0-7 are **always zero**. `a & 0x20 == 0` always, `zf = 1` always, the `je` always taken - so `1031de83` and
+its `jmp 0x1031df09` are unreachable **on side A and side B alike**. `judge2.tier()` demands `cov[0] == cov[1]`
+(every offered site reached), so the row cannot be gold in this harness: silver `81/95` is its ceiling, seed
+irrelevant.
+
+**The same gate is in the sibling row**, which is why this is a family and not an anecdote - `f_1031b269`:
+
+```
+    /* 1031b295: fnstsw ax */   eax = (eax & 0xFFFF0000u) | fstsw_top(g, x87_top);
+    /* 1031b297: and ax, 0x20 */ ... zf = (r == 0)
+    /* 1031b29b: je 0x1031b2b5 */ if (zf) goto L_1031b2b5;
+    /* 1031b29d: mov eax, 8 */
+```
+
+Two rows, one root cause: **the harness does not model the sticky x87 exception bits**, so any original whose
+control flow reads them has a permanently unreachable branch. That also retires the case-3/case-4 `fscale` line of
+attack for booking purposes - patch #4's slot model is still the correct thing for the lifter to do, and it is what
+moved this row from `fail` to PASS, but it cannot finish the job while the SW low byte is hard-wired to zero.
+
+**The unlock, written but NOT applied.** `build/patch_guest_fstsw_pe.py` - four edits, each verified to match
+exactly once (checked without writing), `runtime/guest.h` left untouched and the judge re-confirmed
+`bc154ee97832`:
+
+1. `uint16_t swx;` beside `fcw` - the sticky exception bits;
+2. `fr()` sets **PE (0x20)** when the PC=00 rounding actually changed the value - recorded where inexactness
+   happens and nowhere else;
+3. `fstsw_top` ORs `swx & 0x3F` into the low byte;
+4. FNINIT (which already clears c0..c3) clears it, as real hardware does.
+
+`guest.h` is hashed: the judge id moves and `fstsw_top`/`fr` are baked into the 21,514 `build/all64` reference
+objects, so this needs the same cold rebuild as asks E and G - which is exactly why it is an ask and not something
+I run. Books the whole float-control family: **`1031de3a` 305 B + `1031b269` 163 B = 468 B**, and any other row
+whose original branches on `fnstsw`.
+
+Ask J in `ASK_SHEET.md` now carries the proof, the candidate, and the correction.
+
+Nothing else moved: no unit, seed, ledger or hashed file touched, `git status` shows only these two documents, no
+orphan processes, judge `bc154ee97832`.
