@@ -12827,3 +12827,50 @@ Ask J in `ASK_SHEET.md` now carries the proof, the candidate, and the correction
 
 Nothing else moved: no unit, seed, ledger or hashed file touched, `git status` shows only these two documents, no
 orphan processes, judge `bc154ee97832`.
+## 162. I moved the judge id by accident for about a minute, what it taught me, and the parked bucket re-read that closes the last small rows
+
+`gold 19998 (+0) 99.274% bytes moved: 0 B` - but this section is about a mistake, not the number.
+
+**What happened.** `build/patch_guest_fstsw_pe.py` is the ask J candidate on `runtime/guest.h`, a **hashed** file.
+To re-check that its four anchors still matched I ran it with an invented flag: `--check`. The script had no
+`--check` mode - it read `--undo` and otherwise **applied unconditionally**. So it patched the judge's own header.
+The next command printed `judge 5c490b07ce7a` instead of `bc154ee97832`, and `git status` said `M runtime/guest.h`.
+
+**What it cost: nothing, and only because the check was the very next thing I ran.** `git checkout --
+runtime/guest.h` restored it in the same turn and the judge id came back `bc154ee97832`. No grade was run in the
+window, so **no verdict was ever written under the wrong id** - which is the only reason this is a scare and not
+damage. Had a `grade_only` or a cycle pass been running, it would have filed results against a judge that was
+about to be reverted, and those records would have silently stopped counting.
+
+**The rule, now in the tool, not just here.** Any script that writes a **hashed** file defaults to a **dry run**
+and needs an explicit `--apply`; an unknown argument can never mean "do it". `build/patch_guest_fstsw_pe.py` was
+rewritten that way and tested three ways: no args -> `DRY RUN: all 4 anchors match exactly once. Nothing was
+written.`; `--check` (the invocation that bit me) -> the same; `git status` clean and the judge still
+`bc154ee97832` after both. It also now refuses to blind-revert (says `git checkout` instead), and it detects an
+already-applied file rather than double-patching. Hashed means: `judge2.py`, `cowdiff.c`, `cowdiff_batch.h`,
+`runtime/guest.h`, `simd.h`, `runtime.c`, `runtime/portable/gwin.c`, `kobj.c`, `k32*.c`, `recomp/x86c.py`,
+`recomp/recomp.py`, `cow/retuse.json`, `judge_import_pops.h`.
+
+**The other half of the turn: the parked bucket, read instead of run.** I went at the 40 parks looking for a row
+that any tool other than the line could win, and every one of them resolves to something already known:
+
+| row | B | what it actually is |
+|---|---|---|
+| 101c4d80 / 102480e0 / 10247960 / 100d8520 / 10307b3c | 8,476 | `timeout`/`hang` - the harness family, asks B/E/G |
+| 102cc6d0 | 604 | parked on a `badreply` the file itself calls not-ours-to-make, and **no unit on disk** - the model's to win, so it is ask A |
+| 102cea40 / 10315136 | 461 | `fail: memory` / `fail: crash`, no unit - ask A |
+| 102a2740 / 10281850 | 802 | `hang` |
+| 1031de3a | 305 | proven hashed-blocked in worklog 161 - ask J |
+| 29 held rows | 2,614 | `park_holds`: `no clean state` / `noisy` - a prompt bump cannot re-open them |
+
+The mechanical fact that makes ask A the only door: **all 11 retry-eligible parks have `unit=False` and
+`seed=False` on disk** (checked row by row). A parked row with no unit cannot be re-graded by me - there is
+nothing to compile - and writing the unit *is* the station the line runs.
+
+**And the last three unattributed small rows are now attributed** (read, not run): `100e5fc0` (44 B, weak) is the
+region-`other` word at `0x104dfd98` - its unit branches on it, and the only path that reaches the four missing
+blocks ends in `mov byte ptr [0x2cf48], al`, a sub-1MB store, so side A faults there and the sites behind it are
+unreachable on both sides: ask I plus a closed class, not seed-craft. `102dc580` (11 B) records `afault=2000
+clean=0` with `fault @00000000` - the closed no-clean-state family. `10316dae` (12 B) is
+`push ebp; mov ebp,esp; sub esp,0; push eax/edx/ebx/esi/edi; int3` - the closed `int3` stub class. None of them
+is a byte I can book without one of the asks.
