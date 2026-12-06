@@ -11672,3 +11672,47 @@ Everything reverted: `git checkout` restored the tracked unit and seed for 10057
 the staging directory and all `.preentry`/`.pregrab`/`.prenr`/`.pretrim` siblings are gone, `git status` is
 clean, `precommit_check` is clear, `build/audit_touched.py` reports **no divergence** for all four rows, and no
 orphan `lift_*` survived the two timed-out grade runs.
+## 141. Taking the callable-object recipe to its second level on 0x1020f210, and stopping where the evidence says to stop
+
+No gold (`gold 19996 (+0) 99.274%`). One 17-byte row, used to test how deep the `build/chain_seed.py` recipe
+actually goes, because "the callable-field class needs the client's heap initialised" (worklog 127) was an
+inference from one row and I did not want it to stay an inference.
+
+**The row.** 0x1020f210 (17 B, `fail no clean state`, `afault == every state`):
+
+    1020f210: xor al, al
+    1020f212: mov byte ptr [ecx + 0x6c], 3      ; three writes into an object
+    1020f216: mov byte ptr [ecx + 0x6d], al
+    1020f219: mov byte ptr [ecx + 0x70], al
+    1020f21c: jmp 0x1020ee70                    ; tail into a GOLD function
+
+So a state has to give `ecx` a real object, and the tail target is already proved (`1020ee70 tier=gold`).
+
+**What I built for it.** `chain_seed.py` grew the two knobs the recipe needed and did not have: `--reg
+name=value` (pin a register, e.g. `ecx=heap+0x2000`) and `--arg index=value` (pin a stack argument, because args
+are zero by default and a row that reads a stack slot is handed NULL by every state that has ever run), plus the
+`--fill` span from worklog 127 - every field of the object set to the address of a bare `ret`, since a field that
+is **read** wants a data pointer and a field that is **called** wants code, and a self-pointer is wrong for the
+latter. 40 states, `--reg ecx=heap+0x2000 --fill heap+0x2000=0x400`.
+
+**The result, measured rather than assumed.** The pins demonstrably took effect (`afault 2000 -> 2040`, and
+`PINSTATE ... eax=100035a0` shows my `ret` address loaded), the three byte-stores are no longer the problem -
+and the state dies one level deeper:
+
+    [recomp] FATAL at 00000018: indirect call/jump to an address with no translation
+
+i.e. the **gold tail target** itself makes an indirect jump through `[something + 0x18]` and that something is
+still zero. Each field I make correct exposes the next field the callee trusts - now confirmed on a second row,
+with a different displacement, in a callee that is already booked gold.
+
+**Where that leaves the class, and why I stopped at 17 bytes.** The recipe is not wrong; it is **one level
+shallow**. Going deeper means modelling the object graph the client would have built at startup for this
+particular `this` pointer - which is the same wall as 102ef267 (worklog 127) and 10307b3c's callee busy-wait
+(worklog 134), and the same conclusion: the `no clean state` family needs the game's heap initialised, not
+another hand-laid field. Buying one more level for 17 bytes, in a callee whose correctness I would be
+guessing at, is not a trade I will make silently - so the unit is restored (`git checkout`), the seed is
+deleted, and `build/audit_touched.py 1020f210` again reports **no divergence**.
+
+**What this turn added that persists:** `chain_seed.py` can now build a real object **and** name the registers
+and stack arguments that point at it - the shape any future attempt on this class starts from - and the chase
+depth for this family is now measured on two independent rows instead of asserted from one.
