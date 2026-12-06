@@ -12706,3 +12706,56 @@ thing I would try before calling 305 B expensive.
 
 Cleanup: candidate unit, its seed, its scratch and `build/j87` removed, `git status` empty, `audit_touched` no
 divergence, judge `bc154ee97832`, no hashed file touched at any point.
+## 160. Ask J solved for its row: the failing state was never fuzz - it was my own pinned state, and the lift had fused two different pairs into one
+
+Tier movement on the row this session has been chasing for five worklogs: **`0x1031de3a` went `fail st0` -> PASS,
+silver, `blocks=81/95 clean=979`** (`gold 19998 (+0) 99.274% bytes moved: 0 B` - silver is not bookable, so the
+candidate came off again). The cause was not exotic, and the way I found it is the lesson: **I stopped sampling and
+read which state it was.**
+
+**The state is pinned - I generated it myself.** With the 96-state bare seed, the row said `first at state 84
+(st0)`. State 84 is inside the seed, so `cow/seeds/1031de3a.json` answered directly:
+
+    {"note": "frame seed entry=0x1031df5e 0 (bare)", "entry": "0x1031df5e", "regs": {}, "mem": []}
+
+a state that **starts the run at the block right after the call**. From that block onward the two sides owe:
+
+    reference:  1031df63: fld qword ptr [ebp-0x76]  -> X87_PUSH(rdf64(A));  then L_1031de8f: fldcw; ret   = ONE PUSH
+    our unit :  x0 = rdf64(in_ebp-0x76u); ... L_1031de8f: g->top+1; fpush(g, x0); ret                     = NET ZERO
+
+`in top=0, A top=7 / B top=0` with identical `st0` values - the whole measured symptom, in four lines, from a state
+nobody had looked up.
+
+**The fix, and why my first attempt at it (worklog 158) looked like a regression.** The lift had fused two distinct
+instruction pairs into one exit pair:
+
+- the spill/reload: `1031df3b fstp [ebp-0x76]` (pop) and `1031df63 fld [ebp-0x76]` (push), and
+- each `fscale` block's own `1031dec3 fstp st(1)` / `1031dec5 fld st(0)`, which leaves the **scaled value in the top
+  slot**.
+
+Splitting only the first (`build/patch_unit_1031de3a_splitpair.py`) is what produced the PASS above. Removing the
+exit pair without giving the `fscale` blocks their own slot write is also why patch #3 earlier scored `clean=171` -
+the exit pair had been quietly serving both, and taking it away fixed the spill and broke the block. Patch #4
+(`build/patch_unit_1031de3a_fscale_slot.py`) gives each `fscale` block its own `pop`+`fpush(result)` so the depth is
+net zero **and** the slot is left as the original leaves it.
+
+**The general rule for the lifter, worth more than the 305 B.** A unit that models x87 work in C doubles owes the
+original **two** things, not one: the net depth *and* the value left in `st[g->top]`. A `pop`+`push` that happens to
+net zero is **not** equivalent to the instruction sequence it replaces, because `st0` is a compared field
+(`cowdiff.c:3835` - `oa.top != ob.top || oa.st0 != ob.st0`). The same class explains why the row's other
+`st0`-shaped sibling (`1031b269`, `fscale`/`fabs`/`fcomp` again) is fragile in the same place.
+
+**What still separates the row from gold - now named, and partly not mine.** 14 sites are unreached:
+
+1. `1031de83` / `1031de8d` require `fnstsw`'s low byte to have bit 5 set. `guest.h:222 fstsw_top` composes only
+   `(c3<<14)|((top&7)<<11)|(c2<<10)|(c1<<9)|(c0<<8)` - the low byte is always 0, so `1031de81: je 0x1031de8f` can
+   **never** fall through. Two sites, blocked by a hashed file: the sticky exception flags are not modelled.
+2. The case-3 / case-4 `fscale` blocks (12 sites). My laid-frame states (`build/add_case3_states.py`:
+   `[ebp-0x90]=0xff|0xfe` at `frame+0xf6c`, control word `frame+0xf58`, `[ebp-0x2ca]=0x7ff0` at `frame+0xd32`)
+   did **not** get into them, and when a state does reach that classifier the row shows `10 mismatch(es) ... (st0)`
+   - so the slot model in patch #4 is still not the whole story (most likely `fxch`/`fabs` ordering versus what
+   `xin0` carries). That is seed-craft plus one more read of the block, not a hashed change, and it is the next
+   thing to try on this row.
+
+Everything reverted: no unit, seed or scratch left on disk, `git status` empty, `audit_touched` no divergence, no
+hashed file touched at any point, judge `bc154ee97832`. The four build/ instruments stay for the next attempt.
