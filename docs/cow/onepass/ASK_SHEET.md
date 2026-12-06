@@ -67,6 +67,14 @@ effort. Each one lists the exact change, what it books, the evidence, and the ri
   `--clean 0`** (otherwise a covered row stops at the same state and prints *identical* numbers, which looks
   reassuring and proves nothing), and **`judge2.parse_line()` returns no `tier`** - call `judge2.tier(res)`, or you
   will "discover" that the three biggest conversions in the repo fell out of gold (worklog 154).
+- **26 booked gold rows (1,129 B) have `clean == 0` and are legitimate - and the ledger cannot show why.** They
+  enter through `judge2.py:1223`'s `noret` door (a function the original never returns from), whose proof fields
+  `samecrash`/`noret` are **not stored on the record** (`samecrash=None` on all 26; the `noret` bucket reads 0
+  rows) - the same invisibility as `self` (worklog 139), so the gold is only justifiable by re-grading. Re-graded
+  at `--clean 0`, 4005 states: `10069500` **samecrash 4005/4005**, `10315084` 4006/4006, `1031e531` 4005/4005, zero
+  mismatches, full coverage - 40x that rule's bar. Quote the percentage knowing 1,129 B of it means *crashes
+  identically everywhere*, not *computes identically*, and 217,477 B more (976 rows) sits in the 80-95% crash band
+  (`build/gold_crashshare.py`, worklog 156).
 - **The `dead` and thunk classes hold nothing back.** `build/dead_gold.py`: **thunk** (313 rows / 1,606 B) has
   **zero** gold records; **dead** (701 rows / 3,101 B) has **388 gold records / 1,495 B** sitting outside the
   denominator - and they are correctly excluded. Their note claims a full-image scan of *rel32 call **and jmp**

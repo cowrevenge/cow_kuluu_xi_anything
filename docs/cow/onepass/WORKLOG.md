@@ -12478,3 +12478,51 @@ these sizes, which is a supervised background audit, and the honest framing rema
 stress sweep can run beside it.
 
 Nothing tracked changed beyond this section; `build/` scratch only, `git status` clean, judge `bc154ee97832`.
+## 156. 26 booked gold rows have clean=0: they are gold because both sides crash identically on every input - and the fields that prove it are not stored
+
+No gold (`gold 19998 (+0) 99.274% bytes moved: 0 B`). A sharper integrity axis than the `clean` count, and a class
+found with it.
+
+**The question worklog 155 did not ask.** `clean` counts states where a *completed* run agreed. But a state where
+the original faults and our lift faults at the same address is also agreement (`samecrash`), and judge2 has an
+explicit rule for a row made of nothing else. So `clean` alone cannot tell a row that computed and agreed from a
+row that crashed and agreed. `build/gold_crashshare.py` (new) splits the 19,998 booked gold rows on that ratio:
+
+    less than half the agreeing states were crashes   9,707 rows   1,050,076 B
+    50-80% crashes                                    9,289 rows   1,849,287 B
+    80-95% crashes                                      976 rows     217,477 B
+    95-100% crashes                                      26 rows       1,129 B   <-- gold with clean == 0
+    flagged noret in the record                            0 rows           0 B
+
+**So 26 rows / 1,129 B are booked `gold` with `clean=0`.** Read straight off the ledger that looks like a rule
+violation - `GOLD_CLEAN` is 100 and they have none. They are legitimate: `judge2.py:1223`
+(`if res.get("noret") and clean == 0 and cov[0] == cov[1] and (res.get("samecrash") or 0) >= GOLD_CLEAN`) is a
+second, deliberate door for *a function the original never returns from*. `1031e531` literally appears in
+judge2's own self-tests with that shape (`"COWDIFF PASS 1031e531 states=2000 blocks=3/3 clean=0 afault=2000"`).
+
+**And the proof fields are invisible in the ledger - the same defect as `self` (worklog 139).** `samecrash` and
+`noret` are parsed-result fields; the stored record carries neither (`samecrash=None` on all 26, and the `noret`
+bucket reads 0 rows even though 26 rows must have gone through that door). So the ledger alone cannot justify any
+of this gold - you have to re-grade to see it. Which is what I did, at `--clean 0` and 4005 states:
+
+    10069500   273 B  clean=0  afault=4005  samecrash=4005  cov 3/3     gold
+    10315084   158 B  clean=0  afault=4006  samecrash=4006  cov 45/45   gold
+    1031e531    37 B  clean=0  afault=4005  samecrash=4005  cov 3/3     gold
+
+**Every one of the 4,005 inputs made both sides fault at the same address, with zero mismatches and full site
+coverage - 40x the bar that rule sets.** Six of the twenty-six were stress-run end to end (10069500, 10315084,
+10315141, 1031680c, 1031e1fd, 1031e531): 6/6 still gold.
+
+**What that kind of gold is, honestly.** It is an equivalence proof about *fault behaviour*, not about arithmetic:
+the function never returns, so no input shows the two sides agreeing on a computed value. It is exactly what the
+`noret` rule is for, and its absence would not make these rows better - a row that cannot complete can only be
+proved by its crashes. But the number should be quoted knowing that 1,129 B of it says "crashes identically
+everywhere" rather than "computes identically". The 976 rows / 217,477 B in the 80-95% band are the same story in
+weaker form: real completed agreement, but a minority of the evidence.
+
+**Cumulative integrity position** (154, 155, 156): **25 distinct booked gold rows stressed over the full corpus,
+25/25 still gold** - the six biggest conversions, a random draw, the eight biggest on-the-bar rows, and six of the
+crash-only twenty-six. Nothing in the number has failed a stress run yet; a full sweep is a supervised audit
+beside the cycle (ask A).
+
+Files changed: this section only. `build/` scratch otherwise, judge `bc154ee97832`, `git status` clean.
