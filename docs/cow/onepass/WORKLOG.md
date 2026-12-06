@@ -15303,3 +15303,111 @@ kills the **whole tree** (`taskkill /PID <pid> /T /F`) on timeout, because `subp
 only the python it started and its grandchild survives. Killed the orphans by name+pid
 (`Get-Process | Where-Object { $_.Name -match 'lift_c000|cowdiff' }`) and verified zero remain; the two
 `python` processes from 2026-12-06 predate this session and were left alone.
+## 199. The headline number was wrong all session: my reporter dropped 952 verified gold rows, and ask L was a phantom
+
+This is the most consequential thing I have written in this worklog, and it is not about a row. It is about
+the instrument I was quoting when I reported progress.
+
+### The correction
+
+| | what I reported | what the repo publishes |
+|---|---|---|
+| gold functions | 20,011 | **20,963** |
+| gold bytes | 3,118,205 B | **3,121,633 B** |
+| gold % | 99.282% | **99.391%** |
+| gap to 100% | 22,561 B | **19,133 B** |
+| judge | `bc154ee97832` | `bc154ee97832` (unchanged) |
+
+**Zero new proof produced this turn.** No unit was written, no state was authored, no hashed file was
+touched. The board moved because I was reading the wrong instrument.
+
+### What was broken
+
+`build/proven_c.py` claimed in its own docstring to be "PROVEN C exactly the way `conveyor.scoreboard()`
+counts it", and was "the ONLY number allowed to be called gold" per my notes. Its loop did:
+
+    if f["hand"]:                          # hand asked FIRST - no gold exception
+        k = "hand" if f["done"] else "hand unit in progress"
+    else:
+        k = C.state_of(e, proof, jid)
+
+`conveyor.scoreboard()` deliberately does not:
+
+    if f["hand"] and st != "gold":         # "Who wrote the C does not change what the judge proved"
+        add("hand" if f["done"] else "hand unit in progress", f); continue
+    if st == "gold":
+        add("gold", f)
+
+So every hand-flagged row that the judge proves gold was counted by the repo and **dropped by me**: 952 rows
+/ 3,428 B. `README.md` and `cow/conveyor/daily.tsv` - both written by `scoreboard()` - had the right number
+all along (README: 20,946 / 3,120,213 / 99.35% as of the last write). I never read them; I read my own
+re-implementation. `build/bucket_rows.py` is what surfaced it, by printing four rows in "hand unit in
+progress" with `tier=gold blocks=20/20 clean=100`, which should have been impossible.
+
+**The fix is structural, not cosmetic.** `build/proven_c.py` now takes its gold line from
+`conveyor.scoreboard(write=False)` itself and re-derives the buckets independently, then **refuses to print
+at all** if the two disagree (`PARITY FAILURE`). A reporter that can silently diverge from the board it
+claims to reproduce is worse than no reporter, because its number gets quoted as fact for a whole session.
+
+### The verification, before repeating a number that big
+
+I did not adopt 20,963 on conveyor's word. `build/verify_hand_gold.py` re-checks all 952 rows from scratch
+- unit file on disk, `judge2.file_sha` (the CRLF-normalising one the judge uses, not `par_prove.file_sha`)
+equal to the record's `src`, judge current, `tier == gold`, `pass` not False, blocks full - with a control
+that refuses to run below 900 rows. **952 checked, 0 failed.** `conveyor.state_of` gates on
+`judge2.is_valid(rec, judge2.file_sha(p), jid)`, so these are proven bytes, exactly as the scoreboard
+comment says: who wrote the C does not change what the judge proved.
+
+### Ask L is withdrawn: it was never an ask
+
+`build/price_L_and_H.py` applies the repo's own rule (`file` under `src/tables/`, status.py:813-823) to the
+943-row / 2,804 B population ask L existed to win:
+
+    ASK L population (file under src/tables/): 943 rows / 2804 B total in the denominator
+       judge-gold NOW   :  943 rows /   2804 B   (100.0% of the population)
+       not gold         :    0 rows /      0 B
+
+All 943 are already judge-gold and already counted. The tell was sitting in the sheet itself: ask L promised
+"99.2742% -> **99.3629%**", a destination **below** the 99.391% the board already publishes. There was
+nothing to rule on; my reporter had hidden bytes the repo was already crediting. **Withdrawn.**
+
+### Ask H re-priced: 27 rows / 2,954 B, and they sit in a toolchain dead zone
+
+The surviving ask-H population is 36 hand rows / 3,578 B, of which 9 / 624 B are already gold, leaving
+**27 rows / 2,954 B** with `state_of == none`. `build/hand_no_unit.py` and
+`build/recover_missing_units.py` then established:
+
+  * the units **do exist**, at their descriptive ledger paths - `src/geom/cow_102d8019_view_matrix_from_eye_at_up.c`
+    (24,881 B), `src/net/cow_100dbf20_net_clock_advance_ms.c`, `src/ui/…`, `src/util/…` - and they are
+    compiled into the image, because `cow_build.USER_DIRS = ('src', 'layout')` takes all of `src`;
+  * **neither tool can see them.** `conveyor.unit_path()` is `os.path.join(LIFTED, "cow_%s.c" % entry)` -
+    `src/lifted/cow_<entry>.c` and nothing else - so `state_of` returns `none` at its first test; and
+    `cow_row_state.py:254` hardcodes the same path (`os.path.join('src','lifted','cow_%s.c' % entry)`), so
+    the grader cannot build them either. A hand unit outside `src/lifted` is ungradable and uncountable no
+    matter what the judge once said about it;
+  * **0 of 27 have bytes that match their stored record.** `recover_missing_units.py` compared
+    `judge2.file_sha(file on disk)` against each record's `src` for all 27 (and probed git for a blob that
+    did match): **0 matches**, some with no record at all (`tier=None`). The four biggest do carry
+    `tier=gold blocks=131/131 clean=100`, so those units were provable once - but on bytes since edited.
+
+So the board is **correct** to exclude them, and there is no free 2,954 B. This is the same class my notes
+already recorded as "0 of 32 named human units match their own record's src sha", now measured row-by-row
+with a control. What it means concretely for whoever picks this up: recovering these needs (1) the unit
+placed where the toolchain looks - or `unit_path()`/`cow_row_state` taught to honour the ledger `file`
+(`conveyor.py` and `cow_row_state.py` are **not hashed**, so no judge id moves), then (2) a fresh grade, and
+(3) counting only what the judge proves on the bytes it can now see. Moving a file must never be allowed to
+book a row by itself - and do **not** "fix" discovery by copying the unit to `src/lifted/cow_<e>.c` while
+the original stays: that is a duplicate `cow_adapter_<hex>`, which is the ask K `LNK2005` defect
+(`tools/cow/cow_adapter_dupes.py` now fails the build on exactly that).
+
+### Instrument notes
+
+* `build/board_compare.py` - published board vs my reporter, reading `scoreboard(write=False)`'s
+  `(text, dict)` return (`gold_n`/`gold_b`/`pct`). My first cut regexed the markdown and assumed a list of
+  lines; it died with "could not parse the PROVEN C line" instead of reporting a number. That failure was
+  the honest outcome - the alternative was guessing.
+* `build/verify_hand_gold.py`, `build/price_L_and_H.py`, `build/hand_no_unit.py`,
+  `build/recover_missing_units.py` - all read-only, all with a control that refuses to print when the join
+  or walk comes back suspiciously empty (21,038 ledger rows must resolve; 900+ hand-gold rows must appear).
+  The uniform-zero tell caught this whole story: "0 rows restorable" was right, but only because the
+  instrument was made to say *why* it was zero.
