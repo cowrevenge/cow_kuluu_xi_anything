@@ -52,6 +52,14 @@ sys.path.insert(0, HERE)
 import gen_model                      # noqa: E402  the plumbing, read off the generated body
 import ghidra_c                        # noqa: E402  Ghidra's C -> cow's C
 
+# tools/cow: the SAME authority tools/cow/cycle.py's GROW step consults. It is imported here rather than
+# duplicated because the rule it enforces has already been written twice and drifted once; see
+# _minted_for_dest for the incident that makes this import load-bearing.
+TOOLS = os.path.dirname(HERE)
+if TOOLS not in sys.path:
+    sys.path.insert(0, TOOLS)
+import mktable as MK                   # noqa: E402  who already mints cow_adapter_<hex>
+
 LEDGER = os.path.join(ROOT, "ledger", "functions.csv")
 LIFT_DIR = os.path.join("src", "lifted")
 BRIDGES_C = os.path.join("layout", "lifted_bridges.c")
@@ -2248,6 +2256,49 @@ def _conveyor_owned(path):
         return False
 
 
+def _minted_for_dest(out_dir):
+    """entry -> why, for every entry that must NOT get a new `src/lifted/cow_<entry>.c`. Returns None when the
+    destination cannot create a duplicate.
+
+    WHY THIS EXISTS, AND WHY IT IS NOT `_conveyor_owned`. `_conveyor_owned` answers a different question - is
+    the file already AT THIS PATH one the conveyor wrote - and that is not the invariant. The invariant is that
+    exactly ONE translation unit defines `void cow_adapter_<hex>(Guest* g)`: two of them is LNK2005 for the
+    entry and LNK1169 for the image, and `cow_build.sources_for` cannot see it because its only collision guard
+    is on identical BASENAMES and the two files are named differently. Relift 278a7d059 walked straight through
+    the difference: the five entries had NO `src/lifted/cow_<hex>.c` at all (so the path test said "free to
+    write") while `src/net/cow_102d9502_plane_from_three_points.c` and its four siblings already defined the
+    symbol, with the ledger's `file` column and `runtime/cow/cow_wraps.c` naming the human file. It also robbed
+    those files of their verdicts, because `conveyor.state_of` hashes `src/lifted/cow_<hex>.c`, and the
+    relift then rewrote the five records from fail to gold against the machine copy's sha.
+
+    Guarded destination: the real `src/lifted` only. A `--out-dir build/scratch` run is an experiment, and the
+    scratch machinery (COW_LIFT_SRC with lift_proof's redirected layout) exists precisely so an experiment can
+    be measured without being able to break the build.
+
+    Fails CLOSED. A guard that cannot answer must stop the write: the cost of a false refusal is one rerun, and
+    the cost of a false pass is somebody's build dying in the linker twenty minutes in.
+    """
+    if out_dir is None or os.path.normpath(out_dir) != os.path.normpath(LIFT_DIR):
+        return None
+    try:
+        foreign = MK.foreign_adapter_owners()
+        table = MK.table_minted_rows()
+    except Exception as exc:                                    # noqa: BLE001
+        raise SystemExit(
+            "REFUSING to --apply: the adapter-ownership test could not run (%s).\n"
+            "Two external definitions of one cow_adapter_<hex> are LNK2005 for the entry and LNK1169 for the\n"
+            "whole image, which is what relift 278a7d059 did to five entries. Fix the test (or run\n"
+            "python tools/cow/cow_adapter_dupes.py) rather than lifting blind." % exc)
+    minted = {}
+    for e in sorted(table):
+        minted[e] = ("src/tables/cow_trivial_rows.def mints cow_adapter_%s as a table row - the table is its "
+                     "unit" % e)
+    for e in sorted(foreign):
+        minted.setdefault(e, "another file already defines cow_adapter_%s (cow_adapter_dupes.py names it; the "
+                             "ledger `file` column and cow_wraps.c register it)" % e)
+    return minted
+
+
 def write_layout_files(ctx, addr_hdr, bridges_h, bridges_c):
     """Render this run's layout: the address macros, the bridge declarations and the bridge definitions.
 
@@ -2505,6 +2556,10 @@ def _main(args):
     gate_texts = {}
     reasons = {}
     written = []
+    # Hoisted ONCE, not per unit: MK.foreign_adapter_owners() walks every .c under src/ and layout/, which is a
+    # price to pay once per run and not 20,000 times. None means this destination cannot create a duplicate.
+    minted = _minted_for_dest(args.out_dir) if args.apply else None
+    refused = []
     os.makedirs(os.path.join(ROOT, args.out_dir), exist_ok=True)
 
     with open(args.dump, encoding="utf-8", errors="replace") as fh:
@@ -2587,6 +2642,23 @@ def _main(args):
                 # SYSTEM 2: this file was written by the conveyor and proven gold by judge v2. A re-lift
                 # must never replace a proven unit with a draft (docs/cow/SYSTEM2.md).
                 stats["kept:conveyor_owned"] += 1
+            elif args.apply and minted is not None and a[2:] in minted:
+                # Exactly one translation unit may define cow_adapter_<hex>, and it is not this one. Refuse,
+                # count it, and PRINT it below: the class arrived precisely because the alternative - silently
+                # not writing - left the run reporting a lift that the link then rejected.
+                stats["kept:owned_elsewhere"] += 1
+                # `lifted` is the number the cycle reports a population growth with, so a run that wrote
+                # nothing for these must not count them. They stay in `emitted` (the lifter did produce them)
+                # and appear as kept:owned_elsewhere, which is where the truth belongs.
+                stats["lifted"] -= 1
+                refused.append((a[2:], minted[a[2:]]))
+                # And it must not stay in `written`: that list feeds the syntax gate, and compiling (or
+                # "rejecting") a file this run deliberately did not create would book a phantom failure
+                # against the entry - the same class of harm as reporting the lift itself.
+                try:
+                    written.remove(a[2:])
+                except ValueError:
+                    pass
             elif args.apply:
                 with open(os.path.join(ROOT, args.out_dir, "cow_%s.c" % a[2:]), "w",
                           encoding="utf-8", newline="\n") as out:
@@ -2708,6 +2780,15 @@ def _main(args):
     # They were printed under one label - "lifted" - and a "+32% population" claim got made by comparing
     # the pre-gate number of one run against the post-gate number of another. `lifted` is the population the
     # proof runs over; if you are comparing two runs, make sure both went through the same gate.
+    if refused:
+        # Named, not counted. A run that quietly skipped five entries and reported a lift for them is how
+        # 278a7d059 looked like a success right up to link.exe.
+        print("\nREFUSED %d unit(s): the adapter is already minted elsewhere, so writing them would break the"
+              " whole-image link (ask K deletes the other side first):" % len(refused))
+        for e, why in refused[:12]:
+            print("  %-9s %s" % (e, why))
+        if len(refused) > 12:
+            print("  ... and %d more (counted as kept:owned_elsewhere)" % (len(refused) - 12))
     print("candidates: %d   emitted: %d   lifted: %d%s   (%d bridge(s), %d address macro(s))"
           % (stats["candidates"], stats["emitted"], stats["lifted"],
              "" if args.apply else "  (report only: the syntax gate has not run)",
