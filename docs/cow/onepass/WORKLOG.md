@@ -11149,3 +11149,53 @@ multiplied.
 
 Tree clean afterwards: candidate and seed removed, both files reverted, `git status` empty, `aim --selftest` 7
 OK, no orphan `lift_*`.
+## 130. 0x10306a9d: the original spins, the unit has no loops at all - and what that says about the budget ask
+
+No gold (`gold 19996 (+0) 99.274%`). Two rows closed with instruments instead of assumptions, and one
+long-standing ask got sharpened into the form that can actually be decided.
+
+**The recompiled-original cache is consistent with every hashed file it was built from.** I had to rule this
+out before trusting anything float-related this session: `build/all64/funcs_*.obj` - the 53 objects that hold
+side A, the recompiled retail code every verdict is proved against - were built **2026-12-04 04:42:42 to
+04:44:00**. Asking git for the last content change of each hashed input to them:
+
+| file | last changed |
+|---|---|
+| `runtime/guest.h` | 2026-12-01 11:00 (`7d162c76c`, judge 20) |
+| `runtime/simd.h`, `recomp/x86c.py`, `recomp/recomp.py`, `runtime/runtime.c` | nothing since before 2026-12-04 04:44 |
+| `layout/x87.h` | **2026-12-06 01:47** (`d7652fbd6`, the `cow_fsqrt` inline) |
+
+So the only thing that moved after the originals were compiled is `layout/x87.h` - **not hashed**, and that
+commit is purely additive (a new `RT_INLINE`, which cannot change codegen for any other function). The two
+sides are being compiled from the same x87 and runtime semantics; there is no stale-side-A hazard, and the
+float disagreements are real behavioural ones. (Careful reader's note: `Get-Item` mtimes for `guest.h` and
+`x87.h` read 12-06 because my own `git checkout` rewrites them - mtimes are not evidence here, `git log` is.)
+
+**0x10306a9d (824 B, the largest unclassified `hang`) is a spin in the ORIGINAL, not in our unit.** With the
+instrument that now has a control (worklog 124):
+
+    CONTROL: a known-busy thread read 101.6% of a core (must be near 100)
+    cpu-of-a-core while parked: 99.7%, 99.0%, 99.5%
+    VERDICT: SPINNING (guest code runs; a budget or lift question)
+
+and with `COW_THUNK_PRE=1`, the 301 lines before the spin are **the DLL's own CRT startup and nothing else**
+(82 `HeapSize`, 74 `EnterCriticalSection`/`LeaveCriticalSection` pairs, 8 `InitializeCriticalSection`,
+`DisableThreadLibraryCalls`) - no import call from the row itself, ever. And the tracked unit is **376 lines
+containing zero `while` or `for`**. So the loop is not ours: side A - the recompiled retail function - enters a
+loop that never exits and never touches a checkpoint, which is the register-only case (`COW_MEM_TICK` fires on
+memory ops only, runtime/guest.h:73), the same shape as 0x10281850.
+
+**Why this sharpens the budget ask rather than repeating it.** The queued ask said "raise the row/state
+budget". Bounding the loop is not enough and I can now say why: the guest already has a per-back-edge hook
+(`gt_init` installs `yield_if_due` via `rt_set_yield`, gthread.c:89-103), so a bounded loop is achievable - but
+the budget is **per row**, not per state. A state whose original never stops would simply consume the whole
+`COWDIFF_ROW_CPU_SECS` and end the row at `cowdiff.c:4719`, grading nothing after it. What the class needs is
+**abandon the state, not the row**: side A's time on a state is already measured per state
+(`g_state_start = row_cpu_now()` and `a_spent` at cowdiff.c:3659-3666), so a per-state cap on side A - stop this
+state, count it, continue the corpus - is the change that turns `hang` rows into graded ones. That is
+cowdiff.c/judge2 territory, i.e. hashed, i.e. the user's call; but it is now one specific sentence rather than
+"raise the numbers", and it names the rows it would rescue: 0x10306a9d 824 B and 0x10281850 388 B (the two
+guest-loop spins), with the kernel-park rows (0x101c4d80 2,689 B, 0x100d8520 1,256 B) needing the separate
+kobj.c unknown-handle answer instead.
+
+Tree clean throughout: nothing installed, `git status` empty, `precommit_check` clear, no orphan `lift_*`.
