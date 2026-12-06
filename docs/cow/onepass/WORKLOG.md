@@ -14875,3 +14875,94 @@ would have called them clean.
 Nothing was written outside `build/`, no ledger row or proof record was touched, the tree is clean,
 judge `bc154ee97832`, no orphan processes, and the board still reads **gold 20011 / 3,118,205 B /
 99.282%** - now with the receipts.
+## 193. I tested the theory instead of repeating it, and it did not survive: the RtlUnwind rows are ask N, not ask P
+
+Last turn I told you the SEH rows' wall was "the caller's own `ret` after the callee replaced esp",
+that a `--pin-esp` would clear it, and I moved 49 B onto ask P on the strength of it. This turn I ran
+the experiment rather than the story, and the story lost.
+
+### the experiment
+
+`build/try_seh.py` grew a sweep: the pair (`fs:[0]` in the pinned TEB, `[E+0x18]` in the exception
+record) crossed with five candidates for the word the unwinder hands back as esp - because the whole
+theory was that one word was wrong. Nine worlds:
+
+```
+  esp=&frame+0xffc     chain=00000000/00000000 tier=fail blocks=0/0 clean=0 afault=2120 why=no clean state
+  esp=&frame+0xffc     chain=ffffffff/ffffffff tier=fail blocks=0/0 clean=0 afault=2120 why=no clean state
+  esp=&frame+0xffc     chain=00000000/ffffffff tier=fail blocks=0/0 clean=0 afault=2120 why=no clean state
+  esp=&frame+0xffc     chain=ffffffff/00000000 tier=fail blocks=0/0 clean=0 afault=2120 why=no clean state
+  esp=&frame+0xff8     chain=00000000/00000000 tier=fail blocks=0/0 clean=0 afault=2120 why=no clean state
+  esp=&frame+0xff4     ...  esp=&frame+0xff0  ...  esp=&stack+0x37d0 ...      (identical)
+```
+
+Byte-identical under every variation. That is the tell I already carry - **a uniform answer means the
+instrument or the model is wrong, not that the world is uniform** - and here it meant the pin I had
+called "the one word the whole class hangs on" does not matter at all, because the row cannot complete
+in the first place.
+
+### the mechanism I had got wrong, from the unit's own bytes
+
+`build/rise_park/cow_102dc580.c`:
+
+```c
+    COW_AT(102dc580)
+    COW_RET(0x102dc58bu);
+    cow_fastcall(g, COW_IMG(0x103161a8u), self, in_edx, 2, arg1, 1u);
+    rt_fatal(g, COW_IMG(0x102dc586u), "no way on");
+```
+
+The operand is right (`arg1 = rd32(sp0 + 4)`, which is what `push 1; push [esp+8]` evaluates to), the
+registers are right, and the last line is rise telling the truth: **`RtlUnwind` does not return.** Its
+tail is `mov esp,[E+0x10]; add esp,4; jmp [E+0x14]` - it leaves through the record's continuation
+address, so the fall-through to the entry's `ret` at `102dc58c` never happens. Which makes that `ret`
+exactly what `10315ce7`'s two sites behind `call [esi+0x48]` are: **control-flow reachable,
+runtime-unreachable because the callee never returns.** `dead_sites` (judge2.py:496) walks the
+disassembly and cannot know that. So the row looked barred from gold by the coverage precondition of
+the **second door** - the one ask N exists to relax - and I moved 38 B onto it on that reading. Read
+the next section before believing that: **the test for it failed too.** `102dbb3e` is the same call in
+a fancier wrapper.
+
+### the other error worth keeping, because it is how I got fooled
+
+The trace in worklog 191 showed four sites - `entry`, `push 1`, `push [esp+8]`, `call 0x103161a8` - and
+I read the absence of anything after them as "the unwinder ran and the row died at its own ret". It
+cannot show that: `g_trace` is filtered through `g_cov`/`g_sites`, which are **the row's own counters**
+(cowdiff.c:3896-3898), so a callee's instruction sites can never appear in a trace no matter what the
+callee did. The trace was silent about the unwinder because it is always silent about callees. I
+inferred a mechanism from an instrument that structurally cannot observe it, and then sold it to you on
+the sheet. Corrected in place: `build/patch_seh_asks.py` moved `102dc580` 11 + `102dbb3e` 27 out of ask
+P (back to its measured **2 rows / 73 B** plus `10315da2` 11 as an untested candidate) and into ask N's
+cell, where they now sit next to `10315ce7` and `100e5fc0` as the third named shape of the same
+impossibility - and that is a real gain, because it says the class is *every row that tail-calls
+`RtlUnwind`*, not one unlucky function.
+
+### and then the new mechanism failed too, which is the part that matters
+
+I did not stop at the story. The `rt_fatal("no way on")` is a claim about the *callee* standing in for
+the *entry's* control flow, and the disassembly has a `ret` there - so I wrote the faithful unit by
+hand (`build/rise_park/cow_102dc580.c`: the two-word shuffle, `cow_fastcall`, then `COW_RET(0x102dc58b)`
+and `return g->eax`, adapter restoring esp and calling `rt_return`), and swept the same nine worlds
+against it.
+
+**Still byte-identical. `afault=2120` in all nine. And 2120 = 2000 fuzz + my 120 pinned states, which
+proves the pinned states are running.**
+
+So mechanism (1) - the esp the record hands back - is refuted, and mechanism (2) - the unwinder never
+returns so the `ret` is unreachable - is refuted as an *explanation of the invariance*, because with a
+unit that allows the return, nothing moved either. Two of my own readings, both killed by experiment
+inside one session, on a row worth **eleven bytes**.
+
+What is left is only what was measured, and it is enough to say plainly: *nothing a state can name about
+the exception record changes this row's outcome, and the harness will not say why.* The FAIL line masks
+every field (`clean=# afault=# reg=- #/# esp=#/#`) and the record cannot distinguish "aborted" from
+"mismatched for a reason it will not print". That is **ask C**, and until it is answered these two rows
+are `wall unresolved` - so they are on **neither** ask now. `build/patch_seh_unresolved.py` took the 38 B
+back off ask N and the corrected text keeps ask P at its measured 73 B. Claiming a door I cannot open is
+worse than admitting a wall I cannot see.
+
+What did not change: the exception-record graph in `build/try_seh.py` is correct and reusable (the right
+five pins, for whoever lifts a row that *does* expect RtlUnwind back), the hand unit is kept in
+`build/rise_park/` as the faithful translation, the scoreboard is audited clean (192), and the board is
+**gold 20011 / 3,118,205 B / 99.282%** under judge `bc154ee97832`. Nothing hashed, tree clean, no
+orphans, nothing launched detached.
