@@ -13415,3 +13415,77 @@ machine copy's sha and not the human unit the ledger and `cow_wraps.c` name. So:
 Nothing was applied or graded: `git status` clean, judge `bc154ee97832`, no hashed file touched, no unit/seed/ledger
 or proof record modified, no process launched. Three probes added, all read-only: `build/hand_proven_history.py`,
 `build/sha_control.py` (the control that makes the first one meaningful), and the earlier `build/verify_ask_H.py`.
+## 173. Ask H measured at last: 21 of the 32 hand units are gold from their own bytes - and the prover was about to say zero
+
+Ask H asked the user to credit ledger-named human units that no judge had ever read
+(worklog 172). Asking for a decision on 2,954 B without a verdict behind it is not a
+proposal, so I went and got the verdicts. They needed one harness fix first.
+
+**The prover does not link what the product links.** The first measurement came back
+`0/31 gold, link_error` on every row but one, with 26 distinct unresolved symbols -
+`cow_call_ime_get_context_at`, `cow_call_vector4_from_table`, `cow_call_net_clock_tick_at`
+and friends. Every one of them is defined in `layout/calls.c`, which the real build compiles
+because `cow_build` walks `src/**` and `layout/**`, and which the prover never compiled
+because its link set is exactly `cowdiff.c` + the rendered target + this chunk's units +
+`lifted_bridges.obj` (lift_proof.py:641, 661). A unit that calls a helper the product ships
+could therefore never be graded, and the experiment was on its way to reporting a whole
+population as dead on account of a file it forgot to link - the same class of false negative
+the `COW_LIFT_SRC`/`LAYOUT_REL` fix at lift_proof.py:74-98 exists to prevent. Added
+`COW_LIFT_EXTRA_SRCS` (commit 2319a5861): repo-relative `.c` files compiled and linked with
+every chunk through the same content cache the bridges use (`_bridges_obj` and the new
+`_extra_objs` share `_cached_obj`). Inert by construction when unset - with the variable
+absent the committed lane links byte-for-byte what it linked before, which is what
+`_extra_objs -> []` prints.
+
+**The setup, so the number means what it says.** The 32 ledger-named units (status=done, a
+file outside `src/tables/`) were staged into `build/handlift` as `cow_<entry>.c` by
+`shutil.copyfile`, and the record's `src` was checked against `judge2.file_sha` of the
+ledger file (identical - `960a0cb035203dc176...` for both). `COW_LIFT_SRC` redirects the
+LAYOUT as well as the units, and build/install_relifted.py:3-8 refuses to book a scratch gold
+that might have linked against bridges the real tree does not have, so the scratch tree was
+given the three committed generated files verbatim (`lifted_addresses.h`, `lifted_bridges.h`,
+`lifted_bridges.c`) rather than a regenerated set - and none of the 32 uses a
+`COW_ADDR_LIFT_*` macro at all, which I checked before relying on it. `COW_LIFT_EXTRA_SRCS`
+carried the committed `layout/calls.c`. The scratch lane is also *stricter* than the
+committed one (`/we4013`), so no pass here came from leniency. Nothing was written outside
+`build/`: `--out` to a scratch json, no ledger, no `src/lifted`, no proof store
+(`cow/lift_proof_all.json` still at its 12/6 21:01 mtime), judge still `bc154ee97832`.
+
+**The result, three runs per row, all 32 stable** (same tier and same block count every time):
+
+    STABLE GOLD    21 rows / 1945 B
+    STABLE SILVER   5 rows /  525 B
+    STABLE FAIL     6 rows /  939 B
+                                  ----
+                                  32 rows / 3409 B  (the ask H population exactly)
+
+Gold covers both clusters that looked like bookkeeping artefacts: the geom matrices
+(102d8161 328 with blocks=131/131, 102d7ef1 230, 102da1d8 218, 102e7f5a 215, 102da2b2 191,
+102d8be9 92) and the whole net-clock family (100dc150 95, 100dbfe0 84, 100dbe50 81, 101b3f70
+75, 100dbeb0 71, 100dc1b0 53, 100dc210 49, 103165a8 32, 100dbe30 29, 100dbf00 26, 100dc060
+25, 100083b0 24, and the three 9-byte shapes). Every one of them at clean=100 with full
+block coverage - these are not weak passes leaning on the noret door.
+
+**What the remaining 1,464 B are, now that they have names and reasons.** Five silvers, four
+of them one cluster: the IME units (101b41f0 36/41, 101b40d0 29/38, 101b4140 29/33, 101b41a0
+19/26) plus 100dbf20 (61/64). They have real uncovered sites, so they are ordinary grind work
+with a known shape, not a blocked class. Six fails: 102d8019 (328), 102d7c47 (258) and
+102d9502 (162) all come back `fail memory` with `blocks=0/0` - no site was ever reached, and
+per judge2.tier an empty coverage can never be gold, so these need the state that gets into
+the body, the same shape as the no-clean-state parks rather than a wrong register; 1015ee40
+(85) `fail fault` at clean=281; 100dc1f0 (27) `out-of-region write`; 103162e8 (79)
+`no clean state`, which is the closed class, and is consistent with its sibling 103165a8
+passing at 19/19 - the SEH pair splits, one half reaches its body and one does not.
+
+**So ask H is no longer a leap of faith, and it is smaller than it was sold.** Crediting the
+hand rows would move the scoreboard on 21 rows the judge has now actually read from their own
+bytes: 1,945 B, which takes 3,117,969 B to 3,119,914 B = **99.3361%**. The other 1,464 B of
+the hand population are not proven and must not be credited: the 525 B of silvers need
+coverage, the 939 B of fails need reachability. And three of the gold rows (100dbeb0,
+100dbfe0, 100dc1b0, 208 B) are ask K duplicates whose machine copies the relift wrote gold -
+their gold now exists from the *human* bytes too, which is one more reason the machine copies
+are the side to delete.
+
+Caveat, stated rather than hidden: per the rule above, *booking* any of these 21 into the
+store means re-confirming it in the real tree (build/install_relifted.py). Nothing was booked
+here. This is the measurement the decision needs, not the decision.
