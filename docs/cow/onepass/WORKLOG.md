@@ -15490,3 +15490,81 @@ the header makes is real and belongs with the decision: the point of the allowli
 of the answer is fixed and "a PASS never quietly depends on a pinned import", so widening it should come
 with the same disclosure a seed already carries (the record would show which import was answered). I have
 not tested it, and it is not mine to make.
+## 201. The last buckets triaged to a cause each: two CPUID rows are one ask, and nothing that remains is seedable
+
+Worklog 200 left three named queues. This closes the triage: every row still in the gap now has a specific
+mechanism attached to it, and the honest conclusion is that **none of the remainder is seed-authoring
+work**. The one row that looked seedable turned out to be a hardcoded CPU identity.
+
+### `102e74df` (56 B, silver `20/26`, clean=2000, afault=0) - the ideal-looking target, and why it is not
+
+The record made it the best candidate in the repo: **2000 of 2000 states clean, not one fault**, only 6 of
+26 sites never executed, and no seed file - so nobody had ever tried. Pure coverage gap, which is exactly
+what `cow/seeds/*.json` is for.
+
+`build/cflow.py 102e74df` shows why no seed can ever close it:
+
+    102e74eb: mov eax, 0x80000000
+    102e74f0: cpuid
+    102e74f2: cmp eax, 0x80000001
+    102e74f7: jb  0x102e750e          <- ALWAYS taken
+    102e74f9: mov eax, 0x80000001     \
+    102e74fe: cpuid                    |  the 6 unreachable sites
+    102e7502: xor eax, eax             |
+    102e7502: test edx, 0x80000000     |
+    102e7508: setne al                /
+    102e750b: mov [ebp-4], eax
+
+The branch depends on what `cpuid` reports for the extended-leaf count, and the harness answers that with a
+constant, in the file the judge is built from:
+
+    #else   /* the judge builds x64, so THIS is the live path - the host __cpuidex is _M_IX86-only */
+    ...
+    else if (leaf == 0x80000000u)
+        g->eax = 0x80000000u; /* no extended leaves */      (runtime/runtime.c:255-256)
+
+`eax = 0x80000000` is below `0x80000001`, so `jb` is taken on every state on both sides. That is why the row
+is `silver` and not `fail`: our side and the original agree perfectly - on a branch the harness decided in
+advance. A seed cannot reach a site that the runtime's CPU identity has removed. `runtime.c` is a **hashed**
+file, so this is a ruling, not a grind.
+
+### Which makes `1000d400` (504 B, weak `29/170`) the same ask, not a separate one
+
+`build/cflow.py 1000d400` shows the textbook CPUID-availability probe: `pushfd; xor eax,0x200000; popfd;
+pushfd` (does the ID bit survive?), then `cpuid` at `1000d446` and again at `1000d458`. So it is gated on
+**two** harness decisions, both hashed, and ask F previously named only one of them:
+
+  1. the **EFLAGS ID bit** (bit 21) is discarded by the recompiler's `pushfd`/`popfd`
+     (`recomp/x86c.py:461-466` restores only `cf pf af zf sf df of`; ask F as written), and
+  2. the **extended-leaf answer** `rt_cpuid` `#else` branch, `runtime/runtime.c:255-256` (new this worklog).
+
+`29/170` covered with `clean=1430` is consistent with that: the probe concludes "no CPUID", so the whole
+feature-identification body after it never runs. Ask F re-priced to **560 B / 2 rows**, with the caveat that
+the change is a CPU-identity change, not a coverage tweak: the synthetic CPU is deliberately "Pentium
+III-class, no MMX/SSE/FXSR or extended leaves" so the game and D3DX take their x87 paths, and 203 SIMD
+functions are left untranslated and trap via `RT_UNIMPL`. Advertising extended leaves may open paths in rows
+that currently pass, which is precisely why this is supervised and the user's call.
+
+### The rest of the gap, one line each
+
+| bucket | rows | B | cause (already on the sheet) |
+|---|---|---:|---|
+| `100575a0` weak `280/429 clean=32` | 1 | 1,423 | ask **C2** (the missing symmetry rule at `cowdiff.c:3798`) + ask **O** (`fnstsw`/x87 input) - hashed |
+| `1000d400` + `102e74df` | 2 | 560 | ask **F**, re-priced above with both levers - hashed |
+| `100e5fc0` weak `8/12 clean=1329` | 1 | 44 | the 4 sites need `[0x104dfd98]` to be ZERO, which makes the folded `mov [ecx+0x2cf48],al` fault every time - ask **N** `dead_sites` |
+| `1031b269` silver `45/58 clean=2445` | 1 | 163 | ask **J + O** together (x87 exponent + `fstsw` bit 5) - hashed |
+| `102ef267` 37, `10317730` 31, `1020f210` 17 | 3 | 85 | ask **N** / **P** (return-address slot forced to 0) |
+| hand residue | 9 | 1,217 | ask **N** (`100dbf20` dead-code proof), **I** (`102d8019`, `102d7c47` arena store=value), **Q** (4 IME silvers + `101c2ef9`, 559 B, `g_pinned_imports`), SEH (`103162e8`), out-of-region (`100dc1f0`) |
+| parked (no unit) | 38 | 13,050 | ask **A** - the model/rise lane has to WRITE these units; the cycle is stopped |
+
+**Nothing in that table is a seed I can author.** Worklog 200 already exhausted the last authorable
+territory (18 rows / 1,737 B recovered), and this worklog closes the one open question it left.
+
+### Instruments
+
+* `build/cflow.py` earned its keep twice today - it is what turned "6 missing sites" into "a `jb` the
+  runtime forces taken" in one read, with no grade run at all. That is the read-first discipline the user
+  asked for, and it replaced what would otherwise have been a seed-authoring campaign on an unwinnable row.
+* `build/bucket_rows.py` + `build/rec_read.py` together are the triage pair: the first names the rows in a
+  bucket, the second shows whether a row is coverage-short or clean-short, which decides whether a seed
+  could help at all (`afault=0, clean=2000` said "seedable" for `102e74df` - and cflow said otherwise).
