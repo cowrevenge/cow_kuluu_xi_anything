@@ -11088,3 +11088,64 @@ does take the x87 question knows the coverage gap is the only other thing betwee
 
 Everything removed afterwards (`cover_weak --keep`'s seed deleted, no unit installed, `git status` clean,
 `precommit_check` clear, no orphan `lift_*`).
+## 129. The x87 NaN rule, built as an opt-in, measured, and reverted for buying nothing
+
+No gold (`gold 19996 (+0) 99.274%`). This turn closed a hypothesis I had been carrying wrong, and did it by
+building the safe version of the experiment rather than arguing about it.
+
+**The two `fail memory` rows are not arithmetic bugs.** Worklog 125 described 102cc6d0 (604 B) as "A stored
+fffffff8, B ffffffff7 - an off-by-one in a value our side computes" and 102cea40 (450 B) as "-1 vs -7". Those
+dwords are not integers: with an all-ones exponent they are **NaN payloads**, and the "off by one" is payload
+bits (`x63` on the 102cc6d0 line is ~99 differing words, all of them in the float struct the row writes).
+That correction is what pointed at `layout/x87.h` instead of at an arithmetic defect.
+
+**What `layout/x87.h` actually says, and why it forecloses the easy fix.** With two NaN operands the reference
+"returns whichever operand the compiler happened to put in the destination register" - a **per-site codegen
+fact of MSVC**, not algebra. The header already carries three mutually different measured rules: `cow_fadd_m`
+and `cow_fadd_r` answer with the operand that was *not* in st(0) (measured at 0x102d7cb2/.ced/.d20 of
+f_102d7c47), and `cow_faddp` answers with the **destination** (measured at 0x1006d270 state 69, where the
+original left the accumulator's payload 0xffff25ff and the plain expression left the product's 0xffe80722).
+And it records the price of generalising: "Routing the memory form through cow_fadd_m and the st(0) form
+through cow_fadd_r as well ... turned two proven gold units (0x1001ebb0, 0x1001ee60) into `fail` on st0 and
+fixed none of the units it was meant to ... The choice is made per site by the compiler, so a rule measured on
+one shape does not license every site."
+
+**So I built the knob the tree already endorses, not a global change.** The precedent is
+`cow/rise_x87_mul_m.json` - "entries whose memory-form fmul rise emits through cow_fmul_m ... Per entry,
+because ... each entry named is re-lifted and re-proven" (rise.py:4809-4835). Copied for the one form that is
+*already* routed and whose rule could still be the wrong measurement:
+
+* `layout/x87.h` += `cow_faddp_src(dest, src)` - `cow_faddp` with the opposite two-NaN choice;
+* `tools/cow/rise/rise.py` += `_x87_addp_swap_entries()` / `_addp_swap_forced(entry)` reading
+  `cow/rise_x87_addp_swap.json`, and the `'p'` branch of `arith()` emits `cow_faddp_src` **only** for a listed
+  entry;
+* `build/patch_rise_addp_swap.py` (anchored, reversible) and `build/addp_swap_set.py` (a json writer, because a
+  PowerShell string replace has already corrupted one of these lists once).
+
+`layout/*.h` and rise are not in `JUDGE_FILES`, the list starts empty so unlisted entries lift byte-identical,
+`rise.py` compiled, and `aim --selftest` printed its seven OK lines.
+
+**Measured: the rule is not what blocks them.** With 102cc6d0 listed, the opt-in demonstrably fired - **19
+`faddp` sites in its unit came out as `cow_faddp_src`** - and the row graded identically: `fail memory`, clean
+= 17 with the swap and 17 without. 102cea40: clean 48 without, 47 with, same `fail memory`. So the
+destination-vs-src choice for `faddp` is not the blocker on either shape, and the two rows keep a cause I have
+not identified (102cc6d0's divergent words all land in the struct written by the final `rep movsd` of 0x8a
+dwords out of the transform's local buffer).
+
+**Reverted**, by the standing rule: an inert rise edit still moves the lifter stamp, and the relift station
+would re-lift every non-gold row for nothing. The three edits are in `build/patch_rise_addp_swap.py` and can be
+re-landed and re-measured in one command by whoever takes the x87 question again - which is now characterised
+rather than open: **~1.5 KB (102cc6d0 604, 102cea40 450, 1031de3a 305, 1031b269 163) sits on NaN-payload
+semantics whose correct answer is a per-site compiler accident**, and one measured attempt to flip a rule for
+a whole form has already been made and priced.
+
+Also checked by hand while I was there, so nobody re-checks it: the dot-product loop at 0x102cc894-0x102cc8c2
+(`fld [ecx-4]; fmul [edi]; add edx,4; sub edi,4; sub ecx,0x10; cmp edx,0x10343d7c; faddp st(3); fld [ecx+0x10];
+fmul [edi+4]; faddp st(4); fld [ecx+4]; fmul [edx-4]; faddp st(2); fld [ecx+8]; fmul [edx-4]; faddp st(1); jne`)
+against the unit's four accumulators. The decrements happen before the later `fld/fmul` pairs, so the effective
+operands are `[E-4]*[I]`, `[E]*[I]`, `[E-0xc]*[D]`, `[E-8]*[D]`, and the unit's `x1/x0/x2/x3` lines compute
+exactly those. The transcription is right; the disagreement is in what a NaN is worth, not in what was
+multiplied.
+
+Tree clean afterwards: candidate and seed removed, both files reverted, `git status` empty, `aim --selftest` 7
+OK, no orphan `lift_*`.
