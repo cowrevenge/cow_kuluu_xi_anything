@@ -104,6 +104,19 @@ LAYOUT_INCS = [LAYOUT_REL, "layout"] if LAYOUT_REL != "layout" else ["layout"]
 # file, per file, in the syntax check. The committed tree is compiled exactly as it always was.
 UNIT_STRICT = ["/we4013"] if os.environ.get("COW_LIFT_SRC") else []
 
+# COW_LIFT_EXTRA_SRCS: comma-separated repo-relative .c files to compile and link with every chunk.
+# WHY THIS EXISTS. The hand-written units in src/<area>/ call the named call helpers in `layout/calls.c`
+# (cow_call_ime_get_context, cow_call_vector4_from_table, cow_call_net_clock_tick_at and 25 more), which the
+# real build carries because cow_build walks src/** and layout/**, and which this prover never linked because
+# its link set is exactly [cowdiff.c, the rendered target, the units of this chunk, lifted_bridges.obj]. So a
+# measurement of the hand units came back `0/31 gold, link_error`, and the 31 missing symbols were all
+# present in the tree the whole time - the experiment would have reported a population as dead on account of
+# a file it forgot to compile, the same false negative the LIFTED_DIR/LAYOUT_REL fix above exists to prevent.
+# A unit that cannot link without a helper the product ships is not a failed unit; the prover has to link
+# what the product links. Inert by construction when the variable is unset: the committed lane's link set is
+# byte-for-byte what it was.
+EXTRA_SRCS = [f.strip() for f in os.environ.get("COW_LIFT_EXTRA_SRCS", "").split(",") if f.strip()]
+
 
 OWNED = None           # the entries THIS run grades; set by main() once the list is final
 
@@ -561,27 +574,45 @@ def _cached_image_objs(env):
 
 
 
-def _bridges_obj(env, bridges, incs):
-    """lifted_bridges.obj for this bridges file, compiled once per prover per content. Kept under
-    BUILD_DIR/bridges_obj/<hash>/ with its own name, so the dedupe against build\\all64 below still sees
-    `lifted_bridges.obj` and drops theirs."""
-    path = os.path.join(ROOT, bridges.replace("\\", os.sep)) if not os.path.isabs(bridges) else bridges
+def _cached_obj(env, src, incs, subdir):
+    """One object for one .c, compiled once per prover per content, kept under BUILD_DIR/<subdir>/<hash>/ so a
+    file shared by every chunk (the bridges, an extra source) is not recompiled per chunk - it was most of
+    every chunk's compile time."""
+    path = os.path.join(ROOT, src.replace("\\", os.sep)) if not os.path.isabs(src) else src
     h = hashlib.sha1()
     with open(path, "rb") as fh:
         h.update(fh.read())
     h.update(repr((upstream_CFLAGS(), incs)).encode())
-    d = os.path.join(BUILD_DIR, "bridges_obj", h.hexdigest()[:12])
+    d = os.path.join(BUILD_DIR, subdir, h.hexdigest()[:12])
     obj = os.path.join(d, os.path.splitext(os.path.basename(path))[0] + ".obj")
     if os.path.isfile(obj):
         return obj
     tmp = d + ".tmp"
     shutil.rmtree(tmp, ignore_errors=True)
-    out, rc = _cl(env, [bridges], tmp, incs)
+    out, rc = _cl(env, [src], tmp, incs)
     if rc != 0:
-        raise CompileError(out, os.path.join(tmp, "bridges.log"))
+        raise CompileError(out, os.path.join(tmp, os.path.splitext(os.path.basename(src))[0] + ".log"))
     shutil.rmtree(d, ignore_errors=True)
     os.replace(tmp, d)
     return obj
+
+
+def _bridges_obj(env, bridges, incs):
+    """lifted_bridges.obj for this bridges file, compiled once per prover per content. Kept under
+    BUILD_DIR/bridges_obj/<hash>/ with its own name, so the dedupe against build\\all64 below still sees
+    `lifted_bridges.obj` and drops theirs."""
+    return _cached_obj(env, bridges, incs, "bridges_obj")
+
+
+def _extra_objs(env, incs):
+    """Objects for COW_LIFT_EXTRA_SRCS, with the same content cache as the bridges. A name that is not a file
+    is a mistyped experiment, not something to prove a chunk against, so it fails here with the list."""
+    missing = [s for s in EXTRA_SRCS
+               if not os.path.isfile(os.path.join(ROOT, s.replace("\\", os.sep)))]
+    if missing:
+        raise SystemExit("COW_LIFT_EXTRA_SRCS names files that are not in the tree: %s"
+                         % ", ".join(missing))
+    return [_cached_obj(env, s, incs, "extra_obj") for s in EXTRA_SRCS]
 
 def build_chunk(entries, name):
     """Compile+link one exe for a chunk.
@@ -643,6 +674,7 @@ def build_chunk(entries, name):
     # The bridges are one 6 MB file, the same for every chunk of a run: compiled ONCE per prover and kept by
     # its content (and the flags), not once per chunk. It was most of every chunk's compile time.
     bridges_obj = _bridges_obj(env, bridges, incs)
+    extra_objs = _extra_objs(env, incs)
     # Link exactly what we compiled, NEVER a glob of the object directory. The directory survives a
     # re-lift, and after the refusals landed it still held .obj files for sources that no longer exist
     # (`cow_10002460.obj`, whose bridge is gone) - so the link died with LNK2019 on every chunk and
@@ -658,7 +690,7 @@ def build_chunk(entries, name):
         raise CompileError(out, log)
     built = {os.path.splitext(os.path.basename(s))[0] + ".obj" for s in mine}
     objs_b = [os.path.join(objdir, f) for f in sorted(os.listdir(objdir))
-              if f.endswith(".obj") and f in built] + [bridges_obj]
+              if f.endswith(".obj") and f in built] + [bridges_obj] + extra_objs
     # OUR objects win, always. build\all64 is a whole-image output directory and cow_build adds
     # src/** and layout/** to it, so it already holds cow_<hex>.obj from some earlier run of this
     # tool. Linking that copy instead of the one just compiled proves a unit against the version of
