@@ -15005,3 +15005,49 @@ verdict the FAIL line refuses to print (ask C).
 
 Board unchanged: **gold 20011 / 3,118,205 B / 99.282%**, judge `bc154ee97832`, nothing hashed, tree
 clean, no orphans.
+## 195. The 306 B row I called "probably ask I" is ask I, and here is the instruction that proves it
+
+`10321bf1` (306 B) has been the most interesting row in the tree since worklog 189: **1999 of 2000
+states agree**, one word differs, reproduced at the same state 60 in three runs. I called it ask I's on
+the strength of the mechanism; this turn I went and looked at what the row actually does, and it is not
+a lift bug I could have authored away.
+
+Side A's trace for the mismatching state (the judge build does not enable side-B tracing, so `btrace:`
+printed nothing - the other half of why this class stays vague):
+
+    10321cf4: call 0x10312fd6        ; -> 10312fe8: cmp [esp+4], -0x20 ; ja ...
+    10321cf9: mov esi, eax           ;    the `_int_malloc` size guard, pushing the heap global
+    10321d07: call 0x103169e0        ;    [0x109b27a8]: this is the CRT allocator
+    10321d10: call dword ptr [0x103292d8]   ; an import - free(block)
+    10321d22: ret                    ; side A completed
+
+and the mismatch for that same state is
+
+    @005c0010 00000002/00000000  x2  other  store=missing A:1/00000002 B:0/00000000
+    ... clean=1999  afault=0  asym=0  esp=00cc37d4/00cc37d4
+
+Read those together: the row **allocates a block, stores a 2 into it, frees it, and returns - on both
+sides, with identical esp and identical registers**. The whole disagreement is that side A's 2 landed
+in a block at `0x5c0010` and side B's landed somewhere else. Two sides, one program, different
+addresses: the allocator's cursor is not rolled back between them. That is ask I's sentence
+("side A writes a host static, side B reads it back") arrived at from the instructions rather than
+from the category, which is the difference between an ask and a guess.
+
+So three things are now settled about this row, and none of them is mine to act on:
+
+  * it is **not** a bad unit - it agrees with the original on 1999 states and completes;
+  * it is **not** a missing state - `afault=0`, and the one bad state is a fuzzed one;
+  * it **is** the reproducibility of the compared world, which lives in `k32.c` (hashed) behind the
+    `k_cow_save`/`k_cow_restore` pair that `cowdiff.c` already calls at its one site each side.
+
+Ask I is therefore re-priced on the sheet from **540 B / 5 rows to 846 B / 6 rows**. Like every
+hashed-file ask it moves the judge id and re-proves ~21k verdicts - that cost is the same for G, B, C,
+C2, J/O and P, so it is not a reason to prefer one over another. What distinguishes ask I is the *kind*
+of change: its correctness argument is "make the compared world reproducible", not "relax what counts as
+proof" (asks N and L), so it adds information the harness was throwing away instead of lowering a bar.
+If the judge id is going to move for one thing first, that is the one I would put my name to.
+
+Housekeeping: `src/lifted/cow_10321bf1.c` was a staged copy of the rise unit for this probe and is
+removed again - `git status` clean, nothing else in the tree touched, no proof record written (the
+capped grade wrote only `build/scratch_10321bf1.json`). Board **gold 20011 / 3,118,205 B / 99.282%**,
+judge `bc154ee97832`, no hashed file modified, no orphan processes, nothing launched detached.
