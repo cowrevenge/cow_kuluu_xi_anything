@@ -9415,3 +9415,55 @@ through rise's own decoder, which is how `0x10128507`'s `ret with esp off the re
 `pop edi / pop esi / mov word ptr [ebp],0 / pop ebx / pop ebp / ret` at 10128619-10128623 - four pops, and a
 write through a ebp that is itself popped two instructions later). Tree clean, `precommit_check` clear, `audit_touched`
 no divergence, no `lift_*` processes; nothing launched detached.
+## 100. Two levers tried on the x87 and handler families, both measured and both taken back out
+
+Scoreboard unchanged: **gold 19991 / 3,116,681 B / 99.233%**. Both experiments were single-variable, both
+graded, neither earned its place, and `git checkout` put the tree back exactly as it was.
+
+### `faddp` -> `cow_fadd_r` for the two x87 rows (1,054 B): moved the mismatch, did not move the row
+
+`0x102cea40` (450 B) and `0x102cc6d0` (604 B) are `fail memory` and their first mismatch is a NaN payload, both
+sides storing a NaN with a different significand:
+
+    102cea40   @0099b1dc   A:ffffffff  B:fffffff9        (four cow_faddp accumulators)
+    102cc6d0   @00994978   A:fffffff8  B:fffffff7        (x63 stores, same shape)
+
+`layout/x87.h` carries two measured and mutually opposite rules for which NaN a double-NaN add hands back -
+`cow_fadd_m`/`cow_fadd_r` answer with the operand that was NOT in st(0), `cow_faddp` answers with the DESTINATION
+operand - and only the popping form is routed, because routing the other two cost two proven gold units
+(0x1001ebb0, 0x1001ee60) and fixed none. So the header's own text says the choice is **per site, made by the
+compiler**, and the two rows disagree with the popping rule.
+
+I added a per-entry opt-in (`build/patch_rise_addp_r.py` + `cow/rise_x87_addp_r.json`) routing the popping form
+through `cow_fadd_r` for named entries - the pattern that booked `0x1016e930` - re-lifted both (18 and 19
+routings, `cow_faddp` count 0) and graded. Result: `0x102cea40`'s first mismatch **moved** to another site
+(`@101701b8 A:ffc00000 B:ffffffe1`, an image store through a caller's argument) with `clean` unchanged at 47,
+and `102cc6d0` unchanged at clean=71. One NaN rule does not describe a whole function; only a per-site choice
+would, and that is a different change with a different risk. Both entries and the patch came out; the script
+stays in build/ as a candidate.
+
+### The SEH-handler cluster (5 rows, 220 B): laid every pointer the walk touches, still no clean state
+
+The `FACT_DROP` fix (38d709137) made `0x1032181c` and `0x10321895` liftable; they joined `0x10321868`,
+`0x103218d6`, `0x10321379` in `no clean state`. They are structured-exception handlers -
+
+    push 0xffffffff / push imm / push imm / mov eax, fs:0 / push eax
+    mov eax, [ebp+8] ... mov eax, [ebp+0x18] / mov ecx, [eax+0x10]
+
+- so `build/seh_seed.py` gave them the one shape they had never had: `ebp` pointing INTO a laid block whose words
+hold **resolved** heap addresses (`0x9b000000 + at`, the convention in `build/mk_frame_seed.py:71`; my first
+version laid the bare offset and every dereference after `[ebp+0x18]` landed in unmapped memory), four `args`
+into laid blocks, every callee answered. Result: all five still `clean=0`, still ending
+
+    PINSTATE 1032181c 0 afault bad=00000060 eax=00000000 code=c0000005
+    PINSTATE 1032181c 3 afault bad=00000000? eax=103209e4 code=e000000d
+
+unchanged from before the pins - a read at `0x60` off a null pointer, and the `e000000d` no-translation death
+that is the stranded-dispatch signature. Two harness properties stand between this cluster and a completing
+state: the `fs:0` TEB read, and an indirect dispatch with nothing to translate. Named, measured, not mine to
+change.
+
+### Also re-checked this stretch
+`--obj` (lay the self-similar object and point the frame at it) on seven rows: raised `clean` (102cc6d0 54->71,
+102cea40 18->47) and booked nothing. The `noisy` rows are not seed-dependent at all - with no seed they are
+still `noisy`, which is what "the harness disagrees with its own `--self` run" should mean.
