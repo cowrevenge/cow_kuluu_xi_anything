@@ -12101,3 +12101,54 @@ and seed removed.
 
 Everything restored: `git status` empty, `precommit_check` clear, `audit_touched` no divergence for the rows
 touched, `cow/seeds` swept of scratch siblings, `cowdiff.c` untouched, judge `bc154ee97832`, no orphan `lift_*`.
+## 149. The `no clean state` family is now tested against a laid world, not just the fuzz corpus - 321 laid states, 321 side-A faults
+
+No gold (`gold 19996 (+0) 99.274% bytes moved: 0 B`). One class closed with a number, and two instrument rules.
+
+**The question this answers.** `park_holds()` keeps 29 rows / 2,614 B parked under the sentence *"no clean state:
+the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit"*
+(`conveyor.py:488`, `PROMPT_INDEPENDENT`). That sentence is a claim about the **original**, so the seed the row
+was graded with matters: if the row was only ever run on the fuzz corpus, the claim has not been tested. The three
+biggest held rows with no unit - 10128507 (285 B), 101c2ef9 (209 B), 10315ce7 (167 B) - are exactly the shape
+`build/mk_frame_seed.py` was written for (they read `[ebp+0xc]`, `[ebx+0x6c]`, or consume incoming registers in
+their first instruction, so a random `ebp` guarantees a fault). So I ran the tree's own recipe on them:
+`build/grab_nounit.py --seed-mode frame --entry-frame`.
+
+    10128507   285 B  fail  no clean state  0/0  clean=0
+    101c2ef9   209 B  fail  no clean state  0/0  clean=0
+    10315ce7   167 B  fail  no clean state  0/0  clean=0
+
+**Proof that the laid states actually ran this time** (`--states 0`, so nothing but the seed):
+
+    COWDIFF FAIL 10128507 1 mismatch(es), first at state 0 (no clean state) ... clean=0 afault=321
+    seed: 321 states total, 7 of them entry-frame states
+
+`afault=321` is exactly the number of pinned states in the file. Every laid world executed, and the original
+faulted on every one of them - with `ebp` pinned to `frame+0xffc`, the callee-saved registers aimed at laid heap,
+and the frame bytes laid. As a further push I pinned the **incoming argument register** too: 10128507's second
+block is
+
+    1012850a: lea ecx, [eax - 1]
+    10128511: test ecx, ecx
+    1012851b: jbe 0x1012860c          ; the exit
+
+so `eax=1` makes `ecx=0`, sets ZF, and should take the exit with nothing dereferenced. It did not change the
+answer: still 321 laid states, all faulting on side A, `clean=0`. **The held family is correctly held** - the park
+sentence is now measured against a laid world rather than inferred from fuzz, and no ask on the sheet moves.
+
+**Two instrument rules, both from being bitten again.**
+
+1. **`afault == pinned + fuzz` is how you tell a seed was honoured.** A run where `afault` is *smaller* than the
+   number of states in the file means the seed was ignored - wrong file, or the chunk was not rebuilt after
+   editing it (pinned states are compiled into the chunk by `lift_proof.py`, so any seed edit needs a
+   `grade_only` before the exe can see it). Checking this is what stopped me reporting "pinning eax did not work"
+   on a row whose states had never run at all.
+2. **Do not hand-write a state shape.** My first attempt at the argument-pinned state made the exe answer
+   `COWDIFF FAIL 10128507 its pinned states do not parse` and then grade on fuzz only - silently dropping *every*
+   state in the file, which is exactly the failure that makes a row look like `no clean state` for the wrong
+   reason. `build/argpin.py` (new) now deep-copies a state that is known to parse and changes only `regs` and
+   `note`, which is the only safe way in.
+
+Everything restored: the three candidate units, their seeds, the `.preargpin` siblings and their scratch records
+are gone, `git status` empty, `precommit_check` clear, `cowdiff.c` untouched, judge `bc154ee97832`, no orphan
+`lift_*` or stray python.

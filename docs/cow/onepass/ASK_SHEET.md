@@ -55,6 +55,16 @@ effort. Each one lists the exact change, what it books, the evidence, and the ri
 - **The no-unit pile is fully worked** - but the sentence needs its number: the scoreboard's `parked (no unit)`
   bucket is **40 rows / 13,062 B**, and every one of them has now been lifted, seeded and graded, or read
   (worklog 131, 134, 141, 146). The older "20 rows / 11,381 B" was one slice of it, not the total.
+- **A held `no clean state` row has now been tested against a laid world, and it stays held.** 10128507 (285 B)
+  with `--states 0` and 321 seeded states gives `clean=0 afault=321` - every laid state ran and the *original*
+  faulted on all of them, frame and callee-saved registers pinned, and again with the incoming argument register
+  pinned (`eax=1` so `lea ecx,[eax-1]` / `test` / `jbe <exit>` takes the exit). So `park_holds` is right about
+  that family; do not spend another seed on it (worklog 149).
+- **Two seed rules**: `afault == pinned + fuzz` is how you tell a seed was honoured at all (smaller means the
+  chunk predates the seed edit - pinned states are compiled into the chunk, so `grade_only` must follow any seed
+  change), and **never hand-write a state shape** - one off entry makes the exe print `its pinned states do not
+  parse` and silently drop *every* state, which fakes a `no clean state`. Clone a parsing state and change only
+  `regs`/`note` (`build/argpin.py` does this) (worklog 149).
 - **A static x87-stack proxy cannot size ask J** (I built `build/st0_class.py` and it is a dead end as a
   class-finder): counting `X87_PUSH`/`X87_POP` per function against `fpush`/`fpop` in the unit flags **637 gold
   units**, because a unit that models the x87 stack in C locals *should* disagree on counts. Use it to read one
