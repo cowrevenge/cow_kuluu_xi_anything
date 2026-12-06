@@ -3241,7 +3241,7 @@
 <rect x="1173" y="406" width="8" height="6" fill="#2f6fd0"><title>funcs_029.c 97-98%</title></rect>
 <rect x="1182" y="406" width="8" height="6" fill="#2f6fd0"><title>funcs_029.c 98-99%</title></rect>
 <rect x="1191" y="406" width="8" height="6" fill="#2f6fd0"><title>funcs_029.c 99-100%</title></rect>
-<text x="0" y="427">funcs_030.c  0% readable / 100% proven</text>
+<text x="0" y="427">funcs_030.c  1% readable / 100% proven</text>
 <rect x="300" y="418" width="8" height="6" fill="#2f6fd0"><title>funcs_030.c 0-1%</title></rect>
 <rect x="309" y="418" width="8" height="6" fill="#2f6fd0"><title>funcs_030.c 1-2%</title></rect>
 <rect x="318" y="418" width="8" height="6" fill="#2f6fd0"><title>funcs_030.c 2-3%</title></rect>
@@ -3275,9 +3275,9 @@
 <rect x="570" y="418" width="8" height="6" fill="#2f6fd0"><title>funcs_030.c 30-31%</title></rect>
 <rect x="579" y="418" width="8" height="6" fill="#2f6fd0"><title>funcs_030.c 31-32%</title></rect>
 <rect x="588" y="418" width="8" height="6" fill="#2f6fd0"><title>funcs_030.c 32-33%</title></rect>
-<rect x="597" y="418" width="8" height="6" fill="#2f6fd0"><title>funcs_030.c 33-34%</title></rect>
+<rect x="597" y="418" width="8" height="6" fill="#1a7f37"><title>funcs_030.c 33-34%</title></rect>
 <rect x="606" y="418" width="8" height="6" fill="#1a7f37"><title>funcs_030.c 34-35%</title></rect>
-<rect x="615" y="418" width="8" height="6" fill="#2f6fd0"><title>funcs_030.c 35-36%</title></rect>
+<rect x="615" y="418" width="8" height="6" fill="#1a7f37"><title>funcs_030.c 35-36%</title></rect>
 <rect x="624" y="418" width="8" height="6" fill="#2f6fd0"><title>funcs_030.c 36-37%</title></rect>
 <rect x="633" y="418" width="8" height="6" fill="#2f6fd0"><title>funcs_030.c 37-38%</title></rect>
 <rect x="642" y="418" width="8" height="6" fill="#2f6fd0"><title>funcs_030.c 38-39%</title></rect>

@@ -1671,10 +1671,10 @@ void cow_adapter_101aff30(Guest* g); /* cow_101aff30  src/tables/cow_trivial.c *
 void cow_adapter_101b27f0(Guest* g); /* cow_101b27f0  src/tables/cow_trivial.c */
 void cow_adapter_101b2800(Guest* g); /* cow_101b2800  src/tables/cow_trivial.c */
 void cow_adapter_101b3f70(Guest* g); /* cow_ime_query_composition  src/lifted/cow_101b3f70.c */
-void cow_adapter_101b40d0(Guest* g); /* cow_ime_sentence_pending  src/ui/cow_101b40d0_ime_sentence_pending.c */
-void cow_adapter_101b4140(Guest* g); /* cow_ime_conversion_bit1  src/ui/cow_101b4140_ime_conversion_bit1.c */
-void cow_adapter_101b41a0(Guest* g); /* cow_ime_is_open  src/ui/cow_101b41a0_ime_is_open.c */
-void cow_adapter_101b41f0(Guest* g); /* cow_ime_conversion_bit0_not_bit8  src/ui/cow_101b41f0_ime_conversion_bit0_not_bit8.c */
+void cow_adapter_101b40d0(Guest* g); /* cow_ime_sentence_pending  src/lifted/cow_101b40d0.c */
+void cow_adapter_101b4140(Guest* g); /* cow_ime_conversion_bit1  src/lifted/cow_101b4140.c */
+void cow_adapter_101b41a0(Guest* g); /* cow_ime_is_open  src/lifted/cow_101b41a0.c */
+void cow_adapter_101b41f0(Guest* g); /* cow_ime_conversion_bit0_not_bit8  src/lifted/cow_101b41f0.c */
 void cow_adapter_101b4340(Guest* g); /* cow_101b4340  src/tables/cow_trivial.c */
 void cow_adapter_101b46d0(Guest* g); /* cow_101b46d0  src/tables/cow_trivial.c */
 void cow_adapter_101b46e0(Guest* g); /* cow_101b46e0  src/tables/cow_trivial.c */
