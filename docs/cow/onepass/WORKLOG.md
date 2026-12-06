@@ -11386,3 +11386,51 @@ the record against the state count before believing it".
 
 Everything removed afterwards: the fresh candidate and its seed deleted, `git status` clean,
 `precommit_check` clear, no orphan `lift_*`, no stray python from the bounded grade runs.
+## 135. No free gold from the stopped cycle: 24 records re-graded, none raises, none lowers - the gap is real
+
+No gold (`gold 19996 (+0) 99.274%`). This turn went after the one thing that would have made the remaining
+gap partly fictional: **the cycle has been stopped since 2026-12-04, and a record is only as current as the
+last time something re-graded it.**
+
+**Why this was worth asking.** `proven_c.py` counts the tier stored in the ledger, and `audit_touched.py` ties a
+record to its **unit** by `src` - but the record carries **no hash of the seed**. Seeds do move: the relift
+station writes better non-gold units and edits tracked seeds, `seek` merges states in, and my own probes append
+states and restore from a `.preentry`/`.prenr` sibling. Any of that can leave a row graded against a world that
+no longer exists, in either direction - a row sitting at `weak` that a fresh grade would raise to `gold` is
+**free gold nobody has picked up**, which is exactly what a stopped pipeline is expected to produce.
+
+**`build/recency_sweep.py` asks it**: every non-gold, non-hand row with a unit, re-graded single-shot into
+`build/scratch_<e>.json` (**the ledger is never written by this script**), fresh tier compared with the stored
+one, anything better flagged for `build/ship_lift.py` (which still requires three identical grades and
+`record src == file on disk`). Nothing is promoted by the sweep.
+
+**24 rows, and the answer is that the ledger is telling the truth:**
+
+| stored tier | rows | fresh |
+|---|---|---|
+| `weak 280/429 clean=32` | 100575a0 (1,423 B) | `weak 280/429 clean=33` |
+| `silver 45/58 clean=2445` | 1031b269 (163 B) | identical |
+| `silver 20/26 clean=2000` | 102e74df (56 B) | identical |
+| `weak 8/12 clean=1329` | 100e5fc0 (44 B) | identical |
+| `fail callee-saved register` | 100acea0, 10060e60, 10061140 | identical |
+| `fail edx` / `fail fault` | 10153090, 102250c0, 10226e10 | identical |
+| `fail no clean state` | 10071e90, 102ef267, 10317730, 1020f210, 10311570, 10260c90/ca0/cb0, 10265900/910/920 | identical |
+
+    SUMMARY: 0 rows a fresh grade RAISES, 0 it lowers
+
+**So the 22,812 B gap is not stale bookkeeping.** Combined with last turn's `build/gold_sample_audit.py` (six
+booked-gold rows, including the three booked in this grind, all re-grading gold with the same blocks and clean
+counts), the scoreboard is now verified in **both** directions: nothing above the line is a fossil, and nothing
+below it is a free win waiting to be collected. Everything left is a mechanism, and the mechanisms are named,
+sized and blocked on decisions rather than on effort.
+
+Two by-products worth keeping from the sweep. (1) 1031b269 re-grades `silver 45/58 clean=2445` under the
+prover's own flags, which confirms worklog 134's point the other way: the `FAIL ... state 1808 (st0)` I saw was
+`rawfail`'s own invocation, so **a row's apparent tier also depends on who runs the exe and with what flags** -
+another reason the sweep grades through `cow_row_state.cmd_grade`, the path the pipeline actually uses. (2)
+Three rows fail `callee-saved register` (100acea0, 10060e60, 10061140) with `reg=ebx` and 0 bytes apiece:
+that is the shape my `fix_locals` patch addressed for 0x102e84df, so it is a live class - worth re-lifting
+rather than re-grading when someone next wants small wins.
+
+Everything removed afterwards: no unit or seed touched by the sweep (scratch only), `git status` clean,
+`precommit_check` clear, no orphan `lift_*`, no stray python from the two timed-out batches.
