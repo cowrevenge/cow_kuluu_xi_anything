@@ -9983,3 +9983,54 @@ plus the pointer laid at `frame+0xfec..0x1014` (its 98 sites need more than the 
 candidates removed, tree clean, judge `bc154ee97832`.
 
 No gold this stretch. **19,992 / 3,116,770 B / 99.236%**, gap 23,996 B.
+## 109. `samecrash` exists at runtime and is thrown away; and a correction to section 108
+
+Two things, one of them a correction to what I wrote yesterday about `0x100575a0`.
+
+**Correction first.** Section 108 said "one state that names its arguments takes this row from `clean=32`
+to `clean=201`". The number is right but the attribution is not safe: `build/rawfail.py` on the same seed
+prints
+
+    COWDIFF FAIL 100575a0 its pinned states do not parse
+
+so in the `cowdiff.py` seed path (`load_seeds`, used by `cow_row_state._run`) my `args_states` states were
+**rejected outright**. The chunk path (`lift_proof` rendering `cow_pins_100575a0[8520]`) is a different
+reader and did take them, which is why `afault` moved - but any claim of the form "state X produced
+clean Y" needs the pins confirmed in the reader that produced the grade. Until that is reconciled, the
+honest statement is: *adding named-argument states changes the row's shape from a no-growth stop at 199
+states / clean=33 to a budget expiry at ~702 states / clean=201, with `asym` going 1 -> 19.*
+
+`asym 1 -> 19` is the part worth acting on even with the caveat, because asymmetric outcomes mean the two
+sides disagreed on 19 states - the same signal that produced the tail-call adapter fix (638 B) from one raw
+line. That is the thread to pull on this row, not the budget.
+
+**The tool I wrote for it, and what it found instead.** `build/budget_or_stall.py` discriminates the two
+kinds of timeout, because they need opposite fixes - the row loop ends either at the no-growth stop
+(cowdiff.c:4185: coverage stopped climbing, more states cannot help) or at the CPU budget (cowdiff.c:4719),
+and only the second means "let it run". It also prints what the runner actually uses, which settles a
+question I have been assuming all session:
+
+    judge2.ROW_CPU_SECS  = 30
+    judge2.ROW_WALL_SECS = 120
+
+so a probe that goes through `lift_proof` gets the **same** budget the cycle will get (`lift_proof.py:765`
+`env.setdefault` on those two), which is why these measurements are reproducible and why raising the value
+in a probe would not have been - confirming the standing rule that booking at a raised
+`COWDIFF_ROW_CPU_SECS` is a fake booking.
+
+**The find:** that same rawfail run, on a row that passes, prints
+
+    COWDIFF PASS 100575a0 states=400 blocks=102/429 clean=114 afault=286 asym=6 grade=contract judge=2
+      samecrash=257 inconclusive=0
+
+`samecrash=257`. The harness **computes and prints** `samecrash` on the PASS line (cowdiff.c:4782-4793) - so
+for the never-returns family in section 105 the value is not missing from the harness, only from the
+**record**: the `--table --json` line at cowdiff.c:4737-4744 that every stored verdict is built from emits
+no `crash` and no `samecrash` field, and `judge2.tier()`'s never-returns gold rule
+(judge2.py:1223-1225) requires `samecrash >= 100 and samecrash == states`. ~1.5 KB is waiting on a row of
+`printf`, not on new semantics - and unlike every other ask on this list, the value it would persist is
+already being produced and printed for the passing case today.
+
+Seed restored, nothing installed, tree clean, judge `bc154ee97832`, no orphan processes.
+
+No gold this stretch. **19,992 / 3,116,770 B / 99.236%**, gap 23,996 B.
