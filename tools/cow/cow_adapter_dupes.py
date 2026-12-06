@@ -68,12 +68,34 @@ def scan(root=ROOT):
     return defs, nfiles
 
 
+def load_allow_list(path):
+    """Entries whose duplicate is KNOWN and pending a user decision, one hex per line; # starts a comment.
+
+    This exists so the checker can be wired into the build path without breaking it today: the tree carries five
+    duplicates (ask K) that nobody has approved removing yet, and a guard that fails every build until then is a
+    guard that gets switched off. Grandfathering them by name keeps the check live for the thing that matters -
+    a SIXTH one arriving, which is how this class was created in the first place (relift 278a7d059). An allow
+    list is not a fix: `--no-allow-list` reports the truth, and ask K is still open."""
+    out = set()
+    if not os.path.isfile(path):
+        return out
+    for ln in open(path, encoding='utf-8', errors='replace'):
+        ln = ln.split('#', 1)[0].strip().lower().replace('0x', '')
+        if ln:
+            out.add(ln[-8:])
+    return out
+
+
 def main():
     quiet = '--quiet' in sys.argv
+    no_allow = '--no-allow-list' in sys.argv
+    allow_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cow_adapter_dupes.allowlist')
     defs, nfiles = scan()
     dupes = {e: v for e, v in defs.items() if len({p for p, _k in v}) > 1}
     # a `static` definition cannot clash at link time; only 2+ external ones can
     fatal = {e: v for e, v in dupes.items() if sum(1 for _p, k in v if k == 'external') > 1}
+    allowed = set() if no_allow else (load_allow_list(allow_path) & set(fatal))
+    new = {e: v for e, v in fatal.items() if e not in allowed}
 
     if not quiet:
         print('scanned %d .c files under %s (cow_build.USER_DIRS)' % (nfiles, ', '.join(USER_DIRS)))
@@ -81,17 +103,23 @@ def main():
         print('entries with the adapter in more than one file: %d' % len(dupes))
         for e in sorted(dupes):
             files = sorted({p for p, _k in dupes[e]})
-            print('   %s' % e)
+            mark = '  (grandfathered, ask K)' if e in allowed else ''
+            print('   %s%s' % (e, mark))
             for p in files:
                 print('      %s' % p)
-        if fatal:
+        if allowed:
             print()
-            print('%d of them are EXTERNAL in 2+ files -> LNK2005 on the next whole-image link' % len(fatal))
+            print('%d grandfathered by %s - they are still LNK2005 on a whole-image link; ask K removes them'
+                  % (len(allowed), os.path.basename(allow_path)))
+        if new:
+            print()
+            print('%d NEW duplicate(s) beyond the allow list -> LNK2005 on the next whole-image link' % len(new))
             print('the fix is to remove the redundant copy, and the owner is the file the ledger `file` column')
             print('and runtime/cow/cow_wraps.c name (see build/remove_dup_adapters.py, dry-run by default).')
     else:
-        print('%d files, %d duplicate entries, %d fatal' % (nfiles, len(dupes), len(fatal)))
-    return 1 if fatal else 0
+        print('%d files, %d duplicate entries, %d fatal, %d grandfathered, %d new'
+              % (nfiles, len(dupes), len(fatal), len(allowed), len(new)))
+    return 1 if new else 0
 
 
 if __name__ == '__main__':

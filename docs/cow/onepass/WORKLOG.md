@@ -13215,3 +13215,45 @@ That is **ask M** on the sheet: one command from you and it goes in and gets ver
 Housekeeping: only `tools/cow/cow_adapter_dupes.py` added plus these documents; `git status` otherwise clean,
 `precommit_check` clear, judge `bc154ee97832`, no hashed file touched, nothing launched, no unit/seed/ledger/
 proof record modified.
+## 169. Making the guard usable: an allow list that hides nothing, because a guard that breaks every build is a guard that gets switched off
+
+`gold 19998 (+0) 99.274% bytes moved: 0 B`.
+
+**The problem with my own tool.** `tools/cow/cow_adapter_dupes.py` (worklog 168) exits 1 on today's tree - correctly,
+the ask K five are still there. So wiring it into `build_check.ps1`, which is the only place it can actually stop
+the next `LNK2005`, would fail **every build** until you approve ask K. Ask M was therefore not a free win: it was
+asking you to choose between a guard you cannot use and a build you cannot run. The repo's own lesson says what
+happens then - `cow_build.compile_args()` exists because a checker that cannot run "reads as a pass"; the mirror
+case is a checker that always fails, and people switch it off.
+
+**What I added.** `tools/cow/cow_adapter_dupes.allowlist` - five entries, one per line, each commented with the two
+files that clash, and a header that states in as many words: *this is not a pardon; the defect is real and still
+produces LNK2005 on a whole-image link; removing a line here does not fix anything, it only stops hiding it; the
+fix is ask K; then delete this file, because an empty allow list should mean nothing left to hide.* It also points
+at `build/remove_dup_adapters.py` (dry-run by default) and at worklogs 163/166/168.
+
+So the guard now catches the thing that matters. The class was created by a relift writing a **sixth** copy
+(`278a7d059`); grandfathering the five known ones means the next occurrence fails a build at 3.8 seconds instead
+of at link, twelve hours later, in a build nobody asked for.
+
+**Verified both ways, today:**
+
+```
+python tools/cow/cow_adapter_dupes.py --quiet
+  21434 files, 5 duplicate entries, 5 fatal, 5 grandfathered, 0 new      exit=0
+python tools/cow/cow_adapter_dupes.py --no-allow-list --quiet            # truth mode
+  21434 files, 5 duplicate entries, 5 fatal, 0 grandfathered, 5 new      exit=1
+python -m py_compile tools/cow/cow_adapter_dupes.py                       ok
+```
+
+The exit codes are the contract: `0` means *no new duplicate*, `1` means *someone just made one*. `--no-allow-list`
+always reports reality, so nothing is lost - the allow list changes what **blocks a build**, not what is **true**.
+And ask K is unchanged and still open: the five entries, 455 B, `link.exe` still says `LNK2005` on the pair.
+
+**Ask M is now actually a yes/no in one word**, because the reason I gave for not wiring it (your builds would
+break, and I will not test a build-path edit on your machine) is gone. The four lines from worklog 168 go in after
+`build_check.ps1:39-40`; they fail closed, which is the right direction for this particular bug.
+
+Housekeeping: two files added under `tools/cow/` (machinery) plus the sheet; `git status` otherwise clean,
+`precommit_check` clear, judge `bc154ee97832`, no hashed file touched, nothing launched, no unit/seed/ledger/proof
+record modified.
