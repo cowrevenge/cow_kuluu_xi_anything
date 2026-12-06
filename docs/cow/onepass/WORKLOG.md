@@ -10137,3 +10137,71 @@ could close them - which is the same pushfd refusal one more time.
 
 Nothing installed, tree clean, judge `bc154ee97832`, no orphan processes. No gold this stretch:
 **19,992 / 3,116,770 B / 99.236%**, gap 23,996 B.
+## 112. `pushfd`/`popfd` are modelled now: one entry that could not be lifted is gold, the other is 1/170 from it
+
+Section 111 named the blocker and left the fix written down but unattempted. Attempted, and it paid:
+**0x1006cce0 (343 B) is gold** - `117/117 blocks, clean=265, asym=0`, three identical grades, record src ==
+file on disk (a64ab530f). It is the first row in the ledger that **could not be lifted at all** and now can.
+
+The change (`build/patch_rise_pushfd.py`, committed as machinery) adds two handlers beside rise's own
+`lahf`/`sahf`, which are the same problem already solved one screen up:
+
+```python
+if mn in ('pushfd', 'pushf'):
+    w = E.bor(E.bor(E.bor(self.flag('cf'), C(2)),
+                    E.bor(E.shl(self.flag('pf'), C(2)), E.shl(self.flag('af'), C(4)))),
+              E.bor(E.bor(E.shl(self.flag('zf'), C(6)), E.shl(self.flag('sf'), C(7))),
+                    E.bor(E.shl(V('g->df'), C(10)), E.shl(self.flag('of'), C(11)))))
+    self.set('esp', E.sub(self.st.r['esp'], C(4)))
+    self.slot_write(self.esp_off(), 4, 'u', w)
+    return
+if mn in ('popfd', 'popf'):
+    f = self.slot_read(self.esp_off(), 4, 'u')
+    self.set('esp', E.add(self.st.r['esp'], C(4)))
+    for nm, sh in (('cf', 0), ('pf', 2), ('af', 4), ('zf', 6), ('sf', 7), ('of', 11)):
+        self.set_flag(nm, E.band(E.shr(f, C(sh)), C(1)))
+    w = self.bind_now(f, 'u')
+    self.stmt('g->df = (%s >> 10) & 1u;' % (w[1] if isinstance(w, tuple) else w))
+    return
+```
+
+Why this was safe to do, rather than the "plausibly wrong unit" risk section 111 worried about - each piece
+is copied, not invented:
+
+- the **word** is the recompiler's own (`recomp/x86c.py:461`), bit positions and the always-set bit 1
+  included; its flags are bare `cf/pf/af/zf/sf/df/of`, which are what rise keeps;
+- the **store** is `self.set('esp', ...)` + `self.slot_write(...)`, i.e. the `push` handler's own
+  (rise.py:2609-2618), so the frame model *sees* the push - which was the entire content of the refusal;
+- `V('g->df')` follows `V('g->fs_base')` (rise.py:2000): naming a Guest field inside an expression is
+  existing practice. `df` could not come from the flag machinery because `FLAGS`
+  (rise.py:54) is `('cf','pf','af','zf','sf','of')` - no `df` - since `cld`/`std` write `g->df` directly
+  (rise.py:2640);
+- `aim --selftest` exit 0 (seven checks), `py_compile` clean.
+
+**The gold-regression surface is provably empty**: only **three** booked units mention `pushf`/`eflags` -
+`cow_1000d400.c`, `cow_1006cce0.c`, `cow_102f5979.c` - and their tiers are weak / (was weak, now gold) /
+**silver**. No gold unit contains the instruction, so no gold unit's emitted C can change. `rise.py` is
+machinery, not in `judge2.JUDGE_FILES`: judge `bc154ee97832` is unchanged and no verdict was voided. The
+lifter stamp does move, so the next supervised run relifts non-gold rows - which is *how 0x1000d400 gets
+its genuine unit too*, see below.
+
+Two things the attempt settled that are worth more than the 343 B:
+
+1. **`1000d400` (504 B) lifts now and is `silver 169/170, clean=1664`.** It is deliberately **not** left
+   installed: an ungraded unit over a graded record is exactly the `record src != file` divergence this
+   tree punishes, and it is not gold either way, so its file and seed were `git checkout`-ed back. The
+   committed rise change means the relift station regenerates the genuine unit on its own. Its last site,
+   `0x1000d49d`, is inside a **CPUID vendor-string check**: `repe cmpsb` of 13 bytes at `[ebp-0x28]`
+   against `"AuthenticAMD"` at `0x1034ffdc` (the next branch tests `'I'`, so it is AMD-then-Intel).
+   `build/frame_bytes_seed.py` lays exactly those bytes at `frame+0xfd4` and it does **not** reach it -
+   correctly, because the function writes that buffer itself from its own `rt_cpuid` result, so a state
+   cannot pre-load it. On this host (an AMD Ryzen 9 9950X3D) the compare can match, so the site is
+   reachable in principle; what it needs is a state that drives the CPUID path that fills the buffer, not
+   a state that pre-fills the buffer. That is the one remaining thing between that row and gold.
+2. **The refusal message is truncated by the CLI.** `rise.py --entries` printed `verbatim instruction on
+   esp` with no mnemonic; the actual blocker was **`popfd`**, and I only found it with
+   `build/why_refuse.py` (calls `lift_mode(img, entry, guest)` in-process and prints the full `Refuse`).
+   Section 111 recorded "pushfd" from seek's output, which had it, but the CLI loses it - so any future
+   "why does this entry refuse" question should go through `build/why_refuse.py`, not the CLI summary.
+
+Scoreboard: **19,993 gold / 3,117,113 B / 99.247%**, gap 23,653 B.
