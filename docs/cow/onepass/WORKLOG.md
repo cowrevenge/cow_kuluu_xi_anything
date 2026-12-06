@@ -15192,3 +15192,114 @@ locate that DLL on this machine rather than burn the turn on a path hunt. Whoeve
 Housekeeping: only `build/` files added (gitignored), nothing staged in `src/`, no seed left behind, no
 proof record touched, `git status` clean, judge `bc154ee97832`, no orphan processes, nothing launched
 detached. Board **gold 20011 / 3,118,205 B / 99.282%**.
+## 198. The 4,595 B "IAT lead" was Sleep, which was already known; the pin that matters was clobbered; and the row is ask E's
+
+Worklog 197 closed with an unpriced lead: three rows / 4,595 B (the `timeout`/`hang` giants
+`102480e0`, `10247960`, plus `1019fb10`) make an indirect call through one IAT slot, `0x103290f8`, and I
+proposed that naming it could convert ask G's story into an answered-import question. This section retires
+that lead. It did not survive contact with the answer, and two of my instruments were wrong on the way.
+
+### The name, and the fact that it was never news
+
+`0x103290f8` is **`KERNEL32.dll!Sleep`**.
+
+That came back in one command from the instrument the repo already had:
+
+    python tools/cow/cow_iat_who.py        # its `want` set already contained 0x103290f8
+
+and it reads `generated/FFXiMain.unpacked.dll` with `pefile`, because - as its own docstring says - "the
+reconstructed generated/FFXiMain.retail.dll has SizeOfRawData == 0 on .text and silently yields nothing".
+
+**So the lead was not a lead.** `Search-String` over the worklog finds the same name recorded at lines
+5430, 9487, 9581, 9675 and 10611, including the correct interpretation I failed to retrieve before
+writing 197: "a loop of sleeps, which the 20 ms clamp makes slow rather than stuck". The lesson is not
+that I was wrong about the name, it is that I priced a "new" lead without searching the worklog for the
+term, and then built a tool to answer a question the repo had already answered. `build/import_wall.py` was
+worth writing; `build/iat_names.py` was not.
+
+### Two broken instruments, caught before either could print a confident answer
+
+1. **`build/iat_names.py` (my new PE parser) read the section headers at the wrong offset.** It unpacked
+   four dwords from `so + 12`; `VirtualSize` is at `so + 8`, so what it called `ptr` was
+   `PointerToRelocations` (0) and no RVA could ever map. That is why it died with
+   `rva_to_off(...) -> None` rather than reporting an empty table. Fixed (`so + 8`), and a control added
+   that refuses to print when fewer than 150 slots resolve - the standing tell that a uniform zero means a
+   blind instrument, not an empty world.
+2. **The vendored retail DLL cannot be parsed by a naive reader at all.** `build/pe_peek.py` (new) shows
+   why: `vendor/.../FFXiMain.dll` reports `machine = 0x014c (i386)` with `optional magic = 0x10b`
+   (PE32+, a contradiction for a 32-bit image), `SizeOfOptionalHeader = 0`, `Characteristics = 0`, and two
+   sections both claiming `PointerToRawData = 1024`. Its data directories are legible only at `opt+96`
+   (import dir = `0x34cbf0, 0x104`). I stopped rather than reverse-engineer a deliberately odd header,
+   because the repo already had the right source and the right tool. `tools/cow/pe_dump.py` encodes the
+   same lesson in its docstring (read hint/name RVAs from the INT, not the IAT).
+
+**Retire `build/iat_names.py`.** Use `tools/cow/cow_iat_who.py` / `tools/cow/pe_dump.py` on
+`generated/FFXiMain.unpacked.dll`.
+
+### Why the answered-import framing was dead on arrival
+
+Worklog 197's hypothesis was that these loops spin waiting for an import that `--pin-answer` refuses to
+answer, because that field only fires for the five-entry allowlist `g_pinned_imports[]` (cowdiff.c:441:
+`timeGetTime`, `GetTickCount`, `time`, `clock`, `rand`). For a `Sleep` call that is simply the wrong
+question: **Sleep is answered by the harness already** - `sh_Sleep` (runtime/portable/k32.c:651) calls
+`plat_sleep_ms`, and both `plat_win.c:91` and `plat_posix.c:178` say "THE HARNESS NEVER WAITS AS LONG AS
+THE GUEST ASKED TO" (a 20 ms clamp). So no allowlist edit is involved, and the 4,595 B does not move on an
+answered-import decision. The `answers`-allowlist finding from worklog 197 stands, but only for what it
+was actually observed on: `101c2ef9`'s `FindNextFile` loop (ask C).
+
+### What the loop really is - and the pin that cannot work
+
+`build/cflow.py` (new: prints `addr: mnemonic` for a row's body and marks back edges) gives the shape of
+`10247960`:
+
+    L_10247cb1:  if ((int32_t)rd32(ebp + 0x94u) < 0) goto L_1024808d;    <- signed, so negative EXITS
+    L_10247cbf:  push 1; [0x106690e4] = 1; call dword ptr [0x103290f8]   <- Sleep(1)
+                 ... mov eax,[ebp+0x94]; test; jl 1024808d                <- skips the vtable call
+                 t75 = rd32(ebp+4); edx = [[ebp+4]]; call [edx+0x10]      <- 2-level vtable call
+    L_1024807f:  mov eax,[ebp+0x94]; test eax,eax; jge 0x10247cbf         <- the back edge
+
+The loop repeats **while `[ebp+0x94] >= 0`**, and its exit path skips the vtable call entirely. That looked
+like a one-pin fix, and it is not, for a reason worth keeping:
+
+    t1 = rd32(sp0 + 4u);            (line 320)  <- arg1
+    t3 = rd32(t1 + 8u);             (line 326)
+    ebp = t3;                       (line 332)  <- ebp is LOADED, not the frame
+
+`ebp` is **not** the frame pointer here; the unit overwrites it from memory before the guard is ever
+reached. My first probe pinned `regs.ebp = heap+0x4000` and that pin was clobbered at line 332 - a silent
+no-op. **Standing rule: before trusting a `regs` pin, grep the unit for writes to that register. A pin on a
+register the prologue reloads does nothing at all.** (The real chain is
+`arg1 -> [arg1+8] -> ebp -> [ebp+0x94]`, and it is nameable, because `--pin-args` writes `sp+4+4i` - unlike
+the return-address slot at `[sp]`, which `guest_fill` zeroes: ask P.)
+
+### The probe, and the one thing it did prove
+
+`build/try_sleep_chain.py` stages the parked rise unit, pins that chain (`args[0]='@heap+0xA000'`,
+`[arg1+8]=&heap+0xA100`, `[ebp+0x94]=0xffffffff`), and grades 6 states - **all of them spin-break, so no
+state can hang by construction**, which is the flaw in my first attempt (`build/try_sleep.py` included 4
+deliberate keep-spinning states, so its timeout proved nothing; I then read the timeout as a result).
+
+Result: **timed out at 300 s with the spin exited.** So for `10247960` the Sleep loop is not the gate.
+That is a real negative, and it agrees with what was already on the sheet: **`10247960` is ask E's row**
+(1,920 B) - `RT_DIVIDE`/`RT_BADJUMP` (`runtime/guest.h:184-185`) call `rt_fatal`, which **ends the whole
+row**, not the state. A row that is killed by `rt_fatal` does not care what its states pin, which is
+precisely the symptom and precisely why no seed has ever made it complete (`states: 0` in the store,
+confirmed today for all three: `102480e0` `timeout clean=0 states=0 afault=652`, `1019fb10` `fail why=no
+clean state states=0 afault=2000`, `10247960` `hang`). `build/rec_read.py` (new) is the instrument that
+reads those records without dumping a 4 MB blob, and it is the one to consult before ever calling a row
+"one state from gold".
+
+**No new ask, and no ask moved.** The 4,595 B stays where the sheet already has it - ask E for
+`10247960`, ask B for `102480e0`, ask B/G for `1019fb10` - all three gated on hashed files.
+
+### Process: a timed-out probe leaks a grader that then poisons the next one
+
+Both timed-out probes left `build/lift/lift_c000.exe` **running** (pids 21348, then 33700). The first
+orphan held the exe and turned the next grade into
+`PermissionError: [WinError 5] ... 'build\lift\lift_c000.exe'` from
+`cow_row_state.drop_stale_chunk` - so my "chain probe" failed for a reason that had nothing to do with the
+row, and I nearly read that as a verdict. Fixed at the source: `try_sleep_chain.py` now uses `Popen` and
+kills the **whole tree** (`taskkill /PID <pid> /T /F`) on timeout, because `subprocess.run(timeout=)` kills
+only the python it started and its grandchild survives. Killed the orphans by name+pid
+(`Get-Process | Where-Object { $_.Name -match 'lift_c000|cowdiff' }`) and verified zero remain; the two
+`python` processes from 2026-12-06 predate this session and were left alone.
