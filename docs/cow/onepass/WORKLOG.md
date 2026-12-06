@@ -9924,3 +9924,62 @@ which children the search explores"** - which is also why `cover_weak --frame` o
 into `hang` rather than gaining sites.
 
 No gold this stretch. **19,992 gold / 3,116,770 B / 99.236%**, gap 23,996 B.
+## 108. Seeds pin the stack arguments to zero - and one row shows what that has been costing
+
+Two things I had never thought to ask, found while trying to close 0x10128507.
+
+**1. `pinned=0` in the TABLE line does not mean the seed was ignored.** The chunk for that row opens with
+
+    static const char* const cow_pins_10128507[8520] = { "--pin-args", "0,0,0,0", "--pin-reg", "ebp=frame+0xffc", ...
+    { "10128507", 0x10128507u, ..., cow_pins_10128507, 8520u, (const void*)cow_entry_fix_10128507, 1u, ... }
+
+8,520 pin strings, compiled in, running (`afault` grows by exactly the state count). `pinned=0` counts the
+pinned states that reached a **comparison**, so on a row where every state faults it reads 0 and looks like
+"my states never ran". It is not that. The check that actually settles it is grepping
+`build/lift/lift_target_*.c` for `cow_pins_<entry>` and reading the array size.
+
+**2. `--pin-args 0,0,0,0`.** Unless a state names them, the four argument words the harness writes above
+`sp0` are **zero, for every pinned state in the tree**. A function whose body reads a stack argument is
+therefore handed `NULL` as that argument by every state I have ever run - and it faults, forever, which
+records as `no clean state` and reads like "no state completes" when it means "no state named the
+argument".
+
+`build/stackarg_rows.py` sizes it: **12 non-hand, non-gold rows / 9,930 B read `[esp+0x10]` or beyond**:
+
+    102480e0 2110 B  0x10 0x14 0x18 0x1c 0x20 0x24      102cc6d0  604 B  0x14 0x18 0x1c 0x20 0x24 0x28
+    10247960 1920 B  0x10 0x14 0x18 0x1c 0x20 0x24      1019fb10  565 B  0x14 0x23c 0x240 0x244 0x248 0x24c
+    100575a0 1423 B  0x10 0x14 0x30                      102cea40  450 B  0x10 0x14 0x1c
+    100d8520 1256 B  0x10 0x14 0x12c                     10281850  388 B  0x10 0x14 0x20 0x24
+                                                       10321bf1  306 B  0x10
+                                                       10128507  285 B  0x14 0x18 0x1c 0x20 0x24
+                                                       101c2ef9  209 B  0x10 0x254
+
+(`build/args_states.py` is the new tool: it appends states whose `args` name laid self-similar heap blocks,
+grades, and restores the committed seed unless the row improved.)
+
+The measurement that matters, on **0x100575a0 (1,423 B)** - the largest row that is not in the
+hang/shim/budget-gated class, sitting at `weak 280/429 blocks, clean=32`:
+
+| states appended | tier | clean | afault |
+|---|---|---|---|
+| 0 (the committed seed) | weak 280/429 | **32** | - |
+| 12 named-args states | timeout | **201** | 501 |
+| 2 | timeout | **201** | 501 |
+| **1** | timeout | **201** | 501 |
+
+**One** state that names its arguments takes this row from `clean=32` to `clean=201` - past the 100 gold
+needs - and then the row is `timeout`, because that single state runs the function's loops long enough to
+consume the row's entire CPU budget. Identical numbers at 1, 2 and 12 states is the proof: it is not the
+number of states, it is that the row cannot finish what one good state starts. `gold` wants 429/429 sites,
+`clean>=100` and the budget **simultaneously**, and only the last one is missing on the clean side. The
+committed seed was restored; nothing of this is in the tree.
+
+That converts the row-budget question from a theory into a number: `100575a0` is 1,423 B waiting on the
+budget decision, with the state that gets it to `clean=201` already written.
+
+What the lever did *not* fix: `10128507` still has no clean state with `args: ['0','@heap+0x40','0','0']`
+plus the pointer laid at `frame+0xfec..0x1014` (its 98 sites need more than the string), and `101c2ef9`
+(stacks `[esp+0x10]`) is unmoved at `no clean state, clean=0`, so its fault is somewhere else. Both
+candidates removed, tree clean, judge `bc154ee97832`.
+
+No gold this stretch. **19,992 / 3,116,770 B / 99.236%**, gap 23,996 B.
