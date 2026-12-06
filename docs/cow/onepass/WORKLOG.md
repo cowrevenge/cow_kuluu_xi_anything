@@ -15051,3 +15051,68 @@ Housekeeping: `src/lifted/cow_10321bf1.c` was a staged copy of the rise unit for
 removed again - `git status` clean, nothing else in the tree touched, no proof record written (the
 capped grade wrote only `build/scratch_10321bf1.json`). Board **gold 20011 / 3,118,205 B / 99.282%**,
 judge `bc154ee97832`, no hashed file modified, no orphan processes, nothing launched detached.
+## 196. Four evidence-driven iterations on 101c2ef9 (209 B), and the structural reason it stops: a machine row cannot be given an answer
+
+`101c2ef9` is a path-walker in the parked bucket with a rise unit and `afault=2000` - one of the rows
+labelled "the original completes on no generated input". Worklog 185 proved that label is sometimes a
+state-authoring job, so I did it properly: trace, read the callee the trace pointed at, add the pin it
+asked for, repeat. Each iteration was one grade and one trace, and each eliminated something.
+
+**Iteration 0 - where does it die?** The trace of a pinned state got further than I expected:
+
+    101c2f0e: repe cmpsb byte ptr [esi], byte ptr es:[edi]     ; two prefix tests against image strings
+    101c2f10: je 0x101c2f46
+    101c2f50: call dword ptr [0x10329120]                       ; FindNextFile-ish
+    101c2f56: test eax, eax / jne 0x101c2efe                    ; the enumeration loop
+    101c2f5f: call dword ptr [0x1032911c]                       ; FindClose-ish
+    101c2f65: mov ecx, ebp                                      ; ebp is FUZZED
+    101c2f67: call 0x101c33f0                                   ; dies in here
+
+**Iteration 1 - pin ebp** (`ebp=heap+0x4000`, the same fix that made 10128507 move): same trace, same
+death. Correct register, wrong world.
+
+**Iteration 2 - read the callee chain and supply it.** `row_calls` + reading each body:
+
+    101c33f0: mov ecx,[ecx+0x1f0] ; jmp 1019fab0
+    1019fab0: mov ecx,[ecx+8]     ; call 101a0970 ; ... ret
+    101a0970: mov ecx,[ecx+0x18]  ; call 101b9530 ; ... ret
+    101b9530: mov eax,[ecx+4] ; push 0,1,eax ; call dword ptr [0x103291d8] ; ... ret
+
+Every link RETURNS - this is a graph problem, not the SEH/printf wall - so I pinned `ebp -> +0x1f0 ->
++8 -> +0x18` across four heap blocks. Verified present in the rendered chunk: each pin family appears
+**140 times** (once per authored state) and `cow_pins_101c2ef9[4480]` names `ebp=heap+0x4000`. Same
+deaths.
+
+**Iteration 3 - the terminal IAT slot** (`103291d8`), the move that booked `102d8f9b`/`102d902c` earlier
+this session: pinned it to `0x100010e0`. In the chunk, 140 times. Same deaths.
+
+**Iteration 4 - the loop.** Two sites before the death there is `test eax,eax / jne <top>`, and the
+callee it calls is the harness's *answered* FindNextFile shim. If that answer is always nonzero the
+enumeration never ends, and `afault` counts exactly that (an aborted state, not a faulting one). The
+seed grammar has a word for it - `answers`, i.e. "names what that pinned import ANSWERS in eax" - so I
+authored `answers: ["0"]` on all 140 states. Byte-identical outcome again.
+
+### what that means, stated as measurement and not as a story
+
+Four different worlds (register, three-level pointer chain, IAT slot, import answer), all confirmed
+compiled into the chunk, and the row does not move at all. The one thing I know about this row's shape
+that explains a no-op is the rule already written down from worklog 183: **`judge2.stub_list` returns
+`[]` for any unit whose text contains `COW_OWNER: conveyor` or a `f_<hex>(` call** - the machine lane is
+deliberately given no answered callees, because "the harness can answer a call only where BOTH sides
+pass its seam". Whatever `--pin-answer` needs in order to take effect is evidently part of that same
+machinery, so on a machine-lifted row it is inert: I get no error, no parse complaint, and no effect.
+
+Consequence, and this is the useful part: the parked block labelled *"the original completes on no
+generated input"* is not (all) waiting for a cleverer seed. For `101c2ef9` I can now say why - completion
+runs through an answered import and an import that has to answer a specific value, and the machine lane
+is forbidden from being given answers. For its neighbours the claim is only an inference: `102bc97e`
+callees `102bcb20`, whose wall is the CRT printf (187), which is the same shape of problem; `10128507` I
+moved with an ebp pin and did not finish, so its last mile is unattributed. Treat the family statement as
+a hypothesis with one proved member. And I have not priced it as an ask, because the only evidence I
+hold is "one row did not move" - and I have spent this session learning what an unpriced ask costs.
+
+Housekeeping: `build/try_101c2ef9.py` keeps the whole ladder (the pins, the chain comment, the four
+iterations) for whoever picks this up; the staged rise unit and the seed are removed - `git status`
+clean, no proof record touched (capped grades write only `build/scratch_*.json`), judge
+`bc154ee97832`, no orphan processes, nothing launched detached. Board **gold 20011 / 3,118,205 B /
+99.282%** - unmoved since the adjustor-thunk turn, and what is left is still exactly the ask sheet.
