@@ -13351,3 +13351,67 @@ is the worst kind of file to discover that on after a rebuild. It now does, cont
 three candidates sit there with dry-run defaults, `--apply` required, and a refused blind `--undo` - the rule
 worklog 162 paid for. What is left before any of them is gold is yours to spend: the judge id moving, and the
 cold rebuild of the 21,514 `build/all64` reference objects.
+## 172. Ask H was mis-sold, by me: the 32 named hand units have never been judged from their own bytes
+
+`gold 19998 (+0) 99.274% bytes moved: 0 B`.
+
+Ask H currently reads as "accept 975 hand rows / 6,213 B the judge already proved, minus the tabled shapes". That
+framing is wrong and I am the one who put it there. This turn settles what the hand lane actually is, with a
+read-only probe and a control test.
+
+**The question.** `build/verify_ask_H.py` had shown something uncomfortable: **0 of 32** named human units carry a
+record whose `src` equals `judge2.file_sha()` of the file the ledger names. Two very different explanations:
+
+* **(a)** the file *was* proved once from its own bytes and the record drifted (an edit, a re-lift, a judge bump) -
+  in which case ask H is stale paperwork and "already proven" is fair; or
+* **(b)** it was never proved from its own bytes, in which case calling those rows proven is false, and asking the
+  user to "accept" them is asking them to rubber-stamp unjudged C.
+
+**How I separated them** (`build/hand_proven_history.py`, no compile, no grade): for every one of the last 120
+commits that touched `cow/lift_proof_all.json`, take the row's recorded `src`; for every commit that touched the
+human file, compute `judge2.file_sha` of the file **as it was in that commit**; a match anywhere means that version
+of the human file really was judged.
+
+```
+named human units: 32 / 3409 B
+commits that changed the proof store: 305 (walking at most 120)
+=== EVER judged gold from their OWN bytes: 0 rows / 0 B
+=== judged, but never gold from their own bytes: 0 rows / 0 B
+=== NEVER judged from their own bytes at all: 32 rows / 3409 B
+     102d8161  328 B  cow_102d8161_face_matrix_from_position_and_target.c   (120 records, none matching)
+     102d8019  328 B  cow_102d8019_view_matrix_from_eye_at_up.c             (120 records, none matching)
+     102d7c47  258 B  ...                                                   102da1d8, 102e7f5a, 102da2b2,
+     102d9502  162 B  ...                                                   100dc150, 101b3f70, ...
+```
+
+**The control, because that answer is too consequential to trust a probe about.** The whole result rests on my
+reproducing `judge2.file_sha()` from git blob bytes; if my reproduction differed by the CRLF rule, an encoding or a
+trailing newline, every comparison would fail silently and the probe would report "never" for things proved
+yesterday. So `build/sha_control.py` takes twelve *known-good* pairs today - machine-lane rows where `state_of()` is
+gold, i.e. where `record['src'] == file_sha(path)` by definition - and requires my blob sha to equal both:
+
+```
+10001000 file_sha=34eb5d124f09  my sha_of(blob)=34eb5d124f09  MATCH     (x12)
+control: 12 known-good pairs tried, 12 match, 0 mismatch
+VERDICT: my blob sha reproduces judge2.file_sha exactly, so the history probe compares like for like.
+```
+
+**What this means for ask H, stated plainly.** None of it is explanation (a). The `gold` verdicts sitting on those
+entries describe **some other file** - the same shape as ask K, where the live record for `102d9502` matches the
+machine copy's sha and not the human unit the ledger and `cow_wraps.c` name. So:
+
+* The hand lane is **not** "already-proven rows excluded by a flag". Its rows have verdicts, but the verdicts are
+  about machine-lifted files, not about the named human units.
+* Asking the user to "accept the hand rows" would be asking them to book **C the judge has never read**. I should
+  not have written it that way, and ask H on the sheet now says so.
+* The honest version of ask H is a **measurement the user has not authorised**: re-grade the human files (the
+  machine lane cannot - it returns `why=no_adapter`, "no src/lifted file for this entry"), and see which survive.
+  Some will, some will not; the geom cluster in particular is x87-heavy and `102d9502`'s machine twin only passed
+  after its adapter was hand-written.
+* It also reframes ask L: the *tabled* half of the old 6,213 B figure is genuinely different in kind (generated
+  shapes, `status.py` ruling), and the *human* half is unjudged C. They were never one decision, and now we know
+  they are not even one kind of decision.
+
+Nothing was applied or graded: `git status` clean, judge `bc154ee97832`, no hashed file touched, no unit/seed/ledger
+or proof record modified, no process launched. Three probes added, all read-only: `build/hand_proven_history.py`,
+`build/sha_control.py` (the control that makes the first one meaningful), and the earlier `build/verify_ask_H.py`.
