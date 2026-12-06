@@ -340090,6 +340090,21 @@
   "verdict": "pass",
   "why": ""
  },
+ "10316696": {
+  "afault": 0,
+  "asym": 0,
+  "blocks": "58/58",
+  "clean": 285,
+  "contract": "u32",
+  "grade": "contract",
+  "judge": "bc154ee97832",
+  "pass": true,
+  "src": "9e0fdc680b629857877be17260beedfd69dfff3f",
+  "states": 285,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
+ },
  "1031676f": {
   "afault": 0,
   "asym": 0,
@@ -347551,6 +347566,22 @@
   "verdict": "pass",
   "why": ""
  },
+ "10326f2b": {
+  "afault": 284,
+  "asym": 0,
+  "blocks": "11/11",
+  "clean": 100,
+  "contract": "strict",
+  "grade": "exact",
+  "judge": "bc154ee97832",
+  "note": "no direct caller to witness the return contract",
+  "pass": true,
+  "src": "fb2f2b5d64ea223b1b2b6c1719378c86c2cf6980",
+  "states": 384,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
+ },
  "10326f48": {
   "afault": 114,
   "asym": 0,
@@ -347616,6 +347647,22 @@
   "verdict": "pass",
   "why": ""
  },
+ "1032703b": {
+  "afault": 296,
+  "asym": 0,
+  "blocks": "11/11",
+  "clean": 100,
+  "contract": "strict",
+  "grade": "exact",
+  "judge": "bc154ee97832",
+  "note": "no direct caller to witness the return contract",
+  "pass": true,
+  "src": "7c7aaffc2d2165a22f3e22188c37fe0322fc5bae",
+  "states": 396,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
+ },
  "10327058": {
   "afault": 112,
   "asym": 0,
@@ -347661,6 +347708,22 @@
   "pass": true,
   "src": "f682624a8e48e358b90347c5179977252488fd7c",
   "states": 184,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
+ },
+ "10327123": {
+  "afault": 284,
+  "asym": 0,
+  "blocks": "11/11",
+  "clean": 100,
+  "contract": "strict",
+  "grade": "exact",
+  "judge": "bc154ee97832",
+  "note": "no direct caller to witness the return contract",
+  "pass": true,
+  "src": "111152d6e9a6dae43504e42611a0e1ccfbd6e242",
+  "states": 384,
   "tier": "gold",
   "verdict": "pass",
   "why": ""
