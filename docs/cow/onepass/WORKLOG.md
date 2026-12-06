@@ -10508,3 +10508,51 @@ non-gold row left carries a shape the two rise fixes changed (`102f5979`, now go
 vein is exhausted. Tree clean, nothing installed, judge `bc154ee97832`, no orphan processes.
 
 Scoreboard unchanged: **19,995 gold / 3,117,733 B / 99.267%**, gap 23,033 B.
+## 119. Provenance as a census axis: 221 B from asking *who wrote the unit*, and a new blocker class
+
+Every census I had run filtered by **shape** (what instruction, what tier, what clean count). This turn I
+filtered by **provenance** - `build/not_rise.py` reads the `COW_OWNER:` / `station:` header of every non-gold,
+non-hand unit and lists the rows whose file was **not produced by the rise station**. The premise is the one
+that already paid for `0x1006cce0`: a unit written by hand (or by a model, or lifted under an older rise) can
+be sitting at `fail`/`weak` purely because the file on disk is not what the current lifter produces.
+
+    14 non-gold, non-hand rows whose unit is NOT a rise product: 1046 B
+      1000d400   504 B  weak     st=draft   blocks=29/170  clean=1430
+      10305638   221 B  fail     why=memory blocks=0/0     clean=0
+      100acea0    75 B  fail     why=callee-saved reg  blocks=0/0  clean=0
+      102e74df    56 B  silver   st=draft   blocks=20/26   clean=2000
+      ... 10 rows of 10-43 B, mostly `no clean state`
+
+**11 of the 14 lift fresh today**, and the first one tried booked:
+
+**0x10305638 - 221 B gold: `83/83 blocks, clean=163, asym=0`**, three identical grades, record src == file on
+disk (09af18fad). This is the row that spent the whole session at `timeout, clean=100` - the one I chased the
+`g->df` hoist for and reverted on measurement. Nothing about its *states* was ever the problem; the tracked
+unit on disk was not what rise produces. Lift, install, standard recipe (bare per-block states with callees
+answered + six entry-frame states), gold. Tool: `build/nr_promote.py` (tracked unit is restorable with `git
+checkout`; the seed is deleted unless the row is gold).
+
+Two more closures from the same list, both recorded instead of chased:
+
+- **`100acea0` (75 B)** carries `fail why=callee-saved register` in its tracked unit - the exact shape I fixed
+  in rise last session - and it lifts cleanly now, but the fresh lift has **zero startable blocks**
+  (`mk_frame_seed` wrote 0 states), so no pinned state can start anywhere and it stays `no clean state`. It is
+  the same `cow_entry_fix` ask as the 9 zero-case rows, not a states problem. Restored.
+- **A new blocker class, `adjustor thunk`s (6 rows / 89 B).** `10260c90/ca0/cb0` and `10265900/910/920` are
+  consecutive-address triplets, 10-13 B each, all `no clean state` with every state faulting. They are two
+  instructions apiece:
+
+      10260c90  sub  dword ptr [esp + 4], 0x8c      ; adjust the return address in place
+      10260c98  jmp  0x1025fc70                     ; tail-jump into a shared implementation
+
+  The entry cannot complete except through the shared target, and the harness **cannot answer it**: for both
+  representatives `judge2.pin_stub_list()` is `[]` and `judge2.callee_purge(<target>)` is **None** - the
+  target's cleanup is unresolvable, and the stub machinery requires a known `pop` before it will answer a
+  callee. So the target is neither stubbable nor safely runnable. That is a distinct blocker from the
+  `no_ret_in_body` / `argcount_mismatch` lifter classes: it is *callee cleanup unknown for a tail-jump target*,
+  and it gates these 6 rows. Naming it is worth more than grinding one of them.
+
+Also: `10109180` (30 B) still reports `hang` on a fresh lift, and `1020f210` (17 B) stays `no clean state`.
+
+Tree clean, nothing installed, judge `bc154ee97832`, no orphan processes.
+Scoreboard: **19,996 gold / 3,117,954 B / 99.274%**, gap 22,812 B.
