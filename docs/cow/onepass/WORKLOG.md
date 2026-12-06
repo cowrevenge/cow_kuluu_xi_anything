@@ -15644,3 +15644,83 @@ today, **0 of them seedable or liftable without a ruling**. Combined with worklo
 has a named hashed cause), the grind's conclusion is unchanged and now complete: **the remaining 17,396 B is
 ask A (the user starts the cycle, 13,050 B) plus hashed-file asks I (now 1,023 B), C2/O, F (560 B), J/O, N,
 P, and Q (559 B).**
+## 203. Repo-wide orphan sweep: the board is complete (0 hidden gold), and I found my own instrument had the dead-zone bug
+
+Worklog 202 concluded the parked bucket was fully accounted for. Writing that report made me look at the
+instrument behind it and find the very defect worklog 199 was about:
+
+    led = [p for p in (os.path.join('src', 'lifted', 'cow_%s.c' % entry),) if os.path.isfile(p)]
+
+`build/parked_rise_inventory.py` computed `led` - the path a ledger unit could live at - **and never used it
+in its classification**. Worse, it asked only about `src/lifted`, the path `conveyor.unit_path()` and
+`cow_row_state.py:254` hardcode, so it was structurally incapable of seeing a dead-zone unit. My conclusion
+rested on a blind instrument. So this section is the sweep that should have been run the first time.
+
+### `build/orphan_units.py` - the question asked of the whole tree
+
+Not "what does the board say", but **"which entries have a compiled unit somewhere under `src/`/`layout/`
+that the board cannot see?"** - which is the right question precisely because `cow_build.USER_DIRS = ('src',
+'layout')` compiles all of `src` into the shipped image, so a unit can be live in the product while
+`state_of` returns `none` for it.
+
+    walked 21436 files under src, layout; 21428 entries have a cow_adapter definition on disk
+    controls resolve: 10260c90, 10071e90, 100acea0
+    visible to the board (src/lifted/cow_<entry>.c): 21419
+
+    GOLD-ORPHAN   0 entries / 0 B
+    GRADEABLE     9 entries / 1217 B
+    STRAY         0 entries / 0 B
+
+Three results, all of them load-bearing:
+
+1. **`GOLD-ORPHAN = 0 B`.** There is no judge-verified gold sitting at a descriptive path that the published
+   board is failing to count. The number I report - **20,981 / 3,123,370 B / 99.446%** under judge
+   `bc154ee97832` - is the complete figure, from both directions: worklog 192 audited records against bytes,
+   and this audits bytes against records.
+2. **`GRADEABLE = 9 rows / 1,217 B`, exactly the hand residue of worklog 200** (`102d8019`, `102d7c47`,
+   `100dbf20`, `101b41f0`, `101b40d0`, `101b4140`, `103162e8`, `101b41a0`, `100dc1f0`). An independent path
+   reaches the same list - no new dead zone, and the four IME silvers plus the two stale-gold geom rows are
+   confirmed as the whole of it.
+3. **`STRAY = 0`.** No adapter exists under the compiled tree that no ledger row owns, and no duplicate
+   definition beyond the 5 grandfathered ask K ones - consistent with `tools/cow/cow_adapter_dupes.py`.
+
+`build/parked_rise_inventory.py` is fixed, not just annotated: it now searches `src/*/cow_<entry>*.c`
+across the whole compiled tree and adds a **class D** (dead zone) that outranks the rise-dir classes. Run
+against the parked bucket it gives **D = 0 rows / 0 B**, so worklog 202's conclusion stands *despite* the bug
+that produced it - which is the only kind of confirmation worth having.
+
+### The `error / no_row_output` rows: a label from the machinery, not a verdict
+
+The sweep reminded me that `error` is defined in `conveyor.scoreboard()` as **"the machinery did not
+answer"** - and seven parked rows carry `why=no_row_output`: `10321bf1` 306, `1031de3a` 305, `10316dae` 12,
+`10315136` 11, `10315da2` 11, `10321738` 8, `1032179f` 8. That is not a statement about the function, and
+"the harness did not answer" is exactly the class of label that has repeatedly turned out to be a toolchain
+artifact - the dead zone itself was `LNK2019`, fixed by `COW_LIFT_EXTRA_SRCS=layout/calls.c`.
+
+So I tested it rather than reasoning about it. Only **2 of the 7 even have a rise candidate** anywhere
+(`10316dae`, `10315da2`, both staged from `build/grab_out`); the other five, including the 611 B pair
+`10321bf1`/`1031de3a`, have no candidate at all - so for them "the machinery did not answer" is literally
+true because nothing was ever built to ask.
+
+Both testable rows, graded with the helper linked, resolve from `error` into a real verdict:
+
+    10316dae  FAIL blocks=0/0 clean=0 states=0 afault=2000 why=no clean state
+    10315da2  FAIL blocks=0/0 clean=0 states=0 afault=2000 why=no clean state
+
+`afault=2000` at state 0 - side A faults on every generated input. So these two are members of the known
+`no clean state` family (side A never completes; nothing to compare a draft against), not unexplored
+territory. Two rows re-labelled from "the machinery did not answer" to a real, triaged verdict, and **0 B**.
+
+### Standing rules added
+
+* **Never trust a bucket conclusion from an instrument that asks the board's own question.** Ask the tree's
+  question instead - `build/orphan_units.py` reads the compiled source set, not `state_of`.
+* A `tier` whose own meaning string says the machinery failed (`error` = "the machinery did not answer")
+  is **not evidence about the function** and must be re-asked before it is used to close a class.
+
+### Where the bytes are
+
+Board unchanged at **20,981 / 3,123,370 B / 99.446%**, gap **17,396 B**, judge `bc154ee97832`, no hashed
+file touched. Every remaining row now has a current-judge verdict or a named hashed cause: ask **A**
+(parked 38 / 13,050 B - needs the cycle, and 0 B of it has an un-lifted candidate), then hashed **I**
+(1,023 B), **C2**+**O** (1,423 B), **F** (560 B), **J**/**O** (515 B), **Q** (559 B), **N**/**P**.
