@@ -11578,3 +11578,53 @@ is accounted for above or in the table the sheet links.
 
 Nothing was installed, graded into the ledger, or left modified: `git status` clean apart from this document and
 the sheet, no orphan `lift_*`.
+## 139. I was wrong about 0x10321bf1, and the way I was wrong is a blind spot in the pipeline
+
+No gold (`gold 19996 (+0) 99.274%`). This turn corrected a claim I have repeated in three worklogs, and the
+correction matters more than the 306 bytes involved.
+
+**What I had been saying** (worklogs 125, 131, 138): *10321bf1 is the closest thing to gold anywhere -
+`clean=2205` with exactly one mismatching state, a missing store of 2 at `0x5c0010`.*
+
+**What the record actually says.** I re-graded it and dumped the whole scratch JSON instead of the masked
+one-line summary, and one field changed the reading:
+
+```
+"tier": "noisy",  "verdict": "fail",  "why": "memory",
+"self": "memory",            <-- the harness disagrees with ITSELF on this unit
+"clean": 2205, "states": 0, "afault": 274, "asym": 0,
+"raw": "... first at state 36 (memory) ... @005c0010 00000002/00000000 x2 other store=missing A:1/00000002 B:0/00000000 ..."
+```
+
+`judge2.py`'s own tier list is explicit: **"noisy - the harness disagrees with ITSELF on this unit (`--self`
+fails), so a failure says nothing about the unit."** So this row is not "one store away from matching the
+original". Its **own re-run does not reproduce** - the disagreement is in the same word, `0x5c0010`, which is
+region class **`other`**: not the image, not the arena, not the stack (`region_class()`, cowdiff.c:2161-2168) -
+a heap word in the process's own allocator, at a time when `GUEST_BASE` is 0 and guest addresses *are* host
+addresses.
+
+**Why that is not fixable by me.** A unit change cannot make a run reproducible, and a seed cannot either - the
+corpus state 36 always runs, and the thing that varies is host-side allocator bookkeeping reached through the
+row's own `malloc`/`memcpy`/`free` callees (`10312fd6`, `103169e0`, `[0x103292d8]`), all of which are gold and
+all of which are *below* this unit. The honest ask is a harness one: **stop comparing a word the harness itself
+does not reproduce between two runs of identical code** - either normalize/exclude the `other` region from the
+`md.n_any` comparison, or take the world snapshot after the CRT has settled. `cowdiff.c` is hashed, so it is
+ask **I** on the sheet now, and the 306 B stays parked until someone weighs it.
+
+**The blind spot, which is the useful part.** `build/self_disagree.py` (new; control first, 21,437 records read,
+21,390 of them gold) asks how many stored records carry a `self` field:
+
+    no non-hand record in the ledger carries a `self` field at all.
+
+`noisy` exists in the tier list, and `conveyor.py` has real handling for it - `PROMPT_INDEPENDENT = ("no clean
+state", "noisy")` (:488), `park(e, "noisy: the harness disagrees with itself on this function")` (:1896-1898),
+and "noisy / hang / timeout: not the unit's fault, or not fixable by rewriting" (:848) - **yet not one stored
+record in the ledger is noisy.** A row that grades noisy today is therefore *filed nowhere*: the pipeline parks
+it as not-the-unit's-fault, its ledger record stays whatever it last was (`error / no_row_output` for this row -
+i.e. never answered), and nothing lists it. So the class is invisible by construction, and "how much is
+nondeterminism rather than lift bugs?" cannot currently be answered from the ledger.
+
+**What I changed as a result.** `ASK_SHEET.md` gains ask **I** (make the compared world reproducible; 306 B in
+this row, unknown until the class is made visible) and its §4 line about 10321bf1 is corrected from "the closest
+thing to gold" to "cannot be graded reproducibly - `self: memory`". Nothing installed, no ledger write, tree
+clean, no orphan `lift_*`.

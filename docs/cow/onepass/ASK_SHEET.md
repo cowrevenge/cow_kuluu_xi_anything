@@ -20,6 +20,7 @@ effort. Each one lists the exact change, what it books, the evidence, and the ri
 | **F** | **The EFLAGS ID bit.** The recompiler's `pushfd`/`popfd` (`recomp/x86c.py:461-466`) restore only `cf pf af zf sf df of` - bit 21 is discarded - so the textbook CPUID probe always concludes "no CPUID" on both sides. 1000d400 is **one site** from gold on it. | **504 B** | worklog 114, 115 | medium - it changes what guest code can observe |
 | **G** | **Budget policy: abandon the STATE, not the row.** `judge2.ROW_CPU_SECS=30` / `ROW_WALL_SECS=120` are what the cycle uses, so raising them in a probe is a fake booking. 100575a0 demonstrated `clean=201` at a raised budget. The guest already has a per-back-edge hook (`gthread.c:89-103`), so a register-only loop *can* be bounded - but bounding is useless while the budget is per row, which is why the right shape is a per-state cap on side A (`g_state_start`/`a_spent` at `cowdiff.c:3659` already measure it). | **~2.5 KB**: 100575a0 1,423 B, 102480e0 2,110 B, plus 10306a9d 824 B and 10281850 388 B (both proved side-A spins with a verified control) | worklog 117, 124, 130, 136 | medium - it is a policy dial; state counts must stay identical for a booking to mean anything |
 | **H** | **Hand rows: 975 rows / 6,213 B carry `hand=True`.** `proven_c.py` asks `f['hand']` *before* it looks at the record, so a gold unit on a hand row never reaches the scoreboard. I have not flipped the flag and will not. | 6,213 B if any are actually proved | worklog 119 | yours alone - it is a claim about authorship |
+| **I** | **Make the compared world reproducible.** `judge2.py`: *"noisy - the harness disagrees with ITSELF on this unit (`--self` fails), so a failure says nothing about the unit."* **0x10321bf1 (306 B) is noisy, `self: "memory"`** - its own re-run does not reproduce, on a word at `0x5c0010` whose region class is **`other`** (not image/arena/stack, `cowdiff.c:2161-2168`): a host allocator bookkeeping word reached through the row's own `malloc`/`memcpy`/`free` callees, all of them gold and all below this unit. Neither a unit nor a seed can fix that; the fix is to normalize/exclude the `other` region from the `md.n_any` comparison, or take the world snapshot after the CRT settles. **Also: make the class visible** - `build/self_disagree.py` finds that **no stored record in the ledger carries a `self` field at all**, while `conveyor.py` parks noisy rows as "not the unit's fault" (:848, :1896) and their records stay whatever they last were (`error/no_row_output` here). | 306 B in this row; the class is unmeasurable until noisy rows are filed somewhere | worklog 139 | medium - it changes what the judge compares |
 
 ## 2. Declined on stated risk (say the word and I'll do it)
 
@@ -52,9 +53,12 @@ effort. Each one lists the exact change, what it books, the evidence, and the ri
 - **The no-unit pile is fully worked**: all 20 rows / 11,381 B lifted, seeded and graded or read (worklog 131).
 - **The provenance and drift axes are exhausted**: 13 non-rise rows promoted with the full recipe, none gold;
   0 stale records exist (worklog 119, 120, 126).
-- **10321bf1 (306 B) is the closest thing to gold anywhere** - `clean=2205` with **one** mismatching state, a
-  missing store of 2 at `0x5c0010`, which is allocator bookkeeping written by a callee whose three image callees
-  are all gold. It is heap history, not this unit (worklog 125).
+- **10321bf1 (306 B) is NOT "one store from gold" - I said that in three worklogs and it was wrong.** Its
+  record carries `self: "memory"`, and by `judge2.py`'s own definition that means **the harness disagrees with
+  itself**, so no failure on it says anything about the unit. `clean=2205` with one mismatch at a
+  region-`other` host-allocator word (`0x5c0010`) reached through its own gold `malloc`/`memcpy`/`free` callees:
+  not fixable by a unit or a seed. That is ask **I**, and the class is currently invisible because not one
+  stored record carries `self` (worklog 139 supersedes 125/131/138 on this row).
 - **A row's tier depends on `--states` and on who runs the exe**: 1031b269 is `silver 45/58` under the prover's
   flags and `FAIL ... state 1808 (st0)` under `rawfail`'s. Judge any tier through `cow_row_state.cmd_grade`
   (worklog 134, 135).
