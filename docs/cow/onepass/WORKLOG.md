@@ -15884,3 +15884,75 @@ of "start the cycle".
 **0 B again.** No row moved, no record rewritten, no hashed file touched. What changed is the quality of the
 decision being asked for: the cycle is a much weaker buy than I reported, and the cheapest route to the bulk
 of the gap is one hashed-file rebuild. Board **20,981 / 3,123,370 B / 99.446%**, judge `bc154ee97832`.
+## 206. Ask Q withdrawn: I invented it two turns ago on a conflation, and the stub mechanism already does what it asked for
+
+Worklog 200 added **ask Q** - "widen `g_pinned_imports[]` (`cowdiff.c:441`, hashed)" - with a measured
+population of **5 rows / 559 B**: the four IME silvers, whose branches I said turn on `ImmGetOpenStatus` /
+`ImmGetConversionStatus` answers, plus `101c2ef9`, whose enumeration only ends when `FindNextFileA` returns 0.
+The justification was that `--pin-answer` fires only for the five allowlisted names.
+
+**That was a conflation of two mechanisms, and the ask is withdrawn.** `tools/cow/cow_seed_answer_gate.py`
+states the actual policy, in the repo, already:
+
+    "a pinned stub on an import IAT slot is legal for the booking gate when the pop equals the judge's own
+     number - which is exactly how 10245db0 became gold"
+
+So `answers[]` (allowlisted) is not the only way to name an import's return value. **`stubs[]` is**, it needs
+no hashed file, and the judge's own `import_pops()` table is the authority on the pop. Verified rather than
+assumed:
+
+| slot | name | `import_pops()` |
+|---|---|---:|
+| `0x10329070` | IMM32.dll!ImmGetContext | 4 |
+| `0x10329074` | IMM32.dll!ImmReleaseContext | 8 |
+| `0x10329090` | IMM32.dll!ImmGetOpenStatus | 4 |
+| `0x10329094` | IMM32.dll!ImmGetConversionStatus | 12 |
+| `0x10329120` | KERNEL32.dll!FindNextFileA | 8 |
+
+(Peeking at those slots also corrected a documentation error I had repeated: `layout/calls.c` and the unit
+headers call them **user32!** imports. `pefile` on the import directory says **IMM32.dll**. The harness
+resolves names from the PE, so nothing in the repo said.)
+
+**And the four IME rows prove the point without me doing anything:** `cow/seeds/101b41f0.json` (and its three
+siblings) **already stub all four import thunks with exactly those pops** - `0x101aff50`/`0x102bc87c`/
+`0x102bc882`/`0x101aff60` with `pop` 4/4/0xc/8. They are not blocked by the allowlist at all. They are
+`silver`, coverage-short by 3-9 sites, which is a *reporting* problem (ask C: the harness cannot say which
+sites no state executed) or a reading problem - not a policy problem. Ask Q's own row even contained the
+falsifying fact and I did not look, because I had already decided what it meant.
+
+**I tested the last member instead of asserting it.** `101c2ef9` had **no seed at all**, so the stub mechanism
+had genuinely never been tried on it - worklog 196's four failed attempts used `answers`, which *is* inert
+there. I authored `build/mk_101c2ef9_seed.py` (48 states: a legal `FindNextFileA` stub at `pop 8 / nargs 2`,
+half answering 0 to end the enumeration immediately and half answering 1 then 0 so the loop body is executed
+at least once, over the `ebp -> +0x1f0 -> +8 -> +0x18` heap chain from worklog 196) and graded it:
+
+    101c2ef9  FAIL blocks=0/0 clean=0 states=0 afault=2048 grade=none why=no clean state
+
+**`afault=2048` is the part that matters.** It is 2000 fuzz states **+ my 48 pinned states**, so the stub
+parsed and executed - the opposite of worklog 196's byte-identical `afault=2140`, which is exactly the tell I
+have been using to detect states that were silently dropped. The states ran, the import was answered, and
+**side A still faulted on every one of them**. So this row is not import-gated either: it belongs to the
+`no clean state` family (the original cannot be made to complete on any input I can name), the same class as
+the 18 rows in worklog 202 - and the masked FAIL line (`store=missing A:0/# B:0/#`) is why I cannot say more,
+which is **ask C**, the honest home for it.
+
+**Ask Q is withdrawn: 0 rows / 0 B, no hashed file owed.** Seeds deleted (untracked, nothing booked - the
+standing rule is that a seed is committed only with a unit that booked gold).
+
+### The pattern this completes
+
+Five self-corrections in five turns, and this is the first one that *removed* an ask rather than re-pricing
+one:
+
+| worklog | what I had asserted | what it actually was |
+|---|---|---|
+| 197-198 | 4,595 B behind an unanswered import | `Sleep`, answered by the harness; row is ask E |
+| 199 | gap 99.282%, asks H and L | reporter bug; **L was phantom**, 952 rows mis-credited |
+| 203 | 5 error rows "never built to ask" | probe branch swallowed them; all 7 had candidates |
+| 205 | "ask A = 13,050 B, 75%" | sheet always said 1,054 B; rise had already lifted 37/38 |
+| 206 | **ask Q = 559 B, needs `cowdiff.c`** | **phantom** - `stubs[]` is legal and already in use |
+
+Every one came from me *testing or re-reading* something I had written, rather than from grinding more states.
+The board is unmoved at **20,981 / 3,123,370 B / 99.446%**, judge `bc154ee97832`, no hashed file touched - and
+the ask sheet is now free of two asks I created and one I mispriced, which is worth more than a few hundred
+bytes of noise-gold would have been.
