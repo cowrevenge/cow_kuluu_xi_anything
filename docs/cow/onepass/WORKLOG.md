@@ -10463,3 +10463,48 @@ Three things checked and closed this stretch, all cheap, all so nobody re-spends
   modified.
 
 Scoreboard: **19,995 gold / 3,117,733 B / 99.267%**, gap 23,033 B.
+## 118. Four things closed without doing them, and a probe bug that had been flattering me all session
+
+No gold this stretch, but four leads closed by reading instead of attempting - each one removes a line from
+the ask list or stops a future session spending on it:
+
+**1. `park_probe.py` was tracing the WRONG STATE, and it was my own bug.** The x87 `st0` question needs
+`COWDIFF_TRACE_STATE=<first_state from the record>` to hit the print at cowdiff.c:3902-3909 (`A top=..., st0=
+... / B top=..., st0=...`). It printed nothing, and the reason is that `park_probe` built its command
+without the seed pins - `cowdiff.py`'s main appends `for _note, pins in seeds: cmd += pins`
+(cowdiff.py:769-771) and my probe did not. Without them the pinned states are absent, every corpus state
+shifts down, and the index from the record matches nothing. Fixed (it now reports `seed pins from cow/seeds:
+N state(s)`, so a missing seed is visible instead of silently renumbering). **This is the third time this
+session that a probe bypassed the pipeline and produced a confident wrong answer** - after `lift_mode` vs
+`lift` (section 113) and `load_seeds` accepting states the exe then rejected (section 110).
+
+**2. `st0` is now a defined term, not a label.** It is set at cowdiff.c:3965-3967 and fires only when
+`oa.top != ob.top` - a different **x87 stack depth** at return - or `st0` differs with both-NaN already
+forgiven. So `1031de3a` (305 B, `fail st0, clean=19`) and `1031b269` (163 B, `fail st0` with
+`clean=1983, asym=0`) are x87 stack-depth divergences, not payload/NaN issues.
+
+**3. Declined to chase them, on a stated risk basis rather than by feel.** The neighbours are bad territory:
+`layout/x87.h` carries **three mutually opposite measured NaN rules** (the popping `faddp` answers with the
+*destination* operand, the non-popping forms answer with the operand *not* in `st(0)`), and a previous
+experiment routing the other forms cost **two proven gold units** (`0x1001ebb0`, `0x1001ee60`). Re-grabbed
+`1031de3a` with the current rise after this session's two lifter fixes: still `fail st0, clean=19`, so it is
+not the callee-saved shape in disguise. 468 B against a delicate x87 semantics change is the wrong trade
+while the supervised re-grade isn't available.
+
+**4. `pushal`/`popal` is worth about zero - closed without building it.** `102e74df` now refuses with
+`verbatim instruction on esp: pushal`, the same family as `pushfd`, and the recipe is identical
+(`recomp/x86c.py:456-460` + `esp_of`'s `cur-32`). But the population is **one** non-gold row, and that row's
+remaining sites are behind the extended CPUID leaf the harness deliberately does not report on any host it
+grades or ships on (section 115). So the fix would buy nothing. Recorded so it is not re-derived.
+
+**5. The row-budget question is policy, not a bug.** `g_stretch` (cowdiff.c:3517) already arms `STRETCH 3`
+exactly when `g_clean_target && !r.mismatches && r.clean && r.clean < g_clean_target && cov_complete()` -
+every site reached, just short of 100 clean states. A row that times out otherwise has a mismatch or
+incomplete coverage, and raising `judge2.ROW_CPU_SECS` changes a hashed file. Nothing to fix; the decision
+stays the user's.
+
+Also re-checked this session's two booked wins for regressions: `build/fix_candidates.py` says **one**
+non-gold row left carries a shape the two rise fixes changed (`102f5979`, now gold), so the callee-saved
+vein is exhausted. Tree clean, nothing installed, judge `bc154ee97832`, no orphan processes.
+
+Scoreboard unchanged: **19,995 gold / 3,117,733 B / 99.267%**, gap 23,033 B.
