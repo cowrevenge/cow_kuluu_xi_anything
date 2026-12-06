@@ -13050,3 +13050,68 @@ but it should be started after B/E/G, not instead of them.
 Everything is cleaned: no unit left in `src/lifted`, no seed written, `build/rise_parks` removed, `git status`
 empty, `precommit_check` clear, no proof record touched (the grades went to `build/scratch_*.json`, which is
 gitignored), judge still `bc154ee97832`, and nothing was launched.
+## 166. Ask K is prospective-and-certain, not present - and the harness family times out even with a real unit in place
+
+`gold 19998 (+0) 99.274% bytes moved: 0 B`. Two claims sharpened, no bytes. Both came from reading and from four
+more deterministic lifts; nothing was launched and nothing hashed was touched.
+
+**1. Ask K stated exactly, because "the build is broken" would have been wrong.** `build/` still holds its
+whole-image outputs, and their dates settle what the duplicate adapters actually cost:
+
+```
+boot64.exe    44.7 MB   2026-12-04 07:16      <- the last whole-image link
+difftest.exe   0.2 MB   2026-12-04 07:16
+boot.exe       0.1 MB   2026-12-04 07:16
+host64.exe    49.8 MB   2026-11-09 22:52
+```
+
+The five machine copies were written into `src/lifted` at **2026-12-04 19:11**, twelve hours *after* the last
+whole-image link, and their objects entered `build/all64` on **2026-12-05 14:40**. So no whole-image build has
+been attempted since the clash existed: ask K is **not** "the tree is broken today", it is "the next whole-image
+build cannot link", and `link.exe` on those two objects says exactly what it will print:
+
+```
+cow_102d9502_plane_from_three_points.obj : error LNK2005: cow_adapter_102d9502 already defined in cow_102d9502.obj
+```
+
+I confirmed the *absence* of a present breakage the cheap way rather than by asserting it: `build/grade_only.py
+10003700` still returns `tier=gold blocks=5/5 clean=100`, and re-touching `src/lifted/cow_102d9502.c` so
+`compile_stale` had to revisit it did **not** bring its object back into `build/all64` and did not disturb the
+grade - because the per-row path links a chunk, not `src/**` (`tools/build.py:220/375` is where `compile_stale`
+is pointed at the shared object pool, and it is `cow_build._c_files()` - `USER_DIRS = ('src','layout')` - that
+pulls all of `src/` into the *whole-image* build). That is also why `cow_build.sources_for()`'s basename guard
+never sees it: the two halves are `cow_102d9502.c` and `cow_102d9502_plane_from_three_points.c`.
+
+**2. The harness family does not need the model either.** Worklog 165 proved the two memory parks and the three
+no-clean-state parks are not the model's to win. I extended it to three more of the eleven retry-eligible parks -
+`rise.py` lifted `102a2740` (414 B), `10281850` (388 B) and `10307b3c` (301 B) (`lifted 3 of 3`, units of 31,615,
+25,379 and 35,557 bytes), and I graded `10307b3c` with its real unit installed:
+
+```
+10307b3c  tier=timeout verdict=fail why=timeout blocks=0/0 clean=0 states=0 afault=46
+```
+
+That is the row's **third** independent confirmation, and now the strongest one: there is a unit, it is the
+lifter's own, and the row still ends inside the harness's clock having compared nothing. `10307b3c` was the one
+name I had left on the "genuinely the model's to win" list in ask A after the vtable-dispatcher reading
+(worklog 147). It is not.
+
+`102a2740`/`10281850` were not graded: each row's harness is built per entry and they are the two largest of the
+`hang` group, so a single-shot grade there is a long clock for a low-information answer. Left as the harness
+family they are.
+
+So the honest count on ask A's eleven: **four tested by hand this session** (`102cc6d0`, `102cea40`,
+`10315136`, `10307b3c`) **and all four fail for a reason that is not the model** - two store defects, one
+no-clean-state, one harness clock. Add `1031de3a` (hashed, worklog 161) and five of the eleven are accounted
+for without any model time; the remaining six are the `timeout`/`hang` group that `build/timeout_budget_ab.py`
+already measured (0 of 3 converted at 8x the row time), which is the same conclusion from the other direction.
+
+**Housekeeping.** All four candidate units removed from `src/lifted`, `build/rise_hf` and `build/rise_parks`
+deleted, `git status` empty, `precommit_check` clear, no proof record or seed written (the grades went to
+`build/scratch_*.json`, which is gitignored), judge still `bc154ee97832`. Two orphan python processes from the
+timed-out grade were killed by command line, and the unrelated `C:\Strata` pythons were left alone.
+
+**Consequence for the plan, stated once more with the new evidence behind it:** the biggest remaining bucket is
+not a grind. ~14 KB of the 22,797 B gap sits behind hashed files (B, E, G, C2, D, F, J), 2,804 B behind a
+denominator ruling on generated shapes (L), 2,462 B behind your own units (H), 455 B behind ask K's link fix, and
+169 B behind bodies with no owner. Nothing left is a row I can win by trying harder.
