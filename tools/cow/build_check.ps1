@@ -39,6 +39,30 @@ $StartedUtc = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss')
 $Python = (Get-Command python -ErrorAction SilentlyContinue)
 if (-not $Python) { Write-Output 'BUILD_CHECK FAIL: python not on PATH'; exit 1 }
 
+# ---------------------------------------------------------------- the tree has to be linkable
+# Two EXTERNAL `cow_adapter_<hex>` definitions for one entry are a whole-image link failure (LNK2005), and a
+# relift produced exactly five of them without anybody noticing until link.exe did (worklog 163: relift
+# 278a7d059's "no unit at all" test looked only at src/lifted and missed the human unit that the ledger's
+# `file` column and runtime/cow/cow_wraps.c name). cow_build.sources_for cannot see it - its only collision
+# guard is on identical BASENAMES, and the two files are named differently.
+#
+# It runs only for the boot64 target, and that is not a convenience: the loop calls this script as a PER-UNIT
+# precheck, so an unconditional scan would add 3.8 s to every call and hours to a pass, while the defect it
+# catches can only surface in the whole-image link (21,514 objects into boot64.exe) - host and difftest never
+# link that object set, so they cannot fail this way and must not be slowed or blocked for it.
+#
+# It fails closed on NEW clashes only: the five known ones are grandfathered by
+# tools/cow/cow_adapter_dupes.allowlist, which records that they are still broken rather than pardoning them
+# (ask K removes them). A build that is not actually broken is never blocked by this.
+if ($TargetList -contains 'boot64') {
+    & $Python.Source 'tools\cow\cow_adapter_dupes.py' 2>&1 | Out-File -FilePath $Log -Append -Encoding utf8
+    if ($LASTEXITCODE -ne 0) {
+        Write-Output 'BUILD_CHECK FAIL: duplicate cow_adapter definitions - the boot64 link would die on LNK2005'
+        Write-Output '  (see build/cow-check.log; the fix is build/remove_dup_adapters.py, ask K)'
+        exit 1
+    }
+}
+
 # ---------------------------------------------------------------- one build at a time, across processes
 # generated/ and build/ are shared by every build in the tree. Two `python tools/build.py host` runs
 # (the loop's gate plus a manual gate, or a second harness) interleave writes to generated/all and
