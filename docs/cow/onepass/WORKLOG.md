@@ -12526,3 +12526,58 @@ crash-only twenty-six. Nothing in the number has failed a stress run yet; a full
 beside the cycle (ask A).
 
 Files changed: this section only. `build/` scratch otherwise, judge `bc154ee97832`, `git status` clean.
+## 157. Ask J's mechanism was wrong: the callee chain does correct x87 stack discipline - I accused three gold units on a count-based instrument I had already condemned
+
+No gold (`gold 19998 (+0) 99.274% bytes moved: 0 B`). This one matters more than a grade, because worklog 146
+told the user that three booked-gold callee units modelled the x87 stack as C locals and handed back the wrong
+stack depth, and recommended editing them. **That claim is false.** I checked it by reading the units and the
+tree's own calling convention rather than by running anything.
+
+**What I had asserted** (from `build/x87_balance.py`): the chain `0x10324571 -> 0x1031fc0a -> 0x1031f6a5`, all gold,
+where the reference has `push/pop=(21,17)` and `(6,7)` and "the units have **zero** stack ops", and specifically
+that `0x1031f6a5`'s reference returns via `1031f75e: fld qword ptr [ebp-8]` while "its unit models the whole thing
+with `double d1; rdf64(...)`".
+
+**What the files actually say.**
+
+- `src/lifted/cow_1031f6a5.c` - its exit block is
+  ```
+  L_1031f75b: ;
+      fpush(g, loc_c_d);
+      return;
+  ```
+  It **does** leave the value on the x87 stack, exactly what the reference's `fld` before `ret` does. (My own
+  earlier tool output even said so: `unit push/pop=(1,0)` - one push, zero pops - which is the *correct* net for a
+  float-returning function. I read a correct signature as a defect.)
+- `src/lifted/cow_1031fc0a.c` - it calls `0x1031f6a5` once and uses **`cow_take_float` once**, i.e. it receives the
+  callee's float where the reference pops it with `1031fd75: fstp qword ptr [ebp-0xc]`.
+- `layout/cow_call.h:133-134`, the convention the tree already documents: *"A function that returns float/double
+  leaves the value on the x87 stack. Returning one: `cow_ret_float` as the LAST thing the unit does. Receiving one
+  from a callee: `cow_take_float` right after the call."* `cow_ret_float` is `fpush`, `cow_take_float` is `fpop`.
+
+So the cited chain does the right thing at every step, and ask J's mechanism is withdrawn. Ask J now reads:
+*the symptom is real and measured on 0x1031de3a (4 states of 400, `A top=7 / B top=0` with identical `st0`), the
+cause is unknown, and nobody should edit gold units for it.*
+
+**How I got fooled, said plainly.** `x87_balance.py` counts `X87_PUSH`/`X87_POP`/`fpush`/`fpop` **textually across
+all branches** of a function and compares the totals. That cannot see the only thing that matters - the depth on
+the path taken - which is exactly why I wrote in worklog 147 that it "would accuse 637 units that are gold for
+good reasons" and must never be used to accuse a population. Then, one section later, I used it to accuse three
+specific units and published the accusation into the decision sheet with a recommended action attached. The
+instrument's own limitation was in the repo the whole time; the mistake was using it a second time anyway.
+
+**A second theory, checked and also false before it reached the sheet.** I wondered whether rise drops `fldcw`,
+leaving our unit rounding with a stale control word while the reference uses its updated local `x87_cw`
+(`guest.h:206-210` `fr_cw`/`fr` vs `guest.h:273/279` the local cache). It does not: `rise.py:3250`, `:3264`,
+`:3354` emit `g->fcw = ...;` for the control-word load (and `:3253`/`:3274` store `g->fcw` for `fnstcw`/`fnsave`),
+and the tracked unit of a row whose reference contains `fldcw` (`1031b269`) mentions `fcw`. So no dropped-control-
+word lift bug either.
+
+**What would actually settle it.** A unit-content instrument that records `g->top` at each x87 operation on both
+sides for the four failing states - the `tools/cow/cow_spin_probe.py` pattern (patch the unit, rebuild the chunk,
+read, restore), which touches no hashed file. That is investigation, not a booking, and it is offered on approval
+rather than run: at 305 B it does not justify moving gold units on a guess, which is precisely the mistake this
+section exists to record.
+
+Files: `docs/cow/onepass/ASK_SHEET.md` (ask J rewritten) and this section. `build/j87` scratch removed, no tracked
+unit touched, `git status` clean apart from the two documents, judge `bc154ee97832`.
