@@ -2670,6 +2670,38 @@ class Lifter:
                       E.bor(C(0x200), E.shl(self.flag('cf'), C(8))))
             self.set('ah', E.shr(w, C(8)))
             return
+        if mn in ('pushfd', 'pushf'):
+            # THE FLAGS WORD, not a verbatim blob. The recompiler's own C (recomp/x86c.py:461) is
+            #   { uint32_t f = cf | 2u | (pf<<2) | (af<<4) | (zf<<6) | (sf<<7) | (df<<10) | (of<<11);
+            #     esp -= 4; wr32(esp, f); }
+            # and every piece of it is already first class here: the flags are rise expressions (lahf
+            # above composes such a word, sahf decomposes one), bit 1 is the always-set one the recompiler
+            # ORs in, and `df` is not a rise expression at all (cld/std write g->df), so it is named on the
+            # Guest exactly as V('g->fs_base') names a segment base. The store goes through the same
+            # slot_write a `push` uses, so the frame model SEES the word land instead of a verbatim blob
+            # moving esp behind its back - which is the only reason this instruction used to be refused.
+            w = E.bor(E.bor(E.bor(self.flag('cf'), C(2)),
+                            E.bor(E.shl(self.flag('pf'), C(2)), E.shl(self.flag('af'), C(4)))),
+                      E.bor(E.bor(E.shl(self.flag('zf'), C(6)), E.shl(self.flag('sf'), C(7))),
+                            E.bor(E.shl(V('g->df'), C(10)), E.shl(self.flag('of'), C(11)))))
+            self.set('esp', E.sub(self.st.r['esp'], C(4)))
+            self.slot_write(self.esp_off(), 4, 'u', w)
+            return
+        if mn in ('popfd', 'popf'):
+            # The mirror (recomp/x86c.py:464): read the word, move esp back up, and re-establish every
+            # flag from its bit. The seven flags the recompiler restores are exactly the ones rise tracks
+            # (`of` included; `df` is the one it does not, so that bit alone goes straight to the Guest,
+            # rendered through the same printer bind_now uses).
+            f = self.slot_read(self.esp_off(), 4, 'u')
+            self.set('esp', E.add(self.st.r['esp'], C(4)))
+            for nm, sh in (('cf', 0), ('pf', 2), ('af', 4), ('zf', 6), ('sf', 7), ('of', 11)):
+                self.set_flag(nm, E.band(E.shr(f, C(sh)), C(1)))
+            w = self.bind_now(f, 'u')
+            # bind_now hands back the temp it created (('v', name) or a ('c', value) passed straight
+            # through), so its [1] is the C spelling - no printer needed, and there is no `pr` on this
+            # class to reach for.
+            self.stmt('g->df = (%s >> 10) & 1u;' % (w[1] if isinstance(w, tuple) else w))
+            return
         if mn in ('bt', 'bts', 'btr', 'btc'):
             d, s = ops
             if d.type == X.X86_OP_MEM and s.type != X.X86_OP_IMM:
