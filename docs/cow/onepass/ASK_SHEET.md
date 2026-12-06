@@ -57,6 +57,13 @@ effort. Each one lists the exact change, what it books, the evidence, and the ri
 - **The no-unit pile is fully worked** - but the sentence needs its number: the scoreboard's `parked (no unit)`
   bucket is **40 rows / 13,062 B**, and every one of them has now been lifted, seeded and graded, or read
   (worklog 131, 134, 141, 146). The older "20 rows / 11,381 B" was one slice of it, not the total.
+- **The `dead` and `thunk` classes hold nothing back.** `build/dead_gold.py`: **thunk** (313 rows / 1,606 B) has
+  **zero** gold records; **dead** (701 rows / 3,101 B) has **388 gold records / 1,495 B** sitting outside the
+  denominator - and they are correctly excluded. Their note claims a full-image scan of *rel32 call **and jmp**
+  targets, data words at any offset, vtable slots and instruction immediates*, which is precisely the blind spot
+  that cost 15 B in the `failed` class (worklog 152), and 20 of the 388 re-checked through `owner_index.py` came
+  back NO OWNER, 20/20. Counting them is worth **0.0003 pp**; putting all 701 back in the population makes the
+  number *drop* to 99.2238%. Do not mine this again (worklog 153).
 - **A held `no clean state` row has now been tested against a laid world, and it stays held.** 10128507 (285 B)
   with `--states 0` and 321 seeded states gives `clean=0 afault=321` - every laid state ran and the *original*
   faulted on all of them, frame and callee-saved registers pinned, and again with the incoming argument register

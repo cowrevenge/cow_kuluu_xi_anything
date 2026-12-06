@@ -12326,3 +12326,57 @@ slot is an inference, and if a reader shows that table is never dispatched the r
 
 Files changed: `ledger/functions.csv` only (two rows' status + notes). No unit, seed, layout or hashed file
 touched; `precommit_check` clear; `audit_touched.py 10003700 100c3dd0` → *"no divergence"*; judge `bc154ee97832`.
+## 153. The last two exclusion classes audited: 388 `dead` rows carry gold, and they are correctly dead - the scan behind that claim covers the blind spot that just booked 15 B
+
+No gold (`gold 19998 (+0) 99.274% bytes moved: 0 B`), and that is the finding: the two ledger classes still
+hiding records were the obvious next place to look after section 152 turned two `failed` rows into **+15 B**, and
+this time the claims hold.
+
+**What is hiding.** `conveyor.load_functions()` drops `thunk` and `dead` rows from the population **entirely** -
+*"out on both sides of the percentage"*. A row in either class can hold a current-judge gold proof and never be
+counted, which is exactly the shape of the 15 B win. `build/dead_gold.py` (new) asks both classes that question
+directly:
+
+    == dead   : 701 rows, 3,101 B | carrying a current-judge gold record: 388 rows, 1,495 B
+    == thunk  : 313 rows, 1,606 B | carrying a current-judge gold record:   0 rows,     0 B
+
+So **1,495 B of proved work sits outside the denominator**. Tempting. Wrong, and I checked rather than assumed -
+which is the whole difference between this and section 150.
+
+**Why the `dead` claim survives the test that broke the `failed` claim.** The `failed` rows were refused on
+`callers_of.py` reporting 0 callers, and `callers_of.py` counts call sites only - a body reached by a tail `jmp`
+looked ownerless (section 152). The `dead` note is a different, stronger claim, and its wording already closes
+that hole. Full text, from `0x101d6da0`:
+
+    dead: no vtable slot, no call site, no data word. Checked by a full scan of generated/FFXiMain.unpacked.dll:
+    every rel32 call/jmp target, every data word at any offset in .rdata/.data/.data1, every vtable slot, and
+    every address an instruction carries as an immediate (mov [slot], imm32 / push / cmp). Nothing reaches it.
+
+rel32 **call and jmp**, data words at any offset, vtable slots, and instruction immediates. And on the row itself
+the three independent tools agree:
+
+    0x101d6da0: 0 reference(s) - NO OWNER     (owner_index.py)
+    callers of 101D6DA0: 0                    (callers_of.py)
+    references to 101D6DA0: 0                 (refs_to.py)
+
+Its body is `mov eax, 0x103515a0 / ret` - a getter handing out a static block, the same shape as the 0x100c3dd0 I
+booked yesterday, and it differs in exactly the one respect that matters: `0x100c3dd0` was *found in a table of
+code pointers at .rdata 0x10330aa0*, and this one is nowhere.
+
+**Boilerplate notes get sampled, not trusted.** Those 388 notes are template text, and a template that is wrong
+is wrong 388 times - so I did not accept one verification for all of them. Twenty rows (14 from the top of the
+size order, 6 from the bottom) re-run through the independent owner index: **0 of 20 came back owned**. Combined
+with the scan description covering the `jmp` blind spot, the class is treated as correctly dead.
+
+**And it would barely have mattered anyway.** Counting the gold dead rows adds 1,495 B to numerator *and*
+denominator: `3,119,464 / 3,142,261 = 99.2745%` against today's `99.2742%` - **0.0003 pp**, for the privilege of
+recording 388 bodies no execution in the image can enter. And chasing it the lazy way is worse than useless: put
+all 701 `dead` rows back in the population (3,101 B) and only the 388 gold ones count, so the number *falls* to
+`3,119,464 / 3,143,867 = 99.2238%`. That is precisely the *"a denominator that flatters itself"* the `dead`
+policy exists to refuse - here it would have been a denominator that honest-looking tooling *sink*s.
+
+Closed so nobody re-opens it: `thunk` has no gold to find (0 rows), and `dead`'s 1,495 B is unreachable by a scan
+that does not have the flaw which cost us 15 B. The reachable bytes are still only what `ASK_SHEET.md` lists.
+
+Nothing changed in the tree: no ledger row, unit, seed, layout or hashed file touched; `git status` empty apart
+from this section; judge `bc154ee97832`.
