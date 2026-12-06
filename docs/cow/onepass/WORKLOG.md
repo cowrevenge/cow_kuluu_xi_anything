@@ -11199,3 +11199,46 @@ guest-loop spins), with the kernel-park rows (0x101c4d80 2,689 B, 0x100d8520 1,2
 kobj.c unknown-handle answer instead.
 
 Tree clean throughout: nothing installed, `git status` empty, `precommit_check` clear, no orphan `lift_*`.
+## 131. The no-unit pile is closed: all 20 rows / 11,381 B now carry a reason, and none of them is "nobody tried"
+
+No gold (`gold 19996 (+0) 99.274%`). Nine more rows of the pile were taken through the standard recipe this
+turn (fresh rise lift + `mk_frame_seed --entries-only --stub-callees` + `entry_frame_states --count 6` +
+grade), none booked, and the remaining small ones were **disassembled instead of graded again**, which is what
+actually settled them. The pile is now empty of anything that reads "untried".
+
+| row | B | what the row is, and why nothing I can do grades it |
+|---|---|---|
+| 101c4d80 | 2,689 | side A parks in `kernel32!WaitForSingleObject` on a fuzzed handle: `k_wait` answers unknown handles with `K_WAIT_FAILED`, never 0, and the game retries `while (WaitForSingleObject(h,INFINITE) != 0)`. Hashed (`kobj.c`); candidate built and measured (worklog 102). |
+| 102480e0 | 2,110 | silver 641/662 gated on two frame bytes; `cover_weak --frame` pushes it into a 45-minute hang. Budget/per-state abandonment. |
+| 10247960 | 1,920 | `FATAL at 102479b1: divide error (#DE)` - `RT_DIVIDE` routed to `rt_fatal`, which ends the row instead of faulting the state. Hashed (`guest.h`+`cowdiff.c`); candidate built, measurement cache-blocked (worklog 103). |
+| 100d8520 | 1,256 | same `k_wait` unknown-handle park at `100d855c`. |
+| 102cc6d0 | 604 | NaN payloads, not arithmetic (worklog 129). The `faddp` dest/src rule was built as a per-entry opt-in, fired on 19 sites, and measured to change nothing. |
+| 1019fb10 | 565 | side B out-runs side A on a state A finished; no import below its callee, no loop in the unit. Needs the side-B trace that sits after the timeout `break` (cowdiff.c:3917 vs :3795). |
+| 102cea40 | 450 | NaN payloads, same as 102cc6d0, different words. |
+| 102a2740 | 414 | `FATAL ... indirect call/jump to an address with no translation` - `RT_BADJUMP` → `rt_fatal`. Hashed. |
+| 10281850 | 388 | side-A register-only spin (`call dword ptr [ecx + 0x50]` on a fuzzed ecx lands in translated bytes). 100 % CPU with a verified control. |
+| 10321bf1 | 306 | the nearest thing to gold anywhere: 2,205 clean states and **one** mismatch - a missing store of 2 at `0x5c0010`, which is allocator bookkeeping written by a callee whose three image callees are all gold. Heap history, not this unit. |
+| 1031de3a | 305 | x87 `st0` at `--pin-entry` blocks. Declined on the documented `layout/x87.h` risk. |
+| 10307b3c | 301 | **traced this turn.** Spins at 100 % of a core (control read 101.6 %). Its unit has zero loops, and its call to `10307a45` is transcribed correctly (`t1 = rd32(in_esi + 0x1a4)`, `cow_cdecl(g, 0x10307a45, 2, in_esi, t1 + 0x20)` matches `mov edi,[esi+0x1a4]; add edi,0x20; push edi; push esi; call`). The spin is **inside the callee**: `10307a68: ... / cmp ebx,1 / jne 0x10307a68`, a busy-wait, alongside `10307a8c: call dword ptr [eax]` - the called-field class of worklog 127. |
+| 10316dae | 12 | `push ebp; mov ebp,esp; sub esp,0; push eax,edx,ebx,esi,edi; ` **`int3`** - a trap stub that never returns. Judge 20 already refuses to ask for anything behind a trap. |
+| 10315da2 | 11 | `mov esp, [ebp-0x18]; push [ebp-0x20]; call 103158ff` - the VC **`__except` tail** rise.py:4179 names in its own comment ("a VC __except block's `mov esp, [ebp-0x18]`, a tail of the CRT's that runs on its caller's ebp"). Not an entry point; a fragment of someone else's exception dispatch. |
+| 10315136 | 11 | the same `__except` tail, 672 bytes away, same callee. |
+| 102dc580 | 11 | `push 1; push [esp+8]; call 103161a8` - a `free()` wrapper. Its entire behaviour is what the CRT allocator does with a pointer the fuzz invented. |
+| 1032179f | 8 | `mov esp, [ebp-0x18]; jmp 1032181c` - `__except` tail plus a tail jump onto a shared epilogue. |
+| 10321738 | 8 | byte-identical shape to 1032179f. |
+| 102d902c | 6 | `jmp dword ptr [0x103cc4f0]` - an IAT thunk (the adjustor/thunk family: `pin_stub_list` empty, `callee_purge(target)` None). |
+| 102d8f9b | 6 | `jmp dword ptr [0x103cc4ec]` - its neighbour in the same IAT page. |
+
+**What the table means when it is added up.** Of the 11,381 B: **~7.5 KB is hashed** (the `k_wait` parks 3,945
+B, the `RT_DIVIDE`/`RT_BADJUMP` route 2,334 B, the side-A/side-B budget-and-abandonment rows and the side-B
+trace gap), **~1.4 KB is NaN/x87 semantics** whose correct answer is a per-site compiler accident (worklog 129),
+and the rest is rows that are not functions at all - `int3` stubs, `__except` tails, IAT thunks, a `free()`
+wrapper, and the data-read-as-code rows 0x10311570 (worklog 126) - plus 10321bf1, one allocator-metadata word
+away from gold.
+
+That is the honest state of the grind: **there is no un-tried row left that I can book with the levers I am
+allowed to pull without a decision.** The unblocked work that remains is the four hashed asks and the relift,
+and I will not start any process on this desktop to get it.
+
+Everything removed afterwards: candidates and seeds deleted, `git status` clean, `precommit_check` clear, no
+orphan `lift_*`.
