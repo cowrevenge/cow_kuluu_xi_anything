@@ -11297,3 +11297,38 @@ the corpus is worth bisecting.
 
 Everything removed afterwards: candidate unit and both seeds deleted, `git status` clean, `precommit_check`
 clear, no orphan `lift_*`, no stray python from the two timed-out grade runs.
+## 133. Four tiny rows graded, three stale `error` records replaced, and one census that killed an ask before it was made
+
+Continuing the no-unit pile (worklog 124's table listed it; the four smallest rows had never been given the
+recipe). Result: **none is gold, and the reason each one fails is now a fact rather than a guess.**
+
+| row | B | what it actually is |
+|---|---|---|
+| 10316dae | 12 | `push ebp; mov ebp,esp; sub esp,0; push eax,edx,ebx,esi,edi; `**`int3`** - a CRT guard/trap stub. Its **original** ends on a breakpoint, so no state can ever be clean and 0/0 blocks is the honest answer. |
+| 10315da2 | 11 | `mov esp, [ebp-0x18]; push [ebp-0x20]; call 0x103158ff` - a VC **`__except` tail**: `ebp` belongs to another function's frame, so a state started here has no meaningful entry contract. |
+| 10315136 | 11 | the same `__except` tail shape. |
+| 102dc580 | 11 | `push 1; push [esp+8]; call 0x103161a8` - a `free(1)`-style wrapper; what it does is the allocator's behaviour on a block the fuzz invented. |
+
+**Three of the four had a stale record, and re-grading replaced it.** They sat in the ledger as
+`error / no_row_output` - which is not a verdict but "the chunk process returned without ever reporting this
+row", i.e. an artifact of a run whose chunk did not contain the row. Graded properly today they read
+`fail / no clean state, 0/0, clean=0`. Same tier bucket for counting purposes, so the scoreboard did not move,
+but a record that says *the harness did not answer* is not a reason for a row to sit untouched forever, and
+these three now have an answer.
+
+**A census that killed an ask before I made one.** The `int3` finding looked like the head of a class -
+"per-state fault filter (cowdiff.c:3030-3036) does not accept a breakpoint, so every trap stub is ungradeable" -
+and an ask against a hashed file is expensive to weigh, so it needed a size first.
+`build/int3_rows.py` reads every non-hand row's own instructions and asks the question, with the control
+printed first because an empty result can mean a broken reader:
+
+    CONTROL: 20465 rows read, 0 of them GOLD while containing an int3
+    1 not-gold rows contain int3: 12 B
+       10316dae     12 B  error   no_row_output   int3 x1 of 9 insns
+
+**One row, twelve bytes.** There is no class, so there is no ask - the control's zero is the same zero read
+honestly (no gold row anywhere in the tree depends on int3 semantics, which is why the missing filter code has
+never mattered). Recorded here so nobody spends a hashed-file conversation on it.
+
+Everything removed afterwards: no unit or seed left installed, `git status` clean, `precommit_check` clear, no
+orphan `lift_*`.
