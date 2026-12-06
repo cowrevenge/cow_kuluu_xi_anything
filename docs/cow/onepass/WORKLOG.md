@@ -13162,3 +13162,56 @@ failing). A goes last of those, because it is now known to be the smallest of th
 Housekeeping: `git status` shows only the two documents; the instrument is `build/unlock_map.py` (read-only, no
 exe, no writes); judge `bc154ee97832`; nothing launched; nothing hashed touched; no unit, seed, ledger, table or
 proof record modified.
+## 168. The defect class this session found now has a committed checker - and the one line that would have caught it
+
+`gold 19998 (+0) 99.274% bytes moved: 0 B`.
+
+Worklog 163 found five entries carrying two external `cow_adapter_<hex>` definitions, and worklog 166 established
+that it is prospective-and-certain: the tree links today because the whole-image outputs predate the clash, but
+the next whole-image build dies with `LNK2005`. Nothing on the build path could see it -
+`cow_build.sources_for()` compiles every `.c` under `src/` and `layout/` and its only guard is on identical
+**basenames**, and the two halves differ (`cow_102d9502.c` vs `cow_102d9502_plane_from_three_points.c`).
+
+**Committed: `tools/cow/cow_adapter_dupes.py`** - a read-only checker for exactly that class.
+
+```
+scanned 21434 .c files under src, layout (cow_build.USER_DIRS)
+distinct cow_adapter_<hex> definitions: 21426
+entries with the adapter in more than one file: 5
+   100dbeb0   src/lifted/cow_100dbeb0.c   src/net/cow_100dbeb0_net_clock_pump_frame.c
+   100dbfe0   ... (5 total)
+5 of them are EXTERNAL in 2+ files -> LNK2005 on the next whole-image link
+exit=1
+```
+
+Three design points, because a checker that lies is worse than none:
+
+* it scans **what the build compiles** (`USER_DIRS = ('src','layout')`, the same list `cow_build._c_files()`
+  walks), not what the ledger claims;
+* it counts **definitions with comments stripped** - a unit's own prose says things like *"the readability gate
+  skips this block"* and mentions the adapter; a textual grep reports clashes that do not exist, and one did
+  while I was writing this;
+* it separates `static` from `external`, because two `static` definitions do not clash at link time and
+  reporting them would train everyone to ignore the tool.
+
+It is a **checker, not a fix**: it prints the entries and points at `build/remove_dup_adapters.py`
+(dry-run by default, asserts the human unit owns the symbol before removing anything).
+
+**What I deliberately did not do: wire it into `build_check.ps1`.** That script is on the build path, and the only
+way to prove my edit there is to run a real build - which is exactly the kind of unverified change to a supervised
+tool I have been promising not to make, and the user's machine is not the place to test it. The check costs
+**3.8 seconds** (measured), so the wiring is four lines after the python-on-PATH test at `build_check.ps1:39-40`:
+
+```powershell
+$dupes = & $Python.Source (Join-Path $PSScriptRoot 'cow_adapter_dupes.py') --quiet 2>&1
+if ($LASTEXITCODE -ne 0) {
+    Write-Output "BUILD_CHECK FAIL: duplicate cow_adapter definitions (LNK2005 on link): $dupes"
+    exit 1
+}
+```
+
+That is **ask M** on the sheet: one command from you and it goes in and gets verified on a real build.
+
+Housekeeping: only `tools/cow/cow_adapter_dupes.py` added plus these documents; `git status` otherwise clean,
+`precommit_check` clear, judge `bc154ee97832`, no hashed file touched, nothing launched, no unit/seed/ledger/
+proof record modified.
