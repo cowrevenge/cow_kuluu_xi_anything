@@ -10556,3 +10556,51 @@ Also: `10109180` (30 B) still reports `hang` on a fresh lift, and `1020f210` (17
 
 Tree clean, nothing installed, judge `bc154ee97832`, no orphan processes.
 Scoreboard: **19,996 gold / 3,117,954 B / 99.274%**, gap 22,812 B.
+## 120. The drift axis measured and exhausted - and two files that argue for starting the relift
+
+Follow-on to section 119: if provenance ("who wrote this file") paid 221 B, the sibling question is
+**staleness** - "does the file on disk still match what the current rise writes?" Four rise fixes landed this
+session, so non-gold rows can be graded on text an older rise produced. `build/lift_drift.py` re-lifts every
+non-gold, non-hand row into a scratch dir and compares bodies (header comment and names ignored). It grades
+nothing - a cheap read before any CPU is spent.
+
+    21 non-gold rows with a unit;  18 of them differ from the current rise output:
+      100575a0   1423 B  weak                          similar=0.946  lines 3365->3424
+      10306a9d    824 B  hang     hang                 similar=0.182  lines  368->3542
+      1000d400    504 B  weak                          similar=0.006  lines   18->1587
+      1031b269    163 B  silver                        similar=0.996  lines  248->250
+      100acea0     75 B  fail     callee-saved register similar=0.135 lines   47->42
+      100e5fc0     44 B  weak                          similar=0.982  lines   56->58
+      ... 13 more, all 10-37 B, mostly `no clean state` (the six adjustor thunks among them)
+
+**Worked to the end, and it books nothing without a user decision.** `build/nr_promote.py` (lift, install,
+standard recipe, grade; restores the tracked unit and seed unless gold) on every tractable one:
+
+| row | B | result with the current lift |
+|---|---|---|
+| 100575a0 | 1423 | `timeout`, **clean=155** (already past gold's 100), asym=197, coverage incomplete |
+| 10306a9d | 824 | `timeout`, clean=0 |
+| 102ef267 / 10311570 / 1021e360 / 1021e320 | 74 | `no clean state`, clean=0 |
+| the 6 thunks + 1020f210 + 10109180 | 136 | `no clean state` / `hang` |
+
+So the drift axis is **exhausted**: no free gold is sitting in stale text. Which is itself the useful result -
+it means the remaining 22.8 KB is not grindable by re-lifting, and the residual is the same four named
+gates: the row/state budget, the hashed shim/fault-route decisions, the never-returns `samecrash` emit, and
+6,213 B of `hand` rows.
+
+**But two of those lines are an argument the user should see before deciding,** because they show what the
+stopped relift station is currently withholding:
+
+- **`1000d400` (504 B): the file the ledger grades is 18 lines; the current rise writes 1,587.** That is the
+  fabricated CPUID stub (`g->edx = 0u; return 0x46u;`) still being the unit of record, while the genuine lift
+  reaches `silver 169/170, clean=1664`. It is one site (the EFLAGS ID bit) from gold.
+- **`10306a9d` (824 B): 368 lines committed vs 3,542 from the current rise** - the tracked file is about a
+  tenth of the function, and the row is filed `hang` on the strength of it.
+
+Both were promoted, measured, and **restored** - I am not leaving ungraded units over graded records - but
+they are the clearest evidence yet that a supervised relift pass would move rows that nothing else can. The
+panel still reads `NOTHING RUNNING | 0 provers | LINE STOPPED: nothing left to pick, since 2026-12-04
+00:55:59`; that decision is the user's and I will not start it.
+
+Tree clean, nothing installed, judge `bc154ee97832`, no orphan processes.
+Scoreboard unchanged: **19,996 gold / 3,117,954 B / 99.274%**, gap 22,812 B.
