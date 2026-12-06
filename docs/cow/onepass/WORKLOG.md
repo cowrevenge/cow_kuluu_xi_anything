@@ -15697,10 +15697,14 @@ answer"** - and seven parked rows carry `why=no_row_output`: `10321bf1` 306, `10
 "the harness did not answer" is exactly the class of label that has repeatedly turned out to be a toolchain
 artifact - the dead zone itself was `LNK2019`, fixed by `COW_LIFT_EXTRA_SRCS=layout/calls.c`.
 
-So I tested it rather than reasoning about it. Only **2 of the 7 even have a rise candidate** anywhere
+So I tested it rather than reasoning about it. ~~Only **2 of the 7 even have a rise candidate** anywhere
 (`10316dae`, `10315da2`, both staged from `build/grab_out`); the other five, including the 611 B pair
 `10321bf1`/`1031de3a`, have no candidate at all - so for them "the machinery did not answer" is literally
-true because nothing was ever built to ask.
+true because nothing was ever built to ask.~~
+**THIS SENTENCE IS FALSE - see worklog 204.** All 7 rows have a rise unit in `build/rise_park` (14-17 copies
+each). My staging loop only printed inside its `if (-not (Test-Path ...))` branch, so rows that already had a
+unit printed nothing and I read silence as absence. All 7 have since been graded: `10321bf1` `noisy`
+clean=1999 (ask I), `1031de3a` `silver 80/95` (ask J/O), and 5 rows `fail: no clean state`.
 
 Both testable rows, graded with the helper linked, resolve from `error` into a real verdict:
 
@@ -15724,3 +15728,76 @@ Board unchanged at **20,981 / 3,123,370 B / 99.446%**, gap **17,396 B**, judge `
 file touched. Every remaining row now has a current-judge verdict or a named hashed cause: ask **A**
 (parked 38 / 13,050 B - needs the cycle, and 0 B of it has an un-lifted candidate), then hashed **I**
 (1,023 B), **C2**+**O** (1,423 B), **F** (560 B), **J**/**O** (515 B), **Q** (559 B), **N**/**P**.
+## 204. Retraction: worklog 203's "5 have no candidate at all" was false, and re-asking the whole `error` class
+
+### The retraction
+
+Worklog 203 states: *"Only 2 of the 7 even have a rise candidate ... the other five, including the 611 B pair
+`10321bf1`/`1031de3a`, have no candidate at all - so for them 'the machinery did not answer' is literally true
+because nothing was ever built to ask."*
+
+**That is wrong, and it was an artefact of how I built the probe command, not a fact about the tree.** My
+staging loop was:
+
+    foreach ($e in $E) { if (-not (Test-Path "build\rise_park\cow_$e.c")) { <search other dirs; print staged | NO rise unit> } }
+
+The `NO rise unit` message sits **inside** the `if (-not ...)`. A row that already had a unit in
+`build/rise_park` matched nothing and printed **nothing**. I read that silence as absence and published it.
+Verified now, directly:
+
+    10321bf1  rise_park=True   copies_anywhere=17      10315da2  rise_park=True   copies_anywhere=14
+    1031de3a  rise_park=True   copies_anywhere=17      10321738  rise_park=True   copies_anywhere=17
+    10316dae  rise_park=True   copies_anywhere=17      1032179f  rise_park=True   copies_anywhere=17
+    10315136  rise_park=True   copies_anywhere=15
+
+**All 7 have a rise candidate.** 638 B of rows I had just written off as never-lifted were sitting on disk the
+whole time, and it contradicted worklog 202's own inventory (`C = 0 rows`, every parked row has a candidate) -
+a contradiction I should have caught instead of publishing.
+
+**Standing rule:** a probe must print an explicit verdict for *every* element it was given. Silence is not a
+result - it is the exact failure mode that produced the blind censuses of worklog 188 and this. Prefer
+`build/book_rise.py`, which prints `SKIP: no rise unit in <dir>` per row, over an ad-hoc `foreach` that can
+swallow a case.
+
+### Re-asking all 7 - the whole `error / no_row_output` class, which is all of it
+
+A scan of the store says the `error` population is **exactly 7 rows** (`tier=error, why=no_row_output` × 7),
+so this closes the class rather than sampling it. All 7 graded through `build/book_rise.py --dir
+build/rise_park --states 200` with `COW_LIFT_EXTRA_SRCS=layout/calls.c`:
+
+| row | B | store says | **actual verdict today** |
+|---|---:|---|---|
+| `10321bf1` | 306 | `error no_row_output` | **`noisy memory`, clean=1999, afault=0, ONE mismatch at state 60, `store=missing A:1/# B:0/#`** |
+| `1031de3a` | 305 | `error no_row_output` | **`silver 80/95`, clean=996, `grade=contract`** |
+| `10316dae` | 12 | `error no_row_output` | `fail: no clean state`, afault=2000 @ state 0 |
+| `10315da2` | 11 | `error no_row_output` | `fail: no clean state`, afault=2000 @ state 0 |
+| `10315136` | 11 | `error no_row_output` | `fail: no clean state`, afault=2000 @ state 0 |
+| `10321738` | 8 | `error no_row_output` | `fail: no clean state`, afault=2000 @ state 0 |
+| `1032179f` | 8 | `error no_row_output` | `fail: no clean state`, afault=2000 @ state 0 |
+
+**Bytes gained: 0.** The value is that "the machinery did not answer" - which the scoreboard itself defines as
+*"the machinery did not answer"*, i.e. not a statement about the function - was replaced by a real verdict for
+every one of the 7, and two of them now carry evidence that strengthens existing asks rather than leaving
+them resting on a label:
+
+* **`10321bf1` (306 B) is the ask I case, reproduced.** `clean=1999`, `afault=0`, and a **single** mismatch at
+  **state 60** - the same state my notes already record, with the same `store=missing A:1/... B:0/...` shape.
+  One word differs between the sides on an otherwise fully-agreeing row: the allocator/global snapshot, ask I.
+* **`1031de3a` (305 B) is the ask J/O case, reproduced.** `silver 80/95` with `grade=contract` - the
+  coverage bar the sheet describes (15 sites behind the x87 exponent plus the `fnstsw` bit-5 pair), reached
+  with ~1000 clean states. Neither gate is a seed problem; both need their hashed lever.
+* The remaining 5 are all `no clean state` at state 0 with `afault=2000`: side A faults on every generated
+  input, so nothing can be compared. That is the known parked family, now labelled as such instead of as a
+  machinery failure.
+
+### One thing I deliberately did NOT do
+
+These re-grades ran through `book_rise.py`, which **deletes the staged unit and does not touch the proof
+file unless the row books gold**. So `cow/lift_proof_all.json` **still holds the stale `tier=error`** for all
+7 rows. I did not rewrite the booking artifact from a probe: refreshing it is `lift_proof.py --rerun`, a
+deliberate write to the record store, and doing it silently from a triage script is how records start
+asserting things no run made. It changes no bucket either - `state_of` returns `none` at the file test before
+it ever reads these records, since none of the 7 has a unit under `src/lifted`. If you want the labels
+refreshed, that is one command per row and I will run it with the full gate.
+
+Board unchanged: **20,981 / 3,123,370 B / 99.446%**, judge `bc154ee97832`, no hashed file touched.
