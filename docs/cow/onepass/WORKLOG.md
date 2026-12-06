@@ -10704,3 +10704,56 @@ return, and so the rise-ask line shrinks: **there is no rise work left in this c
 
 Candidates removed, tree clean, judge `bc154ee97832`, no orphan processes, nothing launched detached.
 No gold this stretch: **19,996 / 3,117,954 B / 99.274%**, gap 22,812 B.
+## 123. 0x1019fb10 is not a harness park at all - it is my unit running long where the original did not
+
+Section 119's table filed the hang/timeout family under "the row/state budget and the `RT_DIVIDE` route", and
+section 121 extended that framing to the whole family on the strength of two traced rows. I had **inferred**
+`1019fb10` (565 B) instead of tracing it. Tracing it says the framing is wrong for this row - and it is the
+biggest single misfiling I have made this session, because it sent 565 B to the "user decision" pile when it
+belongs in "read the lift".
+
+What I did, and what each result ruled out:
+
+1. **Fresh lift + the winning recipe** → `tier=timeout verdict=fail why=timeout blocks=0/0 clean=0 afault=131
+   asym=0`.
+2. **Ran the chunk exe with a probe-only 200 s CPU / 260 s wall budget** (`park_probe --row-cpu 200
+   --row-wall 260`) to let a parking state finish and print: it **still parked with no FAIL/PASS line at
+   all**. So the state is genuinely unbounded, not merely slow.
+3. **`build/callee_imports.py 1019fb10`** → `1 top-level callees` and **`none - the park is not an import
+   below these callees`**. So this is **not** a host wait: no `WaitForSingleObject`, no `Sleep`, no socket
+   call reachable from what it calls. Sections 101/102/121's shim story does not apply here.
+4. **`grep` for loops in the unit** → no `while`, no `for`, no `do`; only the `cow_entry_fix` switch gotos. So
+   it is not the `rep stosd`/`rep movsb` shape either (consistent with `build/df_loop_rows.py`).
+
+Put 2-4 together with the semantics of `why=timeout`: cowdiff.c assigns `"timeout"` in exactly one place, the
+**side-B** branch at cowdiff.c:3780-3795 - *"the row ran out of time inside OUR side, on a state the original
+finished, after our side had already taken longer than the original did."* Side A completing and side B
+not-completing is not a harness limitation and not an ungradeable input: **it is the lift taking a path the
+original did not take**, and going somewhere long with it.
+
+So `1019fb10` (565 B) is a **lift-correctness** case - my side of the wall, the same category as the
+tail-call adapter and the callee-saved fix, both of which booked gold. It is not gated on any hashed shim or
+budget policy.
+
+**Why I cannot finish it this sitting, precisely.** The diagnostic I need is *where side B went*, and the
+harness already has that data: `cow_b_trace[]` is filled by side B's block instrumentation and printed as
+`btrace:` at cowdiff.c:3917-3918. But that print sits **after** the side-B budget branch, which `break`s out
+of the state loop at cowdiff.c:3795 - so the one row type that needs the side-B trace is the one that can
+never print it. That is the same missing-observability gap as sections 109 and 122 (`samecrash` computed and
+printed on the PASS line but never in the JSON; the fail-safe path swallowing `crash`/`total_states`), and it
+collapses three of my asks into **one small change on the fail path** in `cowdiff.c` (hashed): emit
+`btrace`, `crash`, `samecrash` and `total_states` when a row fails.
+
+Revised classification of the hang/timeout family, so the pile is only as big as the evidence makes it:
+
+| row | B | status |
+|---|---|---|
+| 101c4d80 | 2,689 | traced: `WaitForSingleObject` under 3 callees → hashed `k_wait` |
+| 10247960 | 1,920 | traced: `#DE` via `rt_fatal` → hashed fault route |
+| 100d8520 | 1,256 | traced: same `k_wait` → hashed |
+| **1019fb10** | **565** | **traced: NOT a wait, NOT a loop - side-B divergence → a lift bug to read** |
+| 102a2740 | 414 | traced: `no translation` via `rt_fatal` → hashed fault route |
+| 10281850 / 10307b3c | 689 | **untraced** - do not assume the above applies |
+
+Candidates removed, tree clean, judge `bc154ee97832`, no orphan processes, nothing launched detached.
+No gold this stretch: **19,996 / 3,117,954 B / 99.274%**, gap 22,812 B.
