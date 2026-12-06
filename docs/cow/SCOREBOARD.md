@@ -6,25 +6,25 @@ Judge `bc154ee97832`. Universe: 21038 functions, 3140766 bytes of original code 
 
 | line | functions | % | code bytes | % |
 | --- | ---: | ---: | ---: | ---: |
-| **PROVEN C** (gold under judge v2) | 20878 | 99.24% | 3094435 | **98.52%** |
-| of which CLEAN C (model-written, no machine residue) | 12917 | 61.40% | 2830379 | 90.12% |
-| hand units and table rows not gold under this judge | 35 | 0.17% | 3421 | 0.11% |
+| **PROVEN C** (gold under judge v2) | 20946 | 99.56% | 3120213 | **99.35%** |
+| of which CLEAN C (model-written, no machine residue) | 12978 | 61.69% | 2854427 | 90.88% |
+| hand units and table rows not gold under this judge | 27 | 0.13% | 2954 | 0.09% |
 
 Everything else, by what the judge last said:
 
 | state | functions | code bytes | meaning |
 | --- | ---: | ---: | --- |
-| silver | 8 | 2108 | passes; not enough clean states or coverage to call it proven |
-| weak | 8 | 6969 | passes where it ran; it barely ran |
-| fail | 31 | 4532 | a real mismatch |
+| silver | 3 | 269 | passes; not enough clean states or coverage to call it proven |
+| weak | 3 | 2037 | passes where it ran; it barely ran |
+| fail | 15 | 530 | a real mismatch |
 | hang | 2 | 854 | does not return |
-| parked (no unit) | 76 | 28447 | three attempts failed; waiting for a better prompt or judge |
+| stale | 2 | 847 | has a unit, not yet judged by THIS judge (run the baseline) |
+| parked (no unit) | 40 | 13062 | three attempts failed; waiting for a better prompt or judge |
 
 ## Day by day
 
 | date | proven functions | proven bytes | % of bytes | change | judge |
 | --- | ---: | ---: | ---: | ---: | --- |
-| 2026-11-14 | 6467 | 177701 | 5.658% | +5.658 | dbb9909beca8 |
 | 2026-11-15 | 5263 | 145278 | 4.626% | +4.626 | 4a432abd0d9d |
 | 2026-11-16 | 11613 | 700959 | 22.318% | +22.318 | 1e76be48d1da |
 | 2026-11-17 | 14122 | 1065478 | 33.924% | +33.924 | 6318f4f96b8d |
@@ -45,6 +45,7 @@ Everything else, by what the judge last said:
 | 2026-12-02 | 20585 | 3019216 | 96.130% | +96.130 | 227c90b303ea |
 | 2026-12-03 | 20860 | 3088079 | 98.322% | +98.322 | bc154ee97832 |
 | 2026-12-04 | 20878 | 3094435 | 98.525% | +0.203 | bc154ee97832 |
+| 2026-12-06 | 20946 | 3120213 | 99.346% | +0.821 | bc154ee97832 |
 
 ## Is the judge still a judge
 
