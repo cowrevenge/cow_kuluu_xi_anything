@@ -9467,3 +9467,73 @@ change.
 `--obj` (lay the self-similar object and point the frame at it) on seven rows: raised `clean` (102cc6d0 54->71,
 102cea40 18->47) and booked nothing. The `noisy` rows are not seed-dependent at all - with no seed they are
 still `noisy`, which is what "the harness disagrees with its own `--self` run" should mean.
+## 101. The `hang` class has a name: the harness puts the guest to sleep, and the file that does it is in JUDGE_FILES
+
+Scoreboard unchanged: **gold 19991 / 3,116,681 B / 99.233%**. This stretch found the mechanism behind the
+largest single wall in the tree (~9.9 KB of `hang`/`timeout`), measured a fix, and then **reverted it** because
+the file it lives in is judge-hashed. That last part is the reason it is written down rather than landed.
+
+### What the park actually is
+
+`0x101c4d80` (2,689 B), `0x102480e0` (2,110 B), `0x10247960` (1,920 B), `0x1019fb10` (565 B) and others all end
+with the same shape in their own units:
+
+    COW_AT(101c4f01)
+    wr32(sp0 - 0x834u, 0x3e8u);                       /* 1000 */
+    ...
+    ebx = rd32(COW_IMG(0x103290f8u));                 /* the IAT slot */
+    t50 = cow_thiscall(g, ebx, ecx, 1, 0x3e8u);       /* KERNEL32!Sleep(1000) */
+
+(`pefile` on the import directory: `0x103290f8 = KERNEL32.dll!Sleep`, `0x103291c0 = WaitForMultipleObjects`,
+`0x103291c8 = WaitForSingleObject`, `0x10329330 = MsgWaitForMultipleObjects`.) And the shims do what the guest
+asked, on the host:
+
+| shim | what it does with a guest-controlled wait |
+|---|---|
+| `sh_Sleep` (k32.c:651) | `gt_unlock(); plat_sleep_ms(ARG(0)); gt_lock();` - a fuzzed `0xFFFFFFFF` is **49 days** |
+| `k_wait` (kobj.c:325) | `deadline = ms == ~0u ? ~0ull : ...` then `plat_wait32_ms(&g_epoch, e, ~0u)` - **parks in the kernel until someone signals**, and nobody will |
+| `sh_GetMessageA` (user32.c:1261) | `for (;;) { pump(); if (take(...)) break; gt_unlock(); plat_sleep_ms(5); gt_lock(); }` - no user, no message, **no exit** |
+
+That is the whole reason these rows are `hang` and not `timeout`: `gt_unlock()` releases the guest and the
+thread sleeps in the kernel, so `clock()` stops, the translated-instruction counter never runs, and none of the
+three budget checkpoints (`COW_AT`, `cow_native`/256, the per-state cap) can be reached. The prover's message -
+"parked in a host call or a register-only loop - no in-process budget can reach it" - is describing these
+functions. It also explains why my `build/spin_probe.py` found nothing: it patches the UNIT's back edges, and
+the spin is not in the unit.
+
+### The measurement
+
+Clamping `sh_Sleep` to 5 ms (the value this tree already polls at, `user32.c:1271`) plus the same bound on
+`k_wait` and `sh_GetMessageA`, and answering the row's imports from the stub table (judge 23, which works:
+`cowdiff.c:489` matches a stub naming the IAT **slot** against `rd32(slot) == target`):
+
+| row | before | after the clamp |
+|---|---|---|
+| `0x102480e0` (2,110 B) | `timeout`, `clean=0`, never graded | **silver 503/662, clean=172** - a real grade, coverage away from gold |
+| `0x1019fb10` (565 B) | `timeout` | `fail no clean state` - now reaches a verdict instead of dying |
+| `0x10247960`, `0x101c4d80` | `hang` | still `hang` - they park somewhere else too (a `ws2.c:732` select sleeping the guest's `tv`, most likely) |
+
+### Why it is reverted
+
+`judge2.JUDGE_FILES` is
+
+    tools/cow/cowdiff.c, tools/cow/cowdiff_batch.h, tools/cow/judge2.py, runtime/guest.h, runtime/simd.h,
+    runtime/portable/gwin.c, cow/retuse.json, runtime/runtime.c, recomp/x86c.py, recomp/recomp.py,
+    runtime/portable/kobj.c, runtime/portable/k32_io.c, runtime/portable/k32.c, tools/cow/cowdiff.py,
+    tools/cow/judge_import_pops.h
+
+**`runtime/portable/k32.c` and `runtime/portable/kobj.c` are in it.** With the clamps in, `judge2.judge_id()`
+went from `bc154ee97832` to `211dc074c3e8` and every one of the ~21,000 stored verdicts became
+"not of the current judge" - the same class of action my standing rule forbids for `judge2.py`/`cowdiff.c`. The
+three edits are in `build/patch_sleep_clamp.py`, `build/patch_wait_clamp.py` and
+`build/patch_getmessage_clamp.py` (each: asserted single anchor, `git checkout`-able, `COW_SLEEP_MAX_MS` /
+`COW_WAIT_MAX_MS` to raise the bound for a supervised run), and the tree is back at `bc154ee97832`.
+
+### The ask, in the form that can be said yes to
+
+Clamping host waits in `k32.c`/`kobj.c`/`user32.c` is ~9.9 KB of rows and one measured 2,110 B silver one step
+from gold - but it re-judges the entire ledger, so it needs a supervised full re-grade, not a quiet commit.
+Two things make it safe to approve: no gold UNIT calls any of these imports (I searched all 19,991 booked units
+for `Sleep`/`WaitFor`/`GetMessage`/`MsgWait` and their IAT slots: **zero hits**), and both sides call the same
+one shim, so `WAIT_TIMEOUT`/`0`-for-`WM_QUIT` on both is the identical contract - only the host's wall time
+changes.
