@@ -108,9 +108,13 @@ static inline void cow_fxam(Guest* g, double x)
     }
 }
 
+/* One flag per unit translation unit: a tail call says with it that the callee ran and returned for us,
+   and the adapter rise emits reads and clears it right after the unit comes back (rise.py). It has to be
+   declared before cow_tailcall, which is the commonest thing that sets it. */
+static int cow_away;
+
 /* `jmp target` out of the function: the target runs on the caller's return address and arguments and
-   returns for us. esp is left where the callee's ret put it (above the entry esp), which is how the
-   adapter knows the return has already happened. */
+   returns for us. It says so with cow_away rather than leaving the adapter to read it off esp. */
 static inline uint32_t cow_tailcall(Guest* g, uint32_t target, uint32_t eax, uint32_t ecx, uint32_t edx)
 {
     const uint32_t sp = g->esp;
@@ -119,14 +123,17 @@ static inline uint32_t cow_tailcall(Guest* g, uint32_t target, uint32_t eax, uin
     g->edx = edx;
     (void)sp;
     rt_call_indirect(g, target);
+    /* The callee ran and returned for us: say so, rather than let the adapter guess it from esp. A
+       cleanup that ends `leave; ret` comes back at ebp + 8, and on a state whose ebp is not this
+       function's frame that is BELOW the entry esp, where the old `esp > sp0` test read it as a return
+       that never happened and forced esp back to sp0 (0x10324742, reg=esp 00992a8c/00cc37d4). */
+    cow_away = 1;
     return g->eax;
 }
 
 /* A jump on with esp put where the code chose (`mov esp, [saved]; jmp [saved + 4]`: longjmp, an __except
-   continuation, the end of an _alloca'd frame): the code jumped to returns, or not, on that stack, so the
-   adapter cannot tell from esp whether the return happened. This says it did; the adapter reads and clears
-   it right after the function comes back (rise.py). One a translation unit, as each unit is one. */
-static int cow_away;
+   continuation, the end of an _alloca'd frame): the code jumped to returns, or not, on that stack, so it
+   says so the same way - which is also what a plain cow_tailcall has always meant. */
 static inline uint32_t cow_tailcall_away(Guest* g, uint32_t target, uint32_t eax, uint32_t ecx, uint32_t edx)
 {
     const uint32_t r = cow_tailcall(g, target, eax, ecx, edx);

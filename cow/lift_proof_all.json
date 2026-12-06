@@ -346635,13 +346635,20 @@
   "why": ""
  },
  "10324742": {
-  "detail": "the chunk process returned without ever reporting this row",
+  "afault": 462,
+  "asym": 0,
+  "blocks": "35/35",
+  "clean": 100,
+  "contract": "strict",
+  "grade": "contract",
   "judge": "bc154ee97832",
-  "pass": false,
-  "src": "ba7b333658ee52648a91ddf8c8af3421dfd38aed",
-  "tier": "error",
-  "verdict": "none",
-  "why": "no_row_output"
+  "note": "no direct caller to witness the return contract",
+  "pass": true,
+  "src": "cb7735845b17b6d9a8e7d2af3e28df6576702f19",
+  "states": 562,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
  },
  "103249c0": {
   "afault": 287,
