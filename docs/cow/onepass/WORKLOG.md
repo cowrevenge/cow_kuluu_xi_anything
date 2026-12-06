@@ -11716,3 +11716,57 @@ deleted, and `build/audit_touched.py 1020f210` again reports **no divergence**.
 **What this turn added that persists:** `chain_seed.py` can now build a real object **and** name the registers
 and stack arguments that point at it - the shape any future attempt on this class starts from - and the chase
 depth for this family is now measured on two independent rows instead of asserted from one.
+## 142. Why the state budget never fires on a `hang` row: the checkpoint exists, and a macro in a hashed header short-circuits it
+
+No gold (`gold 19996 (+0) 99.274%`). But this turn answers a question the whole session has been working around -
+**why do the `hang` rows hang forever when the harness has a per-state budget built for exactly that case** - and
+the answer is one line in a hashed file, which turns a vague "budget policy" ask into a specific one.
+
+**The budget is there, and it does the right thing.** `cowdiff.c:899-913`:
+
+> *THE STATE BUDGET … The row budget used to be the only one, and blowing it threw the whole row away: 900 clean
+> states that all agreed, then ONE input on which the original spins (a loop whose count came from a fuzzed
+> register, a scan with no terminator) and the unit was booked `timeout`, which ranks as nothing. Running out of
+> time is not a disagreement.*
+
+`state_abort()` raises `COW_EX_STATE_BUDGET`, "caught by run_side like a fault, so the state ends where it is and
+the row goes on" (cowdiff.c:73). Exactly the behaviour the hang family needs.
+
+**It has two ways to be reached, and neither is reachable by a register-only loop.** `cow_check_budget()` is
+called only from `cow_mem_check()`, which the memory primitives call every 65536 touches
+(`runtime/guest.h:73`) - so a loop that reads no memory never gets there. The other candidate was the loop
+back-edge safepoint: the recompiler emits `{ RT_SAFEPOINT; goto L_target; }` when a jump goes backwards
+(`recomp/x86c.py:265-267`, "a safepoint, so a guest thread spinning on a …"), which goes through
+`rt_safepoint()` → `g_yield()` → `yield_if_due` in `gthread.c` - **a file that is not hashed**.
+
+So I built the fix there (`build/patch_gthread_state_budget.py`: every 65536th back edge calls
+`cow_mem_check()`; `cow_check_budget` is already gated on `g_in_side`, so in the game and in DllMain it is a
+no-op), confirmed it compiled into the chunk (`build/lift/img/gthread.obj` rebuilt after the edit), and graded
+0x10109180. **It still hung.** And the reason is this line:
+
+    runtime/guest.h:181    #define RT_SAFEPOINT do { if (rt_lock_contended) rt_safepoint(); } while (0)
+
+The back-edge safepoint **short-circuits unless another guest thread is waiting for the guest lock**
+(`rt_lock_contended`). Inside a row there is one guest thread, so it is always 0, so `rt_safepoint()` is never
+called, so my hook - and the state budget behind it - is unreachable by construction. Not missing, not
+mis-tuned: gated off by a condition that is never true in the very situation it was written for.
+
+**Why that also explains the `timeout` rows.** A row can only be *capped* if a checkpoint runs. With memory
+ticks as the only checkpoint, a loop that touches no memory can consume the whole **row** budget instead, and
+`budget_expired()` inside side B is, by design, `timeout` and "not something to grade around" (cowdiff.c:911-912)
+- which is exactly what 100575a0 and 102480e0 report.
+
+**So ask G is not "raise the numbers". It is:** make `RT_SAFEPOINT` in `runtime/guest.h` reach the checkpoint
+during a row (e.g. `if (rt_lock_contended || cow_row_active())`), and **cold-rebuild `build/all64`** - the macro
+is baked into those 21,514 objects from 2026-12-04, so no chunk rebuild can pick the change up. That is
+`guest.h` (hashed) plus the same cold rebuild ask **E** already needs, and it gates:
+
+    10306a9d   824 B   hang    (measured: side A spins, its unit has zero loops)
+    10281850   388 B   hang    (side-A register-only spin)
+    10109180    30 B   hang    (fresh 98-line unit, zero loops, still spins with the control at 101.6 %)
+    + it is the mechanism underneath the `timeout` rows too.
+
+**Reverted, per the standing rule.** An inert edit to a file compiled into every chunk is not worth keeping -
+`gthread.c` is back (`git status` clean), `judge_id` re-verified `bc154ee97832`, `precommit_check` clear, no
+orphan `lift_*`. The candidate script stays in `build/` because once `RT_SAFEPOINT` is fixed it is the other
+half of the change, already written and already known to compile.
