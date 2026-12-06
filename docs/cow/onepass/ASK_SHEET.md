@@ -1,0 +1,62 @@
+# What is left between 99.274% and 100% - a decision sheet
+
+`gold 19996 functions / 3,117,954 B / 99.274% of 3,140,766 B` (judge `bc154ee97832`, counted by
+`build/proven_c.py`, re-verified in both directions this session: `build/gold_sample_audit.py` re-grades booked
+gold and it reproduces; `build/recency_sweep.py` re-graded 24 non-gold records and none of them was a stale win).
+
+**The gap is 22,812 B and none of it is un-investigated.** Every row below has been lifted, seeded, graded or
+read, and has a named reason. What separates the remaining bytes from gold is a small number of decisions, not
+effort. Each one lists the exact change, what it books, the evidence, and the risk.
+
+## 1. Decisions only you can make
+
+| # | the change | books | evidence | risk |
+|---|---|---|---|---|
+| **A** | **Start the cycle / relift.** The panel has read `NOTHING RUNNING \| LINE STOPPED: nothing left to pick` since 2026-12-04. The lifter stamp is due - four fixes have landed since (tail-call, FACT_DROP, `pushfd`/`popfd`, `cow_entry_fix` writing the unit's local), and `build/unit_refuse.py` says **24 rows / 3,223 B still carry a unit that current rise does not make** (e.g. 10306a9d tracked unit 368 lines vs 3,542 today; 100575a0 vs 92,244 B of fresh C). | unknown until run; the relift station is non-gold-only and monotone, so gold cannot regress | worklog 119, 120, 126, 136 | low - supervised, monotone, and it is the pipeline's own station |
+| **B** | **cowdiff.c: print side B's sites on the timeout path.** `cow_b_trace[]` is printed at `cowdiff.c:3917`; the side-B budget branch `break`s at **:3795**, before it. Side A's own site print is gated on `pin && COWDIFF_PINS`, so a *fuzz* state emits nothing at all. One `printf` of values the harness already computes. | **~4.1 KB**: 100575a0 1,423 B (`clean=183` already demonstrated at 600 block-start states - the row cannot PASS only because the timeout hides coverage), 102480e0 2,110 B (proved a side-B lift bug: `recomp/x86c.py:822` emits the same `while (ecx)` loop, so the models are symmetric and our side computed different pointers), 1019fb10 565 B | worklog 123, 134, 136 | low - a trace on a path that currently produces no output; no verdict semantics change |
+| **C** | **cowdiff.c: persist `samecrash` / `crash==total_states` / `btrace` on the FAIL path.** They are computed and printed on the PASS line (`samecrash=257` for 100575a0) but not stored, so a failing row cannot show the agreement it reached. | **~1.5 KB** of never-returns rows currently stuck at `fail no clean state` | worklog 105, 107 | low |
+| **D** | **kobj.c: a handle the harness never handed out is already signalled.** `k_wait` (`runtime/portable/kobj.c:341-346`) answers an unknown handle with `K_WAIT_FAILED`, never 0, and the game waits in `while (WaitForSingleObject(h, INFINITE) != 0)` - so the ORIGINAL spins and the row is ungradeable. Candidate written and measured: `timeout` -> `no clean state`, `afault 97 -> 2000` (every state finally runs). | **~3.9 KB**: 101c4d80 2,689 B + 100d8520 1,256 B (+102cc6d0/102cea40 to be re-read afterwards) | worklog 102, 121; `build/patch_kobj_unknown_handle.py` | medium - changes a shim's answer to a fuzzed value; needs the full gate |
+| **E** | **Route the guest's own divide/bad-jump faults as per-state faults.** `RT_DIVIDE`/`RT_BADJUMP` (`runtime/guest.h:184-185`) call `rt_fatal`, which **ends the row**, while `run_side`'s `__except` filter (`cowdiff.c:3030-3036`) already accepts `INT_DIVIDE_BY_ZERO` and `NO_TRANSLATION` as per-state faults. Two routes for one event and the wrong one wins. | **~2.3 KB**: 10247960 1,920 B + 102a2740 414 B | worklog 103; `build/patch_guest_faults.py` | medium - and note it **cannot be A/B tested against a warm cache**: the macros are baked into the 21,514 `build/all64/funcs_*.obj`, so it needs the same cold rebuild as any hashed change |
+| **F** | **The EFLAGS ID bit.** The recompiler's `pushfd`/`popfd` (`recomp/x86c.py:461-466`) restore only `cf pf af zf sf df of` - bit 21 is discarded - so the textbook CPUID probe always concludes "no CPUID" on both sides. 1000d400 is **one site** from gold on it. | **504 B** | worklog 114, 115 | medium - it changes what guest code can observe |
+| **G** | **Budget policy: abandon the STATE, not the row.** `judge2.ROW_CPU_SECS=30` / `ROW_WALL_SECS=120` are what the cycle uses, so raising them in a probe is a fake booking. 100575a0 demonstrated `clean=201` at a raised budget. The guest already has a per-back-edge hook (`gthread.c:89-103`), so a register-only loop *can* be bounded - but bounding is useless while the budget is per row, which is why the right shape is a per-state cap on side A (`g_state_start`/`a_spent` at `cowdiff.c:3659` already measure it). | **~2.5 KB**: 100575a0 1,423 B, 102480e0 2,110 B, plus 10306a9d 824 B and 10281850 388 B (both proved side-A spins with a verified control) | worklog 117, 124, 130, 136 | medium - it is a policy dial; state counts must stay identical for a booking to mean anything |
+| **H** | **Hand rows: 975 rows / 6,213 B carry `hand=True`.** `proven_c.py` asks `f['hand']` *before* it looks at the record, so a gold unit on a hand row never reaches the scoreboard. I have not flipped the flag and will not. | 6,213 B if any are actually proved | worklog 119 | yours alone - it is a claim about authorship |
+
+## 2. Declined on stated risk (say the word and I'll do it)
+
+- **The x87 NaN/depth class, ~1.4 KB** (102cc6d0 604 B, 102cea40 450 B, 1031de3a 305 B, 1031b269 163 B). The
+  divergent dwords are **NaN payloads, not numbers**. `layout/x87.h` already carries three mutually opposite
+  *measured* rules and says why: with two NaNs the reference returns "whichever operand the compiler happened to
+  put in the destination register" - a per-site codegen fact. I built the safe version of the experiment (a
+  per-entry opt-in `cow_faddp_src`, the tree's own `rise_x87_mul_m.json` pattern), verified it fired on 19
+  sites, and **measured that it fixes neither row**; reverted so the lifter stamp would not move for free
+  (worklog 129). A blanket re-route previously cost two proven gold units (`0x1001ebb0`, `0x1001ee60`).
+- **0x102e74df, 56 B**: its six sites sit behind `cmp eax, 0x80000001` on the **extended CPUID leaf**, and
+  `runtime/runtime.c:237-240` deliberately reports one fixed CPU on every non-x86 host - including the grading
+  host and the arm64 target. That determinism is worth more than 56 B; if it is ever booked it should be by an
+  explicit stated exemption for sites behind a CPUID feature gate (worklog 115).
+
+## 3. Proved unreachable - do not spend another grade here
+
+| row(s) | B | why no state can reach it |
+|---|---|---|
+| 100e5fc0 | 44 | the block's first instruction is `mov byte ptr [0x2cf48], al`, and `regions_from_committed()` scans only from **0x00100000** (`cowdiff.c:2132`) - nothing below 1 MB is ever committed (worklog 125) |
+| 10311570, and the data-as-code family | 14+ | `adc al,[eax] / add [ecx+0x10456a2c],ah / jmp [eax+0x12d0]` - metadata reading data as a function (worklog 126) |
+| 10316dae | 12 | the original ends in **`int3`**; a census over all 20,465 rows found **exactly one** such row and 0 gold rows containing one, so there is no class and no ask (worklog 133) |
+| 10315da2, 10315136, 1032179f, 10321738 | 38 | `mov esp,[ebp-0x18]` VC **`__except` tails** - `ebp` belongs to another frame; needs `cow_entry_fix` cases, and they are 38 bytes |
+| 102d902c, 102d8f9b, the `1026xxxx`/`10265xxx` adjustors | ~90 | `jmp dword ptr [IAT slot]` thunks: `pin_stub_list` empty, `callee_purge(target)` None |
+| 102dc580 | 11 | `push 1; push [esp+8]; call 103161a8` - its entire behaviour is the CRT allocator's answer to a fabricated block |
+| ~193 B of zero-startable rows | 193 | the original jumps to **address 0** (worklog 122) |
+
+## 4. Also true, so nobody re-does it
+
+- **The no-unit pile is fully worked**: all 20 rows / 11,381 B lifted, seeded and graded or read (worklog 131).
+- **The provenance and drift axes are exhausted**: 13 non-rise rows promoted with the full recipe, none gold;
+  0 stale records exist (worklog 119, 120, 126).
+- **10321bf1 (306 B) is the closest thing to gold anywhere** - `clean=2205` with **one** mismatching state, a
+  missing store of 2 at `0x5c0010`, which is allocator bookkeeping written by a callee whose three image callees
+  are all gold. It is heap history, not this unit (worklog 125).
+- **A row's tier depends on `--states` and on who runs the exe**: 1031b269 is `silver 45/58` under the prover's
+  flags and `FAIL ... state 1808 (st0)` under `rawfail`'s. Judge any tier through `cow_row_state.cmd_grade`
+  (worklog 134, 135).
+- **Two of my best levers are not universal**: `--stub-callees` made 100575a0 *worse* on both axes, and
+  collapsing a seed to one state per block collapsed `clean` from 183 to 11 (worklog 136).

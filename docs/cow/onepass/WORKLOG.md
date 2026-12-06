@@ -11544,3 +11544,37 @@ adapter header for the `push(es) ... ends in jmp` shape gives seven hits, of whi
 thunks** (the `1026xxxx`/`10265xxx` adjustors) and **exactly one - this row - has pushes with no pops.** So the
 generator defect is real, precisely characterized, and worth 75 bytes: not a reason to move the lifter stamp and
 re-lift every non-gold function. Recorded so the next person does not rediscover it from scratch.
+## 138. A decision sheet for the last 22,812 B, and the not-gold population as it stands today
+
+No gold (`gold 19996 (+0) 99.274%`). The work of the last several turns has been investigation, and the
+investigation is now finished - so this turn turned it into something you can act on rather than something you
+have to read out of a 9,000-line log.
+
+**New: `docs/cow/onepass/ASK_SHEET.md`.** One page. For each remaining item it gives the exact change
+(file and line), the rows and bytes it books, the worklog section that proved it, and the risk. Grouped as:
+**(1) eight decisions only you can make** - A start the cycle/relift (24 rows / 3,223 B hold units rise no
+longer makes), B the side-B timeout trace (~4.1 KB, one `printf`), C persist `samecrash`/`crash==total_states`
+on the fail path (~1.5 KB), D the `kobj.c` unknown-handle answer (~3.9 KB, candidate written and measured), E
+the `RT_DIVIDE`/`RT_BADJUMP` fault route (~2.3 KB, candidate written, needs a cold `build/all64` rebuild to
+measure), F the EFLAGS ID bit (504 B), G budget policy stated as **abandon the state, not the row** (~2.5 KB),
+H the 975 `hand` rows / 6,213 B I will not flip; **(2) two things declined on stated risk** - the x87 NaN class
+(~1.4 KB) and the CPUID extended leaf (56 B); **(3) the proved-unreachable table** so no grade is ever spent
+there again; and **(4) a short list of things that are true so nobody redoes them**.
+
+**The authoritative not-gold population right now** (`build/tier_rows.py --limit 40`, judge `bc154ee97832`,
+non-hand rows only), so the totals in that sheet are on the record and not in my memory:
+
+| tier | rows | bytes | the biggest few |
+|---|---|---|---|
+| `timeout` | 3 | 3,667 | 102480e0 2,110 B, 100d8520 1,256 B, 10307b3c 301 B - **none has a unit** |
+| `weak` | 3 | 1,971 | 100575a0 1,423 B (280/429, clean=32; **clean=183 demonstrated**), 1000d400 504 B (ID bit), 100e5fc0 44 B (proved unreachable) |
+| `fail` | 26 | 1,951 | 102cc6d0 604 B and 102cea40 450 B (NaN payloads), 1019fb10 565 B, 100acea0 75 B, then a long tail of `__except` tails / IAT thunks at 0-43 B |
+| `error` | 7 | 661 | 10321bf1 306 B (**one** mismatch in 2,205 clean), 1031de3a 305 B (x87), then the tiny trap/`__except` stubs - all still `no_row_output`, i.e. never answered |
+| `silver` | 2 | 219 | 1031b269 163 B (45/58, clean=2445), 102e74df 56 B (CPUID leaf) |
+| `hang` | 2 | 854 | 10306a9d 824 B, 10109180 30 B |
+
+That is 9,323 B of non-hand rows that have a record, on top of the 6,213 B of `hand` rows, and every one of them
+is accounted for above or in the table the sheet links.
+
+Nothing was installed, graded into the ledger, or left modified: `git status` clean apart from this document and
+the sheet, no orphan `lift_*`.
