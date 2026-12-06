@@ -37,7 +37,7 @@
 - **trivial (awaiting a row): 915** more entries the meta calls <=8 bytes, still `todo`: same kind of shape, not yet classified by `tools/cow/mktable.py`. Kept out of the 19,190 so the denominator is only functions with logic; listed here so they stay visible.
 - Our own C: 5,290,877 lines in 21,447 files under `src/` and `layout/`; machine lift: 21,398 units written, 21,367 proven.
 - Names: 625 confirmed, 250 guess, 19 placeholder.
-- This block: commit `f43e54fdd`, worklog 104a: the parser state builds and is accepted, but the string pointer still does not arrive
+- This block: commit `f009c3581`, worklog 104a: the parser state is accepted but the string pointer still does not arrive
 - [STATUS](docs/cow/STATUS.md) · [MAP](docs/cow/map.svg) · [NAMES_TODO](docs/cow/NAMES_TODO.md) · [LOOP](docs/cow/LOOP.md) · [STYLE](docs/cow/STYLE.md) · [MACHINERY](docs/cow/MACHINERY.md) · [SETUP](docs/cow/SETUP_REPORT.md)
 
 </details>

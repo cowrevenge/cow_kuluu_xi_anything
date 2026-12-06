@@ -9742,3 +9742,21 @@ all (102cc6d0, 102e84df, 10305638) and **none of them is a hang/timeout row** - 
 stamp for nothing, and is not in the tree.
 
 No gold this stretch. Scoreboard unchanged: **19,991 gold / 3,116,681 B / 99.233%**, gap 24,085 B.
+## 104a. Addendum, so the paragraph above is not read as more than it is
+
+Followed the stack-slot question to the end and it did not close. With the pointer pinned at each candidate
+frame offset in turn (`frame+0x1008`, then `frame+0x1014`, then a four-word window) the state builds, the
+harness accepts it - no `its pinned states do not parse` this time - and the row still reports
+
+    tier=fail  why=no clean state  blocks=0/0  clean=0  afault=2313
+
+The full-body trace quoted in section 104 is real, but it came from a run where the seed was partly
+dropped, so it was a corpus state that happened to walk the whole function, not my parser state. What my
+own state demonstrates is only as far as `10128525 mov al, byte ptr [esi]`: the register side of the recipe
+works, and the string pointer still does not arrive where the `mov esi, [esp+0x14]` reads it.
+`build/token_seed.py` (now with `--base-off`/`--window`) and `build/switch_values.py` are kept for whoever
+takes it up; the honest statement is **the row is a state away, and the state is not written yet** - not
+that it is nearly booked.
+
+Nothing installed, no candidate left in the tree, scoreboard unchanged: **19,991 gold / 3,116,681 B /
+99.233%**, gap 24,085 B.
