@@ -11485,3 +11485,62 @@ fuzz state nothing at all comes out. Rows waiting on that one emit, with bytes:
 That is now the cheapest ask on the list by bytes-per-line, and it is hashed - cowdiff.c - so it stays your call.
 Everything else about this row is done: the unit that passes, the seed that clears the clean bar, and the state
 count that keeps it inside the budget are all known.
+## 137. 0x100acea0: the tracked adapter drops five instructions; putting them back fixed esp, and the residue is one word the tail target loads
+
+No gold (`gold 19996 (+0) 99.274%`). One row taken apart properly - 0x100acea0 (75 B, `fail callee-saved
+register`) - because it is the only row in the tree whose unit shows the defect, and because "the unit is wrong"
+needs to be either fixed or explained, not filed.
+
+**The entry, from its own bytes:**
+
+    100acea4 push esi              100aceb3 mov dword ptr [esp + 0x10], 1
+    100acea5 mov  esi, [esp+0xc]   100acebb mov dword ptr [esp + 0xc], edx
+    100aceae push edi              ...     [eax+0x624] / [+0x628] / [+0x62c] stores
+    100aceaf mov  edi, [esi]       100aced7 lea eax, [edx + 0x63]
+    100aceb1 add  eax, ecx         100aceda shl eax, 4
+                                    100acedd pop edi
+                                    100acede pop esi
+                                    100acedf mov dword ptr [eax + ecx], 0x3f800000
+                                    100acee6 jmp 0x100acef0        (tail)
+
+The tracked unit (a machine lift, `owner=?` - not rise) replays the pushes and the three `0x62x` stores and then
+tails, and **omits five instructions**: the two writes into the caller's own argument slots, the two pops, and
+the `lea/shl` that leaves the *tail target's* argument in `eax`. Its own header admits the last one - "2
+push(es) [esi, edi], frame pointer no, 0 locals, **no pops**, no ret - ends in jmp" - but the entry has two
+pops, so that read-back off the recompiler's translation is simply wrong.
+
+**I patched the unit (content, not machinery) and measured.** `build/patch_unit_100acea0_pops.py`, applied
+against the original cowdiff line
+
+    reg=esi ffffffff/00b01730   esp=00cc37dc/00cc37d4      <-- esp eight bytes low
+
+With the arg-slot writes, the pops and the `eax` restored:
+
+    reg=esi ffffffff/00000000   esp=00cc37dc/00cc37dc      <-- esp now AGREES
+
+So two of the three corrections were exactly right - the stack is identical now - and the row still fails, one
+register off: our side ends with `esi = 0` where the original ends with `esi = 0xffffffff`.
+
+**Where the residue lives.** `esi` is not this entry's register at the end - the pops restore it - it is what the
+**tail target** leaves. 0x100acef0 (a **gold** row, whose adapter sets `sp0`, calls `cow_fn_100acef0`, restores
+`esp` and `rt_return(g, g->eax, 8u)`) opens with
+
+    100acf05: mov esi, dword ptr [eax + ecx*4 + 0xa10]
+
+so the last thing `esi` becomes is a **load from memory**, at an address built from the `eax` I had to put back.
+Both sides now enter the target with the same `eax`, `ecx`, `edx` and `esp`; the load still returns different
+values, which means the two sides' memory differs at that word by the time the target runs - i.e. one of this
+entry's stores lands somewhere the recompiler's original does not, or does not land where mine does. That is a
+step further inside the tail target than I can see for 75 bytes, and forcing `esi` to the value the original
+happens to end with would be fabricating a register, which is the one thing a unit may not do.
+
+**Reverted, deliberately and completely.** The rule that has kept this tree trustworthy all session is *never
+leave an ungraded unit over a graded record*: `git checkout --` restored the file and
+`build/audit_touched.py 100acea0` again reports no divergence. The patch script stays in `build/` with the
+measurement in its docstring, because the useful part is the diagnosis, not the edit.
+
+**And the class question was answered before spending anything on it.** A grep of every non-gold row's own
+adapter header for the `push(es) ... ends in jmp` shape gives seven hits, of which **six are `0 push(es)`
+thunks** (the `1026xxxx`/`10265xxx` adjustors) and **exactly one - this row - has pushes with no pops.** So the
+generator defect is real, precisely characterized, and worth 75 bytes: not a reason to move the lifter stamp and
+re-lift every non-gold function. Recorded so the next person does not rediscover it from scratch.
