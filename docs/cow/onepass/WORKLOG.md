@@ -10656,3 +10656,51 @@ command line. (Fourth instance of the probe-vs-pipeline error this session; the 
 
 Candidate removed, tree clean, judge `bc154ee97832`, no orphan processes. No gold this stretch:
 **19,996 / 3,117,954 B / 99.274%**, gap 22,812 B.
+## 122. The zero-startable-block rows are not a state problem: the original jumps to address 0
+
+Section 119 listed "cow_entry_fix for the rows with zero startable blocks" as a **rise** ask - my side of the
+wall. It isn't. I promoted all nine of them with the current rise plus the winning recipe (bare per-block
+states with callees answered, eight entry-frame states): **all nine `no clean state`, clean=0**, along with
+`100acea0` (75 B, same shape). ~193 B, and the label was wrong.
+
+Reading the code instead of the label: they are all **tail-jump shapes**.
+
+    102d8f9b  jmp  dword ptr [0x103cc4ec]                    ; 6 bytes - the whole "function"
+    102d902c  jmp  dword ptr [0x103cc4f0]
+    10321738  mov  esp, dword ptr [ebp - 0x18]
+              jmp  0x1032181c                                ; a fragment chaining into another row
+
+For the 6-byte ones I checked the slot: it is **not** in the PE import directory and `judge2.import_pops()`
+does not know it, and the bytes in the mapped image at `0x103cc4ec` are `00000000` followed by a run of code
+pointers - a table entry, not a bound thunk. So I traced it rather than assume, and the trace ended the
+argument:
+
+    [recomp] FATAL at 00000000: indirect call/jump to an address with no translation
+    102d8f9b  tier=fail why=no clean state  blocks=0/0 clean=0 afault=2000 asym=0
+
+**The original itself jumps to address 0, in every state.** `cowdiff`'s self-binding of the 97 unbound
+hint/name slots does not reach this slot. So there is no state to build: `proven_c`'s brief says "every site
+is reachable - build the state that reaches it", and for this class that sentence is not satisfiable, because
+the reference implementation cannot complete on any input.
+
+**And the exemption that exists for exactly this case cannot fire.** `judge2.noreturn(index, entry)` returns
+**False** for all nine - its walk does not treat `jmp [slot]` through a slot that is null in the image (and
+unboundable at runtime) as never-returning. `g_noret` therefore stays 0, which blocks both routes at once:
+the in-process exemption at cowdiff.c:4198-4199 (`... && g_noret && r.total_states && r.crash == ...`) and
+`tier()`'s never-returns gold rule (judge2.py:1223). Separately, the same jump is also the `RT_BADJUMP ->
+rt_fatal` route of section 103, which kills the row outright instead of counting one state.
+
+So these ~193 B belong to **the two hashed asks already on the list**, not to a rise ask and not to a state
+search:
+
+| blocker | file | what it would take |
+|---|---|---|
+| `noreturn()` under-approximates a null table-jump | `tools/cow/judge2.py` (hashed) | classify `jmp [slot]` with a null, unbindable slot as never-returning |
+| `RT_BADJUMP` ends the row instead of faulting the state | `runtime/guest.h` + `tools/cow/cowdiff.c` (hashed) | raise `COW_EX_NO_TRANSLATION`, which `run_side`'s filter already accepts (section 103) |
+| `samecrash` never emitted | `tools/cow/cowdiff.c` (hashed) | one line of printf of a value the harness already computes (section 109) |
+
+Re-classification recorded so nobody spends a session "building the state" for a row whose reference cannot
+return, and so the rise-ask line shrinks: **there is no rise work left in this class.**
+
+Candidates removed, tree clean, judge `bc154ee97832`, no orphan processes, nothing launched detached.
+No gold this stretch: **19,996 / 3,117,954 B / 99.274%**, gap 22,812 B.
