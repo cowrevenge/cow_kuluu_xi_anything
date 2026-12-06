@@ -12643,3 +12643,66 @@ divergence.
   theories here were produced by counting instead of reading, and each cost a grade.
 
 Unchanged: no unit, seed, ledger or hashed file modified; judge `bc154ee97832`.
+## 159. A real trace at last: our unit pops and pushes where the original never touches the stack - and fixing that does not move the row
+
+No gold (`gold 19998 (+0) 99.274% bytes moved: 0 B`). This is the measurement worklog 158 said was the next step:
+stop theorising, put a probe on the candidate unit and look. The probe found a genuine fidelity defect, and the
+defect is **not** the cause of the 305 B - which is worth recording as clearly as a win would be.
+
+**The instrument.** `build/patch_unit_1031de3a_toptrace.py` (new) inserts an env-gated `top_trace(g, tag)` at ten
+sites in the **candidate** unit (entry, both `fscale`/`fcomp` pairs, the `fstp` spill, before/after the callee call,
+and the exit pop and push):
+
+    static void top_trace(Guest* g, const char* where)
+    { if (getenv("COW_TOP_TRACE")) fprintf(stderr, "TOPT %-12s top=%u st0=%g\n", where, g->top & 7u, g->st[g->top & 7u]); }
+
+It is not hashed and it is inert: with the probe in, the row grades **identically** to as-lifted
+(`clean=975, fail st0`), so what it prints is the shipped behaviour, not probe-induced.
+
+Two instrument bugs caught while building it, both of which would have produced a fake "result": the anchors were
+written with the wrong indentation (the `fscale` lines are 4-space, not 8 - the tool refused rather than patching
+the wrong line), and the first version **never joined the modified line list back into the text**, so the helper
+was never written and the build died with `unresolved external symbol top_trace`. A link error is at least honest;
+if MSVC had inlined it, I would have read a trace that was not there.
+
+**What it shows on the failing state, reproduced exactly:**
+
+    COWDIFF TRACESTATE 84 x87 in top=0, A top=7 st0=-2.8823037617122758e+17 / B top=0 st0=-2.8823037617122758e+17
+
+and from our side, e.g.:
+
+    TOPT entry       top=0 st0=12336.2      <- a state that takes an EARLY exit (je -> L_1031de8f)
+    TOPT exit-pop    top=0 st0=12336.2
+    TOPT exit-push   top=1 st0=2459.53
+
+So our unit executes `g->top+1` then `fpush(g, x0)` on **every** return path. The reference's pop and push are the
+`fstp qword ptr [ebp-0x76]` at `1031df3b` and the `fld qword ptr [ebp-0x76]` at `1031df63`, which exist only on the
+path through `1031df09`; the four early exits (branches to `0x1031de8f` at `1031de41`/`de5d`/`de78`/`de81`) never
+touch the x87 stack. Net depth is the same, but the pair **writes `st[g->top] = x0`**, and on an early exit `x0` is whatever
+that C double held, not what the original left in the slot - in a row whose compared field is `st0`. (The four
+branches into `L_1031de8f` are at `1031de41`, `de5d`, `de78` and `de81` - two `je`, two `jne`.)
+
+**So I fixed it, and the row did not care.** `build/patch_unit_1031de3a_condpair.py` gates the pair on having
+passed the spill (`if (spilled) { pop; push; }`): **`clean=975` before, `clean=975` after, same `fail st0`.** The
+early-exit overwrite is a real fidelity defect worth telling the lifter about - it is exactly the class of thing
+that makes a unit "right on the states that ran" - but it is not this row's cause. It goes on the list, not into
+the unit: the tracked unit for this row is not booked, so there is nothing to break, and silently shipping a
+"fix" that changed no verdict would have been the easier, worse choice.
+
+**Where ask J stands now** - three theories dead, all replaced by observation:
+
+1. *a gold callee models the stack as locals* - dead, worklog 157 (the chain follows `cow_call.h`'s
+   `cow_ret_float`/`cow_take_float` convention).
+2. *rise drops `fldcw` so rounding uses a stale control word* - dead, worklog 157 (`rise.py:3250/3264/3354`).
+3. *the spill/reload is at the wrong place* - dead, worklog 158 (controlled A/B: `clean` 975 → 171).
+4. *the unconditional exit pair overwrites the compared slot* - **measured defect, no effect on this row** (this section).
+
+The open question is narrow and concrete: side A leaves that state with `top=7`, our side with `top=0`, and both
+sides run the **same** callee chain below the entry (worklog 158), so A's `+1` is the chain's net as A entered it -
+meaning the two sides entered the chain with different depths and came out differently. The probe already prints
+`before-call` and `after-call`; what it cannot do is tell me *which state* a TOPT line belongs to, so the next
+instrument is the same probe with the state number in the line. That is a content-only change and it is the last
+thing I would try before calling 305 B expensive.
+
+Cleanup: candidate unit, its seed, its scratch and `build/j87` removed, `git status` empty, `audit_touched` no
+divergence, judge `bc154ee97832`, no hashed file touched at any point.
