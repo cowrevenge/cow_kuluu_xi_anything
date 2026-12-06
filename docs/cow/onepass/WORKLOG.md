@@ -14611,3 +14611,83 @@ ask B/G), hand 975 / 6,213 B (ask H), and everything else on the ask sheet. Boar
 **gold 20011 / 3,118,205 B / 99.282%**, judge `bc154ee97832`, no hashed file touched, tree clean, no
 orphan processes. New instruments: `build/corpus.py`, `build/retptr_gate.py`,
 `build/patch_asks_J_O_P.py`, `build/patch_ask_C_evidence.py`.
+## 189. The parked giants measured: 819 sites and 45 callees, and the one row that is a single state from gold
+
+Six rows in the parked bucket had **never been through `rise`** and carry the largest numbers left in
+the tree: `101c4d80` 2,689 B, `10247960` 1,920 B, `102a2740` 414, `10281850` 388, `10321bf1` 306,
+`1032708c` 89 - 5,406 B between them, 24% of the whole remaining gap. `rise` lifted all six (it
+always lifts; whether the judge accepts is the question). `build/row_calls.py` then priced each one
+by reading it, before spending any wall time on it:
+
+| row | B | own sites | callees | verdict of the capped probe |
+|---|---|---|---|---|
+| 101c4d80 | 2,689 | **819** | **45** | `hang` - silent for 135 s alone |
+| 10247960 | 1,920 | 595 | 11 | (same class, not re-probed: see below) |
+| 102a2740 | 414 | 134 | 12 | `hang` in the park data; 12 callees |
+| 10281850 | 388 | 123 | 3 | `hang` in the park data |
+| 10321bf1 | 306 | 132 | 3 | **`clean=1999` of 2000, ONE mismatch** |
+| 1032708c | 89 | 27 | 6 (incl. `10317730`) | `no clean state`, afault=2000 |
+
+### why the giants are not mine to take
+
+A row is gold at `clean >= 100` **and complete coverage** (`judge2.tier`, and coverage is saved only
+for a clean state, cowdiff.c:3619). `101c4d80` has **819 instruction sites of its own** behind 45
+calls into other functions; `10247960` has 595 behind 11. That is not an evening of reading: it is
+the `aim`/`seek` station grinding state after state, which is **ask A** (the user starts the cycle -
+I will not launch anything detached on this desktop, and a safety notice is not approval), on top of
+**ask G** for the `hang` half: "run alone; silent for 135s (parked in a host call or a register-only
+loop - no in-process budget can reach it)". The back-edge checkpoint cannot save it
+(`recomp/x86c.py:267` emits `RT_SAFEPOINT`, and `rt_lock_contended` is 0 for the life of a judge row -
+worklog 177/G), so no state count reaches those rows until the budget is made reachable. I capped the
+probe at 300 states (`build/book_rise.py --states`) rather than burn 25 minutes a row on the full
+2005, and did not re-probe the other two `hang` rows at all - same class, same answer, and CPU I was
+told not to shove.
+
+`1032708c` is closed for a different reason: one of its six callees is **`10317730`**, the fragment
+that returns to the return-address slot the harness pins to 0 (ask P, worklog 188). A row cannot be
+clean on a path whose callee can never return, so those 89 B are ask P's, transitively.
+
+### 10321bf1 (306 B): the single most interesting FAIL line I have read
+
+    COWDIFF FAIL 10321bf1 1 mismatch(es), first at state 60 (memory)
+      @005c0010 00000002/00000000  x2 other store=missing A:1/00000002 B:0/00000000
+      clean=1999 afault=0 asym=0  in=eax:00000000,ecx:00000003,edx:b53b6e59,ebx:0099fffc,
+                                  esi:10c14ff8,edi:ffffffff,ebp:00cc3e64,esp:00cc37d0
+
+**1999 of 2000 states agree**, and one word differs: side A stored `2` at `0x005c0010` (a harness
+heap word) and side B stored nothing there. It reproduced identically three times (capped run, full
+run, and a 90-state run) at the same state 60 and the same address - so it is not random, and the
+`noisy` label on this park is misleading.
+
+What the entry does first is decide its own initialisation state:
+
+    10321bf3: mov eax, [0x109b29d4]        ; 0 = uninitialised, 1 or 2 = already decided
+    10321c0a: jne 0x10321c3f
+    10321c0c: call ebp                     ; ebp = [0x103292e4]  - an IAT slot
+    10321c14: mov dword ptr [0x109b29d4], 1
+    10321c20: call dword ptr [0x103292e0]  - another IAT slot
+    10321c30: mov dword ptr [0x109b29d4], 2
+
+The only store of the literal `2` in the whole body is the one to the global at `10321c30`, so the
+`2` that reached `0x5c0010` was carried there out of that global by a later `mov [..], eax` - i.e.
+side A took the "decided: 2" path and side B did not, which means the two IAT calls **answered
+differently for side B**. That is precisely the mechanism ask I names (a host stub's process-lifetime
+static, unchanged between sides because `k_cow_save`/`k_cow_restore` in `kobj.c` do not cover it -
+the `SetUnhandledExceptionFilter` case in worklog 176), and it is the first time I have been able to
+point at a byte instead of a category.
+
+I did **not** prove it, and the sheet says so. The import names behind `0x103292e0/0x103292e4` are
+not in any table I can read (the slots come from the real DLL's IAT; `--boot-log` prints names but
+needs `g_boot_digest`, which `cow_row_state._run` does not pass), and the discriminating test - run
+side B first - does not exist. What I can say is that a row with 1999 clean states, full agreement
+elsewhere, and one store missing is *not* a lift the model wrote badly, and 306 B of the parked
+bucket moves or stays on exactly that question. It also lands on **ask C**: the record says
+`blocks=0/0` for this row, and 0/0 on a table row is the reporting artifact of worklog 181, so even
+"was the rest of it covered" cannot be read out of the store.
+
+### the number that did not move
+
+**gold 20011 / 3,118,205 B / 99.282%**, judge `bc154ee97832`. Nothing hashed was touched, no candidate
+unit or seed was left on disk (`git status` empty, `precommit_check` clear), and no orphan processes.
+`build/book_rise.py` grew `--states N` (a hang row is not worth a 25-minute probe) and lost a
+positional-parsing bug where `--states 300` made `300` look like an entry name.
