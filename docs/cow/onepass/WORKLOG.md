@@ -11883,3 +11883,46 @@ verify C2 is written, measured and reverted.
 Everything untouched: unit and seed restored, `cow/seeds` swept of scratch siblings, `build/x575`
 removed, no orphan `lift_*`, `precommit_check` clear, `audit_touched` clean, `git status` empty,
 judge `bc154ee97832`.
+## 145. Why section 144 prints `eax=10b41132` next to a fault reading `0x0000000e`, and what `bad=` is allowed to mean
+
+Section 144 reports a line that looks self-contradictory: side A faulted reading `[0x0000000e]`, the
+last site it ran is `10057aca: mov ecx, dword ptr [eax]` - and the same line prints `A eax=10b41132`.
+Anyone reading it as "eax was not 0xe, so the attribution is wrong" would be misled. I checked the
+code rather than argue, and both halves are correct.
+
+The generated reference does not keep the guest registers in the `Guest` struct while it runs. From
+`runtime/guest.h:3`: *Generated code keeps registers and flags in C locals (see
+REGS_DECL/REGS_LOAD/REGS_STORE)*, and `recomp/x86c.py` shows the same - the register set is
+`R32 = ('eax','ecx','edx','ebx','esp','ebp','esi','edi')` and instructions are emitted as bare
+expressions like `edx = (uint32_t)((int32_t)eax >> 31);`. The struct is written back only at
+`REGS_STORE`, which sits at block exit and around calls (`x86c.py:276`, `:548`). So when a block
+faults partway through - here, on the load `mov ecx, [eax]` - the value in `g->eax` is whatever the
+previous `REGS_STORE` left, not the register the faulting instruction used. `run_side` copies the
+struct into the `Outcome` (`cowdiff.c:3055 o->eax = g->eax;`) after the handler has caught the
+exception, so `eax=` on that line is a **stale block-boundary value by construction**. The site list
+and the fault address are the trustworthy fields; the registers on a faulted side are only
+meaningful for a side that *finished* its blocks.
+
+The other half, which I had been using without stating it: `bad=` is a side-A-only field.
+`cow_mem_read` (`cowdiff.c:3296`) records the first read of an untracked page into `g_bad`, but it
+returns immediately unless `g_rec_reads`, and the state loop sets `g_rec_reads = g_stategen >= 2`
+before `run_side(g_side_a, ...)` and clears it at `cowdiff.c:3668` before side B runs. Same for
+`g_bad`/`g_bad_set` themselves, reset per state at `:3651-3652`. So `bad=0000000e` is what *the
+original* read on that state, from a page it never had committed - which is exactly what ask C2 needs
+as evidence: side A's own crash, not a value our side produced.
+
+Two rules to carry, both cheap and both capable of producing a false finding if ignored:
+
+1. Never read a faulted side's `esp/eax` from a `COWDIFF` line as the faulting instruction's
+   registers. Use the site list (side A) and `bad=`; a faulted side's registers are stale at the
+   last `REGS_STORE`.
+2. `bad=` belongs to side A. A `bad=` value cannot describe our lift's behaviour, so it cannot be
+   used to accuse the unit - and conversely, its absence says nothing about side B.
+
+The `100575a0` conclusion from section 144 is unchanged and now sits on fields that are documented as
+reliable: side A takes an access violation reading `0x0000000e` with zero calls, our side reads a
+live pointer at the same field and is cut off by the state budget, and the rule that would discard
+that state instead of ending the row is ask C2 in `ASK_SHEET.md`.
+
+Nothing else moved: `cowdiff.c` is reverted, unit and seed restored, `precommit_check` clear,
+`audit_touched` clean, `git status` empty, judge `bc154ee97832`.
