@@ -11926,3 +11926,71 @@ that state instead of ending the row is ask C2 in `ASK_SHEET.md`.
 
 Nothing else moved: `cowdiff.c` is reverted, unit and seed restored, `precommit_check` clear,
 `audit_touched` clean, `git status` empty, judge `bc154ee97832`.
+## 146. The parked bucket is 57% of what is left, 10,448 B of it is retry-eligible, and 0x1031de3a's `st0` is a stack DEPTH, not a value
+
+No gold (`gold 19996 (+0) 99.274% bytes moved: 0 B`). Three numbers and one new mechanism, all from reading.
+
+**1. The biggest bucket in the gap is `parked (no unit)`, not the rows I have been working.** `build/proven_c.py`
+counts 22,812 B left; `build/parked_rows.py` (new) joins the scoreboard's own bucket to the files: **40 rows /
+13,062 B**, every one of them with no unit on disk and no seed. The earlier "the no-unit pile is fully worked"
+line covered 20 rows / 11,381 B of a different slice, so it was true of what it counted and wrong as a total -
+recorded here so nobody quotes 11,381 again.
+
+**2. 11 of those 40 rows (10,448 B) are retry-eligible RIGHT NOW, and the cycle is what would notice.**
+`build/parked_reasons.py` (new) joins the bucket to `cow/conveyor/parked.tsv` and asks the tree's own gate
+`conveyor.park_holds()` - the same call the queue makes at `conveyor.py:782` and `:821` - rather than
+guessing from the reason text:
+
+    key the queue compares against: bc154ee97832/p5
+    29 rows /  2,614 B  HELD   (reason starts with `no clean state` / `noisy` - a prompt bump cannot re-open them)
+    11 rows / 10,448 B  retry-eligible  (parked under `bc154ee97832/p4`, and PROMPT_VERSION is p5)
+
+The 11: 101c4d80 2,689 B, 102480e0 2,110 B, 10247960 1,920 B, 100d8520 1,256 B, 102cc6d0 604 B, 102cea40 450 B,
+102a2740 414 B, 10281850 388 B, 1031de3a 305 B, 10307b3c 301 B, 10315136 11 B. That belongs to **ask A**: the
+line is stopped, and `nothing left to pick` is true only of the non-parked queue - there are 10,448 B of parks
+the p4 -> p5 prompt bump re-opened and that no process is alive to attempt. Being straight about the odds: most
+of the 11 are the `hang`/`timeout` family whose blocker is the harness (asks D/E/G), so a fresh reply cannot
+win them. The ones a reply CAN win are the two whose park reason is not a verdict about a unit at all -
+102cc6d0 (`badreply: the reply has no void cow_adapter_102cc6d0(Guest* g)`, a transport failure the file itself
+says was never ours to make, `conveyor.py:510-512`) and 1031de3a (`fail: callee-saved register`, below).
+
+**3. 0x1031de3a (305 B): the recipe now reaches `clean=185` and four states, and those four states are not a
+value disagreement.** `build/grab_nounit.py --keep-failures 1031de3a` gave a fresh rise unit (10,590 B) plus
+block states, graded into scratch only: `fail st0, 4 mismatch(es) of 400 states, clean=185` - not the parked
+`fail: callee-saved register`, and 185 clean states against a gold bar of 100. Then the state itself:
+
+    COWDIFF TRACESTATE 84 x87 in top=0, A top=7 st0=-2.8823037617122758e+17 / B top=0 st0=-2.8823037617122758e+17
+
+The two `st0` VALUES ARE IDENTICAL to the last digit. What differs is `top`: the original finishes the state
+with the x87 stack one deeper than our unit. So `reason=st0` on this row means *stack depth*, and no amount of
+x87 arithmetic work (the NaN class this session already declined) can touch it.
+
+**4. Why - and this is a new class, not a re-skin of the NaN one.** I read the reference rather than grade
+again. `f_1031de3a` in `generated/all/funcs_052.c` is itself balanced: it does `fstp qword ptr [ebp-0x76]`
+*before* `call 0x10324571` and `fld qword ptr [ebp-0x76]` after it, so it hands the callee a stack and takes
+the value back. The chain is 1031de3a -> 10324571 -> 1031fc0a -> 1031f6a5, and `build/x87_balance.py` (new)
+counts the stack ops per side:
+
+    1031de3a   ref push/pop=(5,5)  net=0   | unit (1,1) net=0    ok
+    10324571   ref push/pop=(1,1)  net=0   | unit (0,0) net=0    ok        (gold)
+    1031fc0a   ref push/pop=(21,17) net=4  | unit (0,0) net=0    MISMATCH  (gold)
+    1031f6a5   ref push/pop=(6,7)  net=-1  | unit (1,0) net=1    MISMATCH  (gold)
+
+`1031f6a5` is the tell. Its reference ends `1031f75e: fld qword ptr [ebp - 8]` / `pop esi` / `leave` / `ret` -
+it deliberately returns with a value ON the stack. Its gold unit contains no stack operation at all: `double
+d1; ... rdf64(...)` - the x87 stack modelled as C locals, which is self-consistent inside the callee and loses
+the push. Same for `1031fc0a`: no `fpush`/`fpop`/`X87_PUSH`/`X87_POP`/`g->top`/`g->st` anywhere in the file
+against 21 pushes and 17 pops in the reference, and its caller consumes one of those pushes with
+`1031fd75: fstp qword ptr [ebp - 0xc]`.
+
+So the mechanism is: **a gold callee that models the x87 stack as locals hands back a different stack DEPTH
+than the reference, and the residue is invisible in its own row and fatal in its callers'.** Both its own
+comparisons can pass (its row ends where its corpus ends), while every caller that inspects the depth sees a
+one-off. 1031de3a is the first row caught by it, and it says the row cannot be closed by editing its unit or
+its seed - the residue is upstream, in units that are already booked gold. That is a different risk class from
+everything else on the sheet, so it is now ask **J** in `ASK_SHEET.md`: either the lifter models the stack as
+a stack, or those specific gold callee units are edited - and either route re-grades every caller, which is
+supervised work, not something to do beside a live pass.
+
+Cleanup: the candidate unit and its seed were removed, `git status` empty, no scratch left behind, `cowdiff.c`
+untouched this turn, judge `bc154ee97832`.
