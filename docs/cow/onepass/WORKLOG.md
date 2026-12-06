@@ -10034,3 +10034,48 @@ already being produced and printed for the passing case today.
 Seed restored, nothing installed, tree clean, judge `bc154ee97832`, no orphan processes.
 
 No gold this stretch. **19,992 / 3,116,770 B / 99.236%**, gap 23,996 B.
+## 110. The `args` lever is a no-op, and it was never real: the numbers came from states a reader rejected
+
+Sections 108 and 109 reported that named-argument states moved `0x100575a0` (1,423 B) from
+`no-growth stop at 199 states / clean=33` to `budget expiry at ~702 states / clean=201, asym 1 -> 19`, and
+called the asymmetry "the thread to pull". It was not a thread. It was noise, and this closes it.
+
+`build/rawfail.py` still said `its pinned states do not parse`, so I rendered my states back through
+`cowdiff.load_seeds` and printed the strings that reach the exe:
+
+    --pin-mem @heap+0x2140=01000000&heap+0x2140&heap+0x2140&heap+0x214000000000000000000000000000000000
+
+**A `&token` is only valid as the ENTIRE `bytes` value** (`cowdiff.py`'s `load_seeds` docstring:
+`"bytes": "&heap+0x8000"` - the address of that region, four bytes). Concatenating it with raw hex in one
+string is unparseable, and a state that fails to parse is dropped whole. So every number in 108/109 that I
+attributed to my argument states came from the **corpus**, whose size moves whenever anything changes -
+which is exactly why "identical at 1, 2 and 12 states" should have warned me: real states would have
+differed.
+
+Fixed (`build/args_states.py` writes one pin per word now, and `@` is a **location** prefix in
+`--pin-mem @arena+0x1c=01`, never a value form - `--pin-reg eax=@heap+0x2000` is likewise rejected), the
+states parse, and the row is:
+
+    committed seed:  weak  blocks=280/429  clean=32  afault=165  asym=1   (no-growth stop, ~199 states)
+    +6 named args:   weak  blocks=280/429  clean=31  afault=169  asym=1   (no-growth stop)
+    rawfail:         COWDIFF PASS 100575a0 states=205 blocks=280/429 clean=32 afault=172 asym=1 samecrash=109
+
+**Naming the stack arguments changes nothing on this row.** `asym` stays 1. There is no divergence to pull,
+and `100575a0` remains what it always was: `weak 280/429` needing 149 more blocks *and* clean 32 -> 100 at
+the same time, with `cover_weak` making it worse rather than better (`pass 0: timeout, clean=14`) because
+pinned states become corpus parents and re-roll which children the search explores - the second time this
+session that trap has eaten a coverage push on this row.
+
+Two rules to carry, both bought with a wrong published conclusion:
+
+1. **A grade is only trustworthy for the states that actually reached the exe.** `load_seeds` returning 123
+   states proves the JSON parsed, not that the harness accepted them: the exe re-parses the rendered
+   `--pin-*` strings and drops states on its own. The check is `build/rawfail.py`'s
+   `its pinned states do not parse`, and it must be clean before any state-attributed number is written
+   down. `pinned=0` in the TABLE line is not that check (section 109).
+2. **The `stackarg_rows.py` population (12 rows / 9,930 B) is still real** - those rows do read
+   `[esp+0x10]`+ while seeds pin the args to `0,0,0,0` - but it is now a **list of places to look**, not a
+   demonstrated lever. `100575a0` is the first one tried and it did nothing.
+
+Seed restored to its committed text, nothing installed, tree clean, judge `bc154ee97832`, no orphan
+processes. No gold this stretch: **19,992 / 3,116,770 B / 99.236%**, gap 23,996 B.
