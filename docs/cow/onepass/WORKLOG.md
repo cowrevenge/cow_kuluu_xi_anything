@@ -14691,3 +14691,78 @@ bucket moves or stays on exactly that question. It also lands on **ask C**: the 
 unit or seed was left on disk (`git status` empty, `precommit_check` clear), and no orphan processes.
 `build/book_rise.py` grew `--states N` (a hang row is not worth a 25-minute probe) and lost a
 positional-parsing bug where `--states 300` made `300` look like an entry name.
+## 190. The last four parked rows probed and named: two need ask G, two are the FP-rounding and SEH-throw families
+
+Four parked rows were still un-probed this session. All four are now named, and none is mine to take.
+
+### 10306a9d (824 B) and 10109180 (30 B) - the `hang` family does not answer at 200 states either
+
+`build/grade_only.py` grew `--states N` for exactly this test. The standing belief was that the hang
+rows "answer at `--states 1` and hang by 1000", so 200 looked like a safe bounded probe of whether
+either could reach the 100-clean bar. It was not: **the capped run of both rows produced no output at
+all and hit my 600 s wall.** So the spin is not late in the state sequence - it is early, and no state
+count reaches it. That is ask G's claim restated by experiment rather than by reading the budget code
+(`cow_check_budget` is only reachable through `cow_mem_check` every 65536 memory touches, and a
+register-only loop never passes it - worklog 177).
+
+The probe cost is on the record too: killing the orphans, the filter
+
+    Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'grade_only|cowdiff|...' }
+
+matched **the `pwsh` running the query itself**, because its own command line contains the word
+`grade_only`. `Stop-Process` then killed my tool call (exit -1) after it had already killed the three
+real offenders (pids 14132 / 25252 / 35340). Whoever writes the next cleanup filter: constrain on
+`$_.Name` (`python.exe`, `lift_c000.exe`, `cl.exe`, `link.exe`) as well as the command line, and never
+let the query's own shell be a candidate. Re-verified after: no orphans, tree clean, and nothing was
+ever launched detached.
+
+### 102cea40 (450 B) - the best-looking profile in the bucket, and an x87 rounding wall behind it
+
+`build/row_calls.py` gave it the profile I had been hoping for: **129 own sites, ZERO callees, ends in
+`ret`.** Nothing can block its completion. It is also the largest parked row that was not a giant, so
+I spent a bounded probe and a read on it.
+
+The judge: `fail`, `why=memory`, 18 clean of 300 states, and one unmasked FAIL line that says what
+it is:
+
+    COWDIFF FAIL 102cea40 7 mismatch(es), first at state 8 (memory)
+      @10170acc 95fff5cd/8cfff5cd  x152 image  store=value A:3/ffffef95 B:3/fff5cd8c
+      in=eax:ffffffff,ecx:102537ae,edx:10101010,ebx:1015987c,esi:00000010,edi:1077f7a1,... args=101701af,...
+
+Both sides make three stores into the image; 152 words differ; the differing words are identical
+except for one byte at the top (`95` vs `8c`), and the two stored values are the same bytes shifted
+(`ffffef95` vs `fff5cd8c`). Then I read the body, and the answer was already there in the first 46
+instructions:
+
+    102cea50: fld dword ptr [eax + 0x228]      ; a bone/matrix transform
+    102cea5e: fsub st(1)
+    102cea7a: fstp dword ptr [eax + 0x228]
+    102ceabc: fmul dword ptr [ecx]             ; ... sixteen fld/fmul/fadd/fstp before the copy loop
+    102ceaf2: fld dword ptr [edx - 8] ; fmul dword ptr [edi] ; add esi,4 ; sub edi,4
+
+This is x87-dense and it *patches the image*. One byte per word, 152 words, both sides storing three
+times: a rounding/materialisation divergence between our unit's arithmetic and the harness's x87
+semantics - the family I have declined twice already (the NaN payload on `102cc6d0`, worklog 186, and
+the `fstsw`/st(0)-class asks J and O). Hand-authoring a 129-site FP transform to bit-exactness is not
+a state problem, and the odds it lands inside the same rounding class are high. Declined with the FAIL
+line attached rather than with a shrug.
+
+### 10315136 (11 B) - an SEH throw fragment
+
+`rise` lifted it, it has 3 sites and one callee, so it looked trivial. It is not:
+
+    10315136: mov esp, dword ptr [ebp - 0x18]      ; restores esp from the caller's frame
+    10315139: push dword ptr [ebp - 0x20]
+    1031513c: call 0x103158ff                      ; push 0; push 1; push [esp+c]; call 0x1031592e
+
+That is a throw/unwind stub whose callee walks into `0x1031592e`, and `afault=2000` confirmed it. Same
+family as the `10321xxx` fragments (worklog 187): the row does not return by design, so no clean state
+exists to cover it. Declined.
+
+### where that leaves the tree
+
+Every row in the parked bucket that is neither one of the two structural gates (ask P), a CRT/SEH
+callee wall, a register-only spin (ask G), or an FP-rounding wall (asks J/O) has been through `rise`
+and the judge this session. **gold 20011 / 3,118,205 B / 99.282%**, judge `bc154ee97832`, nothing
+hashed, tree clean, no orphans. Instruments changed this turn: `build/grade_only.py` takes
+`--states N`.
