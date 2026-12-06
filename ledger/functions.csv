@@ -94,7 +94,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x10003660,0x10003677,23,false,todo,,,,false,0,0,false,
 0x10003680,0x1000369e,30,false,todo,,,,false,2,7,false,
 0x100036a0,0x100036fb,91,false,todo,,,,false,1,6,false,
-0x10003700,0x10003709,9,false,failed,,,,false,0,0,false,no owner: 0 callers (tools/cow/callers_of.py) and 0 data references (tools/cow/refs_to.py); a 9-byte 	his setter that clears [ecx+4] and [ecx+8] and nobody reaches it - not a slot in any RTTI-bounded table
+0x10003700,0x10003709,9,false,todo,,,,false,0,0,false,"REACHABLE - do not re-file as no-owner: the tail of the live function 10003640 (add ecx,4; jmp 0x10003700 at 10003643) is the only edge, and callers_of.py counts calls only, so it reports 0 while owner_index.py reports owned (call/jmp from 0x10003643). 10003640 itself has a call site at 10003603 and a data reference at POL1 10A642AB. Unit grades gold 5/5 clean=100 under judge bc154ee97832."
 0x10003710,0x100037c8,184,false,todo,,,,false,4,22,false,
 0x100037d0,0x1000388e,190,false,todo,,,,false,2,1,false,
 0x10003890,0x10003b56,710,false,todo,,,,false,10,4,false,
@@ -5258,7 +5258,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x100c3cf0,0x100c3d4d,93,false,todo,,,,false,3,24,false,
 0x100c3d50,0x100c3dbd,109,false,todo,,,,false,4,24,false,
 0x100c3dc0,0x100c3dc6,6,false,dead,,,,false,0,0,false,"dead: no vtable slot, no call site, no data word. Checked by a full scan of generated/FFXiMain.unpacked.dll: every rel32 call/jmp target, every data word at any offset in .rdata/.data/.data1, every vtable slot, and every address an instruction carries as an immediate (mov [slot], imm32 / push / cmp). Nothing reaches it."
-0x100c3dd0,0x100c3dd6,6,false,failed,cow_100c3dd0,,,false,0,0,false,"gate: GATE FAIL 100c3dd0 names not in cow/names.csv: cow_addr_unk_10330684, COW_ADDR_UNK_10330684; GATE FAIL 100c3dd0 na | name reset to placeholder: old vtable model"
+0x100c3dd0,0x100c3dd6,6,false,todo,,,,false,0,0,false,"REACHABLE via a table slot, the same criterion the no-owner refusals use (they were refused for NOT being a slot in any table): refs_to.py finds the dword 100c3dd0 stored at .rdata 0x10330aa0 inside a run of code pointers (10082ae0, 10082ad0, 100aaf30, 0, 100c3dd0, 10001370, 1002c930, 1002c920, 10001380, 10001390, 100c4190, 10011920) and owner_index.py reports owned. Body: mov eax, 0x10330684 / ret - a getter handing out that .rdata block. Grades gold 3/3 clean=100 under judge bc154ee97832. Its old failed note claimed no vtable slot and a GATE FAIL on cow_addr_unk_10330684, since renamed to COW_ADDR_LIFT_10330684. WEAKER evidence than 10003700 (which has a disassembled jmp edge): if a reader shows this table is never dispatched, the row goes back to failed."
 0x100c3de0,0x100c3de6,6,false,dead,,,,false,0,0,false,"dead: no vtable slot, no call site, no data word. Checked by a full scan of generated/FFXiMain.unpacked.dll: every rel32 call/jmp target, every data word at any offset in .rdata/.data/.data1, every vtable slot, and every address an instruction carries as an immediate (mov [slot], imm32 / push / cmp). Nothing reaches it."
 0x100c3df0,0x100c3df6,6,false,done,cow_100c3df0,src/tables/cow_trivial.c,"COW_TRIV_GPTR value=0x10330690 pop=0; data reference(s) in .rdata at 0x103306a0 - entered through a table or struct slot, not a call",true,0,0,false,trivial table row (tools/cow/mktable.py)
 0x100c3e00,0x100c3e38,56,false,todo,,,,false,3,28,false,

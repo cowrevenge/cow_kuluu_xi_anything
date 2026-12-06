@@ -12269,3 +12269,60 @@ backed by the owner index, and (b) a real name for `0x10330684` before the gate 
    anyway).
 
 Nothing else changed: no unit, seed, ledger or judge file edited, `git status` empty, judge `bc154ee97832`.
+## 152. Booked 2 rows / 15 B by following reachability instead of the status column; and 4 more rows stay failed with both tools agreeing
+
+`gold 19998 (+2) 99.274% bytes moved: 15 B` - the first bytes booked in several turns, and they came from the
+retraction in section 151 rather than from new grinding. Two of the six `status=failed` rows were excluded on an
+unreachability claim that the tree's own ownership tools contradict. I verified each with a hard piece of evidence
+before touching the ledger, and left the other four alone.
+
+**0x10003700 (9 B) - reachable through an edge `callers_of.py` cannot see.** Its note said *"no owner: 0 callers
+(tools/cow/callers_of.py) and 0 data references (tools/cow/refs_to.py) ... nobody reaches it"*. Disassembling the
+owner index's claim directly:
+
+    container: 10003640  (8 B)
+      10003640: add ecx, 4
+      10003643: jmp 0x10003700        <== the edge
+
+and `10003640` is itself live: `callers_of.py 0x10003640` → **1 call site at 10003603**, plus a data reference at
+`POL1 @ 10A642AB`. So the row is reached by a **tail jump**, and `callers_of.py` reports 0 for it because it counts
+call sites, not jumps - while `owner_index.py`, which counts both, says `1 reference(s) - owned`. Two tools, two
+answers, and the disassembly settles it. Booked: `hand=False state=gold`, `blocks=5/5 clean=100`.
+
+**0x100c3dd0 (6 B) - a table slot, which is the very test its refusal cites.** Its note said *"no vtable slot
+(vtable_model) - read but not booked"*. `refs_to.py` finds the dword stored at `.rdata @ 0x10330aa0`, and
+`peek_bytes.py` shows what is around it:
+
+    0x10330a90: e0 2a 08 10 | d0 2a 08 10 | 30 af 0a 10 | 00 00 00 00 | **d0 3d 0c 10** | 70 13 00 10 | 30 c9 02 10
+                10082ae0      10082ad0      100aaf30      0              **100c3dd0**     10001370      1002c930
+                ... 1002c920, 10001380, 10001390, 100c4190, 10011920
+
+a run of code pointers with its address in the middle of it, and `owner_index.py` says owned. The no-owner
+refusals are refused precisely for *not* being *"a slot in any RTTI-bounded table"*, so being a slot is the
+tree's own accepted ownership test. Its body is `mov eax, 0x10330684 / ret` - a getter handing out that `.rdata`
+block, whose own first words (`1035d674, 794, 1032df68, 1035d660, 794, 10330684`-itself, `0`) read like a
+descriptor. The other half of its old note - `GATE FAIL ... names not in cow/names.csv: cow_addr_unk_10330684` -
+is already resolved: the unit now says `COW_ADDR_LIFT_10330684`. Grades `gold 3/3 clean=100`.
+
+I recorded in its note that this is **weaker** evidence than 10003700's: a jump I disassembled is proof, a table
+slot is an inference, and if a reader shows that table is never dispatched the row goes back to `failed`.
+
+**The four that stay failed - and both tools now agree on them.** Re-checked, not inherited:
+
+    100dc0a0 63 B | 100dc0e0 58 B | 102d9ec4 39 B | 100dc050 9 B
+    callers_of: 0   refs_to: 0   owner_index: 0 reference(s) - NO OWNER   (all four)
+
+169 B of bodies nothing in the image enters. Left exactly as they were.
+
+**Two tool facts worth keeping.**
+
+1. **`callers_of.py` counts call sites only.** A function reached solely by a tail `jmp` (or a jump table) looks
+   ownerless to it. `owner_index.py` counts call/jmp *and* data references and disagreed, correctly. Any
+   no-owner claim should be checked against `owner_index.py` before a row is refused - this one mis-filed 15 B
+   that was already gold.
+2. **`setstatus.py --status todo` wipes `name`, `file`, `oracle_refs` and `note`** (`setstatus.py:101-104`), so a
+   justification passed with `--note` in the same call is silently thrown away. The evidence note has to be a
+   **second** call with no `--status`. I hit this on both rows and fixed both.
+
+Files changed: `ledger/functions.csv` only (two rows' status + notes). No unit, seed, layout or hashed file
+touched; `precommit_check` clear; `audit_touched.py 10003700 100c3dd0` → *"no divergence"*; judge `bc154ee97832`.
