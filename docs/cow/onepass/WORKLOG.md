@@ -12943,3 +12943,41 @@ ships is your call, not a number I should move. It is ask **K** with the command
 
 Nothing hashed was touched, the judge is still `bc154ee97832`, `git status` shows only the two documents, and no
 process was launched.
+## 164. The duplicate-definition class is now closed: exactly five, and the sweep that proves it is one command
+
+`gold 19998 (+0) 99.274% bytes moved: 0 B`. Nothing to book, so this turn closed a class instead of chasing a
+row - `build/dupe_sweep.py`, one pass over the 21,434 `.c` files `cow_build` compiles.
+
+**Why it was worth doing.** Worklog 163 found five entries carrying two external `cow_adapter_<hex>` definitions
+and a real `LNK2005` (ask K). One symptom of that shape is rarely the only one, and every variant of "two
+artifacts claim one entry" is a different way for the scoreboard, the build, or the prover to describe an entry
+that is not the entry that ships. So I looked for the whole family, not the instance.
+
+**The result - five checks clean, one expected, one already known.**
+
+| check | finding |
+|---|---|
+| `cow_fn_<hex>` defined in two files | **0** |
+| entry with both a machine unit and a ledger-named human file | **5 - all of them are the ask K five**; none hides a quieter divergence |
+| an entry listed twice in `cow_trivial_rows.def` | **0** |
+| an entry in the .def that also has a `src/lifted` unit | 943 rows / 2,804 B - **by design**, this is ask L's tabled-shape class (the table wins at dispatch; `status.py:813-823` rules them compiler shapes) |
+| an entry with two `ledger/functions.csv` rows | **0** |
+
+So ask K is the whole of the duplicate-definition problem: five entries, 455 B, `build/remove_dup_adapters.py`
+ready and dry-run by default. There is no second one lurking.
+
+**The number the sweep added, which matters more than the class.** Check 6 counted **38 records on judge
+`bc154ee97832` whose `src` sha matches no file in the tree**. Most are parked rows (`100d8520` timeout,
+`101c4d80`/`10247960` hang, `1019fb10` fail) whose unit was dropped when they were parked - expected. But **named hand units are in it as
+well** - `100083b0`, `100dbe30`, `100dbf00`, `100dc040`, `100dc060`, `100dc080`, `100dc090`, `100dc150`,
+`100dc1f0`, `100dc210`, `101b3f70` all carry `tier=gold` with a `src` that matches nothing in the tree, and
+`build/verify_ask_H.py` had already shown `gold+sha=True` for **0 of the 32** named human units. (The two agree:
+a hand row has no `src/lifted` unit, so `state_of()` cannot reach its record either way - which is why
+`discounted_gold.py` prints `unit=False sha=None` beside exactly these entries.)
+
+That is the hard form of the ask L finding. The hand lane's stored `gold` is a verdict about a file that is not
+in the tree. Anyone reading ask H as "accept 975 already-proven rows" should read it instead as: accept the
+ledger's word, or re-grade the human files - not both.
+
+Nothing touched: no unit, seed, ledger, table, proof record or hashed file; `git status` clean before and after;
+judge `bc154ee97832`; no process launched, no build run.
