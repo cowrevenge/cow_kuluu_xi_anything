@@ -9537,3 +9537,78 @@ Two things make it safe to approve: no gold UNIT calls any of these imports (I s
 for `Sleep`/`WaitFor`/`GetMessage`/`MsgWait` and their IAT slots: **zero hits**), and both sides call the same
 one shim, so `WAIT_TIMEOUT`/`0`-for-`WM_QUIT` on both is the identical contract - only the host's wall time
 changes.
+## 102. The monster class read to the bottom: the ORIGINAL spins in its own retry loop on a fuzzed handle
+
+Four rows are ~6.3 KB of the remaining gap, and every prior theory about them was wrong. They were filed
+`hang` / `timeout`, which the prover describes as "parked in a host call or a register-only loop, no
+in-process budget can reach it". Section 101 blamed the host sleep. With the host wait clamped (0b1432e12)
+they still hung, so the sleep was not it either. This time I got the trace instead of another theory.
+
+`build/park_probe.py` runs the PROVER'S chunk exe (the one with the pinned states compiled in, so
+`pinned=` means something) with `COWDIFF_TRACE_STATE=N` and a raised `COWDIFF_ROW_CPU_SECS`. Raising the
+budget in the PROBE ONLY is what made this visible: the side-B budget-blow path (`cowdiff.c:3780-3795`)
+`break`s out of the state loop BEFORE the `btrace` print at `cowdiff.c:3917`, so a row that dies that way
+never says where it spun. With the budget lifted, state 99 of 0x100d8520 printed its last blocks:
+
+    100d855c: mov edx, dword ptr [esi + 0x46c]      ; a handle the fuzz left at garbage
+    100d8562: push -1                               ; INFINITE
+    100d8564: push edx
+    100d8565: call dword ptr [0x103291c8]
+    100d856b: test eax, eax
+    100d856d: jne 0x100d855c                        ; retry while it is not WAIT_OBJECT_0
+
+That is SIDE A - the original, the game's own code - looping until a Windows call returns 0. `build/slot_hint.py`
+reads the hint/name record straight out of the mapped image (`img.prog.image`, since pefile cannot map a
+mapped image): slot 0x103291c8 is **kernel32!WaitForSingleObject**, and `sh_WaitForSingleObject`
+(`runtime/portable/k32_io.c:685`) is one line: `RET(k_wait(&h, 1, 0, ARG(1)), 2)`. `k_wait`
+(`runtime/portable/kobj.c:341-346`) returns `K_WAIT_FAILED` for a handle it never handed out. `K_WAIT_FAILED`
+is never 0, so the game retries forever. Not a host sleep, not a register-only loop, not the lift: the
+harness answers a wait with a value that puts the ORIGINAL into an infinite loop, and every state that
+reaches it burns its share of the row and is thrown away.
+
+Measured, with the fix applied and then reverted (`build/patch_kobj_unknown_handle.py`, kept as the
+candidate): an unknown handle treated as already signalled takes 0x100d8520 from
+
+    tier=timeout  why=timeout       blocks=0/0 clean=0   states=0   afault=97
+
+to
+
+    tier=fail     why=no clean state blocks=0/0 clean=0   states=0   afault=2000
+
+which is the whole point and the whole limit. All 2,000 states now RUN - the spin is gone - and the row
+lands in the ordinary `no clean state` family, where the ask is a state in which the original completes.
+The other two monsters did not move (both still `hang`): 0x101c4d80's park is `Sleep` behind
+0x103290f8 (a loop of sleeps, which the 20 ms clamp makes slow rather than stuck), and 0x10247960 and
+0x102a2740 answer their own imports; 100d8520's own import set is a socket client - `WaitForSingleObject`,
+`WaitForMultipleObjects`, `ReleaseMutex`, `recv`, `send`, `select`, `socket`, `connect`, `shutdown`,
+`closesocket` - so its completion needs the wait AND the socket answers to agree.
+
+Why it is NOT landed: `kobj.c` is in `judge2.JUDGE_FILES`. The patch moved `judge_id()` from
+`bc154ee97832` to `0de4aade8329`, which makes every one of the ~21,000 stored verdicts "not of the current
+judge" until a supervised full re-grade. Turning a `hang` into a `no clean state` is necessary, not
+sufficient - it buys nothing on its own - so trading 21,000 verdicts for a state search is the user's call,
+not mine. Reverted the same hour; judge id re-verified as `bc154ee97832`.
+
+Also measured and rejected this stretch, so nobody re-tries them:
+
+- **The hoisted rep direction** (`build/patch_rise_hoist_step.py`): rise emits `rep stosd`/`rep movsb` as
+  `while (ecx) { wr32(edi, ...); edi += (g->df ? (uint32_t)-4 : 4u); ecx--; }`, re-reading `g->df` every
+  iteration. Hoisting it to one `uint32_t cow_step_N` before the loop compiles, passes `aim --selftest`
+  (exit 0, seven checks), and produces exactly the intended C - and changes NO verdict, because the bound
+  is the loop itself. `build/df_loop_rows.py`: three non-gold booked units contain such a loop at all
+  (102cc6d0, 102e84df, 10305638) and none is a hang/timeout row. Reverted; it moves the lifter stamp for
+  nothing.
+- **Coverage on the near-parity rows.** 0x1031b269 (silver, `clean=2445`, 13 blocks short) goes to
+  `fail st0` the moment ANY `--pin-entry` state is added - it is the x87 pin row on the ask list, not a
+  coverage row. 0x100e5fc0 (44 B, 8/12 blocks) does not move: `no startable block owns any unreached
+  site - the rest needs more startable blocks (a rise ask)`. Neither is seed-reachable; both had their
+  probe seeds removed.
+- **Auto-stubbing cannot save these rows.** For 100d8520, `judge2.stub_list()` and `pin_stub_list()` are
+  BOTH empty - a conveyor-owned unit is excluded from the row stub list by design
+  (`judge2.py`, the `COW_OWNER: conveyor` early return), so `g_row_stubs` is NULL and `auto_stubs_arm`
+  (`cowdiff.c:611`) never fires for any corpus state. `pin_import_list()` does know the row's imports
+  (`[(0x103291c8, 8), (0x103291c0, 16), ...]`), which is why answering them works in PINNED states and
+  does nothing about the corpus state that kills the row. Re-confirming the older trap: `body_index()`
+  takes NO arguments and its keys are the 8 hex digits as STRINGS.
+
+No gold this stretch. Scoreboard unchanged: **19,991 gold / 3,116,681 B / 99.233%**, gap 24,085 B.
