@@ -16021,3 +16021,36 @@ being graded without their seeds, which is a measurement-integrity problem bigge
 Reverted cleanly: the unit is back at `src/ui/cow_101b41f0_ime_conversion_bit0_not_bit8.c`, the seed is intact
 at 5 states, probe artifacts removed, `git status` empty. Board unchanged **20,981 / 3,123,370 B / 99.446%**,
 judge `bc154ee97832`, no hashed file touched, no record rewritten.
+## 208. Third hypothesis falsified: the state cap is not starving pinned states
+
+Worklog 207 left one open observation, phrased as a hypothesis and not a conclusion: every run reported
+`states=2000` under a `states<=2000` cap while `aim.py` asks for `'2005'`, which *looked* like the pinned states
+were being crowded out by the fuzz budget - and if true it would have been a measurement-integrity problem for
+**every seeded row in the tree**, not a story about one 104 B IME row.
+
+Tested directly. `lift_proof.py` takes `--states`, so the same row was re-graded with the cap raised above the
+fuzz budget:
+
+| run | states | clean | afault | blocks |
+|---|---:|---:|---:|---|
+| `--states` default | 2000 | 1275 | 725 | `36/41` |
+| `--states 2100` | **2100** | **1344** | **756** | `36/41` |
+
+**The hypothesis is false.** The state count does move with the cap, and `clean`/`afault` move with it, so
+states have always been running and were never starved. What does *not* move is `blocks=36/41` - the five
+closed-path sites at `101b4242..101b424c` stay unreached no matter how many states run.
+
+So `101b41f0` is not a seed-plumbing bug and not an `nargs` bug and not a chunk-cache bug. It is what the
+evidence says it is: **the closed path never produces a CLEAN state**, and since coverage is saved only on a
+clean state (`cowdiff.c:3619`), extra states cannot help. That leaves two live explanations and I have not
+earned either: the closed path faults identically on both sides (which would make it ask C/N territory -
+agreeing-but-unclean), or something about the release stub's stack discipline is wrong in a way the masked
+FAIL line will not show me. `build/try_101b41f0_closed.py` reproduces the experiment either way.
+
+Reverted and verified: unit back at `src/ui/cow_101b41f0_ime_conversion_bit0_not_bit8.c`, seed intact at 5
+states, probe artifacts removed, `git status` empty, 0 orphan graders. Board unchanged **20,981 / 3,123,370 B /
+99.446%**, judge `bc154ee97832`, no hashed file touched, no record rewritten.
+
+**Kept rule:** `--states` on `lift_proof.py` is the knob, and a `states=` count that tracks it proves states
+ran - the same class of check as `afault` moving by exactly the number of states I added (worklog 206). Both
+are cheap, and both have now saved me from publishing a wrong mechanism.
