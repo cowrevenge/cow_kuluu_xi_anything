@@ -13755,3 +13755,75 @@ once, instead of by coin-flip.
 Nothing else moved. Board still **gold 19999 / 3,118,044 B / 99.277%**, judge `bc154ee97832`, no hashed file
 touched, no proof record written (the two probes went to `build/hangcap.json`, since removed), no process left
 running, and the tree is clean.
+## 178. The duplicate-adapter class is now closed at its source, not just detected - and the guard that was already there was asking the wrong question
+
+Ask M (worklog 177) made the class *detectable* at build time. Detection is the wrong layer: the defect costs
+twenty minutes of somebody's build to discover in `link.exe`, and the fix belongs where the file is written.
+`lift.py --apply` now refuses (commit ee61162e7).
+
+**The guard that was already there was not the invariant.** The apply path checked
+`_conveyor_owned(os.path.join(ROOT, args.out_dir, "cow_%s.c" % entry))` - which opens the file *at that path*
+and looks for the marker `COW_OWNER: conveyor`. That answers "is the thing already here mine to protect?", and
+it is the right question for SYSTEM 2 (never replace a proven unit with a draft). It is not the question that
+matters here, and relift 278a7d059 is the proof: the five entries had **no `src/lifted/cow_<hex>.c` at all**,
+so the path test answered "nothing here, free to write" - while `src/net/cow_102d9502_plane_from_three_points.c`
+and its four siblings already defined `void cow_adapter_102d9502(Guest* g)`, the ledger's `file` column named
+the human file, and `runtime/cow/cow_wraps.c` registered it. The invariant is *exactly one translation unit
+defines the symbol*; two of them is LNK2005 for the entry and LNK1169 for the image, and
+`cow_build.sources_for` cannot see it because its only collision guard is on identical **basenames** and the two
+files are named differently.
+
+**So the lifter now asks the same question the cycle already asked.** `tools/cow/cycle.py:1479` had been
+guarded since 2026-12-04 with `MK.foreign_adapter_owners() | MK.table_minted_rows()` - the authority was
+already written, in `tools/cow/mktable.py`, with a docstring stating the invariant verbatim ("a second file
+minting the same adapter breaks the image link and steals the shipped file's verdict"). The apply path was a
+second door into the same room with no lock on it. Rather than re-implement the test, `lift.py` now imports
+`mktable` the way `lift_proof.py` imports `judge2` (`sys.path.insert(0, TOOLS)`) and calls the same functions -
+one authority, two doors, no drift.
+
+Four design points, because a guard is where a tool learns to lie:
+
+  * **Hoisted once.** `MK.foreign_adapter_owners()` walks every `.c` under `src/` and `layout/`; computing it
+    per unit on a 20,000-entry run would be the cost of the safety check being the slowest part of the build.
+  * **Fails closed.** If the ownership scan raises, the run stops with a `SystemExit` naming the incident and
+    the checker to run. A guard that cannot answer must not wave the write through: a false refusal costs a
+    rerun, a false pass costs a dead build.
+  * **Only the real `src/lifted`.** A `--out-dir build/scratch` run is an experiment, and the scratch machinery
+    (`COW_LIFT_SRC` plus `lift_proof.py`'s redirected layout) exists precisely so experiments can be measured
+    without being able to break the build. A guard that blocks measurement gets routed around, and then it is
+    not a guard.
+  * **Refusals are named, and a refused entry is not "lifted".** `stats["lifted"]` is the number the cycle
+    reports population growth with, so counting seven entries this run deliberately did not write would have
+    made the log claim a lift that link.exe would contradict - which is precisely how 278a7d059 read as a
+    success. They stay in `emitted` (the lifter *did* produce them) and are counted as `kept:owned_elsewhere`.
+    They are also removed from `written`, because that list feeds the syntax gate: compiling a file this run
+    chose not to create would book a phantom rejection against the entry.
+
+**Verified by doing the thing that caused the incident, on purpose.** `functions_all.jsonl` is on this box, so
+`--apply` was run over all 32 entries `foreign_adapter_owners()` reports:
+
+    REFUSED 7 unit(s): the adapter is already minted elsewhere, so writing them would break the
+    whole-image link (ask K deletes the other side first):
+      100083b0  another file already defines cow_adapter_100083b0 (cow_adapter_dupes.py names it; the
+                ledger `file` column and cow_wraps.c register it)
+      ... (100dbe30, 100dbf00, 100dc040, 100dc060, 100dc080, 100dc090)
+    candidates: 32   emitted: 11   lifted: 4   (9 bridge(s), 15 address macro(s))
+      kept:owned_elsewhere    7
+
+The arithmetic is the check: 11 emitted − 7 refused = 4 lifted, and the other 4 of the 11 were caught by the
+pre-existing `kept:conveyor_owned` guard (they are the ask-K duplicates that already have a conveyor-owned
+`src/lifted` file). Afterwards `git status --porcelain src/lifted` is empty and
+`cow_adapter_dupes.py --no-allow-list` still reports **5** duplicate entries, not 12 - the run created none.
+The control case ran too: `--out-dir build/scratch_guard --apply` on one of those same entries wrote its unit
+(3,121 bytes) with no refusal, so measurement is still free.
+
+**What this changes about ask K.** K was doing double duty: remove the five leftovers *and* stop the class
+coming back. Recurrence is now closed at the source (and detection is wired into `build_check.ps1` for any path
+that bypasses both), so what is left of K is the five stale copies themselves - a cleanup that **books 0 B**
+(their rows are `hand`, so `proven_c` excludes them either way) and whose only measured effect is that the next
+whole-image build links. It is still a content decision, because the side to delete is a file and three of the
+five human twins are now *proved* gold on their own bytes (worklog 173), which is the argument for deleting the
+machine copies rather than the human ones.
+
+Nothing else moved: no hashed file touched, judge still `bc154ee97832`, board still **gold 19999 / 3,118,044 B /
+99.277%**, no processes running, scratch removed.
