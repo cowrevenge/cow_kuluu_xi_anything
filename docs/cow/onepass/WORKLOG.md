@@ -10253,3 +10253,63 @@ exe whose pinned states were never compiled in. For each candidate conclusion, t
 function does the real pipeline call, and does my probe call *that* one?"
 
 No gold this stretch: **19,993 / 3,117,113 B / 99.247%**, gap 23,653 B.
+## 114. 0x1000d400's last site is the EFLAGS **ID bit** - and the harness throws bit 21 away on both sides
+
+Continuing the `pushfd` thread. The genuine rise lift of **0x1000d400 (504 B)** grades
+`silver 169/170 blocks, clean=1627, asym=0, grade=exact` - one site from gold, and I went for it instead of
+filing it. What it took, and what it turned out to be:
+
+1. `build/refuse_census.py` bucketed the no-unit pile as ~1 KB of refusals - **all of it was my probe**
+   (section 113), so there are no true refusals left.
+2. The unreached site is `0x1000d49d`, a `jmp` at the end of the `"AuthenticAMD"` branch. The owning block is
+   **not startable** (no `case 0x1000d460/80/93/9d/...` in `cow_entry_fix`), so it has to be reached by
+   execution.
+3. Adding `1000d400` to `cow/rise_string_blocks.json` (the mechanism that opens a block after a `rep`)
+   created 24 new startable-block states and **changed coverage not at all**. Reverted - and the file's own
+   comment is the reason to be careful with it: *"per entry because it is measured to fix 0x101bc100 and to
+   break 0x102e84df"*. Reverted, and note the trap I hit doing it: editing that JSON with a PowerShell
+   string replace left a **trailing comma** and made it invalid JSON; it is written with `json.load/dump`.
+4. `build/frame_bytes_seed.py` (new; now with `--token` for a pointer-valued pin and `--off2` to lay two
+   things in the **same** state - laying the vendor string and the `[ebp-8]` pointer in two *different*
+   states reached nothing, which is the mistake to avoid) put `"AuthenticAMD"` at `[ebp-0x28]` and a live
+   pointer at `[ebp-8]`. State runs, trace taken end to end - still 169/170.
+
+The trace said why. The state does not stall at the compare at all; it leaves at the top of the function:
+
+    1000d407  xor  edx, edx
+    1000d411  mov  byte ptr [ebp - 1], dl          ; the FUNCTION writes this, not the state
+    1000d414  pushfd
+    1000d415  pop  eax
+    1000d416  mov  ebx, eax
+    1000d418  xor  eax, 0x200000                   ; toggle EFLAGS bit 21 - the ID flag
+    1000d41d  push eax
+    1000d41e  popfd
+    1000d41f  pushfd
+    1000d420  pop  eax
+    1000d421  cmp  eax, ebx                        ; did bit 21 survive?
+    1000d423  je   0x1000d429                      ; "no CPUID" -> and 1000d42c exits at 1000d5f1
+
+That is the textbook **CPUID-availability probe**, and the harness fails it by construction: `popfd` restores
+only `cf,pf,af,zf,sf,df,of` - **bit 21 is discarded** - so the `xor` is invisible, `eax == ebx` always, the
+`je` is always taken, and the whole vendor-string/CPUID tail below it is unreachable **on every host**. My
+rise handlers reproduce the recompiler's word exactly (`recomp/x86c.py:461` and `:464`), so side A and side
+B lose the bit identically - which is why this reads `asym=0, grade=exact` rather than as a defect. The unit
+is faithful to a model that is incomplete.
+
+**What it is worth:** `2 non-gold rows use the pushfd/popfd ID-flag probe: 554 B` -
+
+    1000d400   504 B  weak     (this row: one site from gold, the site behind the ID probe)
+    102f5979    50 B  silver   (also on the cheap-coverage list)
+
+**The fix, if the user wants those 554 B:** a full 32-bit EFLAGS shadow that `popfd` stores and `pushfd`
+emits, with the seven modelled flags derived from it as today - so a `xor bit21; pushfd; pop eax` round trip
+observes the change on both sides. That is `recomp/x86c.py` (hashed) + a field in `runtime/guest.h` (hashed)
++ my rise handlers (unhashed) - so a supervised re-grade, same as the other hashed asks. It is a genuinely
+different ask from the sleep/budget ones: it does not change timing, it changes an answer the guest can
+observe.
+
+Reverted after measuring: the string-blocks opt-in entry, the unit and the seed (`git checkout`), so the
+ledger still describes the committed model stub for this row and the relift station will regenerate the
+genuine lift. Tree clean, judge `bc154ee97832`, no orphan processes.
+
+No gold this stretch: **19,993 / 3,117,113 B / 99.247%**, gap 23,653 B.
