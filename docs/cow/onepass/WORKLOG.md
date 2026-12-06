@@ -13309,3 +13309,45 @@ No gold moved, and none was expected: a trace books nothing by itself. Its value
 mystery. Housekeeping: the hashed file was only ever **read** (`git status` clean for `tools/cow/cowdiff.c` before
 and after, judge still `bc154ee97832`), the copies live in gitignored `build/askB/`, nothing was launched, and no
 unit, seed, ledger, table or proof record was touched.
+## 171. Three hashed asks are now compile-proved, so approving one is a rebuild decision and not a leap of faith
+
+`gold 19998 (+0) 99.274% bytes moved: 0 B`.
+
+Worklog 170 did for ask B what should have been done for every hashed ask from the start: stop describing the
+change and **prove it compiles** without touching the hashed file. This turn extends that to the other two
+candidates on the sheet. The principle is cheap and obvious - *a hashed patch that does not compile is a cold
+`build/all64` rebuild wasted, and a judge id burned for nothing* - yet until now only ask J had even had its
+anchors re-counted.
+
+**The instrument.** `build/cowdiff_candidate_check.py <module>` copies `cowdiff.c`, applies that module's `EDITS`
+to the copy, and runs `cl /Zs` (parse + semantic-check, no codegen) on **both** the control and the patched file
+under the repo's own `msvc_env('x64')`. `build/askJ_compile_check.py` does the same for the header, with the extra
+care that `fr()`/`fstsw_top()` are `static inline`, so the probe TU actually **calls** them and reads `g->swx` - a
+TU that never mentions them would compile the pristine header and the patched one identically and tell me nothing.
+
+| ask | candidate | control | patched |
+|---|---|---|---|
+| **B** 9,932 B | `build/patch_ask_B_trace.py` (side-B timeout trace) | exit 0 | **exit 0** |
+| **C2** 1,423 B | `build/patch_ask_C2_mirror.py` (the `:3798` mirror) | exit 0 | **exit 0** |
+| **J** 468 B | `build/patch_guest_fstsw_pe.py` (sticky PE in `guest.h`) | exit 0 | **exit 0** |
+
+**The C2 candidate is the interesting one, and it is deliberately toothless until measured.** Its whole point is a
+one-line observation I had never been able to act on: `:3797` does `g_state_abort = 0;`, which **destroys the only
+copy of the information the mirror needs**. So the patch reads it into `b_capped` on the line before. Two safety
+properties, both stated on the sheet:
+
+* it is gated on `COW_C2_MIRROR`, so **applying the patch changes no verdict** until someone sets the variable -
+  which turns "approve a judge-semantics edit" into "approve a judge-id move, and decide separately whether to
+  turn it on";
+* it fires only when `oa.faulted` too, so it can never convert a register mismatch into a pass.
+
+Measuring it afterwards is one command: `$env:COW_C2_MIRROR=1; python build/grade_only.py 100575a0`.
+
+**Ask J's blocker was never the C.** It was that nobody knew whether the header edit compiled, and a hashed header
+is the worst kind of file to discover that on after a rebuild. It now does, control included.
+
+**What did NOT change:** nothing was applied. `git status` is clean for `tools/cow/cowdiff.c` and
+`runtime/guest.h`, the judge is still `bc154ee97832`, and every probe wrote only inside gitignored `build/`. The
+three candidates sit there with dry-run defaults, `--apply` required, and a refused blind `--undo` - the rule
+worklog 162 paid for. What is left before any of them is gold is yours to spend: the judge id moving, and the
+cold rebuild of the 21,514 `build/all64` reference objects.
