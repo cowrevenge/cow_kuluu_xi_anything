@@ -15411,3 +15411,82 @@ the original stays: that is a duplicate `cow_adapter_<hex>`, which is the ask K 
   or walk comes back suspiciously empty (21,038 ledger rows must resolve; 900+ hand-gold rows must appear).
   The uniform-zero tell caught this whole story: "0 rows restorable" was right, but only because the
   instrument was made to say *why* it was zero.
+## 200. The dead-zone lane paid: 18 hand units / 1,737 B recovered, and what the remaining 9 rows are actually blocked on
+
+Followed through on worklog 199's finding. The 27 hand rows / 2,954 B that lived outside `src/lifted` are now
+**18 booked gold / 1,737 B**, and the 9 that remain each carry a named cause rather than a label.
+
+### The recipe, which was two problems and not one
+
+The obvious fix (move the unit where the toolchain looks) was necessary but not sufficient:
+
+1. **the path**, and
+2. **the chunk's link line**.
+
+`git mv` alone produced `error LNK2019: unresolved external symbol cow_call_vector3_from_table` on
+`102d8019` - that helper is defined in `layout/calls.c`, which the whole-image build gets because
+`cow_build.USER_DIRS = ('src', 'layout')`, but the *row-scoped* chunk does not compile. The repo already had
+the right hook: `COW_LIFT_EXTRA_SRCS` (lift_proof.py:107-118, 608-615) compiles and links extra `.c` files
+with the chunk, and `lift_proof.py` is **not** a hashed file, so nothing about the judge moved.
+
+    $env:COW_LIFT_EXTRA_SRCS='layout/calls.c'
+    python build/try_relocate.py 102d8019 --book
+
+`build/try_relocate.py` (new) does the whole lane for one row and refuses shortcuts: it finds the unit by
+content search (not by `src/lifted`, which is the blind spot), **controls** that the file actually names
+`cow_adapter_<entry>`/`f_<entry>`, prints whether the stored record is valid or stale for the bytes it is
+about to grade, `git mv`s, runs the duplicate-adapter guard, grades, and **reverts the move unless the judge
+returns gold**. Only on gold does it confirm x3, book through `lift_proof --rerun`, and move the ledger path
+with `setstatus.py --file` - the sanctioned editor, never a CSV edit. It grades through `Popen` and kills the
+whole tree with `taskkill /T` on timeout, because the `subprocess.run` grandchild leak cost me two probes in
+worklog 198.
+
+### Booked (18 rows / 1,737 B), each STABLE x3
+
+| cluster | rows | B |
+|---|---|---:|
+| geom (needed `layout/calls.c`) | `102d8161` 131/131, `102d7ef1` 90/90, `102da1d8` 86/86, `102e7f5a` 90/90, `102da2b2` 70/70, `102d8be9` | 1,332 |
+| net clock | `100dc150`, `100dbe50`, `100dc210`, `100dbe30`, `100dbf00`, `100dc060`, `100dc040`, `100dc080`, `100dc090` | 364 |
+| IME | `101b3f70` | 75 |
+| other | `100083b0`, `103165a8` (an SEH unwind helper - gold, while its sibling is not) | 56 |
+
+Board: **20,963 → 20,981 functions / 3,121,633 → 3,123,370 B / 99.446%**, judge `bc154ee97832` unchanged,
+**no hashed file touched**. The `hand` bucket fell 27 rows / 2,954 B → 9 rows / 1,217 B. Nothing was credited
+for merely having a file: six rows went through the identical move and came back not-gold, and the probe
+reverted them automatically.
+
+### The remaining 9 rows / 1,217 B, with the cause of each
+
+Read, not ground - each one already has a documented argument or a measured verdict:
+
+* **`100dbf20` 175 B - `silver 61/64`, and the 3 missing sites are provably dead.** Its own header (lines
+  65-68) argues it: `0x100dbf71 mov ecx,esi`, its `jmp` at `0x100dbf73` and `0x100dbf83 mov ecx,eax` sit
+  below the `0x100dbf57 jle` that admits only gaps above `COW_NET_CLOCK_DRIFT_MAX` (= 20), and both values
+  they could load are capped at ±20, so no comparison above them can ever ask for them. A seed exists and
+  covers the interesting states (backwards tick, gap at/under the limit, drift capped each way). This is
+  **ask N's `dead_sites` gap exactly**: reachability over the disassembly cannot know a value-range
+  argument, so a row agrees with the original everywhere and stays barred at 61/64.
+* **`102d8019` 328 B and `102d7c47` 258 B - `fail: memory`**, 5 and 10 mismatches with `clean=572`/`637`,
+  the latter showing an `arena store=value` disagreement. That is **ask I**'s shape (a process/global value
+  not snapshotted between the sides), not a lift or a state problem.
+* **`101b41f0` 104, `101b40d0` 98, `101b4140` 82, `101b41a0` 66 (350 B) - the four IME silvers, gated on
+  `imm32` imports.** `101b4140` for instance reaches `ImmGetContext`, `ImmGetOpenStatus`,
+  `ImmGetConversionStatus` and `ImmReleaseContext`; its branches turn on `status & 0xff` and on the
+  conversion flags those imports hand back. Reaching the last 4-9 blocks needs a *named* answer from an
+  import, and `--pin-answer` fires only for `g_pinned_imports[]` (cowdiff.c:441 - `timeGetTime`,
+  `GetTickCount`, `time`, `clock`, `rand`). This is the same wall that ended the `101c2ef9` campaign
+  (worklog 196, `FindNextFile`, 209 B), now with a measured population: **5 rows / 559 B**. New **ask Q**.
+* **`103162e8` 79 B - `fail: no clean state`, `afault=2003`**: the SEH-throw/unwinder family, closed as
+  hand-work in worklogs 186-193.
+* **`100dc1f0` 27 B - `fail: out-of-region write`** with `clean=1275`: one state writes where the harness
+  will not let it, a different shape from the four silvers.
+
+### Ask Q, stated once, with its size
+
+Extend the `g_pinned_imports[]` allowlist (cowdiff.c:441, **hashed** - judge id moves, ~21k re-prove) to
+admit the handful of named imports whose answer decides a branch in an otherwise-agreeing row: the `imm32`
+quartet above, and `kernel32!FindNextFile`. Measured population **5 rows / 559 B**. The soundness objection
+the header makes is real and belongs with the decision: the point of the allowlist is that *only the shape*
+of the answer is fixed and "a PASS never quietly depends on a pinned import", so widening it should come
+with the same disclosure a seed already carries (the record would show which import was answered). I have
+not tested it, and it is not mine to make.
