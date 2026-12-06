@@ -9678,3 +9678,67 @@ different harness decisions, all of them in hashed files, none of them a lift de
 harness does with a fault, not about what the lift says.
 
 No gold this stretch. Scoreboard unchanged: **19,991 gold / 3,116,681 B / 99.233%**, gap 24,085 B.
+## 104. A parser row built a completing state - and the seed schema ate it silently
+
+The `rise refuses` pile in the ask list is **stale**: 0x10128507 (285 B), 0x101c2ef9 (209 B) and
+0x1031de3a (305 B) all lift now (`lifted 1 of 1` for each) - the tail-call adapter fix and FACT_DROP
+changed what rise can do since that list was written. None has a unit and none is `hand`, so they went
+straight through the winning recipe:
+
+    10128507   285 B   fail   no clean state   0/0   clean=0
+    101c2ef9   209 B   fail   no clean state   0/0   clean=0
+    1031de3a   305 B   fail   st0              0/0   clean=19     (the x87 pin ask, again)
+
+0x10128507 was worth reading instead of filing, because `COWDIFF_TRACE_STATE` said why all 2,312 states
+fault. It is a **bytecode/parser loop**, and both of its inputs come from places the fuzz owns:
+
+    10128507  push ebx / push esi / push edi
+    1012850a  lea  ecx, [eax-1]                      ; eax = a count
+    1012851b  jbe  0x1012860c                        ; count <= 1 -> exit clean
+    10128521  mov  esi, [esp+0x14]                   ; THE STRING POINTER, out of a stack slot
+    10128525  mov  al, [esi] / test al,al / je exit  ; a NUL terminates the loop
+    1012853e  movsx eax, byte ptr [esi+1] / add eax,5 / cmp eax,0x3d / ja default
+    1012854c  mov  dl, [eax+0x1012863c]              ; a map sitting right after the jump table
+    10128552  jmp  dword ptr [edx*4 + 0x10128624]    ; FATAL: the fuzz put a heap value there
+    ...
+    1012860c  mov eax,[esp+0x20] / test eax,eax / je 10128617 / mov byte ptr [eax],0
+    10128617  mov eax,edi / pop edi / pop esi / mov [ebp],0 / pop ebx / pop ebp / ret
+
+`build/switch_values.py` reads the map and the jump table out of the image and answers the question a fuzz
+cannot: **which byte at [esi+1] selects a real case** - 49,50,51,55 -> 0x10128559; 52,53,54 -> 0x10128561;
+56 -> 0x10128569; 0..48 -> the default. They are the ASCII digits '1'..'8', so the function tokenises a
+digit string, and the loop's only exit condition is a NUL byte one past the token. That is a state, not a
+harness ask: `build/token_seed.py` pins `eax` to the count, lays `31 31 00` in the heap, and puts the
+heap address into the argument window the `mov esi,[esp+0x14]` reads.
+
+**And the trace showed the original running the whole function**: `10128612 je / 10128614 mov byte ptr
+[eax],0 / 10128617 mov eax,edi / 10128619 pop edi / 1012861a pop esi / 1012861b mov word ptr [ebp],0`.
+That is the row completing - the shape is right, and 285 B is a stack-slot offset away. It is left
+unbooked because the last inch is seed-schema archaeology, and the cost per row here is no longer honest
+against 24,085 B of gap.
+
+Three schema facts that cost probes, all of them SILENT failures (the row just reports `pinned=0` and you
+grade the corpus and learn nothing):
+
+- **A seed file is `{"comment": ..., "states": [...]}`, never a bare list.** A list gives
+  `tier=error why=build_exception detail="'list' object has no attribute 'get'"`.
+- **A pointer-valued memory pin is `"bytes": "&heap+0x8000"`** - the address of that region, four bytes
+  (cowdiff.py's own load_seeds docstring). `@heap+0x40` is the *args* form; in `bytes` it makes the whole
+  state file unparseable: `COWDIFF FAIL <e> its pinned states do not parse`, `pinned=0`, and the grade
+  that follows is the corpus alone.
+- **One token per pin.** Repeating `'&heap+0x40'` six times in one `bytes` value to cover a slot window
+  drops the states again; emit one `mem` pin per word offset.
+
+The register-side of the recipe is confirmed working (state reaches `entry` and executes in order under
+`COWDIFF_TRACE_STATE`); what is unresolved is which frame offset the harness's `sp0` leaves under
+`[esp+0x14]` after the three pushes - `frame+0x1008` was read but did not carry the pointer, and
+`frame+0x1000` must stay 0 because that is what the final `ret` pops to come back to us. The next person
+who wants this row should dump the state's stack (the trace already prints `guest stack:`) rather than
+guess offsets: the answer is in the first eight words.
+
+Also re-measured, so it stays closed: the `g->df` hoist into `cow_step_N` compiles and passes
+`aim --selftest`, and `build/df_loop_rows.py` says only three non-gold booked units have such a loop at
+all (102cc6d0, 102e84df, 10305638) and **none of them is a hang/timeout row** - so it moves the lifter
+stamp for nothing, and is not in the tree.
+
+No gold this stretch. Scoreboard unchanged: **19,991 gold / 3,116,681 B / 99.233%**, gap 24,085 B.
