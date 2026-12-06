@@ -10604,3 +10604,55 @@ panel still reads `NOTHING RUNNING | 0 provers | LINE STOPPED: nothing left to p
 
 Tree clean, nothing installed, judge `bc154ee97832`, no orphan processes.
 Scoreboard unchanged: **19,996 gold / 3,117,954 B / 99.274%**, gap 22,812 B.
+## 121. The largest row's park, found by walking instead of trusting a docstring
+
+`0x101c4d80` is **2,689 B** - the biggest unbooked non-hand row in the tree. Everything I had "known" about it
+came from a docstring in `build/import_stubs.py` written earlier: *"a wait, on a host shim, with a timeout the
+harness's clocks do not advance"*, with `Sleep` at IAT slot `0x103290f8`. I had never traced it myself. This
+time I read it.
+
+**The unit has no loop and no Sleep.** It is a straight-line run of 42 `cow_thiscall`s into image functions,
+so the park is below a callee. And every one of those callees is answerable:
+
+    42 distinct thiscall targets
+    resolvable pop: 42    unresolvable: 0
+    pin_stub_list: 45     stub_list: 0        <- 0 because the unit is conveyor-owned, so auto-stubbing is off
+
+`stub_list == 0` is the whole story: **pinned** states get their callees answered (45 of them), but **corpus**
+states run the callees for real - and a corpus state is what parks, which is why the row reports `hang` with
+no state output at all (no budget checkpoint can fire once the thread is in a host call after `gt_unlock()`).
+
+`build/callee_imports.py` (new) walks each callee through its own calls, bounded and cycle-safe, and names the
+imports below them:
+
+    imports reachable from this row's callees (what can park a corpus state):
+      kernel32.dll!WaitForSingleObject        reached from 3 callee(s)  pop=8
+      kernel32.dll!EnterCriticalSection       reached from 3 callee(s)  pop=4
+      kernel32.dll!LeaveCriticalSection       reached from 3 callee(s)  pop=4
+      kernel32.dll!ReleaseSemaphore           reached from 3 callee(s)  pop=12
+      kernel32.dll!WriteFile                  reached from 3 callee(s)  pop=20
+      kernel32.dll!WideCharToMultiByte / GetLastError / HeapAlloc / HeapFree / InterlockedIncrement ...
+           via  101c4590, 101c4740, 101c4af0
+
+**So it is not `Sleep` at all - it is the same `k_wait`-on-a-fuzzed-handle path I measured for `0x100d8520`**
+(section 102: `while (WaitForSingleObject(h, INFINITE) != 0)` because `k_wait` answers a handle it never
+handed out with `K_WAIT_FAILED`, never 0). That changes the size of the ask. Section 119's table priced the
+unknown-handle fix at one row; what this walk shows is that it is the gate on **the two largest rows in the
+gap** - `101c4d80` (2,689 B) and `10247960` (1,920 B), the latter already traced to `#DE`-via-`rt_fatal` - and
+that `101c4d80`'s callees are **fully stubbable**, so once the wait returns, there is no second blocker behind
+it. The patch is `build/patch_kobj_unknown_handle.py`, still unlanded: `kobj.c` is in `JUDGE_FILES`, so it
+carries the supervised re-grade with it.
+
+**And a probe bug of my own, again.** Trying to trace this row I "fixed" `park_probe.py` to append
+`cowdiff.load_seeds()` pins to the command line the way `cowdiff.py`'s main does - and got
+`FileNotFoundError: [WinError 206] The filename or extension is too long`. The prover's chunk exe does **not**
+read the seed at all: `lift_proof` renders the pinned states into the chunk source, and for this row that is
+
+    static const char* const cow_pins_101c4d80[121380] = { "--pin-args", "0,0,0,0", ...
+
+121,380 strings. Passing them again is both redundant and fatal. Reverted: the way to confirm pins are in a
+chunk is to grep `build/lift/lift_target_*.c` for `cow_pins_<entry>[` and read the array size - never the
+command line. (Fourth instance of the probe-vs-pipeline error this session; the rule keeps earning its keep.)
+
+Candidate removed, tree clean, judge `bc154ee97832`, no orphan processes. No gold this stretch:
+**19,996 / 3,117,954 B / 99.274%**, gap 22,812 B.
