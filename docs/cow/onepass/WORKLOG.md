@@ -11770,3 +11770,54 @@ is baked into those 21,514 objects from 2026-12-04, so no chunk rebuild can pick
 `gthread.c` is back (`git status` clean), `judge_id` re-verified `bc154ee97832`, `precommit_check` clear, no
 orphan `lift_*`. The candidate script stays in `build/` because once `RT_SAFEPOINT` is fixed it is the other
 half of the change, already written and already known to compile.
+## 143. The timeout instrument works, and it says 0x100575a0 is not slow - our lift fails to fault where the original faults
+
+No gold (`gold 19996 (+0) 99.274%`). This turn built the missing instrument as a **temporary** change to a
+hashed file, used it, and reverted it - which is the only way to look at these rows without asking for a
+permanent hashed change first. What it saw changes the diagnosis of the whole `timeout` family.
+
+**The instrument.** `build/patch_cowdiff_btrace.py` puts an env-gated print (`COWDIFF_TRACE_TIMEOUT=1`) on the
+side-B timeout path - `cowdiff.c:3780-3795`, the place that sets `r.why="timeout"`, counts a mismatch and
+`break`s out of the state loop *before* the `COWDIFF CALLS` dump at :4102 and the `btrace` print at :3917. It
+prints only values already in scope: state number, both sides' call counts and per-call records, both esp/eax,
+both `faulted` codes, and `a_capped`. Applied (judge id moved, as expected for a `JUDGE_FILES` edit), measured,
+**reverted, judge re-verified `bc154ee97832`**.
+
+**What it said about 0x100575a0 (1,423 B), the state that has blocked this row all session:**
+
+    COWDIFF TIMEOUT 100575a0 state 767: A made 0 calls, B made 0 (recorded 0/0)
+      A esp=00cc37d0 eax=10b41132 fault=c0000005      <-- the ORIGINAL took an access violation
+      B esp=00cc37a4 eax=009906ec fault=e000000e      <-- OUR side was cut off by the state budget
+      a_capped=0
+
+Read that carefully, because it is not what `why=timeout` claims. The comment on this path says *"the row ran out
+of time inside OUR side, on a state **the original finished** … that is the lift being slower (or stuck) where
+the original is not"*. But the original did not finish anything: **it raised `0xC0000005` without making a
+single call**, while our side made no calls either and kept executing until `COW_EX_STATE_BUDGET` (`0xE000000E`)
+cut it off. A fault is being counted as "finished", and the row is then booked `timeout` for a *speed* problem
+it does not have. The real divergence is: **the original crashes at that input and our lift does not crash
+there** - they parted company before the first call.
+
+**Two things that follow.**
+
+1. **The per-state budget does work** - it fired here (`fault=e000000e`). So worklog 142's `RT_SAFEPOINT` gate
+   is specifically about loops that touch **no memory**; this row's states do touch memory and do get capped.
+   The two findings are complementary, not the same bug, and they should not be sold as one ask.
+2. **There is already a symmetry rule for the neighbouring case** - `cowdiff.c:3798`:
+
+       if (a_capped && ob.faulted)
+           ob.faulted = oa.faulted;    /* both cut short by the same cap: the same outcome */
+
+   The mirror of our case is missing: **A faulted with zero calls while B was cut short by the cap**. By the
+   file's own stated rule - *"Nothing is proven by a state that was cut short: neither rule ever adds a clean
+   state"*, and a side-A fault already "is a state the original did not complete, exactly like a fault: it is
+   counted as afault and proves nothing" - that state proves nothing either, and should end the state rather
+   than end the row. That is one more line in the same family as asks **B/C**, and it is what stands between
+   this row and being graded on the **183 clean states it already produces**.
+
+So the ask is now sharper than "print more": for `100575a0` (1,423 B) and the `timeout` family, the missing rule
+is *A-faulted-and-B-capped ⇒ discard the state, keep grading*, plus the trace to see it. Both are `cowdiff.c`,
+both are yours to approve, and the instrument to verify either is written, measured and reverted.
+
+Everything else untouched: cowdiff.c reverted, unit and seed restored, `precommit_check` clear, tree clean, no
+orphan `lift_*`.
