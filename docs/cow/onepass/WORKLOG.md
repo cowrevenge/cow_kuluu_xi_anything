@@ -12581,3 +12581,65 @@ section exists to record.
 
 Files: `docs/cow/onepass/ASK_SHEET.md` (ask J rewritten) and this section. `build/j87` scratch removed, no tracked
 unit touched, `git status` clean apart from the two documents, judge `bc154ee97832`.
+## 158. Structural fact: side B's callees run the RECOMPILED ORIGINAL, so no callee unit can ever explain a caller's mismatch - and the next ask-J theory died on a controlled A/B
+
+No gold (`gold 19998 (+0) 99.274% bytes moved: 0 B`). One durable fact and one clean falsification, both in the
+pursuit of the same 305 B.
+
+**The fact, from the generated bridges.** Chasing `0x1031de3a`'s x87 depth I followed how our unit calls anything:
+`layout/cow_call.h:60` routes every `cow_cdecl/cow_thiscall/cow_thiscall_cdecl` through `cow_bridge_indirect`, and
+the generated `lifted_bridges.c` says what that runs:
+
+```
+/* One indirect call, spelled the way every indirect call in the image is spelled by the recompiler's own
+   translation: ... and hand the pointer to rt_call_indirect - the same helper side A's body calls. */
+CowU32 cow_bridge_indirect(...)  { ...; rt_call_indirect(g, target); ... }
+
+extern void f_10001070(Guest* g);
+CowU32 cow_bridge_10001070(...)  { ...; f_10001070(g); ... }      /* per-call-site bridge */
+```
+
+`f_<hex>` is **the recompiled original** - the same function side A executes. So on side B, only the *entry under
+proof* is our C; every callee below it runs the reference translation. Consequences worth writing down:
+
+1. **No callee unit can explain a caller's mismatch - callee units are not in the call path.** That kills the last
+   surviving shape of the retracted ask-J theory (worklog 157 removed the accusation; this removes the mechanism
+   that made it thinkable) and it should have been the first thing I read.
+2. It also means `x87_balance.py`-style comparisons between a callee's reference and its `src/lifted` file are
+   doubly irrelevant: they compare code that is not even used when that function is called from another row.
+3. And it localises `0x1031de3a`'s `A top=7 / B top=0` (identical `st0`) to **one place: the entry's own unit.**
+
+**The theory that followed, and how it died.** The reference spills across the call
+
+    1031df3b: fstp qword ptr [ebp-0x76]   ->  wrf64(A, X87_POP());
+            REGS_STORE; X87_STORE; f_10324571(g); REGS_LOAD; X87_LOAD;
+    1031df63: fld  qword ptr [ebp-0x76]   ->  X87_PUSH(rdf64(A));
+
+while rise keeps the value in a C double over the call (`wrf64(in_ebp-0x76u, x0)` / `x0 = rdf64(...)`) and does
+one `g->top+1` pop plus one `fpush` at the **exit**. Same net at `ret`; different stack handed *into* the call -
+and the chain below contains an unbalanced consumer (`0x1031fc0a`: `fstp qword ptr [ebp-0xc]` eating what
+`0x1031f6a5` leaves). That reads like a textbook mod-8 depth bug, so I patched a **candidate** unit (untracked,
+never booked; no gold unit touched) to pop at the `fstp` and push at the `fld`, and graded it against the **same
+96-state bare seed**:
+
+    as-lifted unit  : tier=fail why=st0  clean=975   afault=1117
+    spill/reload fix: tier=fail why=st0  clean=171   afault=301    (10 mismatches, first at state 12)
+
+**Worse on every axis.** 975 clean states collapsed to 171 and the mismatch count went up. The theory is falsified
+- the as-lifted placement is right and the reference's `X87_STORE/LOAD` around the call already does what I thought
+was missing. Patch reverted, candidate unit, seed and scratch removed, `git status` empty, `audit_touched` no
+divergence.
+
+**Two things worth keeping.**
+
+- **A controlled A/B is the only honest way to judge a candidate edit.** These are the same two lines of output I
+  would have compared *without* the fixed seed - and earlier in this session the same row's `clean` was quoted as
+  185, 975 and 33 depending on which seed and state count was in the file at the time. Fix the seed, then change
+  one thing.
+- Ask J now has **three dead explanations** (callee models the stack as locals - worklog 157; rise drops `fldcw` -
+  worklog 157; spill/reload placement - this one) and the field is narrowed to the entry unit's own x87 modelling,
+  305 B, 4 states of 400. The next step in that direction is a per-op `top` trace inside the candidate unit
+  (`cow_spin_probe.py` pattern, no hashed file). I am not going to spend another blind guess on it: two of my three
+  theories here were produced by counting instead of reading, and each cost a grade.
+
+Unchanged: no unit, seed, ledger or hashed file modified; judge `bc154ee97832`.

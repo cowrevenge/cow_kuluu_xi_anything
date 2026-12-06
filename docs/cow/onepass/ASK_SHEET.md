@@ -82,6 +82,12 @@ effort. Each one lists the exact change, what it books, the evidence, and the ri
   that cost 15 B in the `failed` class (worklog 152), and 20 of the 388 re-checked through `owner_index.py` came
   back NO OWNER, 20/20. Counting them is worth **0.0003 pp**; putting all 701 back in the population makes the
   number *drop* to 99.2238%. Do not mine this again (worklog 153).
+- **Callee units are not in the call path, so they can never explain a caller's mismatch.** Every call in a unit
+  goes `layout/cow_call.h:60` -> the generated `lifted_bridges.c`, whose per-site bridge calls **`f_<hex>(g)` - the
+  recompiled original** - and `cow_bridge_indirect` calls `rt_call_indirect`, *"the same helper side A's body
+  calls"*. Only the entry under proof is our C. So any theory of the form "a gold callee unit is modelled wrong
+  and breaks its callers" is dead on arrival, and comparing a callee's reference to its `src/lifted` file measures
+  code that is not used when that function is called from another row (worklog 158).
 - **A held `no clean state` row has now been tested against a laid world, and it stays held.** 10128507 (285 B)
   with `--states 0` and 321 seeded states gives `clean=0 afault=321` - every laid state ran and the *original*
   faulted on all of them, frame and callee-saved registers pinned, and again with the incoming argument register
