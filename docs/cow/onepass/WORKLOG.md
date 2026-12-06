@@ -13257,3 +13257,55 @@ break, and I will not test a build-path edit on your machine) is gone. The four 
 Housekeeping: two files added under `tools/cow/` (machinery) plus the sheet; `git status` otherwise clean,
 `precommit_check` clear, judge `bc154ee97832`, no hashed file touched, nothing launched, no unit/seed/ledger/proof
 record modified.
+## 170. Ask B stopped being an idea: the side-B timeout trace is written, anchored, and compiles clean
+
+`gold 19998 (+0) 99.274% bytes moved: 0 B`.
+
+Ask B is the biggest bucket on the sheet - **9,932 B, 44% of the whole gap, nine `timeout`/`hang` rows** - and it
+has always been described rather than specified: *"print side B's sites on the timeout path"*. That is a bad way to
+ask someone to approve a hashed edit, because they cannot tell what they are approving. So I wrote it, and then I
+proved it compiles **without touching the hashed file**.
+
+**The candidate.** `build/patch_ask_B_trace.py` inserts one env-gated block into the side-B budget branch
+(`cowdiff.c:3780-3796`), which today ends `r.mismatches++; break;` - so the row dies *before* the two places that
+would have said anything (`:3917` `cow_b_trace`, `:4104` `COWDIFF CALLS`). Off unless `COW_SIDE_B_TIMEOUT_TRACE` is
+set, it prints:
+
+```
+COWDIFF SIDEB-TIMEOUT <name> state N: A clean|fault esp/eax / B clean|fault esp/eax capped=.. clean=.. afault=..
+COWDIFF SIDEB-TIMEOUT x87: A top/st0 / B top/st0
+   A site: <the disassembled site string>          <- g_trace, same loop as :3910-3915
+   B block: <hex>                                  <- cow_b_trace tail, same loop as :3917-3918
+```
+
+Every expression is copied from code that already compiles 120 lines later in the same function, so scope is not a
+guess - `oa`, `ob`, `g_trace`, `g_ntrace`, `TRACE_N`, `g_cov`, `g_cov_count`, `g_sites`, `cow_b_trace`,
+`cow_b_ntrace` are all live there. It follows the two rules this session paid for: **dry run by default, `--apply`
+required on a hashed file, and a blind `--undo` refused** in favour of `git checkout`.
+
+**The part that matters - it was tested, not asserted.** `build/askB_compile_check.py` copies `cowdiff.c` into
+`build/askB/`, applies the same edit to the **copy**, and runs `cl /Zs` (parse and semantic-check, generate no
+code) on **both** the control and the patched file under the repo's own `msvc_env('x64')`:
+
+```
+--- CONTROL (unpatched copy): exit 0, 14 line(s) of output        (all C4996 deprecation noise)
+--- PATCHED  (ask B block added): exit 0, 15 line(s) of output    (one extra C4996 on getenv)
+VERDICT: the ask B block compiles clean, and so does the control.
+```
+
+The control is the whole point: the first version of this probe forgot the MSVC environment and the control died
+on `Cannot open include file: 'stdio.h'` - which would have made a "pass" meaningless. With a control that passes,
+the patched file passing says something. The one extra line of output is another C4996 on `getenv` - the same
+deprecation warning this file already produces at its other `getenv` sites (`:3659`, `:3660`, `:3866`, `:3890`,
+`:3902`, `:4018`, `:4102`, `:4433`, `:4798`), so the new block is written the way this file is already written.
+
+**What that changes for you.** Ask B's risk column used to read *"low - a trace on a path that currently produces
+no output"* on my say-so. It now reads: **written, anchor matches exactly once, compiles clean under the repo's
+own compiler environment, off unless the env var is set.** Nothing is unknown except the thing that is always the
+user's call with a hashed file - the judge id moving and the cold `build/all64` rebuild. One word and I apply it,
+run the rebuild, and re-prove verdicts.
+
+No gold moved, and none was expected: a trace books nothing by itself. Its value is that nine rows stop being a
+mystery. Housekeeping: the hashed file was only ever **read** (`git status` clean for `tools/cow/cowdiff.c` before
+and after, judge still `bc154ee97832`), the copies live in gitignored `build/askB/`, nothing was launched, and no
+unit, seed, ledger, table or proof record was touched.
