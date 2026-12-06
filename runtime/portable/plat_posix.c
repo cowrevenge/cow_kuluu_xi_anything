@@ -175,8 +175,38 @@ int plat_thread_start(void (*fn)(void*), void* arg)
     return 1;
 }
 
+/* THE HARNESS NEVER WAITS AS LONG AS THE GUEST ASKED TO. A guest Sleep / WaitForSingleObject /
+   MsgWaitForMultipleObjects / select names a duration nobody in this process can satisfy: the event has no
+   author, the socket has no peer, the message queue has no user. While the thread waits it is in the kernel
+   with the guest unlocked, so clock() does not advance, the translated-instruction counter never runs, and no
+   in-process budget can reach the state - which is the whole reason a row that only waits is booked `hang`
+   with the prover saying "parked in a host call", instead of being graded at all. Every internal poll in this
+   tree is 5 or 10 ms, far under this bound, so only a wait a STATE asked for is touched.
+   COW_HOST_WAIT_MAX_MS raises it for a supervised run that wants the real pacing. */
+static uint32_t host_wait_cap_ms(void)
+{
+    static int asked;
+    static uint32_t cap = 20u;
+    if (!asked)
+    {
+        const char* e = getenv("COW_HOST_WAIT_MAX_MS");
+        asked = 1;
+        if (e && *e)
+        {
+            unsigned long v = strtoul(e, NULL, 10);
+            if (v > cap)
+                cap = (uint32_t)(v > 0xFFFFFFFEul ? 0xFFFFFFFEul : v);
+        }
+    }
+    return cap;
+}
+
 void plat_sleep_ms(uint32_t ms)
 {
+    if (ms > host_wait_cap_ms())
+        ms = host_wait_cap_ms();   /* the old code made INFINITE `for (;;) pause();` - an
+                                      unkillable busy-loop on the macOS build, and no budget can
+                                      reach it */
     if (ms == ~0u)
     {
         for (;;)
@@ -207,6 +237,11 @@ void plat_wait32(volatile uint32_t* addr, uint32_t expected)
 
 void plat_wait32_ms(volatile uint32_t* addr, uint32_t expected, uint32_t ms)
 {
+    {
+        uint32_t cap = host_wait_cap_ms();
+        if (ms == ~0u || ms > cap)
+            ms = cap;                        /* see plat_sleep_ms: never wait the guest's wait */
+    }
     if (ms == ~0u)
     {
         plat_wait32(addr, expected);
