@@ -14105,3 +14105,78 @@ Artifacts: `build/try_10315ce7.py` (seed + install + grade + auto-revert), `buil
 `state_of` before believing a harvest: 4 of the 6 rows in it are already gold). Seed and unit reverted,
 `git status` clean, no record booked, no hashed file touched, judge `bc154ee97832`, board unchanged at
 **gold 19999 / 3,118,044 B / 99.277%**.
+## 183. The pinned-stub route to `10315ce7`'s tail sites is closed **by design**, and the design reason is a good one
+
+Follows worklog 182. The row is still not gold; what changed is that the last open route I had for it is now
+known to be shut, and shut on purpose - which converts ask N from "one of several options" into the only one.
+
+**The attempt.** Sites 46/47 (`10315d70: push eax`, `10315d71: call 0x10315dad`) sit behind
+`10315d6d: call dword ptr [esi + 0x48]`, an indirect call through the object's vtable slot. If that call
+returned, both sites would tick. The harness can answer a callee on both sides - `cowdiff.c:4451-4452` installs
+`rt_set_call_stub(cow_call_stub)` and `rt_set_indirect_stub(cow_pinned_stub)`, and the seed grammar has a
+`stubs` array for exactly this. So: pin `[esi+0x48]` to a chosen target and put that target in the state's
+`stubs` list. One deliberate twist worth stating: I did **not** stub the *tail* call at 10315d71. If both calls
+returned, the function would run to its `ret`, the state would be `clean`, and the second door requires
+`clean == 0` - answering the second call would have closed the door I was trying to open. Left unanswered, site
+47 ticks on the way into a fault that both sides share.
+
+**What actually happened.** Adding `stubs` made the pinned states vanish: `states=1200` instead of `1202`, no
+parse error, no warning. Removing it brought them back (`afault=2002` = 2000 fuzz + 2 pinned). And along the way
+I broke my own documented rule - I read `states=6` from `rawfail` and concluded the pins were dropped, but
+`rawfail` **never rebuilds**, and pinned states are compiled into the chunk (`cow_pins_<entry>[]`), so that
+reading was meaningless until `build/grade_only.py` rebuilt. The rule is in my notes precisely because of an
+earlier version of this mistake; measuring an artifact that was never regenerated is not measuring.
+
+**The reason, which is not my seed.** `judge2.py:855 stub_list()`:
+
+    if "COW_OWNER: conveyor" in (unit_text or "") or re.search(r"\bf_[0-9a-f]{8}\s*\(", unit_text or ""):
+        return []
+
+with its docstring: *"the harness can answer a call only where BOTH sides pass its seam (the bridges, and the
+rewritten side A)"*, and `instrument()`'s version: *"Without the rewrite the two sides would disagree about
+whether the callee ran, which is worse than the blind spot it closes."*
+
+A rise unit is marked `COW_OWNER: conveyor`, so its row gets **no stub list at all** - my `stubs` array could
+never have been honoured, whatever its contents. And the alternative is worse, not better: answering only side
+A's indirect call while side B reaches the same callee through `cow_bridge_indirect` would make the two sides
+disagree about whether the call happened, which is exactly the false verdict this judge exists to prevent. The
+blind spot is the price of the symmetry, and the design chose symmetry.
+
+**Which leaves the door where it was.** For this row the routes are now:
+
+  * reach the tail by real execution - impossible here: the callee is `[esi+0x48]`, and no state I can pin gets
+    a *returning* answer for it, because machine-lifted units get no stub list;
+  * let a unit whose original never returns be gold without complete coverage - **ask N**, `judge2.py`, hashed;
+  * or write a human (non-conveyor) unit so the row gets a stub list - which does not help the board either,
+    because a human-owned unit means a ledger `done` row, and `hand` rows are excluded from the scoreboard by
+    `proven_c` (the ask H decision). Trading a hashed ask for a scoreboard ruling is not a win, and quietly
+    relabelling a machine unit as human to dodge both is the laundering I already refused in worklog 174.
+
+So ask N is the only remaining path to this 167 B, and it is the user's call. I have not edited `judge2.py`,
+and the "relax `cov[0]==cov[1]`" option should be priced across the family (how many rows are at `samecrash
+>= 100`, `noret`, `clean == 0` and *some* coverage short) before anyone decides it - a scan I can run on the
+existing chunks without touching the judge.
+
+Tree clean, seed and unit reverted, scratch removed, no hashed file modified, judge `bc154ee97832`, no
+processes, board unchanged at **gold 19999 / 3,118,044 B / 99.277%**.
+
+**And then I priced ask N, which is the part that matters.** Ask N's sheet row said "the `no clean state` family
+is the prize: 234 B of `fail` rows plus most of the 40-row / 13,062 B parked bucket". `build/price_ask_N.py`
+selects the rows that could actually be rescued - not gold, `clean == 0`, `afault >= GOLD_CLEAN`, non-hand - and
+the answer is:
+
+    HONEST BOUND for ask N: at most 18 rows / 2932 B
+    Of those, 13 rows / 234 B have a unit on disk and are not hand rows
+
+Every other row in the shape is **parked without a unit** (102480e0 2,110 B `timeout`, 1019fb10 565 B,
+102dc580, 102d8f9b, 102d902c): relaxing the coverage precondition does nothing for a row that has no unit to
+grade, and two of them are the rows this session already proved are unit-independent. So the "13,062 B parked
+bucket" in my own ask N text was **wrong** - a number I attached by association, not by measurement.
+
+The trade as actually priced is **234 B** in exchange for editing `judge2.py` (hashed), which moves the judge id
+and re-proves ~21,390 verdicts. That is a bad trade, and I am recommending against the ask I wrote this morning
+- unless the coverage reporting artifact (worklog 181: a row with 4 wired sites recorded as `0/0`) is fixed
+first, because that artifact is the reason this population cannot even be counted properly: `blocks` reads `0/0`
+for all 18 rows, so `price_ask_N.py` cannot distinguish "coverage short" from "coverage not reported", and the
+234 B is an upper bound on rows whose real coverage we cannot currently see. The order is therefore: fix the
+reporting (cheap, and it is a defect regardless), then re-price, then decide.
