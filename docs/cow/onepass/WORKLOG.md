@@ -9241,3 +9241,104 @@ is a bad trade against the two clean fixes above, so the row stays on its passin
 rule keeps it there.
 
 Tree clean, precommit clear, no orphan processes.
+## 98. The no-unit pile, correctly named; the entry-frame lever books 0x1031eefe; and why a probe that does not rebuild the chunk measures nothing
+
+Scoreboard at the start of this stretch: gold 19984 / 3,114,864 B / 99.175%. At the end:
+**gold 19985 / 3,115,040 B / 99.181%** (+176 B, 0x1031eefe).
+
+### 1. Every remaining byte is now counted, and two of my own tools were lying about it
+
+`build/nounit_triage.py` classifies the rows that have no unit on disk by what a FRESH lift with the
+current rise actually does. With both bugs below fixed, the 25,726 B gap (hand excluded) is:
+
+| bucket | rows | bytes | what it actually needs |
+|---|---|---|---|
+| lifted-guest | 20 | 10,949 | the four hang monsters are 7,975 B of it; the rest is the no-clean-state family |
+| lifted (normal frame) | 12 | 2,880 | seeds: 10321bf1/10151e40/10324742/102cea40/10307b3c are the big ones |
+| rise refuses | 7 | 1,021 | fnstsw 347 B, `ret with esp off the return address` 541 B, `internal: frame slot facts changed` 133 B |
+| lifted, zero startable blocks | 9 | 118 | a cow_entry_fix ask |
+
+**Bug 1, mine: I filtered `hand` by a hard-coded list of five entries.** `hand` is a property of the
+FUNCTION (`f['hand']` in the meta), and 986 rows carry it. `build/proven_c.py` asks `f['hand']` BEFORE it
+ever looks at the record, so a gold unit on a hand row is invisible to the scoreboard. I found this the hard
+way: `0x100dbf20` lifted, seeded, graded gold 64/64 clean=100, shipped after three identical runs, committed
+as bc94f0095 - and the scoreboard did not move by one byte, because that function is hand-written. Reverted
+(a9d2c2948) and the unit removed. The rule is now enforced in the tools: `grab_nounit.py` refuses a row whose
+meta says hand.
+
+**Bug 2, the same int-vs-string key as the `callee_purge` one, still live in `build/stubability.py`.** It
+reported `101c4d80: 45 calls, 0 answerable` and I believed it for a session. `judge2.pin_stub_list(index,
+entry, unit_text)` with the entry as the 8-hex STRING answers **45 of 45** for that row. Any "this callee
+cannot be answered" verdict has to be re-checked with string keys before it is written down as a wall.
+
+### 2. The one lever that produced the gold: states that start at the FUNCTION ENTRY
+
+`0x1031eefe` (176 B) lifts only in the guest frame (`esp from memory needs the frame in guest memory`). A
+frame seed with one state per startable block took it from `fail no clean state` to `silver 51/62 clean=742`
+- and the last 11 sites sat in two runs, the first beginning three bytes after the entry:
+
+    1031ef01  xor edi, edi
+    1031ef03  mov dword ptr [ebp - 0x24], edi
+    1031ef06  or dword ptr [ebp - 4], 0xffffffff
+    ...
+    1031ef10  je 0x1031ef78
+
+Nothing could reach them. `--pin-entry` accepts only a block the unit offers with a `case` in
+`cow_entry_fix` (judge 14), and the function's own entry is not one of those - at the entry `cow_entry_at` is
+0 and the unit simply runs (layout/cow_rise.h:15). So the only states that ever execute the prologue are fuzz
+states, which arrive with `ebp` whatever random bytes left it and fault on the first `mov [ebp-0x24], edi`.
+
+The answer is a state with **no `entry` key at all** plus the frame laid, which is what
+`build/entry_frame_states.py` writes: `ebp = frame+0xffc`, 256 bytes zeroed below it, and heap objects for
+ebx/esi/edi so the pointers it loads are committed. That took the row to **gold 62/62, clean=279**, three
+identical grades, `record src == file on disk: True`. It is the same shape as the `mk_frame_seed` frame trick
+that booked 0x102bb630, applied to the one place nobody had been able to aim at before.
+
+Applied as a sweep to the nine rows with units that are short of sites, it moved two but closed none:
+0x100575a0 280/429 -> 295/429 (clean still 33 - that row is gated on clean states, not sites) and
+0x1031b269 clean 2445 -> 2451 at 45/58 (its block-entry pins still trip `fail st0`).
+
+### 3. The hang rows: it is not the lift, and a probe that does not rebuild the chunk proves nothing
+
+Four rows - 0x101c4d80 (2,689 B), 0x102480e0 (2,110 B), 0x10247960 (1,920 B), 0x100d8520 (1,256 B), plus
+0x102a2740/0x10281850/0x10307b3c - are `hang`/`timeout` with no unit. Facts established, in order:
+
+* They all LIFT with the current rise (236, 134, 122, 109 startable blocks). They are not rise refusals.
+* `0x101c4d80` pinned to one bare state at block 0x101c4d93 with no corpus finishes in 0.7 s and reports
+  `PASS blocks=742/820 clean=29 afault=1017`. Its unit is fine; the row is graded on states that exist.
+* What stops the row is the **fuzz corpus**: one input goes into a guest call that never returns. Raising
+  `COWDIFF_ROW_WALL_SECS` to 600 makes even a single pinned state run past 45 s, and the runner's own values
+  (judge2.py:58-59 - `ROW_CPU_SECS = 30`, `ROW_WALL_SECS = 120`) put the row's budget above the reach of the
+  silence watchdog that then kills it at 135 s and books `hang`.
+* All three budget sampling points miss it: `COW_AT` at block starts (layout/cow_rise.h:19-21 says so
+  explicitly about 0x1031bb89), `cow_native` every 256 calls (cowdiff.c:1555-1563), and the per-state cap,
+  which side B only inherits if side A was capped (cowdiff.c:3759). My `build/spin_probe.py` (the tracked
+  `cow_spin_probe.py` with its `void cow_fn_` anchor generalised to a return type, and its `while (` loops
+  marked as well as gotos) patched 116 loops and **no cap fired** - so it is neither a goto back edge nor an
+  emitted string loop. It is inside a callee or a shim.
+* `COWDIFF_CALLS=1` and `COWDIFF_TRACE_STATE=` print nothing at all for such a row, because both only report
+  on a state that COMPLETES (cowdiff.c:3902, :4102). That is why this class has stayed unexplained.
+
+**And the trap that cost me an hour**: pinned states are not read from `cow/seeds` by the exe. They are
+rendered into the CHUNK SOURCE at build time (`lift_proof.py:268-286`, `cow_pins_<entry>[]`), and a state
+whose `--stub` names a callee outside `pin_stub_list` is **silently dropped whole** (`lift_proof.py:281-282`).
+So `build/rawfail.py`, `build/block_hang_bisect.py` and `build/one_block.py` - which all call
+`cow_row_state._run` on the existing exe - run **zero pinned states** (`pinned=0` in the TABLE line) no matter
+what the seed says. Every "the seed did nothing" reading from a probe that did not rebuild through
+`grade_only` first is measuring the corpus, not the seed.
+
+### 4. Dead ends, written down so they are not walked again
+
+* `10323f05` (89 B): frame seed + entry states reaches `silver 23/28`. The last five sites sit in a block that
+  IS startable, whose states DO report `clean` under `COWDIFF_PINS=1`, and which is still never counted -
+  because `cowdiff.c:358` says a site counts "only in a state that completed cleanly on both sides", and side
+  A's instrumented body is not reaching it. Not solvable from the seed.
+* `102cc6d0`, `1019fb10`, `10315ce7`, `102bc97e`, `102bcb20`, `10326e60`, `1032708c` and five tiny rows: the
+  guest-frame `no clean state` family. The frame seed moves two of them to silver, none past it.
+* `build/harvest_states.py` (the aim.py state-search harvest, pointed at build/ scratch dirs for one row)
+  came back with `search gave 0 state(s)` - the KEEP machinery is driven from the cycle's judge step, not
+  from `grade_only`, so this needs the aim entry point rather than the grader. Left running for later.
+* `fnstsw without a compare in the block` (0x1031de3a 305 B, 0x1031b22b 42 B) and `ret with esp off the
+  return address` (0x10128507 285 B, 0x101c2ef9 209 B, 0x1031ae50 47 B) are the remaining rise refusals worth
+  money; `internal: frame slot facts changed` (0x1032181c 72 B, 0x10321895 61 B) is a scan/emit fixed-point
+  disagreement at rise.py:4470, i.e. a bug report to myself rather than a missing model.
