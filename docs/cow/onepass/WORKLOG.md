@@ -9760,3 +9760,61 @@ that it is nearly booked.
 
 Nothing installed, no candidate left in the tree, scoreboard unchanged: **19,991 gold / 3,116,681 B /
 99.233%**, gap 24,085 B.
+## 105. The never-returns gold rule is dead code: `samecrash` is never emitted, so nothing can satisfy it
+
+Re-running `build/nounit_triage.py` (41 no-unit rows; 986 more skipped because `proven_c` asks `f['hand']`
+before it looks at a record) found 11 rows / ~819 B that have never been offered to the recipe. Ran the
+proven recipe on the five biggest - guest-frame lift, `mk_frame_seed --entries-only --stub-callees`, six
+entry-frame states:
+
+    10315ce7  167 B  fail  no clean state  0/0  clean=0
+    102bc97e  140 B  fail  no clean state  0/0  clean=0
+    102bcb20  124 B  fail  no clean state  0/0  clean=0
+    10326e60   89 B  fail  no clean state  0/0  clean=0
+    1032708c   89 B  fail  no clean state  0/0  clean=0
+
+Then partitioned all eleven with `judge2.noreturn(index, entry)` - and **five of them are structural
+never-returns** (`10315ce7`, `102bc97e`, `102bcb20`, `102ef234`, `102dbb3e` = 487 B), the same family as
+the seven / 1,089 B already on the ask list. So ~1.5 KB of the gap is never-returns, and that is exactly
+what judge 20 was written for. It cannot fire. Reading, with the numbers from the stored records:
+
+    10315ce7  tier=fail why='no clean state' clean=0 afault=2150 asym=0 states=0 crash=None samecrash=None
+    102bc97e  tier=fail why='no clean state' clean=0 afault=2198 asym=0 states=0 crash=None samecrash=None
+    102bcb20  tier=fail why='no clean state' clean=0 afault=2150 asym=0 states=0 crash=None samecrash=None
+    102ef234  tier=fail why='no clean state' clean=0 afault=2044 asym=0 states=0 crash=None samecrash=None
+    102dbb3e  tier=fail why='no clean state' clean=0 afault=2020 asym=0 states=0 crash=None samecrash=None
+
+**Two independent reasons the exemption is unreachable, both proven by reading the emitting code:**
+
+1. `tools/cow/judge2.py:1223-1225` awards gold to a never-returning entry when
+   `res.get("noret") and clean == 0 and cov[0] == cov[1] and (res.get("samecrash") or 0) >= GOLD_CLEAN and
+   res.get("samecrash") == res.get("states")`. But the JSON that the record is built from
+   (`tools/cow/cowdiff.c:4737-4744`, the `--table --json` line) emits `entry, table, states, mismatches,
+   first_state, reason, blocks, blocks_total, clean, afault, asym, grade, judge, pass` - **there is no
+   `crash` field and no `samecrash` field in it at all**. `samecrash` therefore reads as `None`, `or 0`
+   makes it 0, `0 >= 100` is false, and the rule can never return gold from any stored record. The only
+   place `samecrash=` is printed is the PASS line (cowdiff.c:4782-4793), and a row this side of the
+   fail-safe never reaches that line. So the branch is dead for the whole conveyor, not merely unfired.
+
+2. Even if it were emitted, the in-process exemption that would set `noret` (cowdiff.c:4198-4199) demands
+   `r.total_states` non-zero and `r.crash == r.total_states && r.afault == r.total_states`. These rows
+   store `states: 0` alongside `afault: 2150`, because `total_states` is only advanced by states that got
+   as far as being compared (`r.total_states = st` at :3521, `= st + 1u` at :4181), not by states that
+   faulted on the way. A row where every state faults therefore has `total_states == 0`, the `r.total_states`
+   guard fails, and control falls to the fail-safe at :4201 which turns it into `no clean state`.
+
+That is why these rows sit at `no clean state` forever and why "print crash/total_states/n_world on the
+fail-safe path" has been on the ask list: it is not a convenience, it is the difference between the rule
+existing and the rule being reachable. The change is small and it is entirely in hashed files
+(`tools/cow/cowdiff.c` for the emit, and the `total_states` accounting it compares against), so it needs
+the same supervised re-grade as everything else in that family - and `crash`/`samecrash`/`n_world` are
+exactly what a state search on these rows would otherwise have to guess.
+
+Also worth having on the record: `build/nounit_triage.py` calls a row `refuse` from the in-process rise API
+while the same row lifts fine from the CLI (`10128507`, `101c2ef9`, `1031de3a` all produced units this
+session after being listed as refuses). Module-level rise state (`FACT_DROP`, `BIAS`) is shared across the
+triage's in-process attempts and not across fresh CLI processes, so treat the triage's `refuse` column as
+"a question to ask the CLI", never as an answer.
+
+Nothing installed, tree clean, judge `bc154ee97832`. No gold this stretch: **19,991 / 3,116,681 B /
+99.233%**, gap 24,085 B.
