@@ -13950,3 +13950,78 @@ not want to leave the sheet holding a claim I could not have defended this morni
 
 Nothing else: no unit written, no record booked, no hashed file touched, `git status` clean, judge
 `bc154ee97832`, board unchanged at **gold 19999 / 3,118,044 B / 99.277%**.
+## 181. A row the sheet calls a closed class is **two instruction sites** from gold - the `no clean state` family has not been closed, it has been mislabelled
+
+This is the most consequential thing I found all stretch, and it came from reading an artifact an earlier session
+had already produced rather than from a new run.
+
+**The second door exists and I had been treating its population as closed.** `judge2.tier` has two ways to be
+gold. Everyone's attention has been on the first (`clean >= 100` and full coverage). The second is for a row
+whose **original never completes**:
+
+    if res.get('noret') and clean == 0 and cov[0] == cov[1] and (res.get('samecrash') or 0) >= GOLD_CLEAN
+
+`no clean state` is precisely the population that can never satisfy the first door - `afault=2000`, every state
+faults on the original. Worklog 149 concluded from that that the class is closed ("the ORIGINAL never completes,
+so no unit and no samecrash report can book it") and 13,062 B of parked rows plus 234 B of `fail` rows have been
+sitting behind that sentence ever since. The word *samecrash* in that conclusion was asserted, not measured - and
+the second door is built out of exactly that field.
+
+**Why I could not see it in the store, and what I nearly concluded.** `build/second_door.py` scanned all 21,390
+records for `samecrash` / `noret` and found none - the record keys are `afault, asym, blocks, carried_from,
+clean, contract, depth, detail, grade, judge, note, pass, raw, src, states, tier, verdict, why`. The obvious
+write-up was "the second door is dead code, the class is closed for a second, better reason". I checked first:
+`judge2.py:1181`
+
+    _KV_RE = re.compile(r"\b(clean|afault|asym|judge|samecrash|noret)=(\d+)")
+
+parses both off the live `COWDIFF PASS` line, and `cowdiff.c:4788` prints them
+(`printf(" samecrash=%u inconclusive=%u", run.crash, run.inconcl)`). They simply are not persisted into the
+verdict record. The door is live at grade time and invisible in the ledger - a field absent from a store is not
+a field that never existed, and that distinction is worth 13 kB.
+
+**The measurement.** `build/rawfail_10315ce7.txt` (left by an earlier session) showed `clean=0 … samecrash=30
+noret=1` at 30 states - the right shape. `build/second_door_probe.py` then did it properly on `10315ce7` (167 B,
+parked `no clean state`, **never taken to rise**): deterministic lift, installed into the real tree the way
+`build/install_relifted.py` does, chunk built, 1,200 states, tree reverted in a `finally`:
+
+    rise emitted cow_10315ce7.c (10601 bytes)
+    COWDIFF PASS 10315ce7 states=1200 blocks=45/47 clean=0 afault=1200 asym=0
+                   grade=contract judge=2 samecrash=1200 inconclusive=0 noret=1
+
+    SECOND DOOR CHECK (noret and clean==0 and cov complete and samecrash >= 100):
+      noret      : yes
+      clean      : 0    (must be 0)        OK
+      samecrash  : 1200                    OK   (>= 100, and afault == samecrash: every faulting state
+                                                crashed identically on both sides, so this requirement is
+                                                satisfied by the unit, not by luck)
+      coverage   : 45/47                   SHORT BY 2
+
+**Three of four conditions are met, and the fourth is two instruction sites.** That is not a closed class; it is
+a coverage problem with a countable distance, and the harness can already tell me which two (`cowdiff.c:4842`
+emits `"unreached":[...]` with the site strings, in the JSON block - which is flag-gated, so the next run needs
+the exe's json mode to name them).
+
+What this changes, stated carefully:
+
+  * `10315ce7` is a concrete, decision-free gold target: reach 2 more sites (by block-entry states, the
+    `cow_entry_fix` / `case 0x…` seam, which `build/mk_frame_seed.py` and `build/cover_weak.py` already drive)
+    and the second door books it. Nothing hashed, no ruling, no model lane.
+  * The `no clean state` sentence in worklog 149 is **withdrawn as a blanket claim**. It was right that those
+    rows cannot satisfy the *first* door; it was wrong to conclude they cannot be booked, because it never
+    tested the second. The class needs re-triaging with `samecrash`/`noret` in view - the same mislabel pattern
+    as ask A's "the model's to win" and ask H's "already proven", and found the same way: measure the thing the
+    label asserts.
+  * `samecrash=1200 == afault=1200` is the part worth staring at. It says our side already agrees with the
+    original about *how* it dies on every single state. The row is not failing to model the function; it is
+    failing to *visit* two of its blocks.
+
+Not done, and deliberately not guessed at: naming the 2 unreached sites (needs the chunk's `--json`), whether
+they are reachable at all (a guard clause behind an impossible branch would stay unreached - that is the honest
+"maybe still closed" case, and I have seen that shape before in the null-target-jump class), and how many of
+the other parked/fail `no clean state` rows share the shape. The first of those is cheap; the third is a scan
+that should be run before anybody spends a week on one row.
+
+Verification: tree clean (`git status after: (clean)`, the temporary unit removed by `git clean` in the
+`finally`), no record booked, no seed written, no hashed file touched, judge `bc154ee97832`, no processes left,
+board still **gold 19999 / 3,118,044 B / 99.277%**.
