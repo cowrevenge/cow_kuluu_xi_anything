@@ -14966,3 +14966,42 @@ five pins, for whoever lifts a row that *does* expect RtlUnwind back), the hand 
 `build/rise_park/` as the faithful translation, the scoreboard is audited clean (192), and the board is
 **gold 20011 / 3,118,205 B / 99.282%** under judge `bc154ee97832`. Nothing hashed, tree clean, no
 orphans, nothing launched detached.
+## 194. There is no ungraded territory: every row that has a unit has been in front of the judge
+
+After 192 proved each gold record matches its bytes, the remaining way to be leaving free bytes on the
+table was the complement: a row that **has a real unit on disk and no verdict at all** - never offered
+to the judge, so never failing, just sitting there. `build/ungraded.py` (new) walks `src/` for
+`cow_adapter_<hex>` definitions (the authoritative "this TU owns that entry" marker), and cross-checks
+them against the store, the ledger and the universe.
+
+    control ok: 21428 entries resolve to a unit file
+    universe 21038 rows; 21437 gold records; judge bc154ee97832
+
+    UNIT ON DISK, NO RECORD AT ALL ....... 0 rows / 0 B
+    LEDGER says done but no gold record .. 0 rows / 0 B
+    GOLD record under a DIFFERENT judge id  0 rows
+    GOLD record on a dead/thunk row ........ 0 rows
+
+Four zeroes, so - by the rule this session has already made expensive twice - I proved the instrument
+can see before I believed them. It refuses to run unless (a) the walk resolves **at least 15,000**
+entries to a file (it found 21,428), and (b) the three rows booked this session - `10260c90`,
+`10071e90`, `100acea0` - are found **both** by the walk and by the store lookup, which is also the
+key-normalisation check (`'10260c90'` vs `'0x10260c90'`) that would otherwise turn a bug into a
+comforting zero.
+
+What that buys is not bytes; it is the closing of a hypothesis. Combined with 192, the number is now
+supported from both directions:
+
+  * nothing the scoreboard counts is missing a proof (21,152 records verified against their file
+    bytes, 0 counted drift, 0 missing units, 0 wrong judge id);
+  * nothing that has a proof is being withheld from the scoreboard (no unit lacks a record, no
+    ledger-`done` row lacks a gold record, no gold record hides on a dead or thunk row).
+
+So the 22,561 B gap is not hiding an unattempted unit. It is exactly what the ask sheet says it is:
+rows that have been graded and did not pass, for the four reasons measured in 185-193 - a state the
+harness cannot name (x87 input, the return-address slot), a wall behind a callee that never returns
+(CRT printf, SEH throw, the 45-callee giant), a register-only spin no budget reaches (ask G), or a
+verdict the FAIL line refuses to print (ask C).
+
+Board unchanged: **gold 20011 / 3,118,205 B / 99.282%**, judge `bc154ee97832`, nothing hashed, tree
+clean, no orphans.
