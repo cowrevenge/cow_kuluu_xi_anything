@@ -29,11 +29,19 @@ void cow_lift_10071e90(Guest* g, int32_t param_1)
         uVar1 = rd16((uint32_t)(param_1 + 0x18));
         wr16((uint32_t)(param_1 + 0x18), (uVar1 + 1 ^ uVar1) & 0x7fff ^ uVar1);
         piVar2 = rd32((uint32_t)(param_1 + 0x28));
+        /* 0x10071ea5: mov eax, dword ptr [ecx + 0x28]. The machine lift kept this in a C local, so on the
+           way out through the entry's `ret` the guest saw whatever the ADAPTER's one-shot replay of
+           0x10071e90 had left in eax - the flags word (0x00000007 in the state that caught it) where the
+           original returns the last `next` pointer (0x009b4100). eax is the witnessed register of this
+           contract, so the loop has to leave the guest registers where the bytes leave them, per iteration. */
+        g->eax = piVar2;
         if (piVar2 == (CowU32)0x0) {
           iVar3 = 0;
+          g->edx = 0u;                                    /* 0x10071eb0: xor edx, edx */
         }
         else {
           iVar3 = rd32((uint32_t)piVar2);
+          g->edx = (uint32_t)iVar3;                       /* 0x10071eac: mov edx, dword ptr [eax] */
         }
         if (iVar3 == param_1) break;
         param_1 = rd32((uint32_t)piVar2);
