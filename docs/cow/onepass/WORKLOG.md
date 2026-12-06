@@ -14025,3 +14025,83 @@ that should be run before anybody spends a week on one row.
 Verification: tree clean (`git status after: (clean)`, the temporary unit removed by `git clean` in the
 `finally`), no record booked, no seed written, no hashed file touched, judge `bc154ee97832`, no processes left,
 board still **gold 19999 / 3,118,044 B / 99.277%**.
+## 182. Two wrong guesses about `10315ce7`'s two sites, and the one thing the evidence actually supports
+
+The row is still **not** gold. What I have is a tighter picture, two of my own hypotheses killed by
+measurement, and a question that belongs to the user rather than to me.
+
+**What I tried, and how each attempt died.** Worklog 181 established `10315ce7` (167 B) sits at
+`noret=1, clean=0, samecrash=1200, coverage 45/47` - three of the four conditions of `judge2.tier`'s second
+door, two sites short. I guessed which two, twice, and both guesses were wrong.
+
+*Guess 1 - the `TlsSetValue`-failure block.* From the code, `10315d4b: push 0x10` / `10315d4d: call 0x1031680c`
+execute only if `[0x1032927c]` returns 0; `runtime/portable/k32.c:293` returns 0 when the index is
+`>= GT_TLS_SLOTS` (64), and the index is the image word `[0x103d0900]` - so one pinned word should steer it.
+I authored the seed for exactly that (`build/try_10315ce7.py`, which installs the rise unit, writes
+`cow/seeds/10315ce7.json`, grades into `build/scratch_*.json` and reverts unless gold). The states ran -
+`afault 1200 -> 1202`, `samecrash 1200 -> 1202`, `clean` stayed 0, both sides agreeing - and the per-state
+trace showed them walking
+
+    ... 10315d41: call dword ptr [0x1032927c] / 10315d47: test eax, eax / 10315d49: jne 0x10315d53
+        10315d4b: push 0x10 / 10315d4d: call 0x1031680c
+
+So the mechanism I predicted worked **perfectly**, and `blocks` stayed `45/47`: those two sites were already
+among the 45 the fuzz corpus reached. My seed proved a path nobody had driven, and proved nothing about the
+door.
+
+*Guess 2 - the indirect `call eax` at `10315d64`*, gated on `[0x103cffb0]` being nonzero. Pinned that word to a
+real image address: still `45/47`. Also already covered.
+
+Both were **inferences from the disassembly, not facts read from the harness** - the precise failure mode this
+loop keeps hitting, and the reason `cowdiff.c:4842` already contains an `"unreached"` array. Except that array
+only exists in the non-table JSON path, where the counters are the zero-length placeholder
+(`lift_proof.py:207-209`), and the table path - the one that actually has `cow_cov_10315ce7[47]` - prints only
+`COWDIFF TABLE PASS rows=1`. So the harness knows which two sites are unreached and has no way to tell me from
+the outside. Two grades spent learning that the answer was not available where I was looking.
+
+**What the evidence does support.** The site list ends
+
+    45: 10315d6d: call dword ptr [esi + 0x48]      <- an indirect call through the object's vtable slot
+    46: 10315d70: push eax
+    47: 10315d71: call 0x10315dad
+
+Sites 46 and 47 exist only *after* an indirect call whose target is data (`[esi+0x48]`), and every one of the
+1,202 states ends in a fault - `afault == samecrash == 1202`, `clean == 0`. So the most probable reading is
+that the two unreached sites are 46 and 47: instructions downstream of a call that never returns for any
+state.
+
+That matters because the harness has a concept for unreachable instructions and it does not cover this case.
+`cowdiff.py:99 instrument()` takes `dead=judge2.dead_sites(index, entry)`, and its docstring is unambiguous:
+
+    `dead` (judge 17, judge2.dead_sites): instructions that only follow a call which never returns. They are
+    not sites: no state can reach them, and a unit is not kept from gold by them.
+
+But I read the implementation rather than trusting the docstring, and `dead_sites` (judge2.py:496) is a
+**control-flow** computation: unreachable-from-entry via `_walk`, plus `_after_null_read`, `_after_esp_test`,
+`_longjmp`, and the judge-18 folded-code rule for another function's head past the last `ret`. Sites 46 and 47
+*are* control-flow reachable - execution falls out of the call site into them - so no existing rule can or
+should exclude them. What makes them unreachable is a **runtime** property: at runtime the callee at
+`[esi+0x48]` never returns, and no reachability analysis over the disassembly can know that. So the row is
+barred by two sites that are legitimately part of the function and legitimately never executed by any state.
+
+Note the tension the second door creates: it is the door *for* rows whose original never returns (`noret=1`,
+which this row has) yet it demands `cov[0] == cov[1]` - complete coverage of a body that provably never
+completes. For that class the two requirements can be mutually unsatisfiable, and if they are, several hundred
+bytes currently filed as `no clean state` are blocked by the door's own precondition rather than by any
+disagreement between the two sides. That is a judge-semantics question in `judge2.py` - hashed, moves the judge
+id, re-proves ~21k verdicts - so it is the user's call, which is why I am writing it down instead of editing
+it.
+
+**Why I stopped here instead of pushing on.** The remaining tests are (a) making the vtable call return by
+pinning `[esi+0x48]` to a stubbed target and continuing into 46/47 - which is a *new* chunk build each try and
+no longer a decision I can justify spending without the user, and (b) any fix that makes `dead_sites` cover
+indirect calls, which is `judge2.py` - **hashed**, moves the judge id and re-proves ~21k verdicts, and is the
+user's call by the standing rule. So the honest state is: the row is closer than the label said, the reason it
+is not gold is now narrowed to two named-by-position sites and a rule that should have excluded them, and the
+next step is a question for the user, not a grade.
+
+Artifacts: `build/try_10315ce7.py` (seed + install + grade + auto-revert), `build/unreached.py` (proves the
+`--json` path cannot name them from table mode), `build/harvest_pass_lines.py` (which taught me to join with
+`state_of` before believing a harvest: 4 of the 6 rows in it are already gold). Seed and unit reverted,
+`git status` clean, no record booked, no hashed file touched, judge `bc154ee97832`, board unchanged at
+**gold 19999 / 3,118,044 B / 99.277%**.
