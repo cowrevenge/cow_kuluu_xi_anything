@@ -15801,3 +15801,86 @@ it ever reads these records, since none of the 7 has a unit under `src/lifted`. 
 refreshed, that is one command per row and I will run it with the full gate.
 
 Board unchanged: **20,981 / 3,123,370 B / 99.446%**, judge `bc154ee97832`, no hashed file touched.
+## 205. Rise has already lifted the entire parked bucket (37/38), and I have been over-asking the cycle for three turns
+
+Two self-corrections in one section, and the second one is about my own reporting.
+
+### 1. The attribution, and the discriminator I had to invent and then fix
+
+`build/book_rise.py`'s docstring says **"30 of them (8,296 B) have never been through rise"**. Worklog 202's
+inventory said **C = 0 rows** - every parked row already has a rise candidate. Those cannot both be true, and
+which one is true decides what the user should fund, so I attributed each candidate by provenance.
+
+My **first** classifier tested `COW_OWNER: conveyor` before anything else and printed:
+
+    machine/model (COW_OWNER: conveyor)    37 rows /  13039 B
+    rise (header says rise)                 1 rows /     11 B
+
+I did not publish that. It contradicted a case I could look at directly, so I opened four of those units:
+
+    /* f_0x10247960 - RISE UNIT. COW_OWNER: conveyor   station: rise
+       Lifted from the instructions by tools/cow/rise/rise.py and kept ONLY because the judge proved it.
+
+**Rise units carry `COW_OWNER: conveyor` too** - rise *is* a machine lane - so testing that mark first
+swallowed 37 rise units into "machine/model". The field that actually separates them is `station:`. Re-run
+with the correct discriminator:
+
+    station: rise                          37 rows /  13039 B
+    unmarked                                1 rows /     11 B      (102dc580 - my hand-authored variant)
+    rows with NO candidate at all           0 rows /     0 B
+
+**Verdict: `build/parked_owner_attribution.py` proves the deterministic lane has already produced a candidate
+for essentially the whole parked bucket.** Worklog 202's `C = 0` was right; the docstring was stale and is now
+corrected (in `build/book_rise.py`, gitignored, so recorded here too). Re-running `rise.py` cannot add
+candidates, and it needs no server, no model and no cycle - so if it were un-run, that would have been free
+territory. It isn't.
+
+This is the same lesson as worklog 204 for the third time: **a discriminator or a filter I invented has to be
+checked against a case I can see by eye before its numbers mean anything.** Both this turn and last turn, the
+instrument that looked authoritative was wrong in a way that flattered a conclusion I was leaning toward.
+
+### 2. I have been over-asking the cycle for three turns - correction to my own reports
+
+For turns 202, 203 and 204 I closed with some version of *"the remaining gap needs ask A - start the cycle -
+13,050 B, 75% of what is left."* **That figure was wrong and it was mine, not the sheet's.** The sheet's
+measured ask-A line has said **1,054 B / 2 rows** since worklog 165, which tested eleven retry-eligible parks
+with the deterministic lifter and found only two are the model's to win:
+
+* **~9,078 B (87%) of the parked bucket is `timeout`/`hang`** that **the harness itself blocks** - asks B, E,
+  G. A better unit does not finish a row whose clock ends inside a register-only loop with no reachable
+  checkpoint (`RT_SAFEPOINT` is dead inside a row) or whose `rt_fatal` ends the whole row (ask E). Worklog 198
+  demonstrated exactly this on `10247960`: I broke its Sleep spin with a correct arg-chain pin and it still
+  did not return.
+* **1,054 B** is the real store-defect residue (`102cc6d0` 604, `102cea40` 450),
+* **305 B** is `1031de3a` behind the hashed `fstsw`/x87 bits (ask J/O - re-measured this session at `silver
+  80/95`, `grade=contract`),
+* **11 B** is `10315136`, filed retry-eligible but really `no clean state`.
+
+Combine that with today's proof that **rise has already produced a candidate for every one of those rows**,
+and the honest picture is the opposite of what I kept saying: **starting the cycle mostly spends model asks on
+rows whose existing candidates the harness blocks from ever completing.** The model lane competes with a rise
+unit that already hangs, times out, or mismatches for a reason that lives in `cowdiff.c`/`guest.h`/`runtime.c`.
+
+**So the real lever is one supervised rebuild of a hashed file, not the cycle.** The disjoint truth is the
+board's own buckets (sums across asks must NOT be taken - `100575a0` 1,423 B is named by both ask B and ask
+C2, and the hang rows by both B and G):
+
+| disjoint bucket | rows | B | mostly gated on |
+|---|---:|---:|---|
+| parked (no unit on disk) | 38 | 13,050 | harness blocks completion → **B/G/E** (`cowdiff.c`, `guest.h`); only ~1,054 B is model-shaped |
+| weak | 3 | 1,971 | **C2**+**O** (`cowdiff.c`), **F** (`runtime.c`/`x86c.py`), **N** (`judge2.py`) |
+| hand residue | 9 | 1,217 | **I** (`k32.c`), **Q** (`cowdiff.c`), **N**, SEH |
+| hang | 2 | 854 | **G** (`cowdiff.c`) |
+| silver | 2 | 219 | **J**+**O** (`guest.h`) |
+| fail | 3 | 85 | **N**/​**P** |
+
+A single `cowdiff.c` decision (judge id moves, ~21k re-prove, cold `build/all64` rebuild) is the file named by
+**B, C, C2, G, I and Q** - the sheet already says this in ask O's cell: *"if the judge id is going to move
+once, those together are the reason to move it."* That is the recommendation I should have been making instead
+of "start the cycle".
+
+### Net for the board
+
+**0 B again.** No row moved, no record rewritten, no hashed file touched. What changed is the quality of the
+decision being asked for: the cycle is a much weaker buy than I reported, and the cheapest route to the bulk
+of the gap is one hashed-file rebuild. Board **20,981 / 3,123,370 B / 99.446%**, judge `bc154ee97832`.
