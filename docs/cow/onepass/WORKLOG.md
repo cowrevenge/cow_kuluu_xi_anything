@@ -14766,3 +14766,56 @@ callee wall, a register-only spin (ask G), or an FP-rounding wall (asks J/O) has
 and the judge this session. **gold 20011 / 3,118,205 B / 99.282%**, judge `bc154ee97832`, nothing
 hashed, tree clean, no orphans. Instruments changed this turn: `build/grade_only.py` takes
 `--states N`.
+## 191. The SEH unwinder CAN be driven to its tail by a state - and what still faults afterwards
+
+`102dc580` (11 B) and `102dbb3e` (27 B) were declined in worklog 187 for one reason: their only bad
+callee is `0x103161a8`. I had recorded that callee as "the SEH unwinder - deep chain", which was true
+of the *chain* but lazy about the *entry condition*. Reading the whole of it changed the plan:
+
+    103161a8: mov ebx,[esp+4]                       ; E = the exception record the caller pushed
+              mov ebp,[ebx]                         ; needs [E] to be a readable object
+              mov esi,[ebx+0x18]
+              cmp esi, fs:[0]  / je 103161c3        ; equal  -> skip `call 0x103165a8`
+              cmp esi, 0       / je 103161f8        ; zero   -> jump to the tail
+    103161f8: push 0 ; mov eax,[ebx+0x14] ; call 0x1031667e    ; stores [ebp+8] and eax into 0x103d0370
+              mov edx,ebx ; mov ebx,[edx+4] ; mov edi,[edx+8] ; mov esi,[edx+0xc]
+              mov eax,[esp+8] ; cmp eax,1 ; adc eax,0
+              mov esp,[edx+0x10] ; add esp,4                   ; esp comes OUT OF THE RECORD
+              jmp [edx+0x14]                                   ; and so does the continuation
+
+So five pins walk it out: `[E]=an object`, `[E+0x10]=a stack address`, `[E+0x14]=0x100010e0`,
+`[E+0x18]=0`, and the TEB chain head pinned to 0. The graph **worked**, proved by the trace rather
+than by hope - side A reached `102dc586: call 0x103161a8`, came back with `eax=103515a0` (the
+terminator's own constant) and `esp=00cc37d4`, which is exactly the esp every clean row in this tree
+ends with.
+
+What still faults is the **last step of the caller**: the entry's own `ret`, at `102dc58b`, after the
+callee has *replaced* esp. Side A dies at `102dc58b` and side B at `102dc586` - different sites, both
+faults, no clean state - and it survives two attempts to fix it from the state side:
+
+  1. aim `[E+0x10]` at a heap block: the run came back `esp=009b9008`, i.e. the entry's `ret` popped a
+     heap word holding residue, and jumped to it.
+  2. aim it at `&frame+0xffc` so that after `add esp,4` esp is the harness's own `state_sp`: esp was
+     right this time, and the row still faulted at the same `ret`.
+
+The reading that follows, and it is the useful part: **a row whose completion depends on a callee
+setting `esp` cannot exit through the harness's return contract, because the contract has no name for
+"the stack my callee chose"**. `cow_tailcall_away` (layout/cow_rise.h:137) exists for exactly this in
+a *unit* - it says "the code jumped on with esp put where the code chose" - but a seed has no
+equivalent: there is no `--pin-esp` (only the seven GPRs, cowdiff.c:2667), and the one thing I can pin
+in that region is content, not the exit rule. That is why `102dc580`, `102dbb3e`, and by extension the
+`10321xxx` fragments and `10315da2` stay parked: their wall is not the record graph any more, it is
+leaving.
+
+I stopped after six short runs on 11 bytes rather than grind a seventh; the pins are written into
+`build/try_seh.py` so whoever picks this up (or grants a `--pin-esp`) starts from a graph that already
+gets the unwinder out the door.
+
+Also this turn: `build/grade_only.py` grew `--states N`; `try_seh.py`'s `revert()` had a bug worth
+noting - `git checkout -- <file>` silently no-ops on an UNTRACKED file, so a rise unit this script had
+copied into `src/lifted` survived the revert. It now asks `git status --porcelain` whether the file is
+`??` and deletes it if so. Any other probe script that stages an untracked unit and calls `git
+checkout` to undo it has the same hole; `build/book_rise.py` is safe because it `os.remove`s directly.
+
+No board movement: **gold 20011 / 3,118,205 B / 99.282%**, judge `bc154ee97832`, nothing hashed, tree
+clean, no orphan processes.
