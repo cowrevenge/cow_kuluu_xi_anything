@@ -11434,3 +11434,54 @@ rather than re-grading when someone next wants small wins.
 
 Everything removed afterwards: no unit or seed touched by the sweep (scratch only), `git status` clean,
 `precommit_check` clear, no orphan `lift_*`, no stray python from the two timed-out batches.
+## 136. 100575a0 is 600 block-start states away from gold, and one missing printf is why it cannot show it
+
+No gold (`gold 19996 (+0) 99.274%`). This turn took the single biggest row I can still reach - **0x100575a0,
+1,423 B, `weak 280/429, clean=33`** - and moved it from "budget-bound, policy ask" to a measured near-miss with
+an exact blocker. Nothing was installed at the end; the tracked unit and tracked seed are back and
+`git status` is clean.
+
+**What was tried, and the numbers.** Gold needs three things: PASS, `clean >= 100`, and every site reached. The
+row has PASS and 33 clean. `unit_refuse` said rise now emits a **92,244 B** unit where the tracked file is far
+smaller, so `nr_promote` re-lifted it and put the standard recipe seed behind it:
+
+| unit | seed | verdict | clean | asym | notes |
+|---|---|---|---|---|---|
+| tracked | tracked, 117 states | `weak PASS 280/429` | **33** | 1 | the booked state of things |
+| fresh rise | tracked, 117 | `weak PASS 280/429` | 33 | 1 | the new unit is not the problem |
+| fresh rise | 1,300 block-start states, callees answered | `timeout` | **152** | 121 | past the gold bar, never PASSes |
+| fresh rise | 600 of those, callees answered | `timeout` | 152 | 121 | same |
+| fresh rise | 600, callees **not** answered | `timeout` | **183** | **6** | better on both axes |
+| fresh rise | 109 (one per distinct block) | `timeout` | 11 | 20 | collapsing the variants collapses clean |
+
+So: **the unit is fine, the states are fine, and 600 per-block start states put `clean` at 183 - nearly twice
+the gold bar - with `asym=6`.** The row still cannot PASS because it dies on `why=timeout` (the side-B budget
+branch, cowdiff.c:3780-3795) somewhere in the corpus, and a row that never reaches the end of its states never
+reports coverage (blocks 0/0) and can never be gold.
+
+**Two things learned that are worth more than this row.**
+
+1. **`--stub-callees` made it measurably WORSE.** Answering the 29 callees gives clean=152 / asym=121; letting
+   both sides execute the real callees gives **clean=183 / asym=6**. `--stub-callees` has been my single most
+   productive lever this grind, and here it is the wrong knob - a reminder that it is a lever, not a law, and
+   the way to know is to grade both.
+2. **Collapsing a seed to one state per block destroys the clean count** (183 → 11): coverage needs a start at
+   each block, but *clean* needs several worlds per block, because most worlds fault (afault 934 of 1,117).
+   `build/dedupe_seed.py` is now that experiment on record, and `build/trim_seed.py` is the knob that found the
+   size where clean crosses 100.
+
+**And the blocker is the same single line of printf for the fourth time.** The timeout is one corpus state where
+our side out-runs the original - with 109 pins it is state 114, i.e. the **5th corpus state**, so it is not a
+rarity - and the trace that would name it (`cow_b_trace[]`, printed at cowdiff.c:3917) sits **after** the
+side-B branch that `break`s at :3795, while side A's own site print is gated on `pin && COWDIFF_PINS`, so for a
+fuzz state nothing at all comes out. Rows waiting on that one emit, with bytes:
+
+    100575a0   1,423 B   clean=183 already demonstrated, only the timeout stands in the way
+    102480e0   2,110 B   provably a side-B lift bug (worklog 134), same break
+    1019fb10     565 B   same shape
+    -------------------
+    ~4.1 KB for one printf of values the harness already computes
+
+That is now the cheapest ask on the list by bytes-per-line, and it is hashed - cowdiff.c - so it stays your call.
+Everything else about this row is done: the unit that passes, the seed that clears the clean bar, and the state
+count that keeps it inside the budget are all known.
