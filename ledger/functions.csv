@@ -148,7 +148,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x10007ef0,0x10008019,297,false,todo,,,,false,1,1,false,
 0x10008020,0x10008392,882,false,todo,,,,false,2,1,false,
 0x100083a0,0x100083ab,11,false,todo,,,,false,0,0,false,
-0x100083b0,0x100083c8,24,false,done,cow_incr_counter_if_active,src/unsorted/cow_100083b0_counted.c,generated/all/funcs_000.c:55114,true,0,0,false,
+0x100083b0,0x100083c8,24,false,done,cow_incr_counter_if_active,src/lifted/cow_100083b0.c,generated/all/funcs_000.c:55114,true,0,0,false,
 0x100083d0,0x1000875c,908,false,todo,,,,false,3,1,false,
 0x10008760,0x10008763,3,false,dead,,,,false,0,0,false,"dead: no vtable slot, no call site, no data word. Checked by a full scan of generated/FFXiMain.unpacked.dll: every rel32 call/jmp target, every data word at any offset in .rdata/.data/.data1, every vtable slot, and every address an instruction carries as an immediate (mov [slot], imm32 / push / cmp). Nothing reaches it."
 0x10008770,0x100087c5,85,false,todo,,,,false,0,0,false,
@@ -5657,27 +5657,27 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x100dbdf0,0x100dbdf3,3,false,done,cow_100dbdf0,src/tables/cow_trivial.c,COW_TRIV_TRUE value=0x00000000 pop=0; called from 1 code site(s): 0x100dbfd0,true,0,0,false,trivial table row (tools/cow/mktable.py)
 0x100dbe00,0x100dbe06,6,true,thunk,,,,false,0,0,false,
 0x100dbe10,0x100dbe23,19,false,todo,,,,false,1,1,false,
-0x100dbe30,0x100dbe4d,29,false,done,cow_net_clock_reset_accum,src/net/cow_100dbe30_net_clock_reset_accum.c,"net clock cluster around COW_ADDR_FRAME_NET_CLOCK_PTR (0x10492e10): read once, one commit; see cow/names.csv for the caller evidence and the unit header for the instruction citations",true,1,13,false,net clock cluster: gating
-0x100dbe50,0x100dbea1,81,false,done,cow_net_clock_stand_up,src/net/cow_100dbe50_net_clock_stand_up.c,"net clock cluster around COW_ADDR_FRAME_NET_CLOCK_PTR (0x10492e10): read once, one commit; see cow/names.csv for the caller evidence and the unit header for the instruction citations",true,4,14,false,net clock cluster: gating
+0x100dbe30,0x100dbe4d,29,false,done,cow_net_clock_reset_accum,src/lifted/cow_100dbe30.c,"net clock cluster around COW_ADDR_FRAME_NET_CLOCK_PTR (0x10492e10): read once, one commit; see cow/names.csv for the caller evidence and the unit header for the instruction citations",true,1,13,false,net clock cluster: gating
+0x100dbe50,0x100dbea1,81,false,done,cow_net_clock_stand_up,src/lifted/cow_100dbe50.c,"net clock cluster around COW_ADDR_FRAME_NET_CLOCK_PTR (0x10492e10): read once, one commit; see cow/names.csv for the caller evidence and the unit header for the instruction citations",true,4,14,false,net clock cluster: gating
 0x100dbeb0,0x100dbef7,71,false,done,cow_net_clock_pump_frame,src/net/cow_100dbeb0_net_clock_pump_frame.c,"net clock cluster around COW_ADDR_FRAME_NET_CLOCK_PTR (0x10492e10): read once, one commit; see cow/names.csv for the caller evidence and the unit header for the instruction citations",true,3,2,false,net clock cluster: gating
-0x100dbf00,0x100dbf1a,26,false,done,cow_clock_window_delta,src/net/cow_100dbf00_clock_window_delta.c,"called from 2 code site(s): 0x100dbec7 (f_100dbeb0) and 0x100dbf35 (f_100dbf20), both of which clean the 3 cdecl args with add esp,0xc",true,0,0,false,
+0x100dbf00,0x100dbf1a,26,false,done,cow_clock_window_delta,src/lifted/cow_100dbf00.c,"called from 2 code site(s): 0x100dbec7 (f_100dbeb0) and 0x100dbf35 (f_100dbf20), both of which clean the 3 cdecl args with add esp,0xc",true,0,0,false,
 0x100dbf20,0x100dbfcf,175,false,done,cow_net_clock_advance_ms,src/net/cow_100dbf20_net_clock_advance_ms.c,"net clock cluster around COW_ADDR_FRAME_NET_CLOCK_PTR (0x10492e10): read once, one commit; see cow/names.csv for the caller evidence and the unit header for the instruction citations",true,2,1,false,net clock cluster: gating
 0x100dbfd0,0x100dbfd8,8,false,todo,,,,false,1,1,false,
 0x100dbfe0,0x100dc034,84,false,done,cow_net_clock_record_sample,src/net/cow_100dbfe0_net_clock_record_sample.c,"called from 5 code site(s): 0x100fa289, 0x100fa30f, 0x100fa4c1, 0x100fa55e, 0x100fcae7 (tools/cow/callers_of.py); index bound from cmp eax,0xa/jb at 0x100dbfe4; flag byte +0x40 and accumulator +0x18 from the writes at 0x100dc01e/0x100dc029/0x100dc004",true,0,0,false,
-0x100dc040,0x100dc049,9,false,done,cow_net_clock_ms_since_frame,src/net/cow_100dc040_net_clock_ms_since_frame.c,"called from 2 code site(s): 0x10085c03, 0x10085c53 (tools/cow/callers_of.py); field +0x08 proved by the store at 0x100dbed5 and host/frame.c:293",true,0,0,false,"net clock cluster (0x100dbeb0): read once, one commit"
+0x100dc040,0x100dc049,9,false,done,cow_net_clock_ms_since_frame,src/lifted/cow_100dc040.c,"called from 2 code site(s): 0x10085c03, 0x10085c53 (tools/cow/callers_of.py); field +0x08 proved by the store at 0x100dbed5 and host/frame.c:293",true,0,0,false,"net clock cluster (0x100dbeb0): read once, one commit"
 0x100dc050,0x100dc059,9,false,failed,,,,false,0,0,false,"no owner: 0 callers (tools/cow/callers_of.py) and 0 data references (tools/cow/refs_to.py), and it is not a slot in any RTTI-bounded table. A getter nobody calls is not booked; parked for a reading of who reaches it."
-0x100dc060,0x100dc079,25,false,done,cow_net_clock_total_ms,src/net/cow_100dc060_net_clock_total_ms.c,"net clock cluster around COW_ADDR_FRAME_NET_CLOCK_PTR (0x10492e10): read once, one commit; see cow/names.csv for the caller evidence and the unit header for the instruction citations",true,0,0,false,net clock cluster: gating
-0x100dc080,0x100dc089,9,false,done,cow_net_clock_seconds,src/net/cow_100dc080_net_clock_seconds.c,"net clock cluster around COW_ADDR_FRAME_NET_CLOCK_PTR (0x10492e10): read once, one commit; see cow/names.csv for the caller evidence and the unit header for the instruction citations",true,0,0,false,net clock cluster: gating
-0x100dc090,0x100dc099,9,false,done,cow_net_clock_ms_accum,src/net/cow_100dc090_net_clock_ms_accum.c,"called from 3 code site(s): 0x100dc145, 0x1018c32c, 0x1018c3b3 (tools/cow/owner_index.py); field +0x10 proved by the bank at 0x100dbf9a",true,0,0,false,net clock setter cluster
+0x100dc060,0x100dc079,25,false,done,cow_net_clock_total_ms,src/lifted/cow_100dc060.c,"net clock cluster around COW_ADDR_FRAME_NET_CLOCK_PTR (0x10492e10): read once, one commit; see cow/names.csv for the caller evidence and the unit header for the instruction citations",true,0,0,false,net clock cluster: gating
+0x100dc080,0x100dc089,9,false,done,cow_net_clock_seconds,src/lifted/cow_100dc080.c,"net clock cluster around COW_ADDR_FRAME_NET_CLOCK_PTR (0x10492e10): read once, one commit; see cow/names.csv for the caller evidence and the unit header for the instruction citations",true,0,0,false,net clock cluster: gating
+0x100dc090,0x100dc099,9,false,done,cow_net_clock_ms_accum,src/lifted/cow_100dc090.c,"called from 3 code site(s): 0x100dc145, 0x1018c32c, 0x1018c3b3 (tools/cow/owner_index.py); field +0x10 proved by the bank at 0x100dbf9a",true,0,0,false,net clock setter cluster
 0x100dc0a0,0x100dc0df,63,false,failed,,,,false,1,1,false,"no owner: callers_of.py 0, refs_to.py 0 at every alignment, and it is not a slot of any table (tools/cow/owner_index.py too). READ AND PROVEN anyway - cowdiff PASS with every instruction site reached, cow/seeds/<hex>.json laid down for it - so the conversion is kept in src/net for the day something reaches it, and the ledger says failed because the loop may not book a body nobody enters."
 0x100dc0e0,0x100dc11a,58,false,failed,,,,false,1,1,false,"no owner: callers_of.py 0, refs_to.py 0 at every alignment, and it is not a slot of any table (tools/cow/owner_index.py too). READ AND PROVEN anyway - cowdiff PASS with every instruction site reached, cow/seeds/<hex>.json laid down for it - so the conversion is kept in src/net for the day something reaches it, and the ledger says failed because the loop may not book a body nobody enters."
 0x100dc120,0x100dc12a,10,false,todo,,,,false,2,2,false,
 0x100dc130,0x100dc13a,10,false,todo,,,,false,2,2,false,
 0x100dc140,0x100dc14a,10,false,todo,,,,false,2,2,false,
-0x100dc150,0x100dc1af,95,false,done,cow_net_clock_reset_to,src/net/cow_100dc150_net_clock_reset_to.c,"called from 2 code site(s): 0x100faeaa, 0x101031c6 (tools/cow/owner_index.py); writes +0x0c/+0x10 from its two arguments and clears +0x14 and +0x18..+0x49",true,1,0,false,net clock setter cluster
+0x100dc150,0x100dc1af,95,false,done,cow_net_clock_reset_to,src/lifted/cow_100dc150.c,"called from 2 code site(s): 0x100faeaa, 0x101031c6 (tools/cow/owner_index.py); writes +0x0c/+0x10 from its two arguments and clears +0x14 and +0x18..+0x49",true,1,0,false,net clock setter cluster
 0x100dc1b0,0x100dc1e5,53,false,done,cow_net_clock_set_drift,src/net/cow_100dc1b0_net_clock_set_drift.c,called from 1 code site: 0x100fbd28 (tools/cow/owner_index.py); the field it writes is the one f_100dbf20 spends at 0x100dbf4d,true,0,0,false,net clock setter cluster
 0x100dc1f0,0x100dc20b,27,false,done,cow_stamp_net_clock_tick,src/net/cow_100dc1f0_stamp_net_clock_tick.c,"generated/all/funcs_014.c:19789; called from 0x100dbe98 (vtable_model); the global is upstream's frame_net_clock (meta/builds.json, host/frame.c:293); callee 0x100dbe00 = jmp [0x10329400] = winmm!timeGetTime (tools/cow/iat_slot.py); 5/5 mutations caught",true,1,0,false,reverify 2026-11-11: re-gated. The old source died on C2039 because layout/structs.h renamed +0x4c to tick_wrap_count; the source now names that field and compiles clean. It had passed before only on a stale build/ object - restoring this wrap is what the 394 re-verify failures were downstream of.
-0x100dc210,0x100dc241,49,false,done,cow_advance_net_clock_tick,src/net/cow_100dc210_advance_net_clock_tick.c,"generated/all/funcs_014.c (f_100dbeb0's call at 0x100dbeef, tools/cow/callers_of.py); winmm!timeGetTime thunk proven by tools/cow/iat_slot.py 0x10329400; cowdiff 406 states 17/17 blocks 0 mismatches with cow/seeds/100dc210.json pinning the tick; 7/8 mutants caught, 1 recorded equivalent (cow/mutations/100dc210.json)",true,1,0,false,"submitted, gating"
+0x100dc210,0x100dc241,49,false,done,cow_advance_net_clock_tick,src/lifted/cow_100dc210.c,"generated/all/funcs_014.c (f_100dbeb0's call at 0x100dbeef, tools/cow/callers_of.py); winmm!timeGetTime thunk proven by tools/cow/iat_slot.py 0x10329400; cowdiff 406 states 17/17 blocks 0 mismatches with cow/seeds/100dc210.json pinning the tick; 7/8 mutants caught, 1 recorded equivalent (cow/mutations/100dc210.json)",true,1,0,false,"submitted, gating"
 0x100dc250,0x100dc259,9,false,todo,,,,false,0,0,false,
 0x100dc260,0x100dc269,9,false,todo,,,,false,0,0,false,
 0x100dc270,0x100dc2b6,70,false,todo,,,,false,2,1,false,
@@ -12044,7 +12044,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x101b3e20,0x101b3edd,189,false,todo,,,,false,6,2,false,
 0x101b3ee0,0x101b3ef4,20,false,todo,,,,false,0,0,false,
 0x101b3f00,0x101b3f68,104,false,todo,,,,false,4,2,false,
-0x101b3f70,0x101b3fbb,75,false,done,cow_ime_query_composition,src/ui/cow_101b3f70_ime_has_composition.c,called from 1 code site: 0x101b3056 (tools/cow/callers_of.py); callees named by tools/cow/iat_slot.py on slots 0x10329070/0x10329098/0x10329074 = ImmGetContext/ImmGetCompositionStringA/ImmReleaseContext; signed test from setg at 0x101b3fb1,true,3,0,false,loopy handed out 2026-11-05T10:00:05Z
+0x101b3f70,0x101b3fbb,75,false,done,cow_ime_query_composition,src/lifted/cow_101b3f70.c,called from 1 code site: 0x101b3056 (tools/cow/callers_of.py); callees named by tools/cow/iat_slot.py on slots 0x10329070/0x10329098/0x10329074 = ImmGetContext/ImmGetCompositionStringA/ImmReleaseContext; signed test from setg at 0x101b3fb1,true,3,0,false,loopy handed out 2026-11-05T10:00:05Z
 0x101b3fc0,0x101b4029,105,false,todo,,,,false,5,17,false,
 0x101b4030,0x101b40c0,144,false,todo,,,,false,6,7,false,
 0x101b40c0,0x101b40cf,15,false,todo,,,,false,1,7,false,
@@ -19673,7 +19673,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x102d8a7c,0x102d8a89,13,false,todo,,,,false,1,4,false,
 0x102d8a8f,0x102d8bc3,308,false,todo,,,,false,0,0,false,
 0x102d8bc3,0x102d8be3,32,false,todo,,,,false,1,4,false,
-0x102d8be9,0x102d8c45,92,false,done,cow_quaternion_from_axis_angle,src/geom/cow_102d8be9_quaternion_from_axis_angle.c,"stored at 0x103cc56c, a slot of the function table at 0x103cc410 (tools/cow/owner_index.py); the axis thunk jumps through slot 7 of that same table",true,1,0,false,quaternion from axis+angle; table thunk slot pinned
+0x102d8be9,0x102d8c45,92,false,done,cow_quaternion_from_axis_angle,src/lifted/cow_102d8be9.c,"stored at 0x103cc56c, a slot of the function table at 0x103cc410 (tools/cow/owner_index.py); the axis thunk jumps through slot 7 of that same table",true,1,0,false,quaternion from axis+angle; table thunk slot pinned
 0x102d8c45,0x102d8c73,46,false,todo,,,,false,1,4,false,
 0x102d8c73,0x102d8c79,6,true,thunk,,,,false,0,0,false,
 0x102d8c79,0x102d8d52,217,false,todo,,,,false,0,0,false,
@@ -20924,7 +20924,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x10316400,0x103164b6,182,false,todo,,,,false,1,7,false,
 0x103164b6,0x1031652b,117,false,todo,,,,false,2,13,false,
 0x1031652b,0x103165a6,123,false,todo,,,,false,1,1,false,
-0x103165a8,0x103165c8,32,false,done,cow_seh_unwind_to_frame,src/util/cow_103165a8_seh_unwind.c,"generated/all/funcs_052.c:43246; called from 2 code site(s): 0x103161bb, 0x1031d106 (tools/cow/callers_of.py) - the first compares [obj+0x18] against fs:[0], the live SEH chain, before handing the frame in; callee 0x1032731c = jmp [0x103290e4] = kernel32!RtlUnwind (tools/cow/iat_slot.py); cowdiff 2000 states 19/19 blocks; 6/6 mutations caught (cow/mutations/103165a8.json)",true,1,0,false,"submitted, gating"
+0x103165a8,0x103165c8,32,false,done,cow_seh_unwind_to_frame,src/lifted/cow_103165a8.c,"generated/all/funcs_052.c:43246; called from 2 code site(s): 0x103161bb, 0x1031d106 (tools/cow/callers_of.py) - the first compares [obj+0x18] against fs:[0], the live SEH chain, before handing the frame in; callee 0x1032731c = jmp [0x103290e4] = kernel32!RtlUnwind (tools/cow/iat_slot.py); cowdiff 2000 states 19/19 blocks; 6/6 mutations caught (cow/mutations/103165a8.json)",true,1,0,false,"submitted, gating"
 0x103165c8,0x103165ea,34,false,todo,,,,false,0,0,false,
 0x103165ea,0x10316652,104,false,todo,,,,false,1,1,false,
 0x10316652,0x10316675,35,false,todo,,,,false,0,0,false,
