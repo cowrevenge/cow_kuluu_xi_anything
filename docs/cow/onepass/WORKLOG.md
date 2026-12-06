@@ -11821,3 +11821,65 @@ both are yours to approve, and the instrument to verify either is written, measu
 
 Everything else untouched: cowdiff.c reverted, unit and seed restored, `precommit_check` clear, tree clean, no
 orphan `lift_*`.
+## 144. Side A's last words on 0x100575a0: it faults reading 0x0000000e, and our unit never writes the field it faults through
+
+Second use of the timeout instrument (section 143), this time with the fault address and the
+side-A site list added, on the fresh rise unit for `0x100575a0` (92,244 B, zero while/for loops)
+and a seed trimmed to block-start states. One line, then the sites:
+
+    COWDIFF TIMEOUT 100575a0 state 767: A made 0 calls, B made 0 (recorded 0/0)
+      A esp=00cc37d0 eax=10b41132 fault=c0000005 bad=0000000e
+      B esp=00cc37a4 eax=009906ec fault=e000000e  a_capped=0
+
+    10057666: mov eax, dword ptr [esi + 0x80]
+    1005766c: mov ecx, dword ptr [eax]
+    1005766e: and ecx, 0xff
+    10057674: add ecx, -2
+    10057677: cmp ecx, 0x83
+    1005767d: ja  0x10057abd
+    10057abd: mov eax, dword ptr [esi + 0x80]
+    10057ac3: mov edx, dword ptr [esi + 0x88]
+    10057ac9: push edx
+    10057aca: mov ecx, dword ptr [eax]      <== fault, reading [0x0000000e]
+
+So the reference does not run long on this state. It takes an access violation, with zero calls
+made, two instructions before `call 0x10056ac0`. `eax` there is `dword ptr [esi + 0x80]` and it is
+`0xe`. Our side reads the same field, gets a live pointer, and keeps going until the state budget
+cuts it (`fault=e000000e`). The row is therefore booked `timeout` for a speed problem it does not
+have, and the rule that would discard this state instead of ending the row is ask C2.
+
+What the site list rules out is worth as much. I grepped the fresh unit for the object
+displacements: `esi + 0x80/88/94/98` never appear, because the unit names the object `self`:
+
+    L400: t40  = cow_thiscall(g, COW_IMG(0x10072290u), rd32(rd32(self + 0x80u)), 3, sp0 - 0x14u, 5u, t39);
+    L550: g->eax = rd32(self + 0x80u);
+    L552: t111 = rd32(self + 0x80u);
+    L899: t37  = cow_thiscall(g, COW_IMG(0x10072290u), rd32(rd32(self + 0x80u)), 3, sp0 - 0x10u, 7u, t36);
+
+Every `0x80u` in the unit is a read. Our unit never writes `self + 0x80`, so this is not a dropped
+store in the unit - the two sides hold different *values* at that word, which puts the divergence
+upstream of this load: either `self` itself differs, or an earlier store landed somewhere else.
+That is a different investigation from the one section 143 opened, and it is a seed/world question
+before it is a lift question, so I stopped rather than start pinning words at it blind - section
+140 already measured that seed size is not the lever here (clean saturates at 183 at 250, 400 and
+600 states; the offending corpus state cannot be trimmed away).
+
+Two instrument notes so nobody re-burns the same twenty minutes.
+
+1. My first patch died with `cowdiff.c(3827): error C2001: newline in constant` followed by
+   `error C2143` and then `tier=nocompile why=compile_blocked`. Cause: the added printf was inside
+   a triple-quoted Python string in the patch script, so I wrote `\n` where the file needed `\\n`.
+   When a hashed file will not compile, read the C compiler error before touching the unit again.
+2. `rawfail` does not rebuild. An env-gated print that is not in the exe means the chunk was never
+   rebuilt after the patch: run `grade_only` first, then `rawfail` to read it. I graded against a
+   stale exe once before noticing.
+
+Where this leaves `100575a0`: it is the biggest reachable row (1,423 B), it produces `clean=183`
+against a gold bar of 100 - nearly double - and it now has a named mechanism and a named missing
+rule. It cannot be closed from this side without the `cowdiff.c` change (ask C2), which is hashed
+and is the user's to approve. All asked-for artefacts are in `ASK_SHEET.md`; the instrument to
+verify C2 is written, measured and reverted.
+
+Everything untouched: unit and seed restored, `cow/seeds` swept of scratch siblings, `build/x575`
+removed, no orphan `lift_*`, `precommit_check` clear, `audit_touched` clean, `git status` empty,
+judge `bc154ee97832`.
