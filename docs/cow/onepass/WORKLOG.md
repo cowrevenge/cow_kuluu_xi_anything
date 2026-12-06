@@ -11035,3 +11035,56 @@ callee that replaces a global. `--pin-mem` is the one that takes an absolute gue
 
 Everything removed afterwards: no seed, no unit, `git status` clean, `precommit_check` clear, no orphan
 `lift_*`.
+## 128. The scoreboard can be reproduced, not just recited - and 1031b269 is one NaN state from gold
+
+No gold this turn (`gold 19996 (+0) 99.274%`). Two things instead, one of which protects every number I have
+reported all session.
+
+**`build/gold_sample_audit.py` - re-grade booked gold and see if it is still true.** The percentage I print
+each turn comes from `proven_c.py`, which counts the tier **stored in the ledger** plus the file on disk. It is
+therefore only as honest as records that nothing has re-run: a row booked under an older state count or before
+a lifter change still reads gold forever if nobody asks again. `audit_touched.py` catches "the file moved and
+the record did not"; it cannot catch "the record says gold and the judge would not say it today". So the new
+tool samples booked-gold rows deterministically (biggest, smallest, fixed strides) and re-grades them into
+`build/scratch_*.json` - **the ledger is never touched** - and fails loudly if any sample is not gold.
+
+Six rows, spread deliberately, plus the three rows booked earlier in this grind:
+
+| row | B | fresh verdict today |
+|---|---|---|
+| 10272a90 | 25,496 | gold, 85/85 blocks, clean=100, states=252 |
+| 1031b05d | 0 | gold, 4/4, clean=100, afault=0, grade=exact |
+| 101a2660 | 93 | gold, 30/30, clean=100, states=396 |
+| 10323f05 | 89 | gold, 28/28, clean=100 - exactly as booked |
+| 1006cce0 | 343 | gold, 117/117, clean=265 - exactly as booked |
+| 102e84df | 570 | gold, 224/224, clean=100 - exactly as booked |
+
+`AUDIT CLEAN: every sampled booked-gold row re-graded gold today`, with the control (21,372 booked-gold rows
+read by the same reader) printed first. The reported 99.274% is a reproducible claim, not a recital. This is a
+sample, not a proof - but it is the check that would have caught a stale-gold problem, and it is now cheap
+enough to run again whenever a hashed file or the lifter moves.
+
+**1031b269 (163 B, silver 45/58) is now characterized to the instruction-level cause, and I am declining it
+again on the same stated risk - with one new fact about why the tier kept looking contradictory.** `cover_weak`
+said `fail st0 clean=1983`; `rawfail` at 400 states said **`PASS 45/58 blocks, clean=423`**. Both are true: the
+row passes until the corpus reaches **state 1808**, and only that one state breaks it:
+
+    COWDIFF FAIL 1031b269 1 mismatch(es), first at state 1808 (st0) ... clean=1988 afault=59 asym=0
+    in=eax:00000003,ecx:0099fffc,edx:00cc3fdc,ebx:7ff00000,esi:0,edi:10c14ff8,ebp:0,esp:00cc37cc
+
+`ebx = 0x7ff00000` is the **high half of a quiet double NaN**, and the state count is what decides whether the
+row is silver or fail - which is the kind of tier that quietly drifts when a row is graded at a different
+`--states` than the gate uses. `COWDIFF_TRACE_STATE=1808` shows side A reaching only four sites
+(`entry` → `1031b2ae: call 0x1031b120` → `pop edx` → `ret`), so the divergence is not in this function: it is
+the **x87 stack depth after a call chain** `1031b120` (gold, no float instructions itself, a tail call to
+`1031b140`) and whatever runs below it on a NaN input.
+
+Declined, for the reason already on record and unchanged by this look: `st0` fires on `oa.top != ob.top`, the
+fix belongs in x87 depth/NaN handling, `layout/x87.h` carries three mutually opposite *measured* NaN rules, and
+a previous routing experiment in that area cost two proven gold units (`0x1001ebb0`, `0x1001ee60`). One row,
+163 B, against the semantics every float row in the tree is graded under. What is new and useful is that the
+row is **not** 13-sites-short for coverage reasons first: it passes at 400 states with clean=423, so whoever
+does take the x87 question knows the coverage gap is the only other thing between it and gold.
+
+Everything removed afterwards (`cover_weak --keep`'s seed deleted, no unit installed, `git status` clean,
+`precommit_check` clear, no orphan `lift_*`).
