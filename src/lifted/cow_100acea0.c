@@ -27,6 +27,15 @@ void cow_lift_100acea0(Guest* g, int32_t param_1, int32_t param_2, CowU32 param_
       wr32((uint32_t)(iVar1 + 0x624), rd32((uint32_t)param_3));
       wr32((uint32_t)(iVar1 + 0x628), rd32((uint32_t)(param_3 + 4u * (uint32_t)(1))));
       wr32((uint32_t)(iVar1 + 0x62c), rd32((uint32_t)(param_3 + 4u * (uint32_t)(2))));
+      /* 0x100acedd: pop edi / 0x100acede: pop esi. The entry has its OWN epilogue, and it runs before the
+         last store and before the tail jmp. The machine lift assumed the tail target's `ret` would return
+         the frame for this entry, which is why the row came back `callee-saved register` (esi left holding
+         what 0x100acea5 loaded) with esp 8 bytes low. */
+      { uint32_t v_ = rd32(g->esp); g->esp += 4u; g->edi = v_; }
+      { uint32_t v_ = rd32(g->esp); g->esp += 4u; g->esi = v_; }
+      /* 0x100aced7: lea eax, [edx + 0x63] / 0x100aceda: shl eax, 4. Base of the store below, and the eax the
+         tail jmp hands to 0x100acef0 - the lift passed the first eax ((edx<<4)+ecx) instead. */
+      g->eax = (uint32_t)((g->edx + 0x63u) << 4);
       wr32((uint32_t)((param_2 + 99) * 0x10 + param_1), 0x3f800000);
       cow_bridge_tail_100acef0(g, g->ecx, g->edx, g->eax);
       return;
@@ -56,6 +65,12 @@ void cow_adapter_100acea0(Guest* g)
     g->esp -= 4u; wr32(g->esp, g->edi); /* 0x100aceae: push edi */
     { uint32_t A = (uint32_t)(g->esi); g->edi = (uint32_t)(rd32(A)); }   /* 0x100aceaf: register edi, replayed as the entry ran it */
     { uint32_t a = g->eax; uint32_t b = (uint32_t)g->ecx; uint32_t r = (uint32_t)(a + b); g->eax = (uint32_t)(r); }   /* 0x100aceb1: register eax, replayed as the entry ran it */
+    /* 0x100aceb3: mov dword ptr [esp + 0x10], 1 / 0x100acebb: mov dword ptr [esp + 0xc], edx. The entry
+       writes back into the CALLER's two argument words (esp is sp0-8 here, so these are sp0+8 and sp0+4).
+       The second is the value 0x100acea5 had just loaded into esi, which is why the lift saw only a read
+       there and never emitted the store the judge then reported as store=missing. */
+    wr32((uint32_t)(g->esp + 0x10u), 0x1u);
+    wr32((uint32_t)(g->esp + 0xCu), g->edx);
     cow_lift_100acea0(g, param_1, param_2, param_3);
     /* no epilogue: the target's own `ret` returned for this entry, popping OUR CALLER's return-address
        slot. eax is whatever it left there, and esp is where it left it. */
