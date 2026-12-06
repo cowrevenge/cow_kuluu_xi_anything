@@ -11994,3 +11994,59 @@ supervised work, not something to do beside a live pass.
 
 Cleanup: the candidate unit and its seed were removed, `git status` empty, no scratch left behind, `cowdiff.c`
 untouched this turn, judge `bc154ee97832`.
+## 147. 0x10307b3c is a vtable dispatcher (so it is the heap family, not a timeout), and the static x87 proxy I built to size ask J is a dead end
+
+No gold (`gold 19996 (+0) 99.274% bytes moved: 0 B`). Two rows of bookkeeping and one self-correction.
+
+**1. `0x10307b3c` (301 B) was the last row in the parked bucket with no named blocker - now it has one.** It sat
+in `parked.tsv` under 2026-12-03 as `timeout: timeout` and had never been read this session. `build/grab_nounit.py
+--keep-failures` gave it a fresh rise unit and block states: at 400 states `timeout` with `clean=0`, and at 20
+states the honest reading appears - `first at state 0 (no clean state)`, `clean=0`, `afault=236`. So side A does
+not complete on the inputs it is given; the `timeout` was a state-count artifact of the same fact, the shape
+worklog 134 warned about.
+
+Reading the 112 instructions instead of grading again answers it:
+
+    10307b52: call 0x10307a45
+    10307b98: call dword ptr [eax + 4]      ; eax = [esi]  - the object's vtable
+    10307ba7: call dword ptr [eax + 8]
+
+It is a method on an object at `esi`: it reads `[esi+0x1a4]`, `[esi+0x64]`, and dispatches through **two vtable
+slots**. A state for it needs a laid object *and* a laid vtable holding live code pointers - which is the
+callable-object family that worklog 127 and worklog 141 each measured to death on two other rows (the pins take
+effect, the next fault lands several levels below the row in the client's own heap patterns, `WVWV`). It is not
+a timeout and not a lift bug, so it moves from "unexplored" to "same family, third confirmation", and the
+candidate unit and seed came off disk again.
+
+**2. I tried to size ask J statically and the instrument was too crude to answer - recording that so nobody
+spends a turn on it.** Ask J (worklog 146) says a booked-gold callee that models the x87 stack as C locals hands
+back the wrong stack *depth*, invisible in its own row and fatal in its callers. `build/st0_class.py` swept all
+21,891 reference functions against all 21k units, counting `X87_PUSH`/`X87_POP` versus `fpush`/`fpop`, and
+reported:
+
+    == non-gold rows whose stored reason names an x87 field: 0 rows / 0 B
+    == 637 GOLD units disagree with their own reference on x87 stack net ==
+      1008f740  12152 B  ref=(360,360) unit=(1,2)
+      10057fb0  23660 B  ref=(88,106)   unit=(45,128)
+
+Neither half means anything, and I checked before publishing rather than after:
+
+- The 637 is **my metric's fault, not those units'**. A unit that models the stack in C locals *should* disagree
+  on push/pop counts - `1008f740` doing `(360,360)` in the reference and `(1,2)` in the unit is the tree's
+  ordinary x87-in-locals design (`guest.h:267-283`), not a defect. A count comparison cannot see the only thing
+  that matters: the depth **at the return point on the path taken**. So the sweep would accuse 637 units that
+  are gold for good reasons, which is exactly the kind of instrument this session has already had to retract
+  once (the `GetProcessTimes` probe that reported 0% for a thread burning a core). It stays in `build/` as a
+  per-chain reader, and it is *not* evidence about any unit.
+- **0 rows** is the finding that actually constrains the ask: the ledger has no `st0`/`x87` reason on any
+  non-gold row at all, because 1031de3a's own record says `no_row_output` - the `st0` only ever appeared in a
+  *fresh scratch grade*. So ask J cannot be sized from records, only from `COWDIFF TRACESTATE` reads, which cost
+  grades. That is now written into the ask itself.
+
+Consequence for the plan: ask J is a **grade-driven** enumeration (a supervised sweep that grades rows and reads
+`top` on both sides, or the cycle doing it as work), not a static one. That is another reason it belongs behind
+ask A rather than beside it.
+
+Hygiene: candidate unit and seed for 10307b3c removed, `cow/seeds` swept of scratch siblings, `git status` empty,
+`build/audit_touched.py 10307b3c 1031de3a` reports no divergence, `cowdiff.c` untouched this turn, judge
+`bc154ee97832`, no orphan `lift_*` and no orphan python from the timed-out first version of the sweep.
