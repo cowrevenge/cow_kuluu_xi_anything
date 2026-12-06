@@ -14520,3 +14520,94 @@ rule has now saved this session twice.
 
 Board unchanged: **gold 20011 / 3,118,205 B / 99.282%**, judge `bc154ee97832`, nothing hashed, tree
 clean, no orphan processes. New instrument: `build/row_calls.py`.
+## 188. Two rows I went to author, and the instrument that had been lying about two asks
+
+Zero grades this turn. The two rows left on my list as "authorable" turned out to be gated on
+harness constants, and saying so took only reading - which also uncovered that two of the asks in
+front of the user had been priced by a blind instrument.
+
+### 10317730 (31 B) is not a missing state, it is a return address the harness refuses to have
+
+The row is MSVC's SEH epilogue fragment, ten instructions, ending in a `ret` that returns to a value
+the fragment itself pushed:
+
+    10317730: push -1
+    10317732: push eax
+    10317733: mov eax, dword ptr fs:[0]
+    10317739: push eax
+    1031773a: mov eax, dword ptr [esp + 0xc]   ; four pushes deep: esp+0xc IS sp0
+    1031773e: mov dword ptr fs:[0], esp
+    10317745: mov dword ptr [esp + 0xc], ebp   ; the slot, written
+    10317749: lea ebp, [esp + 0xc]
+    1031774d: push eax
+    1031774e: ret                              ; returns to what it just read out of sp0
+
+`guest_fill` does `wr32(sp, 0u); /* the return address slot */` (cowdiff.c:2870), `pin_apply` runs
+**before** it (cowdiff.c:3626-3631), and `--pin-args` writes only `sp+4+4i`. So the word the fragment
+returns to is the constant 0 in every state that can ever be written: the row faults in all 2000
+states, forever, and it has nothing to do with the unit.
+
+That is a class, so I measured it instead of collecting anecdotes. `build/retptr_gate.py` walks each
+not-gold row's own push/pop depth and flags a **read** whose `[esp+d]` lands exactly on `sp0`,
+stopping at the first call/jmp/branch so the alignment is provable. It found **2 rows / 73 B**: this
+one, and `1031b22b` (42 B), which opens `mov ax, word ptr [esp]` and branches on `cmp ax,0x27f` /
+`and ax,0x20` - arms that are dead for the same reason. On the sheet as **ask P**: apply the state's
+pin for the slot after `guest_fill`, or add `--pin-retptr`.
+
+Two near-misses worth recording, because both would have printed a confident wrong number. The first
+version matched *stores* as well as reads and reported four rows / 4,475 B - three of them `mov dword
+ptr [esp+0x10], reg`, which is a write to the slot and no gate at all. And it required `dword ptr
+[esp + d]`, which silently missed `mov ax, word ptr [esp]`, the commonest form there is.
+
+### 100e5fc0 (44 B): the four uncovered sites are the stores that can only run with a zero base
+
+The row is twelve sites and the record says `8/12, clean=1329` - close, so I went looking for the
+state that reaches the rest:
+
+    100e5fc0: mov ecx, [0x104dfd98]     ; a global pointer
+    100e5fc6: xor eax, eax
+    100e5fc8: cmp ecx, eax
+    100e5fca: jne 0x100e5fe9             ; nonzero -> skip the stores (the path fuzz always takes)
+    100e5fcc: mov byte ptr [0x2cf48], al      ; folded `mov [ecx+0x2cf48], al`, with ecx == 0
+    100e5fd1: mov ecx, [0x104dfd98]
+    100e5fd7: mov byte ptr [ecx + 0x2cf49], al
+    100e5fdd: mov edx, [0x104dfd98]
+    100e5fe3: mov byte ptr [edx + 0x2cf4a], al
+
+The four missing sites are exactly `100e5fcc / 5fd1 / 5fd7 / 5fdd` (counting the entry pseudo-site:
+entry + `fc0,fc6,fc8,fca,fe9,feb` = 8 covered, which is the arithmetic that proves the identification
+without a single run). They are entered only when the global is **0**, and then `ecx` is 0, so the
+folded store lands on address `0x2cf48` and faults. There is no state that reaches them clean.
+
+`dead_sites` (judge2.py:496) is supposed to fold exactly this away - worklog 182 called it the
+judge-18 folded-code rule - but it fires on a constant-zero base, not on a base proven zero by
+`mov ecx,[global]; xor eax,eax; cmp ecx,eax; jne`. So the row sits at `weak` forever. It is now a
+named +44 B on **ask N's** cell: same file (`judge2.py`), same decision, one more shape for the rule
+to recognise.
+
+### the instrument that had been under-pricing two asks
+
+While writing the return-slot census I found that `corpus` lookups in both censuses did
+`text.find('void f_<e>(Guest* g)')` - and `generated/all/funcs_*.c` **prototypes** many entries
+(`void f_x(Guest* g);`) long before the body. A find hits the semicolon line, the slice is 26
+characters, the regexes match nothing, and the row is reported as *not in the class*. Silent. Exactly
+the failure my notes already describe ("a uniform answer from a classifier means the classifier is
+broken"), except this time the uniform answer was a plausible-looking 468 B.
+
+`build/corpus.py` (new) is the fix: it takes the occurrence whose next non-space character is `{`,
+and it exports `control()`, which raises if a named entry resolves to nothing. Both censuses now call
+it and refuse to print when they cannot see their own known cases. Re-measured:
+
+    ask J / O population: 468 B (2 rows)  ->  515 B (3 rows) - 1031ae50 (47 B, `ftst` on st(0)'s
+                                               sign) had been invisible, and `ftst` is now in the
+                                               strict set alongside `_fpclass` and `and ax,0x7ff0`
+    coverage-short, i.e. what a pinned st0 actually buys: 1 row / 163 B (unchanged)
+    ask P (new): 2 rows / 73 B
+
+### where the grind stands
+
+The buckets that do not need me: parked 38 / 13,050 B (measured closed, worklog 187 - the giants are
+ask B/G), hand 975 / 6,213 B (ask H), and everything else on the ask sheet. Board unchanged at
+**gold 20011 / 3,118,205 B / 99.282%**, judge `bc154ee97832`, no hashed file touched, tree clean, no
+orphan processes. New instruments: `build/corpus.py`, `build/retptr_gate.py`,
+`build/patch_asks_J_O_P.py`, `build/patch_ask_C_evidence.py`.
