@@ -15956,3 +15956,68 @@ Every one came from me *testing or re-reading* something I had written, rather t
 The board is unmoved at **20,981 / 3,123,370 B / 99.446%**, judge `bc154ee97832`, no hashed file touched - and
 the ask sheet is now free of two asks I created and one I mispriced, which is worth more than a few hundred
 bytes of noise-gold would have been.
+## 207. Ask C's premise was false too: the harness CAN name unreached sites - and two of my hypotheses about `101b41f0` died testing it
+
+Sixth self-correction. For turns I have been closing rows with "ask C - the harness cannot say which sites no
+state executed, so I cannot triage this." **It can, the tool is in the repo, and I had even seen its output
+directory and not opened it.**
+
+### The capability that already exists
+
+`cow/` contains a directory literally named `unreached`, and `tools/cow/aim.py:7` documents the switch:
+
+    judge (COWDIFF_UNREACHED=1) -> build/aim/sites/<entry>.txt: the sites never reached in a clean state
+
+`cowdiff.c:4798` is the consumer (`if (getenv("COWDIFF_UNREACHED") && run.reached < br->cov_count)`), and
+there is a first-class command:
+
+    python tools/cow/cow_row_state.py unreached <entry>
+
+which prints the unreached sites **and disassembles them with capstone**. Running it on `100dbf20` also shows
+the store keeps a *reasoned* file, not just a list - `cow/unreached/100dbf20.txt` proves the 3 sites are a dead
+clamp path by name (`0x100dbf64` loads -20, `0x100dbf7a` loads +20, so `0x100dbf6d`/`0x100dbf7f` can never ask
+for `0x100dbf71`/`0x100dbf83`). So the `100dbf20`-style dead-code arguments I have been quoting from unit
+headers have a proper home, and ask N's option (2) was asking the user to fund in `cowdiff.c` something that
+already ships. Corrected on the sheet: only the *excluding* half is hashed (`dead_sites` is control-flow).
+
+### What it bought on the closest silver row: `101b41f0` (104 B, silver 36/41)
+
+Named, in one command, no guessing:
+
+    101b4242  mov eax, dword ptr [0x103d3c64]   reload owner
+    101b4247  push esi
+    101b4248  mov ecx, dword ptr [eax + 0x18]   hwnd
+    101b424b  push ecx
+    101b424c  call 0x101aff60                   ImmReleaseContext
+    (101b4251 xor al,al / 101b4253 pop esi)
+
+i.e. the **closed path** - `ImmGetOpenStatus` answering 0, skipping `GetConversionStatus`, releasing at
+`0x101b424c`. And coverage is saved only on a clean state (`cowdiff.c:3619`), so that path either faults or
+never runs.
+
+I then falsified **two** of my own hypotheses by experiment rather than arguing them:
+
+1. *"the stubs are missing `nargs`, unlike the gold precedent `10245db0.json`"* - added 9 closed-path states
+   with explicit `nargs` matching the judge's own pops (1/1/2) and varied owners. **Byte-identical result.**
+2. *"the chunk was cached, so the new states never ran"* (`build/grade_only.py` rather than
+   `cow_row_state grade`) - rebuilt properly. **Byte-identical again: `clean=1275 afault=725`.**
+
+And a third thing I had to catch before believing anything: `cow/seeds/101b41f0.json` **loads fine** -
+`cowdiff.load_seeds('101b41f0')` returns all 5 states, with the CLOSED state among them. So the seed is not
+malformed, and the unit header's claim that it exercises the closed path is at least not falsified by a parse
+failure.
+
+### What I am NOT claiming
+
+I did not book anything, and I am not reporting a cause. The one observation that needs a follow-up is this:
+every run reports **`states=2000`** while the header line says **`states<=2000`**, and `aim.py` deliberately
+asks for **`'2005'`** - 2000 fuzz **plus** the pinned states. Under the default cap the pinned states appear to
+have no room, which would explain a seed that loads, is cited as proof in a unit header, and yet changes not
+one number. That is a **hypothesis about an instrument default, stated as such** - the next step is to re-grade
+`101b41f0` with the state cap raised above the fuzz budget and see whether `states` moves past 2000 and the 5
+sites land. If it does, it is not a story about one IME row: it would mean seeded rows across the tree are
+being graded without their seeds, which is a measurement-integrity problem bigger than any 104 B on this row.
+
+Reverted cleanly: the unit is back at `src/ui/cow_101b41f0_ime_conversion_bit0_not_bit8.c`, the seed is intact
+at 5 states, probe artifacts removed, `git status` empty. Board unchanged **20,981 / 3,123,370 B / 99.446%**,
+judge `bc154ee97832`, no hashed file touched, no record rewritten.
