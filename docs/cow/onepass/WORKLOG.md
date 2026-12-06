@@ -12380,3 +12380,54 @@ that does not have the flaw which cost us 15 B. The reachable bytes are still on
 
 Nothing changed in the tree: no ledger row, unit, seed, layout or hashed file touched; `git status` empty apart
 from this section; judge `bc154ee97832`.
+## 154. The trusted number stress-tested: the 6 biggest gold rows and 5 random ones hold when the early stop is removed - after two of my own instruments were caught lying
+
+No gold (`gold 19998 (+0) 99.274% bytes moved: 0 B`). With every reachable bucket behind a decision (ask A/B/C2/
+D/E/F/G/H/J), the useful thing left was to make the 99.274% mean more, not look bigger. `state_of()` already makes
+a stale booking impossible - it checks the record's judge *and* hashes the unit against the file on disk - so what
+it cannot see is a row that is gold **because of which inputs happened to run**. That defect is measured twice in
+this repo (0x1031b269 flips to `FAIL ... (st0)` at another state count, worklog 134; 0x10321bf1 carries
+`self: memory`, worklog 139). `build/gold_stress.py` (new) tests for it.
+
+**The result: 11 of 11 booked gold rows still gold under the full corpus.** The six biggest - **109,808 B, i.e.
+3.5% of the whole denominator** - plus five drawn at random across the size range (1,523 B), 11 rows and
+111,331 B in all:
+
+    10272a90  25496 B  base clean=100   -> stress clean=1664   85/85      gold
+    10057fb0  23660 B  base clean=2730  -> stress clean=2827   7420/7420  gold
+    101ab7d0  18289 B  base clean=100   -> stress clean=2119   15/15      gold
+    1004e8d0  15275 B  base clean=332   -> stress clean=761    4395/4395  gold
+    1004a980  14011 B  base clean=1601  -> stress clean=2274   3678/3678  gold
+    10311ef0  13077 B  base clean=100   -> stress clean=2344   67/67      gold
+    102902e0    367 B  base clean=100   -> stress clean=929    63/63      gold
+    100eb570    102 B  base clean=100   -> stress clean=2048   27/27      gold
+    1002a080     19 B  base clean=100   -> stress clean=931    7/7        gold
+    102ba520    312 B  base clean=115   -> stress clean=904    98/98      gold
+    101db690    723 B  base clean=1486  -> stress clean=3268   222/222    gold
+
+Rows sitting exactly on the `GOLD_CLEAN = 100` bar are where a fragility would hide, and those are the ones whose
+evidence grew the most (100 -> 1664, 100 -> 2119, 100 -> 2344, 100 -> 2048): every extra input agreed.
+
+**Two instrument bugs I caught before publishing either result - both would have been reported as findings.**
+
+1. **The first version of the stress run was a no-op that looked reassuring.** It re-ran each row at
+   `--states 4005` and printed *identical* clean/blocks to the base run - which reads as "it holds" and proves
+   nothing, because `judge2.py:98` hands every row `--clean 100` and `cowdiff.c:4179` stops a row early once
+   `!r.mismatches && r.clean >= g_clean_target && cov_complete()`. A fully-covered row therefore stops at the same
+   state whether you ask for 2005 inputs or 4005. The fix is to pass **`--clean 0`** (g_clean_target falsy) for
+   the stress side, which is what produced the table above - and which is why the clean counts now differ.
+2. **`judge2.parse_line()` returns no `tier`.** It yields `pass/states/cov/clean`; the tier comes from
+   `judge2.tier(res)`. Reading `res['tier']` gave `None` for both columns and my run announced *"3 of 3 sampled
+   booked-gold rows stopped being gold"* - an alarm about the three biggest conversions in the repo, fabricated by
+   my own key error. This is the same trap as before (a record is not a parsed result, and vice versa), and it is
+   now handled in the tool by `verdict()`.
+
+Both are the reason the stress numbers above are trustworthy: the base run matches the prover's own flags exactly
+(`gold`, clean at the bar, coverage full), and the stress run differs from it in one controlled way.
+
+What this does **not** claim: it is 11 rows out of 19,998, at 4005 inputs. It raises confidence on the big
+end of the byte distribution (where a reversal would cost the most) and found nothing to reverse. A full sweep is
+20k rows x ~30 s, which is a supervised run, not a turn - and if the user wants that evidence, the honest framing
+is a background audit beside the cycle, not a claim.
+
+Nothing tracked changed except this section: `build/` scratch only, judge `bc154ee97832`, `git status` clean.

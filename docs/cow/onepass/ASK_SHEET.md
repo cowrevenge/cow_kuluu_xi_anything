@@ -57,7 +57,13 @@ effort. Each one lists the exact change, what it books, the evidence, and the ri
 - **The no-unit pile is fully worked** - but the sentence needs its number: the scoreboard's `parked (no unit)`
   bucket is **40 rows / 13,062 B**, and every one of them has now been lifted, seeded and graded, or read
   (worklog 131, 134, 141, 146). The older "20 rows / 11,381 B" was one slice of it, not the total.
-- **The `dead` and `thunk` classes hold nothing back.** `build/dead_gold.py`: **thunk** (313 rows / 1,606 B) has
+- **The gold number is now stress-tested on 11 rows / 111,331 B (3.5% of the denominator), 11/11 hold.**
+  `build/gold_stress.py` re-runs a booked gold row over the full corpus and the tier survives. Two traps it
+  documents: **a stress run must pass `--clean 0`** (`judge2.py:98` gives every row `--clean 100` and
+  `cowdiff.c:4179` stops a fully-covered row early, so re-running at 4005 states prints *identical* numbers and
+  proves nothing), and **`judge2.parse_line()` returns no `tier`** - call `judge2.tier(res)`, or you will
+  "discover" that the three biggest conversions in the repo fell out of gold (worklog 154).
+- **The `dead` and thunk classes hold nothing back.** `build/dead_gold.py`: **thunk** (313 rows / 1,606 B) has
   **zero** gold records; **dead** (701 rows / 3,101 B) has **388 gold records / 1,495 B** sitting outside the
   denominator - and they are correctly excluded. Their note claims a full-image scan of *rel32 call **and jmp**
   targets, data words at any offset, vtable slots and instruction immediates*, which is precisely the blind spot
