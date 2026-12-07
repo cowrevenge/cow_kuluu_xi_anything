@@ -17201,3 +17201,111 @@ was written and no record changed: the board re-verified at 20,986 / 3,124,088 B
 against `conveyor.scoreboard()`. The candidate copies this section put into `src/lifted` were removed by the script's
 own `finally`, `src/lifted/cow_1019fb10.c` was deleted explicitly after it caused a `SKIPPED`, `git status` is empty,
 and nothing was launched in the background.
+## 228. The decision table told you to fund one file and collect a quarter of the bytes
+
+**Board: 20,986 gold / 3,124,088 B / 99.469% of 3,140,766 B, judge `bc154ee97832`. Bytes moved this section: 0.**
+**A defect in the tool that answers "what does ONE decision buy", and one paragraph I had to take back.**
+
+Section 227 closed with "no row in the gap is closable by authoring a state", and the follow-up asked for a
+decision. The answer came back as the standing instruction, so nothing hashed was touched and no cycle was started -
+and instead I went at the one thing a grind turn can still do honestly: check the instrument the decision is made
+*from*. `build/unlock_map.py` assigns every non-gold row to the single ask blocking it, and section 0 of the ASK
+sheet presents it as the whole remaining distance.
+
+It was lying about the biggest bucket. Every `timeout`/`hang` row went into ask **B**, whose "what it takes" column
+names one file - `cowdiff.c`:
+
+```
+B        9932     9  hashed: cowdiff.c side-B timeout trace
+```
+
+But those nine rows are gated by **four different files**. The sheet's own section 1 says so - ask **D** is
+`runtime/portable/kobj.c`, ask **E** is `runtime/guest.h`, ask **G** is a checkpoint that section 1 has already
+corrected to `cowdiff.c` (the `guest.h:181` route "was tested and does not exist"). A reader acting on the table
+would have funded one side-B trace and collected roughly 2,411 of 9,932 B. Last section I quoted that 9,932 B back
+to the user as "59% of the gap, one decision" - the paragraph was correct against the tool and wrong about the tree.
+
+### Attributed by named experiment, and one classifier I threw away before publishing it
+
+The first attempt to split the family was mechanical: disassemble each row's side-A body and look for the mechanism -
+`div`/`idiv` for ask E, a register-indirect jump for ask E's `RT_BADJUMP`, a wait API in an IAT slot for ask D, a
+loop with no memory traffic for ask G. It returned:
+
+```
+ask E     7408 B    5 rows   runtime/guest.h
+ask B     2524 B    4 rows   cowdiff.c (side-B trace)
+```
+
+**That is wrong and it is not what landed.** A 4,000-line function that contains a `div` somewhere is not a row that
+hangs *on* the divide; and `iat_slot.py --json` returned no names at all under my parsing (every slot printed `?`),
+so the wait test could not fire and D got zero rows - while `101c4d80`, the single biggest row in the repo's gap, was
+handed to ask E for containing `call dword ptr [eax]`. A regex over a body tells you what instructions a function
+contains, never where a run stopped. I kept the probe and this note rather than deleting it, because the tempting
+version of it is exactly the tool someone builds next.
+
+The attribution that landed uses **only experiments the repo already has**, each cited at its site in the tool:
+
+| row | B | ask | the evidence, not a reason string |
+|---|---|---|---|
+| `101c4d80` | 2,689 | **D** | kobj.c:341-346 answers an unknown handle `K_WAIT_FAILED` while the game spins on `WaitForSingleObject`; `build/patch_kobj_unknown_handle.py` |
+| `100d8520` | 1,256 | **D** | **measured, and the record still shows it**: stored `afault=97` is the un-patched number; with the kobj candidate it went to `afault=2000` - every state finally ran |
+| `10247960` | 1,920 | **E** | `RT_DIVIDE`/`RT_BADJUMP` call `rt_fatal`, which ends the row, while `cowdiff.c:3030` already accepts those codes per state; `build/patch_guest_faults.py` |
+| `102a2740` | 414 | **E** | same mechanism, same candidate |
+| `10306a9d` | 824 | **G** | measured side-A spin with verified controls; answers in 6 s at `--states 1`, hangs at 1000 |
+| `10281850` | 388 | **G** | measured side-A spin, verified controls |
+| `10109180` | 30 | **G** | alive past a 900 s row budget, exit `0x00000001`, no `rows=1` line - a genuine non-return, not an uncaught exception |
+| `102480e0` | 2,110 | **B** | no experiment explains it; rise gave it a fresh 35k-byte unit that still graded `timeout blocks=0/0 clean=0` |
+| `10307b3c` | 301 | **B** | the same, and it is the proof that a bigger unit is not the fix (worklog 166) |
+
+The table now reads, with parity still exact:
+
+```
+gap asks total: 16678 B   all asks total: 17133 B   real gap: 16678 B   parity OK
+D        3945     2  hashed: kobj.c unknown handle
+B        2411     2  hashed: cowdiff.c side-B timeout trace
+E        2334     2  hashed: RT_DIVIDE / RT_BADJUMP per-state fault
+X        2258    28  closed class
+C2       1423     1  hashed: the missing mirror of cowdiff.c:3798
+G        1242     3  hashed: arm the row checkpoint in cowdiff.c
+A        1054     2  start the cycle
+F         504     1  hashed: EFLAGS ID bit (guest.h)
+H         499     4  hand units
+C         496     4  hashed: samecrash/btrace on the FAIL path
+J         468     2  hashed: fstsw PE bit (guest.h)
+I          44     1  hashed: make the world reproducible (region other)
+```
+
+**So the biggest single decision is D, 3,945 B, and it is not in `cowdiff.c` at all - it is `runtime/portable/kobj.c`.**
+That is also the best-evidenced ask in the sheet: a candidate is written, it was already measured on `100d8520`, and
+its own risk line says what it costs ("changes a shim's answer to a fuzzed value; needs the full gate"). Ask **E** at
+2,334 B is a two-line routing change in `guest.h` that removes an asymmetry `cowdiff.c:3030` already resolves the
+other way. Ask **G** at 1,242 B is the checkpoint `cowdiff.c:899-913` already promises ("Running out of time is not a
+disagreement") for a loop that can never reach it.
+
+Sheet corrected by `build/patch_ask_sheet_228.py` - B's cell (9,932/9 → 2,411/2, with the split named) and the
+"Read it this way" paragraph I wrote last section, which had to take its own 59% claim back. Unique anchor or refuse,
+no pipes in inserted text, table row count unchanged, and `build/check_sheet.py` still reports 3 blocks at widths
+6/6/4.
+
+### The pattern worth keeping
+
+Three turns, three defects, all in the layer *between* the judge and the reader, none in the judge:
+
+* 226: `unlock_map.py` asked `hand` before `gold` - ~972 gold rows re-billed as asks H and L;
+* 227: a `no clean state` label inherited across 26 rows from one classifier pass;
+* 228: the same `unlock_map.py` billing four files' worth of rows to one file, and a regex classifier that would
+  have made it worse.
+
+`judge2.py` and `cowdiff.c` have been untouched and correct throughout. What keeps being wrong is a summary written
+by a script that stopped being true, or a label that a row inherited from its neighbours. The rule this session has
+earned twice over: before acting on a bucket, ask what *that row* was measured on - and before quoting a table, run
+the tool and read its parity line.
+
+Instruments added: `build/attribute_timeout_family.py` (kept, with its refutation in the docstring),
+`build/noclean_provenance.py`, `build/noclean_park_detail.py`, `build/noclean_first_fault.py`,
+`build/noclean_compile_check.py`, `build/de3a19_authorable.py`, `build/patch_ask_sheet_228.py`.
+
+No hashed file touched (`git diff HEAD` empty across `cowdiff.c`, `judge2.py`, `guest.h`, `k32.c`, `kobj.c`,
+`runtime.c`, `layout/x87.h`, `layout/cow_rise.h`, `recomp/*.py`, `cow/retuse.json`). No ledger written, no record
+changed. Board re-verified with parity against `conveyor.scoreboard()` at 20,986 / 3,124,088 B / 99.469%. `git status`
+empty, no unverified unit in `src/`, 0 orphan processes, nothing launched in the background.
