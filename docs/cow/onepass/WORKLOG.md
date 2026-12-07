@@ -19437,3 +19437,55 @@ declaration anchor is not rehearsed by it - that anchor is verified by the patch
 which checks all three.
 
 Nothing applied, nothing booked, `proven_c` unchanged, no hashed file touched, nothing launched detached.
+
+## 255 - Ask F's EFLAGS lever, and the guard I had to invent because an anchor only protects half a patch
+
+The last hashed-file candidate this session needed that I could write without a decision was ask F's
+second lever. `recomp/x86c.py:461-466` builds the flag word from seven interpreted flags and restores
+those seven and nothing else, so a `pushfd`/`popfd` pair **destroys** the bits the model does not
+interpret. The textbook CPUID probe is `pushfd / mov eax,[esp] / xor eax,0x200000 / mov [esp],eax /
+popfd / pushfd / compare` - and with bit 21 always written back as 0, the probe can only ever answer
+"this CPU has no CPUID". Both sides agree on that, which is why it never appears as a mismatch: it
+appears as `1000d400` sitting at `weak`, `clean=1430`, coverage `29/170`, 504 bytes that no fuzz state,
+seed or unit can reach.
+
+`build/patch_ask_F_eflags.py` adds one word - `uint32_t eflags_x;` beside the seven flags in
+`runtime/guest.h` - and makes `pushfd` OR in `g->eflags_x & 0x003F0000u` (RF|VM|AC|VIF|VIP|ID) and
+`popfd` save those bits back. Not added to `REGS_DECL/LOAD/STORE`: only the two emitters read it, so
+generated code pays nothing, and `guest_fill` memsets the `Guest`, so both sides start it at zero.
+Emitted fragments already touch `g->` directly in 41 places, so no plumbing was new. Dry run verifies
+all three anchors; **the hashed files are untouched.**
+
+### The near-miss, and the guard it produced
+
+My first draft built those AFTER blocks with `%s`/`repr()` formatting instead of writing them out, and
+in retyping the line it turned `(df << 10)` into `(df << 11)` - `df` and `of` colliding in bit 11 for
+every unit in the tree. Nothing in the script would have noticed: **an anchor verifies the BEFORE, and
+no anchor verifies an AFTER.** So the file now states each AFTER as a literal that contains the
+original text verbatim, and refuses to run unless the untouched fragments survive inside it:
+
+    MUST_SURVIVE = [(GUEST_H, H_AFTER, ['uint8_t cf, pf, af, zf, sf, of, df;']),
+                    (X86C, PF_AFTER, ['(df << 10) | (of << 11)', 'esp -= 4; wr32(esp, f);']),
+                    (X86C, FD_AFTER, ['df = (f >> 10) & 1u; of = (f >> 11) & 1u', ...])]
+
+That generalises: any candidate that splices into existing code is two assertions, not one - the text
+it replaces must be found exactly once, and the text it keeps must still be there afterwards.
+
+### Rehearsal consequence
+
+`build/batch_rehearsal.py` had to stop requiring ONE script to cover every file a multi-file ask needs -
+ask F is two scripts (`patch_ask_F_cpuid.py` for `runtime.c`, `patch_ask_F_eflags.py` for `x86c.py` +
+`guest.h`), so credit is now the **union** of the ask's declared targets. That also surfaced a collision
+that had never existed before: ask F is the second patch ever to land on `runtime/guest.h`, and the
+rehearsal reports the safe order **E -> F** there, alongside **E -> C2 -> B -> G** in `cowdiff.c`.
+
+Measured, after this section:
+
+| | |
+|---|---|
+| queued candidates | **D + E + F + C2 + B + G = 11,859 B**, plus **S 190 B** |
+| still priced, no candidate | **540 B** - C 496 B (no FAIL-path evidence patch), I 44 B |
+
+Ask J (468 B / 658 gold rows of exposure) stays held by measurement, not by taste.
+
+Nothing applied, nothing booked, `proven_c` unchanged, no hashed file touched, nothing launched detached.

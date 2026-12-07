@@ -108,14 +108,13 @@ the published gap. (An earlier revision of this paragraph over-stated it by 56 B
 own section-0 prose over that map; the map is right and the prose had drifted twice.)
 
 **What a yes lands TODAY, measured by `build/batch_rehearsal.py` (read-only: candidates read with
-`ast`, applies simulated in memory, no hashed file touched).** Six asks have a written candidate:
-**D + E + C2 + B + G = 11,355 B**, plus **ask S at 190 B** - the best ratio on the sheet (190 B payout
-against one gold row of 17 B of exposure), and its candidate was written today. Four of those six land in
-the same file, `cowdiff.c`, where they do not collide: a safe apply order exists (**E -> C2 -> B -> G**),
-which is what makes "one judge-id move" true instead of aspirational. The remaining **1,044 B is
-priced but not queued**: F is half queued (its CPUID lever is written and dry-run verified; the
-`recomp/x86c.py` EFLAGS ID-bit half is not), C has no FAIL-path-evidence patch, and I has nothing
-beyond `patch_ask_S_worldreset.py`, which restores a different store.
+`ast`, applies simulated in memory, no hashed file touched).** Seven of the nine are queued:
+**D + E + F + C2 + B + G = 11,859 B**, plus **ask S at 190 B** - the best ratio on the sheet (190 B
+payout against one gold row of 17 B of exposure). 11,859 B of the 12,399 B batch has a candidate; the
+candidates collide in two files and survive both: `cowdiff.c` lands in the order **E -> C2 -> B -> G**,
+and `guest.h` - which ask F touched second, so this is new - in the order **E -> F**. What is still
+priced and NOT queued is **540 B**: ask C (496 B, no candidate implements the FAIL-path evidence
+field) and ask I (44 B, `patch_ask_S_worldreset.py` restores a different store).
 
 **Readiness, verified today by `build/ask_readiness.py` (per-candidate anchors) and
 `build/batch_rehearsal.py` (do the candidates survive being applied to each other - they do, in the
@@ -129,7 +128,7 @@ order E -> C2 -> B -> G), and no hashed file was touched to check either:**
 | C2 1,423 | `build/patch_ask_C2_mirror.py` | READY - its own dry run passes; env-gated on `COW_C2_MIRROR` |
 | G 1,242 | `build/patch_ask_G_yield.py` | READY - its own dry run passes; env-gated on `COW_G_SAFEPOINT` |
 | J 468 | `build/patch_guest_fstsw_pe.py` | READY - its own dry run passes |
-| F 504 | `build/patch_ask_F_cpuid.py` (written today) | HALF QUEUED - the CPUID lever is written, dry-run verified (two anchors unique), env-gated on `COW_F_EXT_LEAVES` so landing it moves no verdict; the `recomp/x86c.py` EFLAGS ID-bit half is still unwritten |
+| F 504 | `build/patch_ask_F_cpuid.py` + `build/patch_ask_F_eflags.py` (both written this session) | QUEUED - CPUID lever dry-run verified (env `COW_F_EXT_LEAVES`), EFLAGS lever dry-run verified (`Guest.eflags_x` + the two `pushfd`/`popfd` emitters); its first draft retyped `df << 10` as `df << 11`, which is why it now refuses unless every untouched original fragment survives in the AFTER block |
 | C 496 | **none** | NOT QUEUED - no candidate implements the FAIL-path evidence field |
 | S 190 | `build/patch_ask_S_worldreset.py` (written today) | QUEUED - 3 anchors unique (dry run), deterministic not env-gated because a save/restore pair is a bug fix and not an option; exposure measured at 1 gold row of 17 B |
 | I 44 | **none** | NOT QUEUED - the only `k32.c` patch in `build/` is `patch_k32_foreign_owner.py`, an unrelated fix |
