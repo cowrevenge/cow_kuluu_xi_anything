@@ -18661,3 +18661,81 @@ the census reports as independent failures.
 Nothing booked (no row reached gold). Seed extended and committed as states, not as a claim. No hashed file
 touched (all 15 `JUDGE_FILES` + `layout/x87.h` + `layout/cow_rise.h` verified clean vs HEAD), no probe copy
 survived, nothing launched detached, board re-verified at 20,986 / 3,124,088 B / 99.469%.
+## 245 - Withdrawing yesterday's coverage claim: my own states never reached the sites I blamed the harness for
+
+Board unchanged: **gold 20,986 / 3,124,088 B / 99.469%**, gap **16,678 B**. Section 244 published a conclusion
+I have now disproved, and this section is the correction. The 20-row classification in 244 stands; its coverage
+sentence does not.
+
+### What 244 claimed, and why it looked sound
+
+244: I added four pinned states to `cow/seeds/10128507.json` targeting the four remaining jump-table cases, all
+ten states printed `PINSTATE ... clean`, and `unreached` stayed at 25 sites - so *"pinned states run, complete,
+and contribute nothing to coverage"*.
+
+I did not like that conclusion, so I tested it instead of publishing it louder. Two checks, both decisive:
+
+**1. The direct per-state trace (`COWDIFF_TRACE_STATE=6`, one exe invocation).** State 6 is the state whose
+note says `[esi+1]=0x31 ... so 0x10128559 (add esi, 2)`. What the original actually ran:
+
+    trace: 1012852f: cmp al, 0x7f
+    trace: 10128531: jne 0x10128585        <-- TAKEN: al was NOT 0x7f
+    trace: 10128585: cmp al, 0x1e
+    ...
+    trace: 101285b7: push esi
+    trace: 101285b8: call 0x1011da80        <-- the plain-character path, every iteration
+
+    TABLE-CASE SITES SEEN IN STATE 6 TRACE: NONE
+
+**The byte I pinned into the input buffer never arrived.** `--pin-mem @heap+0x2000=7f31414243440000` and
+`--pin-args 0,@heap+0x2000,...` agree on the address, yet the first character the original read was not `0x7f`.
+So the four new states did not reach their targets, and `unreached` staying at 25 measures exactly what it
+should: those 25 sites are reached by **nothing at all** - not by fuzz, and not by my states, because my states
+do not do what their notes claim. The harness was never asked to credit them.
+
+**2. One-process cross-check (`build/pins_and_unreached.py`).** Rather than compare `cow_row_state pins` (which
+sets `COWDIFF_PINS=1`) against `cow_row_state unreached` (which does not, and `cow_row_state.py:51` strips it),
+this runs both in a single invocation. It reproduced the same picture - 10 PINSTATE lines, 25 unreached - and
+its own cross-check printed `101285d0`, a site my state notes name as their target, still unreached. Same
+answer as the trace: **my states, not the counter.**
+
+### What I did establish, by reading, and what it changes
+
+The rule that decides whether a state earns coverage is at `cowdiff.c:4056-4082`:
+
+    if (clean)                    { ++r.clean; ... the state becomes a corpus parent ... }
+    else if (g_grade_contract && !crash_cov)
+        cov_restore();            /* reached, but not in a state that verified anything */
+
+and the judge-15 branch at `:3935` (`++r.afault; ++r.aframe;`) **never sets `crash_cov`** - only the
+same-crash sub-branch of `oa.faulted` does (`:3929`, judge 14). So a state where the original *completed* and
+both sides *agreed* keeps neither `clean` nor coverage credit, while a state where the original *crashed* can
+still be credited through judge 14.
+
+That is not a second wall on these rows. It is the **same single defect** (a row declared as returning where its
+own instructions say otherwise) denying both doors at once. Which means 244's sentence *"the payoff argument is
+killed"* was wrong in the same breath as its premise: if `frame_bias` were declared correctly for a fragment
+row, its states could become clean **and** keep their coverage. The payoff for the frame class (2 rows / 327 B,
+`10128507` + `1031b22b`) is again *plausible* - and still, honestly, **unproven**, because I have not yet got a
+single state of mine to reach the sites I designed it for.
+
+### Standing list, in order, for these two rows
+
+1. Find out why a pinned `--pin-mem @heap+0x2000=` write does not land where `--pin-args ...,@heap+0x2000,...`
+   points for this row - compare against a seed whose states demonstrably steer data (the harness proves it in
+   `PINFIX`, `cowdiff.c:3872+`, which prints exactly what a faulting state should have been given). Until a
+   state provably reaches `10128559`, any claim about this row's coverage is mine and not the harness's.
+2. Then re-measure `unreached`. If pinned states can take it to 0 while `clean` stays 0, the aframe rollback is
+   the whole story and the `frame_bias` ask is worth putting to the user with a real number.
+3. The seed's states 6-9 currently have notes that overstate what they achieve. They are not deleted (they are
+   valid states and they run), but a reader must know the notes are intent, not evidence.
+
+### Meta, stated plainly
+
+This is the fourth artifact I have had to correct after publishing (226, 234, 239's "WALL", now 244) and every
+one of them was in the layer *between an instrument's output and my sentence about it* - here, treating "my
+states ran clean" as "my states reached their targets". The cheap guard I skipped and then used: print the
+trace of the state you are crediting, and check that the site you designed it for is in it.
+
+Nothing booked. No hashed file touched (all 15 `JUDGE_FILES` + `layout/x87.h` + `layout/cow_rise.h` verified
+clean vs HEAD). No probe copy left in `src/`. Nothing launched detached. Board re-verified.
