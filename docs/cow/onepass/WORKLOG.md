@@ -16783,3 +16783,42 @@ Unit reverted to HEAD (no unverified model in the tree), not graded at booking d
 reports `gold clean=100`, which is the artifact this row was retracted for in 212. Board unchanged:
 **20,986 / 3,124,088 B / 99.469%**, 0 bytes moved. `102da1d8` 218 B is now, for the first time, a claim backed
 by an experiment that actually tested it.
+## 224 - the last 20 unjudged parked rows are now judged: none is gold, and my scan lied twice before it told the truth
+
+The parked bucket had a seam nobody had closed: **20 rows / 1,681 B with no record in `cow/lift_proof_all.json`
+at all** - never judged by `bc154ee97832`, so nothing on the board or off it was ever said about them. Their
+rise candidates were sitting in staging. That is a byte source with no ruling attached, so it was worth a
+lane: copy the staged candidate into `src/lifted`, grade under **`--deep`**, and book only if every state
+agrees.
+
+Result: **0 rows booked, 20 refused.** 17 fail and 3 come back `noisy`, and the failures are overwhelmingly
+`why=no clean state` with `afault=2000` at state 0 - side A cannot complete on the generated input, which is a
+fact about the original and the harness (asks E/C), not about the unit. So the last seam in the parked bucket
+closes as **not-grindable**, and it is now closed with evidence rather than by assumption. Copies were removed;
+`git status` is empty; no unverified unit is in the tree.
+
+**How the scan lied twice, which is the part worth keeping.** `build/parked_candidate_lane.py` was written to
+refuse an absence it cannot see - it prints how many files it read and aborts on a suspiciously small count.
+Both times it fired, and both times the bug was mine:
+
+1. `'lift' in root.lower()` was meant to skip generated chunk dirs. It also excluded
+   `build/cycle/rise_lifted` - **every** rise candidate. The scan reported `0 entries` with total confidence
+   after reading 50,460 files. The control caught a false "there are no candidates" that I would otherwise
+   have published as a finding.
+2. `re.match(r'cow_0x?([0-9a-f]{8})', f)` requires a **literal leading zero**, so it matches no unit name in
+   the repository. I had already written and fixed this exact bug earlier in the session, in
+   `fcw_exposure_scan.py`. The control caught it again.
+
+Two things follow, and they are the reason this section exists. A scan that reports absence must be able to
+show the population it looked at - `read 50460 files, 0 entries` is not a result, it is a contradiction, and
+the only reason it was visible is that I printed both numbers. And a bug I have already fixed once deserves a
+comment at the site, not just a fix: `0x?` vs `(?:0x)?` is now written out in both files with why it matters.
+
+**Where that leaves the map.** The parked *file* holds 1,756 rows / 147,949 B, but only **38 of them are rows the
+board counts** (parked 38 / 13,050 B); the rest are entries outside the scored universe, and their 1,33,960 B of
+blank-`why` records must never be read as "parked bytes still to win". Of the 38 that count: the 20 above are
+now judged and none is gold, and the recorded causes are `hang` 6,265 B, `timeout` 3,667 B, `memory` 1,054 B,
+`no clean state` 661 B, `no_row_output` 661 B - i.e. essentially all of it is the harness ending the row, which
+is asks B/G/E/C, not grind. `102dc580` (11 B) is the one row whose staged unit is my own hand variant rather
+than a rise product. Board unchanged at **20,986 / 3,124,088 B / 99.469%**, 0 bytes moved. No hashed file
+touched, judge `bc154ee97832`, tree clean, no orphan processes.
