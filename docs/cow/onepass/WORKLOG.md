@@ -19705,3 +19705,53 @@ Two structural notes so this doesn't recur:
 Nothing was landed, booked, or graded, and no row was moved between asks. `proven_c` unchanged at **gold
 20986 / 3,124,088 B / 99.469%**, judge `bc154ee97832`, tree clean, no hashed file touched, nothing
 launched detached.
+
+## 261 - Ask T was over-priced 18x by me: 3 of its 4 rows have no unit, so the decision buys 31 B, not 567 B
+
+Section 260 said the X bucket was "not a closed class - 567 B is a live ask T". Both halves needed
+checking, and the confident half was wrong.
+
+`build/x_triage.py` triaged the 17 rows / 1,061 B I had called unexamined, from stored ledger fields only
+(no grades, no CPU). Every one came back **`unit=False, state=none`**:
+
+    1019fb10 565B  no_row_output/none | 1032708c 89B | 1032181c 72B | 10321895 61B | 1031ae50 47B |
+    10321379 45B | 102ef234 29B | 102dbb3e 27B | 10317251 23B | 103218d6 21B | 10321868 21B |
+    10316dae 12B | 10315da2 11B | 10315136 11B | 102dc580 11B | 1032179f 8B | 10321738 8B
+    -> BY CLASS: "NO UNIT - not bookable by states" 17 rows 1061 B
+
+That is not an untriaged state-lane opportunity; it is the **model lane's** (ask A). A row with no unit
+cannot be booked by states, seeds, or judge changes, because gold is a comparison - `clean >= 100` **and**
+`cov[0] == cov[1]` - and there is no side B to compare against.
+
+So I applied the same check to the 11 rows section 260 *had* named, and found my own bigger error:
+
+| named as | row | B | unit? | consequence |
+|---|---|---|---|---|
+| ask T | `10128507` | 285 | **False** | cannot be booked by the `frame_bias` fix |
+| ask T | `101c2ef9` | 209 | **False** | same |
+| ask T | `1031b22b` | 42 | **False** | same |
+| ask T | `10317730` | 31 | True (`fail`, blocks 0/0, afault 2000) | **the only real ask-T payout** |
+| object-starved | `10315ce7`/`102bc97e`/`102bcb20` | 431 | **False** | model lane, not state lane |
+| no-translation | `10326e60` | 89 | **False** | model lane |
+| CPUID | `102e74df` | 56 | True (silver 20/26) | the genuine 56 B question from 259 |
+| context-record | `102ef267`/`1020f210` | 54 | True | state lane, real |
+
+**Ask T's true price is 31 B.** The 567 B I published in section 252 was four row sizes summed without
+asking whether a unit existed - the exact "label over measurement" failure I have been chasing for three
+turns, committed by me in the sheet the user is being asked to decide from. Withdrawn and corrected in
+`build/patch_ask_sheet_261.py`; `check_sheet.py` still reports 9 blocks, all rows uniform.
+
+What the board now actually says, with units checked rather than assumed:
+
+- **12,049 B** - the six queued hashed candidates (unchanged; those rows do have units, which is why they
+  are graded and not gold).
+- **~2,117 B of X** - unitless: needs the model lane (ask A), not a judge change. My "567 B of X is a live
+  ask T" from last turn was wrong; only 31 B is.
+- **152 B of X** - has units and is genuinely reachable by a decision or the state lane (31 T + 54 context
+  + 56 CPUID + 11 other).
+
+The rule this buys, and it is the same rule from 259 and 260 in a new costume: **before pricing any row,
+check the unit exists.** A row's byte size and a proven mechanism are not a payout.
+
+Nothing landed, booked or graded. **gold 20986 / 3,124,088 B / 99.469%**, judge `bc154ee97832`, tree clean,
+no hashed file touched, nothing launched detached.

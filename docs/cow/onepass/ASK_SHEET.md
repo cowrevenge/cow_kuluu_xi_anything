@@ -256,7 +256,7 @@ restore `g_next_heap` **in step with** `gwin_cow_restore()`: the bump pointer an
 agree, or a reset heap pointer will hand out pages the allocator believes are still live. That interaction
 is the only real risk in the whole ask, and it is visible in the diff.
 
-### Ask T - declare the fragment rows' parent words (`frame_bias`): 567 B, 4 rows, mechanism proven
+### Ask T - declare the fragment rows' parent words (`frame_bias`): **31 B bookable**, not 567 B - 3 of the 4 rows also need a unit
 
 This is the one the last ten sections dug up, and it is a different kind of ask from the others: the game's code
 is not wrong, the fuzz is not wrong, and the unit is not wrong. A **declaration** is.
@@ -289,8 +289,8 @@ sat in X since worklog 149 without ever being a unit problem.
 
 | fact | value |
 |---|---|
-| rows | `10128507` (285 B), `101c2ef9` (209 B), `1031b22b` (42 B), `10317730` (31 B) - all traced `A clean` with side A and side B agreeing; for `101c2ef9` that is now shown with a bootstrap seed that gives the original its objects (`PINSTATE clean` on both states), and `10317730` was found by `build/unit_not_gold.py`, which restricts the search to rows that already have a unit - the only rows where judge 15 can be the whole story |
-| bytes | **567 B** (10128507 285 + 101c2ef9 209 + 1031b22b 42 + 10317730 31 = 567), and growing: `build/seed_bootstrap.py` is showing that part of the `A fault` bucket is really this class - the fuzz gave the original garbage pointers, and once a seed supplies them the state completes and only judge 15 remains |
+| rows | **only `10317730` (31 B) can be booked today** - it has a unit and traces `A clean` with both sides agreeing. `10128507` (285 B), `101c2ef9` (209 B) and `1031b22b` (42 B) have **no unit in `src/lifted`** (verified `build/x_triage.py`), so they need the model lane as well as this fix - gold is a comparison and there is no side B to compare against |
+| bytes | **31 B** on this decision alone. The 567 B figure I published in section 252 was the four rows' sizes summed without checking for a unit, an 18x overstatement, and it is withdrawn here: 31 B bookable + 536 B that is ask T *and* ask A |
 | file to change | `tools/cow/judge2.py` (`frame_bias` / `_flow`) - **hashed**, one of the fifteen |
 | cost of landing | a judge-id move: all 21,408 stored gold records re-graded |
 | demonstrated? | the mechanism, yes (image disassembly + judge source + per-state traces). Gold, **no**: the payoff is what the mechanism implies, not what has been measured |
