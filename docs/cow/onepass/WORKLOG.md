@@ -22657,3 +22657,81 @@ all fifteen hashed files 0-dirty; `rise.py` unmodified; nothing launched or deta
 99.476%, gap 16,460 B. Remaining gates: **land ask S** (190 B, gold x3), start the cycle/aim (13,050 B no-unit
 bucket, releases 1,756 parks), and the rest of the hashed asks - now including an honest re-price of the hand
 bucket, which was inflated by my own scratch measurements.
+## 321 - The 13,050 B "no unit" bucket measured at last: the lifter accepts **all 38**, zero are gold, and the one silver is gated on the x87 status word
+
+319 and 320 were both "filed dead by a tool that could not see it", so I pointed the same lever at the biggest
+bucket. Result: the label is wrong, the gold is not there, and the two real gates are now named with evidence.
+
+### The bucket's own label was false, twice over
+
+`build/parked_321.py` classified the 38 `parked (no unit)` rows by whether a scratch unit had ever existed. Its
+first version reported "0 asked / 38 never asked", which is the same failure this section is about - my filename
+filter was `len(f) == 16` for `cow_XXXXXXXX.c`, which is 15 characters. Fixed with
+`re.fullmatch(r'cow_([0-9a-f]{8})\.c')`, the honest answer is:
+
+    already installed : 0 rows / 0 B
+    a scratch unit exists : 38 rows / 13,050 B   (lifter ASKED)
+    no unit anywhere, ever: 0 rows
+
+and a fresh `rise.py --entries <all 38> --out build/rise_P` returns **`lifted 38 of 38`**. Not one of these is a
+lifter refusal. "parked (no unit)" means "nobody has installed and graded a unit", and it has been read as
+"the lifter cannot produce one" for sessions.
+
+### What they actually are
+
+Graded one row per chunk (`--chunk 1`, so no single bad link can book its neighbours `nocompile`) through the
+prover fixed in 320, with `COW_LIFT_EXTRA_SRCS=layout/calls.c`:
+
+**0 gold.** The 13,050 B splits as:
+
+| class | rows | bytes | route |
+| --- | ---: | ---: | --- |
+| `no clean state` (side A faults on every state) | ~25 | ~2,100 | states, but see the x87 gate below |
+| `timeout` | 3 | 4,055 | the cycle's clock, not a foreground grade |
+| `awaiting_solo` (never started - hang class) | 4 | 5,411 | the cycle's fan-out (`par_prove`), user-started |
+| `fail: memory` / `eax` with partial clean | 4 | 1,483 | real divergences |
+| **silver** | **1** | **305** | **hashed x87 ask** |
+
+The 4 `awaiting_solo` rows (`101c4d80` 2,689, `10247960` 1,920, `102a2740` 414, `10281850` 388) burned two
+foreground timeouts - 1,500 s and 1,400 s - without ever producing a verdict, which is the expected behaviour for
+the hang class: they are the cycle's rows, and they need the fan-out's wall clock. I killed my own two orphaned
+`lift_proof` children (17176, 29804) and confirmed the only surviving `python.exe` processes are the two
+pre-existing `C:\Strata` image servers from 12/6 08:10. No detached launch, ever.
+
+### The one silver is not mine to close, and the disassembly says so exactly
+
+`1031de3a` (305 B): **silver, `blocks=80/95`, `clean=996`**. The clean floor is `GOLD_CLEAN = 100`, so it clears
+that ten times over; gold needs the last 15 sites. My notes warned that my entry-only states make this row
+*worse*, and they did: 8 block-start states, all reaching the command line, `clean=60`, `clean_of_pinned=0`,
+seed discarded, tree clean. So I read the gate instead of grinding it:
+
+    1031de41  cmp dword ptr [0x109b26a0], 0 / jne 1031de8f   ; a .data global must be 0
+    1031de49  mov al, byte ptr [ebp - 0x90]  / je  1031de6d   ; frame byte must be 0
+    1031de74  mov ax,[ebp-0xa4] / and ax,0x20 / jne 1031de8f  ; FPU CONTROL word bit must be CLEAR
+    1031de7b  fnstsw ax
+    1031de7d  and ax, 0x20
+    1031de81  je  1031de8f                                     ; STATUS word bit must be SET
+    1031de83  mov dword ptr [ebp - 0x8e], 8                    ; <- the 33 unreached sites begin here
+
+Three of those four are nameable by a state. The fourth is not: `fnstsw` reads the **x87 status word**, and
+`--pin-reg` accepts only seven GPRs - `cowdiff.c:2667` is the authority,
+`static const char* const names[] = { "eax", "ecx", "edx", "ebx", "esi", "edi", "ebp" };` - with no `st`, no
+`top` and no flags, while `g->top` and the st registers are fuzzed. No
+seed can assert "the FPU status word has bit 5 set", because it is not memory and not a GPR. This is the same
+hashed class as `1031b269` (163 B) and the 1,667 B x87-memory family - the ask that would buy them is a
+`cowdiff.c` change (an x87 status/control pin, i.e. `--pin-st` or an `fxsave` seed), which is a hashed file and
+therefore a user decision.
+
+That is worth stating plainly, because it is the first time this row has been *explained* rather than retried:
+305 B of the gap is one missing x87 pin, and grinding states at it cannot work.
+
+### Standing
+
+Nothing graded, installed or booked this section (no gold, so nothing to book); `git status` clean; all fifteen
+hashed files 0-dirty; `rise.py` unmodified; probe units stay in `build/rise_P` (gitignored, only copy).
+Gold 20987 / 3,124,306 B / 99.476%, bytes moved 0 this section.
+
+The gap's shape is now known rather than assumed: **13,050 B of it is the cycle's** (hang/timeout/no-clean-state,
+user-started, and the park list releases on any judge change), **~305 B is one hashed x87 pin**, and the rest of
+the hashed asks stand as priced. **Land ask S** remains the largest thing I can do on your word: 190 B, gold x3,
+already measured.
