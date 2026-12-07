@@ -424,6 +424,45 @@ this session, `--pin-args` by the function's return value and `--pin-mem` by lay
 scan stop - but coverage from a judge-15-sentenced state is rolled back, so the proof cannot be produced without
 the change. That is what makes it a decision rather than a task.
 
+### Ask U - exempt a provably-dead instruction site from the coverage denominator (**175 B: `100dbf20`**, worklog 326)
+
+Gold is `judge == 2 and clean >= GOLD_CLEAN and cov[0] == cov[1]` (judge2.py:1219). The denominator counts every
+site the instrumented body carries **except** the ones `judge2.dead_sites` recognises - and that mechanism already
+exists with exactly the right rule: *"They are not sites: no state can reach them, and a unit is not kept from gold
+by them"* (cowdiff.py:111-112). It currently proves several shapes (behind a call that never returns, a read
+through null, behind `esp` tested for null, in a switch). This is one more proof shape, not a new idea.
+
+`100dbf20` (175 B, hand unit at `src/net/cow_100dbf20_net_clock_advance_ms.c`) sits at **`blocks=61/64`,
+`clean=1299`** - it clears the clean floor thirteen times over and needs three sites. Those three are unreachable
+by construction, and the reason was recorded long before I looked at it (`cow/unreached/100dbf20.txt`, with
+mutation evidence M4/M5 and seeds states 3/4/5 proving both caps). Independently re-derived from the disassembly:
+
+    100dbf54  cmp eax, 0x14 / jle 100dbf92      ; entering the clamp REQUIRES eax >= 21
+    100dbf5d  jge 100dbf75                      ; negative arm
+    100dbf64  mov ecx, 0xffffffec               ;   clamped to -20 ... so ecx >= -20 always
+    100dbf6b  neg esi                           ;   esi = -eax <= -21
+    100dbf6d  cmp ecx, esi / jge 100dbf85       ;   -20 > -21 >= esi  -> ALWAYS taken
+    100dbf71  mov ecx, esi                      ; <-- unreachable
+    100dbf73  jmp 100dbf85                      ; <-- unreachable (tail of that pair)
+    100dbf7a  mov ecx, 0x14                     ; positive arm clamped to +20 ... so ecx <= 20 always
+    100dbf7f  cmp ecx, eax / jle 100dbf85       ;   20 < 21 <= eax    -> ALWAYS taken
+    100dbf83  mov ecx, eax                      ; <-- unreachable
+
+The entry guard is stricter than the clamp it protects, so both "widen the movement" arms are dead. The unit models
+all three faithfully (its own comments name them), so this is not a unit bug - it is the denominator.
+
+**What I need:** agreement to extend `judge2.dead_sites` (a **hashed** file - `judge_id` moves, re-grade is yours)
+so a site is exempt when a code proof shows a guard makes it unreachable. `cow/unreached/<entry>.txt` already
+carries the human-readable proof, so the honest options are (a) teach `dead_sites` to consume an audited
+declaration rather than only its own derivations, or (b) add this one proof shape. (a) is the better design - the
+evidence is already written, and a required `# reason:` plus mutation records makes a false claim expensive.
+
+**Price, stated honestly: 175 B, one row.** `build/dead_price_326.py` scanned the whole not-gold population:
+`cow/unreached/` holds three records and only this one belongs to a not-gold row. So this ask does **not** gate
+100% gold and must not be presented as if it did - the other 16,285 B of the gap is the cycle's work (13,492 B
+reachable today, worklog 325) and the other hashed asks. I am logging it because it is the only thing standing
+between `100dbf20` and gold, not because it is large.
+
 ## 2. Declined on stated risk (say the word and I'll do it)
 
 - **The x87 NaN/depth class, ~1.4 KB** (102cc6d0 604 B, 102cea40 450 B, 1031de3a 305 B, 1031b269 163 B). The

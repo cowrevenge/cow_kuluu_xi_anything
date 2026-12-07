@@ -23003,3 +23003,62 @@ Standing: read-only section; nothing graded, installed, launched or unparked; `g
 hashed files 0-dirty; `rise.py` unmodified. Gold 20987 / 3,124,306 B / 99.476%, gap 16,460 B, bytes moved 0.
 The decision is now quantified: **start the cycle → 13,492 B of live work; land ask S → +190 B booked and all
 parks released.**
+## 326 - `100dbf20`'s last three sites are provably dead code, and I checked before claiming that makes 100% unreachable
+
+I went for the closest row in the tree rather than another audit: `100dbf20` (175 B, hand unit) is **silver at
+`blocks=61/64`, `clean=1299`**. The clean floor is 100, so it clears that thirteen times over - gold needs three
+more sites and nothing else. That is state authoring, my lane, no hashed file. The states did not exist to be
+written, and the reason is worth having on the record properly.
+
+`COWDIFF_UNREACHED` on the **table** path - the instrument whose semantics are validated, unlike the trace path
+318 proved blind - names them: `100dbf71`, `100dbf73`, `100dbf83`. Reading the function:
+
+    100dbf54  cmp eax, 0x14 / jle 100dbf92      ; entering the clamp REQUIRES eax >= 21
+    100dbf64  mov ecx, 0xffffffec               ; negative arm clamped to -20 => ecx >= -20 always
+    100dbf6b  neg esi                           ; esi = -eax <= -21
+    100dbf6d  cmp ecx, esi / jge 100dbf85       ; -20 > -21 >= esi  -> ALWAYS taken
+    100dbf71  mov ecx, esi                      ; unreachable
+    100dbf73  jmp 100dbf85                      ; unreachable
+    100dbf7a  mov ecx, 0x14                     ; positive arm clamped to +20 => ecx <= 20 always
+    100dbf7f  cmp ecx, eax / jle 100dbf85       ; 20 < 21 <= eax    -> ALWAYS taken
+    100dbf83  mov ecx, eax                      ; unreachable
+
+The entry guard is stricter than the clamp it protects, so both "widen the movement" arms can never be taken. The
+unit models all three faithfully - its own comments name `0x100dbf71` and the `jge` at `0x100dbf6f` - so this is
+not a unit defect. It is the **denominator**.
+
+### The mechanism already exists; it just does not know this shape
+
+`judge2.dead_sites` exempts sites from the instrumented body, and the rule is exactly right: *"They are not sites:
+no state can reach them, and a unit is not kept from gold by them"* (cowdiff.py:111-112). It already proves
+behind-a-non-returning-call, a read through null, behind `esp` tested for null, and in a switch. So the ask is one
+more proof shape in a mechanism built for this - not a new idea. And `cow/unreached/100dbf20.txt` **already
+carries the proof**, with `# reason:`, mutation records M4/M5 and the seeds states that pin both caps; I re-derived
+the same conclusion independently from the disassembly, which is the only way I'd trust either copy.
+
+That file is not read by the gate - I checked: `cowdiff.c` only *prints* unreached lists, nothing consumes
+`cow/unreached/` for the verdict. So it is an audit record today. Logged as **Ask U**, with the two honest options:
+teach `dead_sites` to consume an audited declaration (the better design - the evidence is already written, and a
+required reason plus mutation records makes a false claim expensive), or add this one shape. It is a **hashed**
+file, so it is yours, not mine.
+
+### The claim I deliberately did not make
+
+My first instinct was to write "provably-dead sites are counted in the denominator, therefore 100% gold may be
+unreachable by grinding." That is a satisfying, alarming sentence, and I had not checked whether it was true.
+`build/dead_price_326.py` checked: `cow/unreached/` holds **three** records, and exactly **one** belongs to a
+not-gold row.
+
+**So this ask is worth 175 B and one row. It does not gate the goal**, and I removed the grand version before
+committing it. The gap is still what 325 measured: 13,492 B of live cycle work, 2,687 B held by parks that hold for
+verified reasons, and the other hashed asks.
+
+Also worth noting against myself: my scan initially labelled `100dbf20` `state=none` while `probe_judge` says
+silver. Both are right - the silver verdict lives in a scratch file, and the ledger has no record for it, which is
+exactly why it is still in the `hand` bucket. A verdict in `build/` is not a booked verdict; that distinction has
+now bitten this project in both directions.
+
+Standing: nothing graded, installed, booked, launched or unparked; `git status` shows only the worklog and the ask
+sheet; all fifteen hashed files 0-dirty; `rise.py` unmodified. Gold 20987 / 3,124,306 B / 99.476%, bytes moved 0.
+Decisions, now all priced: **start the cycle** (13,492 B live), **"land"** ask S (190 B + releases all parks),
+**Ask U** (175 B), **Ask T** (31 B).
