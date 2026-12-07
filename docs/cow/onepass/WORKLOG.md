@@ -18818,3 +18818,77 @@ refuses to conclude from the unreached list alone and requires `--trace` to say 
 Nothing booked. No hashed file touched (all 15 `JUDGE_FILES` + `layout/x87.h` + `layout/cow_rise.h` verified
 clean vs HEAD). No probe copy left in `src/`, every probe restored the seed. Nothing launched detached. Board
 re-verified at 20,986 / 3,124,088 B / 99.469%.
+## 247 - Five regions, one silence - and the control that killed the theory before it became an ask
+
+Board unchanged: **gold 20,986 / 3,124,088 B / 99.469%**, gap **16,678 B**. This turn pursued the question 246
+left: can a hand-written state lay down data at all? It ended with my most suspicious-looking theory **refuted
+by a control I ran before publishing it**, which is the whole point.
+
+### The observation
+
+`build/probe_all_args_pointer.py` points **every** argument of one state at a single buffer and has `--pin-mem`
+lay `7f 31 41 42 43 44 00 00` there, forces a chunk rebuild, runs the row's own exe with
+`COWDIFF_TRACE_STATE=<n>` + `COWDIFF_PINS=1`, and restores the seed in `finally`. Five target regions:
+
+| buffer target | did the entry read `0x7f`? | outcome |
+|---|---|---|
+| `heap+0x2000` (`REPAIR_LO`) | no | plain-character path, `A clean`, returns 5 |
+| `arena+0x2000` (`ARENA_LO`) | no | identical |
+| `teb+0x100` | no | identical |
+| `frame+0xf00` | no | identical |
+| **`0x109f0000`** (image `.data`, absolute) | no | **changed** - the state now faults: `A fault esp=00cc37bc eax=00001b37` |
+
+    trace: 10128521: mov esi, dword ptr [esp + 0x14]
+    trace: 10128525: mov al, byte ptr [esi]
+    trace: 1012852f: cmp al, 0x7f
+    trace: 10128531: jne 0x10128585      <-- taken: al is not 0, not 0x7f, not 0x1e, not 0x1f
+
+So: `--pin-args` demonstrably acts (pointing all arguments into image `.data` changed the state's fate), and my
+`--pin-mem` bytes never appear, in any of five regions. Read alone, that pointed at `pin_apply`'s silent skip:
+
+    /* cowdiff.c:2513 */  if (!gwin_is_committed(a) || !gwin_is_committed(a + n - 1u)) continue;
+    /* gwin.c:413 defines "committed" as committed when gwin_cow_save() ran */
+
+and the tempting generalisation was: **seeds can decorate a world but cannot create one** - which, if true,
+would reach every seed in the tree, because seeds exist to hand rows objects ("room for whole objects").
+
+### The control, and what it said
+
+`build/mem_pin_ab.py` grades a row as authored, then grades it with **every `mem` entry deleted** - same
+pipeline, forced rebuild, same flags, same seed, scratch ledgers only. On `10008ab0` (68 states, **1,330 mem
+pins**, gold today):
+
+    with mem pins   : {"tier":"gold",  "blocks":"250/250", "clean":950, "states":2068, "afault":1118}
+    without mem pins: {"tier":"noisy", "blocks":"0/0",     "clean":943, "states":0,    "afault":1124, "why":"fault"}
+    fields that CHANGED: tier, why, blocks, clean, states, afault
+
+**`--pin-mem` is honoured.** Delete a working row's laid data and the row falls out of gold. So the general
+theory is dead, and what is left is far smaller and far more useful: **my `10128507` seed is malformed in a way
+that generation accepts and application silently ignores.** That second half is itself the finding worth
+keeping - a seed validator that accepts a pin it then drops is worse than one that rejects it, because the
+author believes a state exists that never ran.
+
+The statistic that looked like evidence and was not: *110 seeds carry `mem` pins and 104 of those rows are
+gold* - compatible with both hypotheses, since a row can be gold on fuzz states. The A/B, not the count, is
+what settled it.
+
+### Where this leaves `10128507` (285 B) and the frame class
+
+Unmoved and honestly so. What stands from 240-246: the row never faults, both sides agree on `esp`/`eax`, and
+judge 15 sentences every state because the entry is a **fragment** (3 pushes against 4 pops, bare `ret`; the
+correct return is `sp0+8`, which is what the harness sees) while `judge2.frame_bias` returns 0 - its own
+"same on every path" rule giving up at the table jump `jmp [edx*4+0x10128624]`. Judge 15 also denies the state
+its coverage (`:4056-4082`: credit only if `clean` or `crash_cov`; the aframe branch sets neither), so the
+declaration blocks both doors at once. The remaining blocker to *demonstrating* that is my own seed's mem pins.
+
+Next, in order:
+1. Diff my `--pin-mem` strings against `10008ab0`'s in the compiled `cow_pins_<entry>` and find the malformed
+   detail; fix the seed; re-trace until a state provably executes `10128533`.
+2. Only then re-measure `unreached` and put the `frame_bias` question to the user with a real payoff number.
+
+### Hygiene
+
+Nothing booked. No hashed file touched (all 15 `JUDGE_FILES` + `layout/x87.h` + `layout/cow_rise.h` verified
+clean vs HEAD). Both probes restored every file they touched and printed `git status: CLEAN`; no probe copy left
+in `src/`. Nothing launched detached. Board re-verified at 20,986 / 3,124,088 B / 99.469% - and the A/B ran
+against scratch ledgers, so `10008ab0`'s gold record was never in the balance.
