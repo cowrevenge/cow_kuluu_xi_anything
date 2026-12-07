@@ -238,7 +238,7 @@ restore `g_next_heap` **in step with** `gwin_cow_restore()`: the bump pointer an
 agree, or a reset heap pointer will hand out pages the allocator believes are still live. That interaction
 is the only real risk in the whole ask, and it is visible in the diff.
 
-### Ask T - declare the fragment rows' parent words (`frame_bias`): 327 B, 2 rows, mechanism proven
+### Ask T - declare the fragment rows' parent words (`frame_bias`): 567 B, 4 rows, mechanism proven
 
 This is the one the last ten sections dug up, and it is a different kind of ask from the others: the game's code
 is not wrong, the fuzz is not wrong, and the unit is not wrong. A **declaration** is.
@@ -271,13 +271,15 @@ sat in X since worklog 149 without ever being a unit problem.
 
 | fact | value |
 |---|---|
-| rows | `10128507` (285 B), `101c2ef9` (209 B), `1031b22b` (42 B) - all traced `A clean` with side A and side B agreeing; for `101c2ef9` that is now shown with a bootstrap seed that gives the original its objects (`PINSTATE clean` on both states) |
-| bytes | **536 B**, and growing: `build/seed_bootstrap.py` is showing that part of the `A fault` bucket is really this class - the fuzz gave the original garbage pointers, and once a seed supplies them the state completes and only judge 15 remains |
+| rows | `10128507` (285 B), `101c2ef9` (209 B), `1031b22b` (42 B), `10317730` (31 B) - all traced `A clean` with side A and side B agreeing; for `101c2ef9` that is now shown with a bootstrap seed that gives the original its objects (`PINSTATE clean` on both states), and `10317730` was found by `build/unit_not_gold.py`, which restricts the search to rows that already have a unit - the only rows where judge 15 can be the whole story |
+| bytes | **567 B** (10128507 285 + 101c2ef9 209 + 1031b22b 42 + 10317730 31 = 567), and growing: `build/seed_bootstrap.py` is showing that part of the `A fault` bucket is really this class - the fuzz gave the original garbage pointers, and once a seed supplies them the state completes and only judge 15 remains |
 | file to change | `tools/cow/judge2.py` (`frame_bias` / `_flow`) - **hashed**, one of the fifteen |
 | cost of landing | a judge-id move: all 21,408 stored gold records re-graded |
 | demonstrated? | the mechanism, yes (image disassembly + judge source + per-state traces). Gold, **no**: the payoff is what the mechanism implies, not what has been measured |
 
-Before this one is worth a rebuild, the two rows need one more thing I have not shown: that some state actually
+`10317730` is the fourth row and the cleanest proof of the mechanism: it has a real unit in `src/lifted`, it is straight-line (no table jump, so the abstention is not conservatism about control flow - `frame_bias` returns 0 for it simply because the entry has no parent), both sides agree on esp and eax, and the only thing between it and a compared state is the aframe rule. It is 31 bytes, which is also what a row costs to be wrong about.
+
+Before this one is worth a rebuild, the rows need one more thing I have not shown: that some state actually
 reaches all of their sites once the frame rule stops erasing them. The pins themselves are fine - proven two ways
 this session, `--pin-args` by the function's return value and `--pin-mem` by laying a leading `00` that makes the
 scan stop - but coverage from a judge-15-sentenced state is rolled back, so the proof cannot be produced without

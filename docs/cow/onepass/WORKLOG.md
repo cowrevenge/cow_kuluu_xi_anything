@@ -19202,3 +19202,104 @@ Nothing booked; no ledger written (every grade went to `build/`, deleted). No ha
 `JUDGE_FILES` + `layout/x87.h` + `layout/cow_rise.h` verified clean vs HEAD). Every bootstrap seed was removed
 after its run and every probe printed `git status: CLEAN`; no candidate copy left in `src/`. Nothing launched
 detached. Board re-verified at 20,986 / 3,124,088 B / 99.469%, judge `bc154ee97832`.
+
+## 252 - The state lane's real population is 11 rows, and the first two attempts teach me what a seed cannot answer
+
+Twenty sections have been spent inside `A fault` rows that have no unit. That was the wrong
+population to be working: gold is a comparison, and a row with no side-B unit cannot be booked by
+states no matter how good the states are. So I started by asking the simplest question I had not
+asked in writing.
+
+`build/unit_not_gold.py` walks `src/lifted` (21,425 units), keeps the rows whose stored verdict is
+not gold, and prints the fields:
+
+    11 row(s) with a unit in src/lifted that are not gold (3347 B)
+    entry       bytes state   tier   verdict  clean   states   blocks  afault asym    why
+    100575a0     1423 weak    weak   pass     32      195      280/429 163    1
+    10306a9d      824 hang    hang   none     None    None     None    None   None    hang
+    1000d400      504 weak    weak   pass     1430    2000     29/170  570    0
+    102da1d8      218 stale   None   None     None    None     None    None   None    None
+    1031b269      163 silver  silver pass     2445    2516     45/58   71     0
+    102e74df       56 silver  silver pass     2000    2000     20/26   0      0
+    100e5fc0       44 weak    weak   pass     1329    2000     8/12    671    0
+    102ef267       37 fail    fail   fail     0       0        0/0     2000   0       no clean state
+    10317730       31 fail    fail   fail     0       0        0/0     2000   0       no clean state
+    10109180       30 hang    hang   none     None    None     None    None   None    hang
+    1020f210       17 fail    fail   fail     0       0        0/0     2000   0       no clean state
+
+That table is the ceiling of the one lane this session may work without a decision: 3,347 B, and
+every large line in it is already named by a hashed ask (C2, G, F, J, I). Two records in it also
+carry `tier`/`verdict` in the blob itself, not under `result` - my first version read `result` and
+printed eleven rows of `None`, which is the shape of a conclusion I have already been taught not to
+trust. The instrument now prints the population it read.
+
+### 10317730 is a judge-15 row, and that fixes a contradiction in the sheet
+
+`build/trace_state.py 10317730 --state 1`:
+
+    COWDIFF TRACESTATE 1 A clean esp=00cc37c4 eax=00000000 last=00cc37c0 / B clean esp=00cc37c4 eax=00000000
+
+Side A returned. Both sides agree on esp and eax. And the row still carries `afault: 2000` with
+`blocks 0/0`. afault has exactly two sources in the judge (`cowdiff.c:3920` faulted, `:3935` aframe),
+so a completed side A with afault=2000 can only be the frame rule, and `blocks 0/0` is the second
+half of the same branch: the aframe path never sets `crash_cov`, so `cov_restore()` erases the
+row's coverage. `build/dump_text.py` shows the fragment in the image - five pushes, zero pops, bare
+`ret`, an SEH-establishment stub entered mid-frame.
+
+Ask T therefore has a fourth row and a new total: **567 B / 4 rows**. It also had a defect worth
+admitting: `build/patch_ask_sheet_251.py` widened the facts *table* to 536 B / 3 rows last section
+and left the *heading* at 327 B / 2 rows. The document disagreed with itself about its own number,
+and only one of those places is what a skimmer reads. `build/patch_ask_sheet_252.py` now derives the
+subtotal from the per-row numbers instead of typing it, and refuses if a stale figure survives
+anywhere in the file - which is how it caught the heading at all.
+
+The patch's own guards misfired once, worth recording because they are the kind that stops a good
+decision: I asserted `blk.count('## ') == 0` on a block whose first line is `### Ask T -`, and a
+`### ` heading contains `## ` as a substring. Fixed to a startswith check on lines.
+
+### 102e74df, from the other direction
+
+`cow_row_state unreached 102e74df` returns exactly six sites, all one block:
+
+    102e74f9 mov eax, 0x80000001 / 0fa2 cpuid / 33c0 xor eax,eax / f7c200000080 test edx,0x80000000
+    0f95c0 setne al / 8945fc mov [ebp-4],eax
+
+and the instruction before them is the gate: `mov eax,0x80000000; cpuid; cmp eax,0x80000001; jb skip`.
+The row is silver at `20/26` with clean=2000 and afault=0 - it is not waiting on a unit, a state, or a
+seed. It is waiting on what `runtime.c:255` answers for the extended CPUID leaf. The sheet already
+prices F at 560 B / 2 rows and already names this row; I checked it here rather than trust the
+summary, and the two agree.
+
+### 102ef267: how far a seed gets when the callees are internal
+
+`build/seed_sweep.py` is the new work loop: a candidate seed lives in `build/`, gets copied into
+`cow/seeds/`, is validated through the harness's own `cowdiff.load_seeds` before anything runs
+(refusing if fewer states emit `--pin-args` than were authored, which is section 248's silent-drop
+bug), force-rebuilds the chunk because pins are compiled in, grades `--deep` to a scratch ledger, and
+removes the seed in `finally`. Two of its own bugs, both mine: `lift_proof.py` lives at
+`tools/cow/ghidra/lift_proof.py` and wants `--entries/--rerun/--solo`, and `load_seeds` returns
+`(note, cmd)` *tuples*, so counting `--pin-args` on the raw return gave 0 and made a good seed look
+broken.
+
+The row is a straight-line wrapper whose two callees are internal direct calls, and
+`judge2.pin_stub_list` lists **zero** stubs for it - so the callees must actually run, and the
+seeds I have been writing for the parked rows have had an inert stub half for the same reason. I
+built the object from the disassembly (the stored fault `last=000000dd` is `[A+0x44]` with A taken
+from a fuzz word), pinned arg A to a committed arena buffer, `ebp` into the arena for the
+`[ebp-0x50]` local, and NUL'd the scan window the first callee classifies. That worked: the trace
+walked from `call 0x102ef17e` on to `call 0x102ef234`, which it had never reached. Then the second
+callee's `call 0x103161a8(A, 1)` turned out to be
+
+    103161f8  push 0 / mov eax,[ebx+0x14] / call 0x1031667e / mov ebx,[edx+4] / mov edi,[edx+8]
+              mov esi,[edx+0xc] / mov esp,[edx+0x10] / add esp,4 / jmp dword ptr [edx+0x14]
+
+a **context restore**: it loads esp from the object and jumps to a code pointer inside it, gated on a
+magic at `[ebx+0x20] == 0x56433230`. The row does not want a buffer, it wants a launch-time context
+record. Three more field reads bought one more callee return; the next hop is unbounded, so I stopped
+with the trace as evidence rather than keep spending the turn 37 bytes at a time.
+
+Two rows in this class (`102ef267` 37 B, `1020f210` 17 B) stay in the state lane as
+*context-record-gated*, and I have not minted an ask for them: no hashed file is implicated, and
+"my pins stopped at a context record" is a description of my work, not a defect in the harness.
+
+Nothing booked. `proven_c` unchanged, tree clean, no hashed file touched, nothing launched detached.
