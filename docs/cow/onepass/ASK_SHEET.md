@@ -131,7 +131,7 @@ order E -> C2 -> B -> G), and no hashed file was touched to check either:**
 | F 504 | `build/patch_ask_F_cpuid.py` + `build/patch_ask_F_eflags.py` (both written this session) | QUEUED - CPUID lever dry-run verified (env `COW_F_EXT_LEAVES`), EFLAGS lever dry-run verified (`Guest.eflags_x` + the two `pushfd`/`popfd` emitters); its first draft retyped `df << 10` as `df << 11`, which is why it now refuses unless every untouched original fragment survives in the AFTER block |
 | C 496 | **none** | NOT QUEUED - no candidate implements the FAIL-path evidence field |
 | S 190 | `build/patch_ask_S_worldreset.py` (written today) | QUEUED - 3 anchors unique (dry run), deterministic not env-gated because a save/restore pair is a bug fix and not an option; exposure measured at 1 gold row of 17 B |
-| I 44 | **none** | NOT QUEUED - the only `k32.c` patch in `build/` is `patch_k32_foreign_owner.py`, an unrelated fix |
+| I 44 | **none - and none is authorable** | CLOSED, not queued - `100e5fc0` reaches its 4 sites through `mov byte ptr [0x2cf48], al`, a store to an unmapped absolute, so the state writes and then faults and `same_crash` rejects it at the `n_world` gate (`cowdiff.c:3198`) by design (a write-then-crash state verified nothing). The only routes are gate relaxation or mapping a region the image never maps - both hashed, both refused. worklog 258 |
 
 Four of the six gate their behaviour behind an environment variable, so they can be landed **and measured
 without changing a single verdict** until you choose to set the variable. That is the cheapest shape this
