@@ -21818,3 +21818,77 @@ New instruments (all in `build/`): `nounit_now.py`, `nounit_pick.py`, `entryonly
 Nothing was booked and nothing in the tree was left modified: `git status --porcelain` empty; the fifteen
 `JUDGE_FILES` plus `layout/x87.h`, `layout/cow_rise.h` and `tools/cow/rise/rise.py` 0-dirty; `rise.py` used
 unmodified. Gold 20986 / 3,124,088 B / 99.469%, bytes moved 0.
+## 307 - 10321bf1 (306 B): the dropped stack store is real, it overwrites a call argument, and one half of the old claim is still unverified
+
+Memory has carried this row for days as *"noisy at clean=1999; the unit gets a pointer from rise **dropping
+`mov [esp+0x34],eax`**"*. That is the last non-hashed lead with a named suspect, and a lifter fix moves the
+LIFTER STAMP - so the claim gets checked against the bytes before it costs anyone a supervised relift.
+
+### It is true, and worse than "a dropped store"
+
+The original, `0x10321c6d..0x10321c84`, from the image:
+
+    10321c6d  2b c6        sub eax, esi
+    10321c6f  8b 3d ..     mov edi, dword ptr [0x10329154]      ; kernel32!WideCharToMultiByte
+    10321c75  d1 f8        sar eax, 1
+    10321c77  53 53        push ebx / push ebx
+    10321c79  40           inc eax
+    10321c7a  53 53        push ebx / push ebx
+    10321c7c  50           push eax
+    10321c7d  56           push esi
+    10321c7e  53 53        push ebx / push ebx        (8 pushes total)
+    10321c80  89 44 24 34  mov dword ptr [esp + 0x34], eax      <- the store
+    10321c84  ff d7        call edi                             (8 stack args)
+
+The unit in `build/rise_F/cow_10321bf1.c` around the same address:
+
+    187| t14 = rd32(COW_IMG(0x10329154u));
+    188| g->esp = sp0 - 0x18u;
+    189| COW_RET(0x10321c86u);
+    190| t15 = cow_stdcall(g, t14, 8, 0u, 0u, esi, t13, 0u, 0u, 0u, 0u);   /* WideCharToMultiByte */
+
+The call survived, the arguments were harvested (in the right order, incidentally: the guest pushes
+`ebx,ebx,ebx,ebx,eax,esi,ebx,ebx`, and rise's list reads `0,0,esi,t13,0,0,0,0` = the same words in callee order),
+and the **store is gone**. `Select-String` on the whole 57 KB unit: `wr32` to `[esp+0x34]` **0 times**, and the
+string `0x34` appears **0 times anywhere**. Side B therefore calls `WideCharToMultiByte` passing `0` for the word
+the guest overwrote with `eax`. The callee is executed by both sides and reads that word, so the divergence is
+not in the shim, not in the state, and not in the judge - it is in the unit.
+
+That is the right kind of explanation for a row that is `noisy` at `clean=1999`: nine-ninths of a thousand
+states agree, and the ones that disagree are the ones where the callee's answer depends on the argument the
+guest set and the unit left zero.
+
+### The frame question, answered by a fact I did not expect
+
+I went to check whether `sp0 - 0x18` was a six-push miscount, and found something better: **every call site in
+the whole 57 KB unit assigns the same value** (`g->esp = sp0 - 0x18u` at lines 125, 144, 188, 209, 230, 244, 260,
+277...). One constant for the frame at every call, no matter how many pushes precede it. So this is not a
+miscount at this site - the site has no per-path esp at all.
+
+That also resolves the address the guest's store targets without walking any path: `[esp+0x34]` with
+`esp = sp0-0x18` is `sp0+0x1c`, and the eight argument words live at `sp0+4 .. sp0+0x20`, so the store lands on
+**argument slot 6** - the word rise passes as the seventh `0u` in
+`cow_stdcall(g, t14, 8, 0u, 0u, esi, t13, 0u, 0u, 0u, 0u)` while the guest puts `eax` there. Wrong argument under
+any frame model, verified.
+
+And it makes the drop's mechanism concrete enough to go looking for: a store whose address resolves through a
+single function-level frame constant is a store the model has no slot for, and "no slot" is exactly how a write
+gets discarded silently. The fix should make that case **fail loudly at lift time** whether or not it also learns
+to model the write - a silently-dead store is the failure mode costing 306 B here and could be costing bytes on
+rows that currently grade gold by luck. What stays open, and small: whether such stores should be modelled as
+argument-word assignments (the faithful reading here) or are genuinely dead in some cases. That is a rise-code
+question, and it is the only thing between this row and its bytes.
+
+### Where that leaves the lane
+
+`10321bf1` is 306 B, and it is now the only row in the gap with a **verified, non-hashed** root cause. The fix
+lives in `tools/cow/rise/rise.py` - outside `JUDGE_FILES`, so the judge stays `bc154ee97832` and verdicts are not
+invalidated - but it moves the lifter stamp, so the honest cost is a supervised relift of every non-gold function,
+behind the standing gate: patch by line script with asserted-unique anchors, `py_compile`, `rise --selftest`,
+re-judge several **installed gold** rows byte-identical to the store *before* relifting anything, then one row per
+`lift_proof` call and book only what is gold x3. It is a real piece of work, not a tail-of-session edit, and I did
+not start it.
+
+Standing: nothing graded beyond the probes already recorded, nothing launched, no hashed file touched. Gold
+20986 / 3,124,088 B / 99.469%, bytes moved 0. Two words still move bytes faster than any of this: **"land"**
+(ask S, 190 B, demonstrated x3) and an **ask H ruling** (202 B, measured x3, blocked only on bookkeeping).
