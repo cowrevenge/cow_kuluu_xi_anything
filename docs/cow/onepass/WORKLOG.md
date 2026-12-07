@@ -21610,3 +21610,75 @@ including the 13,050 B no-unit bucket. Landing, re-grading and starting the cycl
 
 Standing: gold 20986 / 3,124,088 B / 99.469%, bytes moved 0. Nothing in the repo was written; `build/` is
 gitignored and `build/askS/portable` holds copies, not edits.
+## 304 - What the 190 B is made of: 13 B gold on landing, and the other 177 B needs one block-start state each
+
+Worklog 303 measured ask S promoting all three rows. This is what is actually left, site by site, from the
+patched chunk (`build/askS_missing.py`, `COWDIFF_UNREACHED=1`) - and a correction of a claim I drafted,
+published nothing, and checked in time.
+
+### `10320a3b` 13 B - gold on landing
+
+`blocks=4/4 clean=100`. Nothing to reach. This is what the landing books immediately (once a unit is installed
+through the normal path).
+
+### `10319fc8` 84 B - three sites, one return path, and the unit can already start there
+
+    1031a018: xor eax, eax
+    1031a01a: pop esi
+    1031a01b: ret
+
+The function's failure return. Three `je`s reach it (`cmp eax,-1` after TlsAlloc, `test esi,esi` after the
+allocation at `call 0x103175f0`, `test eax,eax` after `[0x1032927c]`) and no fuzz state has ever taken one.
+
+### `1031b616` 93 B - eleven sites: the HeapCreate success chain and its failure tail
+
+    1031b645 push 0x3f8 / 1031b64a call 0x1031b7ed / 1031b64f pop ecx / 1031b650 jmp 0x1031b65c
+    1031b657 call 0x1031c756 / 1031b65c test eax,eax / 1031b65e jne 0x1031b66f
+    1031b660 push [0x109f8404] / 1031b666 call [0x10329178]
+    1031b66c xor eax, eax / 1031b66e ret
+
+### The claim I nearly published, and the two greps that killed it
+
+My draft of this section argued that the last two sites are **unreachable forever**, because the row reaches them
+only via `je 0x1031b66c` after `test eax,eax`, and `sh_HeapCreate` cannot return 0:
+
+    k32.c:208  static void sh_HeapCreate(Guest* g) { uint32_t h = g_next_heap; g_next_heap += 0x1000u; RET(h, 3); }
+
+and asked S makes that *more* true, since restoring `g_next_heap` per state removes the only way it ever drifted
+toward exhaustion. Therefore, I wrote, the coverage denominator can never be met and the row is capped at
+silver - "no matter what state is written".
+
+That reasoning has a hole in it the size of judge 14. Coverage does not require *falling through* to a site: the
+instrumenter emits a `CE_<addr>` label before every instruction and a `switch (cow_entry_at)`, so a pinned state
+can **start at a block** and credit it, provided side B can start at the same place - i.e. provided rise emitted
+a `cow_entry_fix` case for it. That is exactly the condition that caps rows elsewhere in this tree, and it is
+cheap to check. It is true here:
+
+    cow_1031b616.c:  43:  case 0x1031b66cu: eax = g->eax; ... goto E_1031b66c;     (the entry switch)
+                       233:  case 0x1031b66cu:                                      (cow_entry_fix)
+    cow_10319fc8.c:   49:  case 0x1031a018u: ... loc_8 = rd32(sp0 - 8u); in_esi = rd32(sp0 - 4u ...
+                       297:  case 0x1031a018u:                                      (cow_entry_fix)
+
+    start-able block cases:  10319fc8  10     1031b616  11
+
+Both missing blocks are start-able on both sides. So the honest decomposition is not "13 B + 84 B + 93 B capped" -
+it is **13 B booked by the landing, and 177 B that needs one block-start state per row**, which is the state lane
+I own, with the standard requirement that the state's `ret` lands on the harness's return stub rather than on a
+pinned data word (the failure rule that has cost rounds before).
+
+The failure-path insight survives, just in the right place: `HeapCreate` cannot return 0 is why *fall-through*
+never reaches the tail, and it is why the side-A branch is dead - but the tail is reachable by entry, so it is
+creditable, and no shim-fidelity change (a hashed decision) is needed for it.
+
+### Sequence, once the user says yes
+
+1. Land `build/patch_ask_S_worldreset.py` (two hashed files; `judge_id` moves; only the user starts the re-grade).
+2. Install the three units through `lift_proof` - relift, grade, `--out cow/lift_proof_all.json`, install only
+   what is gold three times. Never a file copy out of `build/rise_D`.
+3. Author the two block-start states (`10319fc8` at `0x1031a018`, `1031b616` at `0x1031b66c`) and grade; the
+   units' own fix cases say what each block expects (`loc_8`, `in_esi` read from `sp0-8`/`sp0-4`), which is the
+   first thing to read before writing any pin.
+
+Nothing was written to the repo for this section; the probes and the scratch exes live in `build/`. Gold
+20986 / 3,124,088 B / 99.469%, bytes moved 0. The fifteen `JUDGE_FILES` plus `layout/x87.h`,
+`layout/cow_rise.h` and `tools/cow/rise/rise.py` are 0-dirty - `rise.py` unmodified throughout.
