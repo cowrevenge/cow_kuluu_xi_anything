@@ -16705,3 +16705,46 @@ payload/depth family (`102cc6d0` 604, `102cea40` 450, `1031de3a` 305, `1031b269`
 is the one row whose `memory` mismatch I cannot trace because the harness prints sites and addresses but not
 both sides' **values**. Board: **20,986 / 3,124,088 B / 99.469%**, judge `bc154ee97832`, tree clean, no
 hashed file touched.
+## 222 - a correction to my own claim about the harness, and why `102da1d8` is a hashed-file row
+
+Last turn I wrote that `102da1d8` is unfixable because *"`COWDIFF_TRACE_STATE` prints site strings and
+`btrace` addresses but not both sides' VALUES, so a `memory` mismatch cannot be traced to the operation that
+made it."* **That was wrong**, and a wrong claim about the machinery is worse than a missing byte, because
+the next reader will act on it. Two things in the harness already do what I said it could not:
+
+  * the FAIL line itself carries both values: `@%08x %08x/%08x` and `store=value A:%u/%08x B:%u/%08x`
+    (`cowdiff.c:4759-4775`). `build/raw_detail.py` was already printing them; I had the numbers in hand and
+    described them as absent.
+  * the tree already ships the sanctioned reader for the hidden detail - `tools/cow/cow_row_values.py`, whose
+    docstring says out loud that table mode hardcodes `quiet=1` (`cowdiff.c:4727`) and that dropping
+    `--table` is what makes `cowdiff.c:4167`'s per-state line print: *"Ask the harness, don't guess."* I had
+    that file's own name in `STRIP` and never opened it.
+
+I built `build/row_values_deep.py` (the same invocation with the clean target forced to 0, plus the
+`rows=1`-and-rebuild control the tree warns about) and learned a third thing worth writing down: the
+**single-entry path lays a different world from table mode** - on `102da1d8` it reports side A faulting on all
+2100 states (`clean=0 afault=2100`) where table mode gives `clean=602`. So a value read through the wrong
+path is not the same row: state numbering, and therefore any `first at state N` you trace, only matches in
+table mode. Anyone reaching for `--entry` instead of `--table --rows` should expect that.
+
+**What the instrument actually says about `102da1d8`,** since it is now described correctly: both sides store
+the word **exactly once**, side A `7fd3c415`, side B `ffd3c415`, at `[eax+0x3c]`, and `st_last` holds the last
+stored **value**, not the storing site - so there is no site information to want there. And the field's model
+is a statement-for-statement match against side A's generated body, which I read rather than reasoned about:
+
+```
+/* 102da2a1: fld [ebp-0x14] */  X87_PUSH(rdf32(A));
+/* 102da2a4: fmul [ecx+0xc] */  x87_s0 = fr_cw(x87_cw, x87_s0 * rdf32(A));
+/* 102da2a7: fadd st(1) */      x87_s0 = fr_cw(x87_cw, x87_s0 + x87_s1);
+/* 102da2a9: fstp [eax+0x3c] */ wrf32(A, (float)X87_POP());
+```
+
+So the honest position is narrower than last turn's and better-founded: the difference is in **what `x87_s1`
+held** at 0x102da2a7 - a register value earlier in the run - and the harness cannot show per-operation
+register history on the path that reaches a `memory` mismatch. Reaching it means a value log inside the x87
+helpers, i.e. `cowdiff.c`/`guest.h` - **hashed**, and the user's call, not mine.
+
+The unit stays reverted at HEAD (no unverified model, and I did not grade it at booking depth, where it
+reports `gold clean=100` - the early stop that convicted it in 212). Board unchanged at **20,986 / 3,124,088 B
+/ 99.469%**, 0 bytes moved. `102da1d8` 218 B is now correctly priced as a hashed-instrument row rather than
+than a puzzle I keep re-reading.
