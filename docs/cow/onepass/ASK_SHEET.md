@@ -6,14 +6,35 @@
 > `conveyor.scoreboard()` counts as judge-verified gold. The figures below are against the corrected board,
 > and ask L - the largest "free" item on it - turned out to be a phantom created by that same bug.
 
-`gold 20986 functions / 3,124,088 B / 99.469% of 3,140,766 B` (judge `bc154ee97832`, counted by
+`gold 20987 functions / 3,124,306 B / 99.476% of 3,140,766 B` (judge `bc154ee97832`, counted by
 `build/proven_c.py`, re-verified in both directions this session: `build/gold_sample_audit.py` re-grades booked
 gold and it reproduces; `build/recency_sweep.py` re-graded 24 non-gold records and none of them was a stale win;
 `build/gold_stress.py` re-runs booked gold over the full corpus - 19 rows / 175,813 B, 19/19 hold).
 
-**The gap is 16,678 B and none of it is un-investigated.** Every row below has been lifted, seeded, graded or
+**The gap is 16,460 B and none of it is un-investigated.** Every row below has been lifted, seeded, graded or
 read, and has a named reason. What separates the remaining bytes from gold is a small number of decisions, not
 effort. Each one lists the exact change, what it books, the evidence, and the risk.
+
+## 0a. Superseded by the measurements in worklogs 320-340 - read before pricing any cell below
+
+This sheet states its own precedence rule: "where it contradicts a number below, the worklog is the measurement
+and the table is the label." These are the places where a cell below is now known to be **not merely a label but
+wrong**, several of them in a direction that would lose bytes if funded as written.
+
+| cell below | what it still says | what was measured | go read |
+|---|---|---|---|
+| **F** (CPUID, 560 B / 2 rows) | a 560 B hashed payout | **net-NEGATIVE.** Both gold ID-probe units (`1006cce0` 343 B, `102f5979` 50 B) rebuild the `pushfd` read-back algebraically, so `t3 == t1` is an identity in side B; honouring bit 21 changes only side A and drops **393 B of proven gold** for at most +56 B unless three units are re-drafted. Filed as **Ask V - decline standalone** | 330, 331 |
+| **H** (499 B / 4 rows) | "their unit put where the toolchain looks (or those two paths taught to honour the ledger `file` column)" | that exact change is a **trap**. For the three gold `src/net` rows the named file and `src/lifted/cow_<e>.c` are **different C**, the record's `src` matches the **lifted** one, and `is_valid` against the named file is `False` - so teaching `unit_path` to fall back to `src/net` **un-books 208 B** (`100dbeb0`, `100dbfe0`, `100dc1b0`). No booked byte is hiding: 0 rows are gold-in-ledger-and-invisible | 334 |
+| **C2** (1,423 B / 1 row, "real payout", "already sitting at clean=183") | an x87 mirror in `cowdiff.c` pays this row, which sits at `clean=183` | `clean` is **32-33**, not 183. The x87 class claim failed its gold control (711 of 716 rows that read the status word are **gold**, 528,572 B), so reading `fnstsw` is not a bar; the real blocker is a **132-case switch** at `0x1005768b` whose selector `[ [self+0x88] ] & 0xff` sends all 117 states to the default arm. Adding selector states made it **worse** (280 to 225 blocks), and 340 closed **seed work** on it outright: with 0 pins and a proven relink the row cannot even be graded (timeout) | 335, 336, 337, 338, 339, 340 |
+| **J / O** (468-515 B, x87 status word) | gated on a bit no state can set | the **ceiling is 1,980 B over 5 rows**, not a family - and `100575a0` (1,423 of it) is not in that class at all. The gap in `EntryState` (`r`,`f`,`s`,`x` only - no `fcw`/`top`/`c0..c3`) is real and **not hashed**, so it is a `rise.py` change at the cost of moving the lifter stamp | 335 |
+| **N** (the `100e5fc0` 44 B clause) | "judge 18's folded-code rule not firing when zero-ness comes from a load-and-compare" | the actual mechanism: the arm does `mov byte ptr [0x2cf48], al`, and `gwin.c:14` reserves the whole `LOW_RESERVED = 0x100000` as "never handed out", so it faults in every state; `_after_null_read` exempts only `< 0x1000` and that rule **catches zero functions in this image**. Filed as **Ask W - one constant, 44 B** | 333 |
+| **A** (start the cycle) | implies a wide model-lane payout | the real picker, `aim.candidates(jid)`, selects **2,275 B**, not the 13,492 B an earlier reading of `park_holds` suggested | 325, 327 |
+
+Two more numbers in the table's own preamble are stale: the board is **20,987 / 3,124,306 B / 99.476%** (the
+line above, which `build/proven_c.py` prints), and `100dbf20`'s three dead sites remain **Ask U** - still hashed,
+and its "derived conjunct" framing was withdrawn because `judge2._walk` follows *both* arms of every conditional
+jump and therefore cannot call those sites unreachable at all (329).
+
 
 ## 0. What one decision actually buys - recomputed from the tree today
 

@@ -23714,3 +23714,35 @@ and it is the stronger of the two checks.
 
 Seed restored byte-identical, `git: clean`, store never written, no processes left behind, gold unchanged at
 20,987 / 3,124,306 B / 99.476%.
+## 341 - the decision sheet was still selling Ask F at +560 B after I proved it loses 393 B
+
+Not a grade, and worth more than one. The remaining bytes all wait on your decisions, so the artifact the
+decisions get made from is load-bearing - and `docs/cow/onepass/ASK_SHEET.md` had drifted behind this session's
+measurements in a way that pointed at least two of them the wrong way.
+
+The sheet already carries a precedence rule (*"where it contradicts a number below, the worklog is the
+measurement and the table is the label"*), which is honest but not protective: a reader pricing a hashed file
+still reads the number in the cell. So I added **§0a - Superseded by the measurements in worklogs 320-340**, a
+table sitting directly under the headline, naming the cells that are not merely labels but wrong:
+
+- **F** still advertised the CPUID class as a **560 B payout**. Measured: **net-negative** - honouring EFLAGS
+  bit 21 drops **393 B of proven gold** (`1006cce0`, `102f5979` reconstruct the read-back algebraically) for at
+  most +56 B. That is a funded hashed change that would have lost bytes.
+- **H** still prescribed *"those two paths taught to honour the ledger `file` column"* - which is precisely the
+  edit 334 showed would **un-book 208 B**, because for the three gold `src/net` rows the named file and the
+  judged `src/lifted` file are different C and the record matches the lifted one.
+- **C2** still described `100575a0` as *"already sitting at clean=183"* with an x87 mirror as the payout. `clean`
+  is 32-33, the x87 class claim failed its gold control, the real blocker is the 132-case switch, and 340 closed
+  seed work on it entirely.
+- **J/O** still framed the x87 status word as a family; measured ceiling is **1,980 B over 5 rows**, and the
+  `EntryState` gap is `rise.py` work, not a hashed pin.
+- **N** still carried my old folded-code guess for `100e5fc0`; the mechanism is `gwin.c`'s whole
+  `LOW_RESERVED` megabyte against `_after_null_read`'s page threshold - **Ask W**.
+- **A** still implied a wide model-lane payout where the real picker selects **2,275 B**.
+
+Also corrected the sheet's own headline, which was two sessions stale: **20,987 / 3,124,306 B / 99.476%** and a
+**16,460 B** gap, not 20,986 / 3,124,088 / 99.469% / 16,678 B.
+
+`build/check_sheet.py` passes (11 table blocks, all rows consistent). Nothing in the table was deleted - the
+stale cells stay, now contradicted in the open with a pointer to the worklog that killed them, because silently
+rewriting history in an audit document is worse than leaving a wrong cell that is clearly marked wrong.
