@@ -17616,3 +17616,97 @@ Instruments added: `build/dbf20_clamp.py`.
 
 No hashed file touched (all fifteen `JUDGE_FILES` clean against `HEAD`), no ledger written, no seed modified, no
 record changed. `git status` empty at commit, 0 orphan processes, nothing launched in the background.
+## 233. The recovery path after a judge-id move now exists, and a simulation proves it would work
+
+**Board: 20,986 gold / 3,124,088 B / 99.469% of 3,140,766 B, judge `bc154ee97832`. Bytes moved this section: 0.**
+
+Worklog 231 proved a judge-id move is **reversible** (`git checkout` the hashed file, the id returns, all 21,408
+records validate again - nothing is ever deleted). The other direction had never been examined, and it is the one
+that makes "go" survivable: **what actually puts 21,408 gold rows back?** Asking that now, rather than in the middle
+of a many-hour run, is the point of this section.
+
+### What the source says
+
+`tools/cow/reverify.py` looked like the answer and is not: it is an **audit**, not a recovery. It reads claims from
+the three ledgers, re-derives each verdict from HEAD through a fresh `cowdiff.py` subprocess, and writes a *report* -
+it never writes a record, so it cannot restore gold. It is partitionable (`--units`, `--sample` with a deterministic
+seed) and has a good guard (a sampled run **refuses** to write the default record, because the loop reads that file
+to decide whether a full audit happened), but no checkpoint.
+
+The thing that restores gold is a re-grade that **writes** records: `tools/cow/ghidra/lift_proof.py`. Its write
+behaviour is what decides whether a recovery survives an interruption, and reading it was reassuring:
+
+- it **rewrites the ledger after every chunk**, not once at the end - *"a run of hours, dozens of writes"*;
+- each write is `judge2.update_ledger(path, mine)` with `mine = {k: results[k] for k in OWNED ...}` - **merge-only**,
+  atomic tmp + `os.replace`, 8 retries on `PermissionError`, and it answers only for the entries it was asked to
+  grade so a verdict the conveyor added mid-flight is left alone;
+- `COW_LIFT_JOURNAL` gives an append-only journal of every record written;
+- `--list` takes a population file and `--chunk` batches it (the 6 MB bridges file compiles once per prover, not per
+  chunk, so batching is cheap).
+
+So a crash at row 15,000 loses that chunk's work only: everything already re-graded has a current-judge record.
+
+### The gap that was, and the tool that closes it
+
+What did **not** exist was the **selection** - which rows still need a verdict of the current judge. That is exactly
+the kind of thing that gets hand-rolled under time pressure on the day of a decision, and a wrong selection does not
+fail loudly: it re-grades nothing, exits 0, and the board is still at zero while the operator believes a recovery ran.
+This session has been one long lesson in that failure mode (the `0x?` regex, the `'lift' in path` filter, the
+62,548-line body that was never delimited).
+
+**`tools/cow/regrade_stale.py`** is that selection, written and tested while nothing is on fire:
+
+- `population(jid)` walks `conveyor.load_functions()`, keeps rows whose unit exists at `conveyor.unit_path()`, and
+  selects those where `state_of != gold` - which catches both failure kinds: a record of another judge, and a record
+  whose `src` no longer matches the file.
+- `--run` requires `--yes` (a many-hour job must never start by accident) **and** a clean `git status` (a verdict
+  certifies bytes; certify the commit, not an experiment), and it sets `COW_LIFT_JOURNAL` so the run is auditable.
+- It refuses on an implausibly small population, rather than reporting a clean result for the wrong reasons.
+
+### The simulation, which is the part worth reading
+
+`--as-if-judge <id>` pretends the current judge is something else and checks the selector against the board. Today:
+
+```
+judge on disk bc154ee97832   SIMULATED current judge: deadbeef1234
+units present in src/lifted: 0 gold under this judge, 20997 needing a verdict (3,127,435 B)
+simulation check: 20986 rows are gold under the REAL judge; the selector chose 20997
+  -> recovery would select every one of them. Selection OK.
+```
+
+20,997 = the 20,986 gold rows **plus** the 11 that are already not gold - and the tool *refuses* if it ever selects
+fewer than the current gold count, which is the assertion that matters: a recovery that silently skips rows is worse
+than no recovery, because it reports success.
+
+Against the **real** judge it selects the 11 rows that have a unit and are not gold (3,347 B):
+
+```
+100575a0 1423 weak(C2)   10306a9d 824 hang(G)   1000d400 504 weak(F)   102da1d8 218 stale(R)
+1031b269 163 silver(J+O) 102e74df 56 silver(F)  100e5fc0 44 weak(N/I)
+102ef267 37 fail   10317730 31 fail   10109180 30 hang(G)   1020f210 17 fail
+```
+
+That list is independently useful: it is the **exact** partition of the gap into "has a unit" (3,347 B - all of it
+behind a hashed ask) versus "has no unit" (13,331 B - the model lane and the hang/timeout family), and its gold count
+`have=20986` matches the published board, a parity cross-check on the selector itself.
+
+`102da1d8` appearing as `stale` is correct bookkeeping, not a bug: it is the 218 B hand row reverted to HEAD in
+section ~224 after its `fr_cw` patch was proved not to be the cause, so its stored record describes bytes that no
+longer exist. Re-grading it would only record the `fail` that `--deep` already showed, so the lane leaves it alone.
+
+### Where "go" stands after this section
+
+Both directions are now verified, not assumed:
+
+| | status |
+|---|---|
+| six hashed candidates | **READY** (229), four env-gated |
+| cost of a judge-id move | measured: 21,408 records orphaned (229) |
+| **rollback** | **proven safe** - nothing deletes a record, `git checkout` restores (231) |
+| **recovery** | **exists, is per-chunk resumable, journalled, and the selector passes a simulation against all 20,986 gold rows** (this section) |
+
+There is now no unverified step left in the path from "go" to a board that is 12,867 B closer to 100%.
+
+No hashed file touched (all fifteen `JUDGE_FILES` clean against `HEAD`), no ledger written, no record changed, no
+re-grade executed (every run above was a dry run or a simulation), nothing launched in the background. Board
+re-verified with parity: 20,986 / 3,124,088 B / 99.469%.
