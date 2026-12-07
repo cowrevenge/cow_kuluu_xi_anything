@@ -20195,3 +20195,38 @@ Ten rows graded, ten non-gold. The session's summary stands: D 2/2 and B 2/2 cor
 unsupported, C2 asym-plus-coverage, G never returns, F afault=570 - and the one genuinely actionable finding
 is a unit returning 0 where the original returns 0x103209e4. Nothing landed or booked, no hashed file
 touched. gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832, tree clean, nothing launched detached.
+
+## 274 - ROOT CAUSE of the 10320a3b divergence: rise emitted COW_RET mid-body, orphaning the real work
+
+Read the 1,749-byte unit (build/stage_10320a3b/cow_10320a3b.c). The body is:
+
+    COW_AT(10320a3b)
+        g->edx = in_edx;
+        COW_RET(0x10320a47u);                                  /* returns here */
+        t1 = cow_stdcall(g, rd32(COW_IMG(0x103292ccu)), 1,
+                         rd32(COW_IMG(0x109b28c8u)));          /* kernel32!SetUnhandledExceptionFilter */
+        t2 = g->edx; eax = t1; edx = t2;
+        COW_AT(10320a47) g->edx = edx; return eax;
+
+**Everything after the COW_RET is dead code.** The unit never calls SetUnhandledExceptionFilter; side A
+does and returns the previous filter. Hence the recorded mismatch, which now has a mechanism:
+
+    reg=eax  103209e4 / 00000000   first at state 0   10 mismatches   afault 0
+
+Every symptom fits: the value is uninitialized because never assigned, it disagrees on **every** state
+(10/10), nothing faults because nothing executes, and coverage is 0/0 because the sites after the early
+return are never ticked. A second tell sits on line 10: COW_CONTRACT ret=void on a function that returns a
+value, so rise never felt obliged to produce eax.
+
+So this is a **rise/lifter defect, not an ask** and not a state problem: a block-terminated COW_RET
+orphaning the remainder of the body. Fix belongs in tools/cow/rise/rise.py (not in JUDGE_FILES, so the
+judge id is untouched; it moves the LIFTER STAMP, so relift per-entry and validate, never unattended).
+
+The lead worth chasing first, because it is one grep and could explain a whole class: **find every unit with
+reachable-looking statements after a COW_RET.** S's other two rows (1031b616, 10319fc8) are noisy with
+afault=0, blocks 0/0 and clean 0 - the identical fingerprint. If they share this shape, then a slice of the
+'noisy/afault=0' bucket is one rise bug, not several asks, and it is the first root cause this session
+produced after ten graded rows and fifteen corrected claims.
+
+Nothing landed or booked; no hashed file touched. gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832,
+tree clean, nothing launched detached.
