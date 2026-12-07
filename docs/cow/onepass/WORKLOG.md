@@ -20839,3 +20839,39 @@ Tree state after the experiment: rise.py **restored**, all 18 tracked files (fif
 cow_rise.h, rise.py) 0-dirty, git status empty. gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832, no
 hashed file touched, nothing launched detached. Thirty-three corrections - including the one that mattered
 most, the fix I was about to hand over as ready.
+
+## 291 - Reversing 290 on the evidence: the patched tree still grades gold, so the call-site COW_RETs were redundant
+
+290 concluded the candidate 'must not be applied' because relifting 101ab7d0 with the change removed three
+COW_RET lines from a row that is gold today. That was the right instinct to test and the wrong conclusion -
+the test itself settles it. Both trees were graded on identical terms (build/probe_judge.py --src
+build/rise_A and --src build/rise_B, same entry, same tag discipline, companions supplied):
+
+    tree A (rise.py unmodified)   101ab7d0   gold  blocks=15/15  clean=100  afault=89
+    tree B (candidate applied)    101ab7d0   gold  blocks=15/15  clean=100  afault=89
+
+Identical verdicts. The three removed terminators were **redundant** on this row: coverage is complete with
+or without them. So 290's gate did its job - it refused to accept a change on reasoning alone - but its
+answer was 'no regression observed', not 'regression'. I recorded the fear one section before the data that
+retired it; worth keeping both sections rather than editing history.
+
+Current standing of the fix, stated with exactly as much confidence as the evidence supports:
+
+  * **supported**: 286's diagnosis - a call-site COW_RET whose target is that call's own address+size is a
+    spurious terminator, since it returns to the block's fall-through. Three rows are broken by it (274, 279,
+    282) and one gold row is provably unharmed by its removal.
+  * **NOT yet established**: that it is safe generally. One control row is not a gate. The remaining two from
+    288 - 10272a90 (85/85, clean 100) and the large 10057fb0 (7420/7420, clean 2730) - still have to be
+    relifted unmodified and patched and compared the same way, and the large one is the more likely to expose
+    a real dependency.
+  * **still untested**: the actual point of the change - do 10320a3b, 10319fc8, 1031b616 move off
+    noisy/blocks 0/0 once the terminator stops stranding their bodies? That is the 190 B, and it has never
+    been measured. A fix that breaks nothing and fixes nothing is not progress.
+
+So the next session has a short, ordered job: two more control comparisons, then grade the three target rows
+against the patched tree. If the controls hold and the three rows move, --apply and book; if the controls
+hold but the rows do not move, 290's alternative reading is right and the defect is in **block formation**
+(the body was never in the block), not emission order.
+
+Tree state: rise.py unmodified and 0-dirty, all eighteen tracked files clean, git status empty, judge
+bc154ee97832, gold 20986 / 3,124,088 B / 99.469%, nothing launched detached. Thirty-five corrections.
