@@ -20335,3 +20335,39 @@ So the sequence for whoever picks this up is:
 
 Nothing landed, booked or graded into the store; no hashed file touched; the park list was read, not edited.
 gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832, tree clean, nothing launched detached.
+
+## 278 - Amending 277: the park key is confirmed judge/prompt, and these three rows are already retry-eligible
+
+277 warned that a rise fix would be invisible because the park key has no lifter component. That premise
+was inherited from an earlier session plus the shape of the string, so it was checked against the code
+(this section) rather than left as an assumption. conveyor.py:464 states it directly:
+
+    # entry    reason    when    judge/prompt it was parked under (a new judge or prompt retries it)
+
+so the key really is judge/prompt and the documented retry trigger is **a new judge or a new prompt** - a
+lifter change is neither. 277's core warning stands, verified now instead of inherited.
+
+But the same read produced a correction, because conveyor.py:93 is
+
+    PROMPT_VERSION = "p5"      # bump when the prompt changes materially: parked units become eligible again
+
+while all three rows are parked under **bc154ee97832/p4**. Their park key is therefore already stale against
+the current prompt, and by the file's own rule they are **already retried** - so 277's step 1, 'un-park
+first', was unnecessary work. Nothing needs clearing to make these rows eligible again.
+
+Corrected sequence for whoever fixes the COW_RET defect:
+
+  1. fix COW_RET placement in tools/cow/rise/rise.py for the one confirmed row (274), behind the standard
+     gate - several INSTALLED GOLD rows re-judge byte-identical first, since COW_RET placement is on every
+     unit's path;
+  2. relift that entry (per-entry, never the unattended station) and re-grade;
+  3. no park-list edit is needed. If a row comes back parked again, note the key it was parked under - if
+     the lifter stamp is what changed, that is the gap 277 identified, and it belongs in the park key rather
+     than in manual un-parking each time.
+
+Standing caveat unchanged from 276: the class is an **n of 1**, so this is a fix, not a harvest. And the
+retry in step 2 only happens when the **user** runs the cycle - nothing here was started, and nothing was
+detached.
+
+Nothing landed, booked or graded into the store; no hashed file touched; the park list was read, not edited.
+gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832, tree clean, nothing launched detached.
