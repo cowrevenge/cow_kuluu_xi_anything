@@ -18407,3 +18407,89 @@ sits in that pile as proof that the shape does not decide. Plus 3 rows (`1031b61
 `10320a3b` 13 B) that only **ask S** can free. Nothing was booked, no hashed file was touched (all 15
 `JUDGE_FILES` + `layout/x87.h` + `layout/cow_rise.h` verified clean vs HEAD), no probe copy survived
 (`git status` printed CLEAN after every run), nothing launched detached, board re-verified.
+## 242 - A seed that works, and the frame rule that sentences states where both sides agree
+
+Board unchanged: **gold 20,986 / 3,124,088 B / 99.469%**, gap **16,678 B**. This turn acted on 241's stated
+next experiment - answer `10128507`'s two callees from a pinned state and see whether the original finishes.
+It produced new evidence, killed one of my own draft claims before it was published, and left a precise
+question.
+
+### The seed
+
+`cow/seeds/10128507.json` (new; content path, not hashed) - six states written from the disassembly
+(`build/dump_text.py 10128507 120`): the entry filters `eax-1` characters from arg2 into words at `[ebp]`, with
+a `0x7f` escape dispatched through the jump table at `0x10128624` indexed by the byte table at `0x1012863c`,
+`0x1e`/`0x1f` escapes, a `bl`-gated byte-copy path through arg5/arg6, and a plain-character path that calls
+`0x1011da80` then `0x1011d940`. One state per branch plus the `count = 0` tail. Each stubbed state answers both
+callees with `pop: 0`, which is what the image says (241: every return in both callees is a bare `ret`).
+
+The tree accepted them; verified, not assumed:
+
+    judge2.pin_stub_list(index, '10128507', unit_text) -> [(269605504, 0), (269605184, 0)]   # 0x1011da80, 0x1011d940
+    judge2.stub_list(...)                              -> []        # the COW_OWNER: conveyor veto
+    judge2.callee_purge(index, '10128507')             -> 0         # bare ret  =>  ret_pop1 = 1, judge 15 armed
+    build/lift/lift_target_c000.c:1135
+        static const char* const cow_pins_10128507[144] = { "--pin-args", "0,@heap+0x2000,0,0,@heap+0x5000,0x40",
+                                                            "--pin-reg", "eax=6", ... }
+
+### The result
+
+    COWDIFF PINSTATE 10128507 0 clean bad=00000000? eax=00000005 ... last=00cc37d0
+    COWDIFF PINSTATE 10128507 1 clean bad=00000000? eax=00000000 ... last=00cc37d0
+    COWDIFF PINSTATE 10128507 2 clean bad=00000000? eax=00000002 ... last=00cc37d0
+    COWDIFF PINSTATE 10128507 3 clean bad=00000000? eax=00000002 ... last=00cc37d0
+    COWDIFF PINSTATE 10128507 4 clean bad=00000000? eax=00000001 ... last=00cc37d0
+    COWDIFF PINSTATE 10128507 5 clean bad=00000000? eax=00000003 ... last=00cc37d0
+    COWDIFF FAIL 10128507 ... clean=0 afault=12 ...    COWDIFF TABLE FAIL rows=1 failed=1 fatal=0 states=6 pinned=0
+
+Every state returns the character count its branch was built to produce (5, 0, 2, 2, 1, 3), and neither side
+faults.
+
+### The claim I deleted before committing it
+
+My first draft of this section said those two views "cannot both be the whole truth" - a clean-looking PINSTATE
+against `clean=0`. Wrong, and checkable in one line: `cowdiff.c:3869` prints
+
+    oa.faulted ? "afault" : "clean"
+
+**exactly the same predicate as TRACESTATE's A label.** `PINSTATE`'s "clean" means "side A did not fault", not
+"this state counted in `r.clean`". Judge 15 fires *after* that print. So there is no contradiction, no
+accounting bug, and no row to book. I nearly published an invented defect because two words in the same file
+looked like the same concept - the same class of error as 234's "0 stale records" sentence.
+
+### What the run actually establishes
+
+The pinned states **answer** the two callees (241: `stub_list` is vetoed for this unit, but `pin_stub_list` is
+not, so a pinned state answers where a fuzz state runs them) - and the original **still** comes back at
+`sp0 + 8` while its own code has only bare `ret` at 10128623/10128622. So:
+
+* the 4-byte offset is **not** produced by the callees executing (they were answered away, and it persisted);
+* side A and side B land on the **same** esp and the same eax on these states - the two sides agree;
+* and judge 15, which decides from side A alone against `g_ret_pop1` (1, from `callee_purge` = 0) and
+  `frame_bias` = 0, sentences the state before anything is compared.
+
+That is the sharpest form of the finding: **285 B is blocked by a side-A-only frame expectation that disagrees
+with what the image's own pushes, pops and `ret` produce, on states where both sides match.** Not a crash, not
+a fuzz problem, not the unit, not a stub answer. `frame_bias` (`judge2.py`, judge 19) exists precisely for rows
+where "judge 15 then calls every state a broken frame and the fragment can never be judged" - and it returns 0
+here, meaning the flow analysis did not find a single consistent parent-word count.
+
+### Not bookable, and what the next step is
+
+I am not booking this and not proposing a hashed edit on the strength of one row's trace. The ground truth still
+missing is arithmetic, not opinion: hand-simulate the entry's push/pop ledger from the disassembly (3 pushes,
+2 pops before each `ret` path, `add esp,8` against the two `push esi`, and the callees' own push/pop) and
+establish what esp the original *must* return with. If that says `sp0+8`, then `ret_pop1`/`ret_bias` for this
+row is simply wrong, and the correction belongs upstream of the judge (the index those two functions read) -
+not in `judge2.py`, which is hashed and would orphan 21,408 records for one row.
+
+### Probe fault worth keeping
+
+`pinned=0` appeared twice and each time tempted me to write off the seed. It was **my invocation**: `pinned` is
+only surfaced under `COWDIFF_PINS=1` (`cow_row_state.py:51` strips it by default, `:159` sets it for the `pins`
+subcommand), while the chunk had carried `cow_pins_10128507[144]` all along. A zero printed by a path that was
+never asked about that thing is not a measurement.
+
+Nothing booked; the seed is committed as states, not as a claim about a verdict. No hashed file touched (all 15
+`JUDGE_FILES` + `layout/x87.h` + `layout/cow_rise.h` clean vs HEAD), no candidate unit left in `src/`, nothing
+launched detached, board re-verified.
