@@ -19653,3 +19653,55 @@ non-hashed-decision gold left anywhere on the board.
 
 Nothing was landed, booked, or graded. `proven_c` unchanged at **gold 20986 / 3,124,088 B / 99.469%**,
 judge `bc154ee97832`, tree clean, no hashed file touched, nothing launched detached.
+
+## 260 - X is not a closed class: 28 rows share one inherited label, and 567 B of them is a live ask
+
+`build/unlock_map_all.py` prints every non-gold row with its ask and reason. All 28 X rows carry the
+identical reason string:
+
+    closed: original completes on no input (worklog 149)
+
+One string, 2,258 B, asserted by a section from ~100 worklogs ago - and I have said "X = closed classes,
+proved unreachable or declined, no task owed" in every status report since, including the last five. That
+was quoting. Four of those rows I re-classified myself this session, by trace:
+
+| row | B | this session's measurement | real bucket |
+|---|---|---|---|
+| `10128507` | 285 | `TRACESTATE A clean`, `afault=2000`, `blocks 0/0`; push 3 / pop 4 + bare `ret` | **ask T** (hashed `frame_bias`) |
+| `101c2ef9` | 209 | bootstrap seed gives the original its objects -> `PINSTATE clean` on both states | **ask T** |
+| `1031b22b` | 42 | same signature | **ask T** |
+| `10317730` | 31 | `A clean`, both sides agree on esp **and** eax; SEH stub, 5 pushes, bare `ret` | **ask T** |
+
+**"Completes on no input" is the opposite of what a judge-15 row does**: side A completes *and the sides
+agree*, and the state is sentenced by `cowdiff.c:3935` while its coverage is rolled back at `:4056-4082`.
+Those 567 B are not closed - they are the queued ask T, i.e. they move if the user says yes to
+`judge2.py`'s `frame_bias`.
+
+Full decomposition of X from what I actually verified this session, so "closed" is no longer one word:
+
+| verified as | B | status |
+|---|---|---|
+| ask T, hashed `frame_bias`, candidate-less (mechanism proven, gold **not** proven) | 567 | **a decision, not a closed class** |
+| context-record gated (`102ef267` 37, `1020f210` 17) | 54 | state lane; both sides' callees bottom out in a launch-time context record |
+| object-starved `A fault` (`10315ce7` 167, `102bc97e` 140, `102bcb20` 124) | 431 | state lane; fault address = the field offset to pin; not yet closed |
+| no-translation (`10326e60` 89, `code=e000000d` at `10326eb9` inside `.text`) | 89 | unexplained; no pin will fix it |
+| CPUID extended leaf (`102e74df`) | 56 | **section 259: reachable-in-principle, untested** |
+| **still carrying the worklog-149 label unchecked** | **~1,061** | **NOT verified this session - unknown, not closed** |
+
+The last line is the one that matters for the decision: **~1,061 B of what I have been calling "closed" is
+simply unexamined.** It is not evidence of impossibility; it is an inherited string. Anyone reading this
+sheet should treat X as *untriaged* except for the 567 B named ask T, and a future session should walk
+those rows the way sections 244-252 walked the `A fault` bucket - per-row trace, never by label.
+
+Two structural notes so this doesn't recur:
+
+  * `unlock_map.py` assigns a reason by `FAMILY_PINS` (named experiments) and otherwise falls through to
+    inherited text. A fall-through reason is a **hypothesis with the date of the section that wrote it**,
+    not a verdict. The tool should print the provenance date per row so a stale label cannot read as fresh.
+  * My report format invited the error: one bucket, one number, one phrase. "X 2,258 closed" is a
+    sentence; the table above is the truth. When a bucket holds rows with different mechanisms, the
+    bucket label is not a finding.
+
+Nothing was landed, booked, or graded, and no row was moved between asks. `proven_c` unchanged at **gold
+20986 / 3,124,088 B / 99.469%**, judge `bc154ee97832`, tree clean, no hashed file touched, nothing
+launched detached.
