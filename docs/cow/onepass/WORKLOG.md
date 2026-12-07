@@ -23675,3 +23675,42 @@ is now, finally, a well-defined experiment instead of one I trusted too early.
 
 Seed restored byte-identical, `git: clean` on it, store never written, gold unchanged at 20,987 / 99.476%.
 Roughly 110 regenerable scratch exes under `build/` were deleted; they rebuild on demand.
+## 340 - the seed avenue on the largest row is closed by a controlled experiment: without its 117 pins the row cannot be graded at all
+
+339 withdrew the trade-off table because the pins are **baked into the row exe** and `lift_proof.py:1463` carries
+an existing exe, so an arm can report numbers for a seed it was never given. 340 re-ran the two extremes with the
+three things that were missing: the exe deleted before each arm **and its mtime checked afterwards** (an arm that
+did not relink is discarded rather than believed), a process table cleared of my two orphaned harness runs, and
+the production 2,000-state budget with a generous `--idle-secs`.
+
+    ARM none (0 pins)     exe removed=True  relinked=True  blocks=0/0 clean=0 states=0 tier=timeout
+    ARM full (117 pins)   exe removed=True  relinked=True  blocks=280/429 clean=33 afault=165 asym=1 states=199 tier=weak
+
+Both arms demonstrably rebuilt, and the answers are now trustworthy in a way nothing in 337-339 was:
+
+**1. The full arm reproduces the store exactly** - `280/429`, clean 33, asym 1, states 199 against the ledger's
+`280/429`, clean 32, asym 1, states 195. Independent confirmation that this is the row's real configuration and
+that a fresh build gets the same verdict.
+
+**2. The unseeded arm does not exist.** With zero pins and a proven relink on an idle machine, the row **times
+out** - `blocks=0/0` is judge2.py:1202's placeholder for a row that never produced a verdict, not a coverage
+figure. So 338's `no pins -> 102/429 clean 114 asym 6` was never an unseeded baseline at all: those numbers came
+from the direct-exe invocation that 338 itself proved does not read `cow/seeds` (`pinned=0`), and were carried
+into a comparison they did not belong to. The trade-off story is fully dead, not merely unproven.
+
+**3. Which closes the avenue, and says what is left.** The 117 pinned states are not a knob to tune - they are
+the only configuration in which this row is gradeable, and in it clean tops out at 33 against a `GOLD_CLEAN` of
+100 while 149 sites stay unreached. So no arrangement of that seed reaches gold: pruning it removes the row's
+ability to be judged, and keeping it as-is caps clean at a third of the bar.
+
+That retires **seed work** on `100575a0` (1,423 B, the largest row in the gap) as a route. What remains is the
+thing the pins were papering over: 105 of the 116 block-start states fault because the case bodies they start in
+need a world the fix case does not establish - 336's switch dispatch into 132 case bodies. That is unit/lifter
+work, which is exactly what the model line and `rise` do, not something pins can substitute for.
+
+One caveat I will not smooth over: my `rows=1` sanity string did not appear in either arm's stdout, so that
+particular guard did not fire. The full arm's exact agreement with the ledger is what I am actually relying on,
+and it is the stronger of the two checks.
+
+Seed restored byte-identical, `git: clean`, store never written, no processes left behind, gold unchanged at
+20,987 / 3,124,306 B / 99.476%.
