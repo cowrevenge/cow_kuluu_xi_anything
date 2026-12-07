@@ -17710,3 +17710,98 @@ There is now no unverified step left in the path from "go" to a board that is 12
 No hashed file touched (all fifteen `JUDGE_FILES` clean against `HEAD`), no ledger written, no record changed, no
 re-grade executed (every run above was a dry run or a simulation), nothing launched in the background. Board
 re-verified with parity: 20,986 / 3,124,088 B / 99.469%.
+## 234. Correcting my own headline: what "0 stale records" actually meant, and what it hid
+
+**Board: 20,986 gold / 3,124,088 B / 99.469% of 3,140,766 B, judge `bc154ee97832`. Bytes moved this section: 0.**
+
+Worklog 230 ended with a claim about the integrity of the published number:
+
+> **Zero stale records under the current judge.** … for every current-judge record, `src == judge2.file_sha` of
+> its file. The published headline is therefore byte-verified end to end.
+
+Then worklog 233's new selector printed `102da1d8  218 B  state=stale`. Two instruments, one word, opposite answers -
+and 230's was the one that told the user the headline was proven. So `build/resolve_stale_contradiction.py` went and
+looked at the row instead of at my notes about it.
+
+### What is actually true
+
+```
+current judge id: bc154ee97832
+record in the ledger the board reads: ABSENT
+unit_path: src/lifted/cow_102da1d8.c  exists=True   file_sha = e5601b3108ae...
+state_of = stale
+```
+
+There is **no record for `102da1d8` at all**. And that is what `state_of` does with a missing record:
+
+```python
+rec = proof.get(entry)
+if not rec or not judge2.is_valid(rec, judge2.file_sha(p), jid):
+    return "stale"
+```
+
+**`"stale"` is returned for two different conditions**, and 230's prose treated them as one:
+
+1. a record whose `src` or `judge` does not match - a record *lying* about bytes;
+2. **no record at all** while a unit sits where the toolchain looks - nothing lying, nothing proved.
+
+Case (1) is what 230 measured, and it measured correctly: **there are zero lying records.** Its *sentence* was the
+fault: "0 stale records" reads as "no row is in the stale state", which is false. The precise claim, verified today:
+
+| row | unit | record | src matches | `state_of` | why |
+|---|---|---|---|---|---|
+| `102d7ef1` | yes | gold | **yes** | gold | re-proven over every state after the 212 retraction, and booked |
+| `102d8161` | yes | gold | **yes** | gold | same |
+| `102da2b2` | yes | gold | **yes** | gold | same |
+| `100dc1f0` | **no** (dead zone) | none | - | none | the false gold retracted in 225; its unit is in `src/net/` |
+| `102da1d8` | yes | **none** | - | stale | the 218 B row retracted in 212; its record was deliberately removed |
+
+So exactly **one** row in the tree has a unit and no current verdict, and that absence is not decay or a bug - it is
+**my own retractor working as designed**. `cow/deep_retractions.json` holds five tombstones and confirms it:
+
+```
+100dc1f0  booked_tier=gold  deep_tier=fail   why=gold recorded at clean=100 exactly (the early-stop signature)
+102d7ef1  booked_tier=gold  deep_tier=fail
+102d8161  booked_tier=gold  deep_tier=fail
+102da1d8  booked_tier=gold  deep_tier=fail
+102da2b2  booked_tier=gold  deep_tier=fail
+```
+
+Four of the five were subsequently re-proven over every state and are gold again (three in the table above;
+`100dc1f0` cannot be - it is a `fail` under `--deep`). `102da1d8` was re-proven *with* a ten-wrap `fr_cw` patch and
+still failed at state 569, so the patch was reverted and the row keeps no verdict. Its 218 B needs per-operation x87
+register history in `cowdiff.c` - ask R, hashed.
+
+### Why I did not "fix" it by giving it a record
+
+`regrade_stale` would happily grade `102da1d8` and write an honest `fail` - the board would not change (the row is in
+the `hand` bucket either way), the tombstone stays, and the only effect is that the ledger stops having a hole. I
+left it, for two reasons worth stating since they are the same reasons that keep the rest of the grind honest: a
+`fail` record bought by running a row whose verdict is already known adds no information, and standing rule from 212
+is that a row which fails `--deep` does not get booked at the judge's depth for the convenience of making a table
+look complete. The absence is *meaningful*: it says "this row's last gold claim was withdrawn and nothing has
+replaced it", which is truer than a stale-looking row with a decorative record.
+
+### The pattern, said plainly because it is now five for five
+
+Every defect I have found this session was in the layer between the judge and the reader, and every one of the last
+five was in something **I** had written and was relying on:
+
+| section | the thing that was wrong |
+|---|---|
+| 226 | `unlock_map.py` asked `hand` before `gold` → ~972 gold rows re-billed to asks H and L |
+| 227 | a `no clean state` label inherited across 26 rows from one classifier pass |
+| 228 | the same tool billing four files' worth of rows to `cowdiff.c` |
+| 229/231 | the sheet (and I) calling a judge-id move expensive without saying it is reversible |
+| 234 | **my own "0 stale records" sentence overstating what I had measured** |
+
+`judge2.py` and `cowdiff.c` have not been wrong once, because nobody edited them and nobody paraphrased them - they
+were read. The failures were all in summaries, labels and adjectives. Which is the actual lesson for anyone picking
+this grind up: **when a number appears in a sentence rather than being computed, treat it as a claim, and when one of
+your own tools disagrees with one of your own paragraphs, believe the tool and go look at the row.**
+
+Instruments added: `build/resolve_stale_contradiction.py`.
+
+Board unchanged and verified with parity against `conveyor.scoreboard()`: 20,986 / 3,124,088 B / 99.469%, judge
+`bc154ee97832`. No hashed file touched (all fifteen `JUDGE_FILES` clean against `HEAD`), no ledger written, no record
+added or removed, no re-grade executed, nothing launched in the background, `git status` empty at commit.
