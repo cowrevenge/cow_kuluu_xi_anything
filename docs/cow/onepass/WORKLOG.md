@@ -22941,3 +22941,65 @@ shrinks to a number that looks clean.
 Standing: all fifteen hashed files 0-dirty; `rise.py` unmodified; nothing installed, booked or launched; probes
 in `build/`. Gold 20987 / 3,124,306 B / 99.476%, gap 16,460 B, bytes moved 0 this section. Gates unchanged:
 **land ask S** (190 B, gold x3), start the cycle/aim (13,050 B, releases 1,756 parks), hashed x87/CPUID asks.
+## 325 - Correcting my own pitch: the cycle has **13,492 B of reachable work today**, and only 2,687 B is park-blocked
+
+For many turns I have said *"start the cycle/aim - it is the only route to the 13,050 B parked bucket."* The
+total was roughly right; the composition was never checked, and checking it changes what the decision actually
+is. `build/cycle_value_325.py` asks, per not-gold row, whether the model line would pick it up - using the
+harness's own `park_holds(row, key)` rather than my memory of it.
+
+First correction to my own context: **`PROMPT_VERSION` is `p5`**, not the `p4` I had been carrying. Almost the
+whole park list was filed under `bc154ee97832/p4`, so under `park_holds` a p4 park now holds *only* if its reason
+is `PROMPT_INDEPENDENT` (`conveyor.py:488` = `("no clean state", "noisy")`). That single stale fact would have made
+me report the wrong split, so it is recomputed, not remembered.
+
+    current park key: bc154ee97832/p5      park list: 1,756 entries
+
+| class | rows | bytes |
+| --- | ---: | ---: |
+| park released → **cycle will work it** | 17 | **13,436** |
+| not parked → cycle will work it | 1 | 56 |
+| **PARK HOLDS → cycle will NOT touch it** | 30 | **2,687** |
+| not parked, but hand (line never picks) | 3 | 281 |
+
+**So: 13,492 B is reachable by the cycle today, and 2,687 B is deliberately held.** My repeated pitch understated
+the reachable half and over-counted the blocked half, because it treated the whole `parked (no unit)` bucket as if
+the line were fenced off from it. It is not - the p4→p5 bump already released the timeout/hang rows that make up
+the bulk (`101c4d80` 2,689, `102480e0` 2,110, `10247960` 1,920, `100d8520` 1,256, `10306a9d` 824, `102cc6d0` 604 …).
+
+And the 2,687 B that still holds is not an accident to be cleared: every one of those 30 rows is parked as
+`no clean state` or `noisy`. That is the class my own measurements have repeatedly shown the model cannot win -
+side A faults on every generated state (315), or the harness disagrees with itself (313). `PROMPT_INDEPENDENT`
+exists precisely so the line stops spending 180 s of batch time to be "told the same sentence by the same judge".
+**I am not clearing those parks.** They are holding for a reason I have independently verified, and unparking them
+would burn the user's machine on rows the evidence says are unwinnable as they stand.
+
+### The part that changes the ask-S calculus
+
+Three of the park-blocked rows are the ask-S rows - `10319fc8` 93 B, `1031b616` 84 B, `10320a3b` 13 B - held under
+`noisy`, which is why they need the units and seeds rather than just the landing. And `park_holds` releases a park
+**when the judge changes**:
+
+> *"A park filed under another judge never holds: that judge is gone, and asking again is a different question."*
+
+Landing ask S moves `judge_id`. So **"land" is not just the 190 B** those three rows demonstrate x3 - it also
+releases all 1,756 parks, including this 2,687 B block, and hands the cycle the full ~16.2 KB to work. That is a
+compound, measured case for the one word I have been waiting on, and it is a better argument than the one I have
+been giving.
+
+### Honest accounting for the section
+
+This booked nothing. Two candidate findings died on contact with verification, and both are recorded rather than
+quietly dropped:
+
+- The retry-why fix from 324 turned out to strand **zero** ledger records (`build/stranded_325.py`) - preventative,
+  not a payout.
+- My first read of `build/parked_units_325.py` looked like "9 hidden units worth 3,073 B!" and was **wrong**: my
+  filter had dropped `state_of == 'none'`, so those rows were ordinary weak/silver/hang/fail rows that also appear
+  in the park list - already visible in the buckets. Had I not checked `state_of` and `park_holds` per row I would
+  have published a phantom 3 KB, which is exactly the error 313 caught me making with a remembered verdict.
+
+Standing: read-only section; nothing graded, installed, launched or unparked; `git status` clean; all fifteen
+hashed files 0-dirty; `rise.py` unmodified. Gold 20987 / 3,124,306 B / 99.476%, gap 16,460 B, bytes moved 0.
+The decision is now quantified: **start the cycle → 13,492 B of live work; land ask S → +190 B booked and all
+parks released.**
