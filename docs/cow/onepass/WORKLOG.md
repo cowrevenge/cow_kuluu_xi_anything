@@ -23586,3 +23586,47 @@ are now the honest menu for the largest row in the gap.
 
 Nothing left modified: `seed restored byte-identical: True`, `git: clean`, store untouched, gold unchanged at
 20,987 / 3,124,306 B / 99.476%.
+## 338 - the largest row needs both halves of a trade-off, and my own script's verdict line was wrong
+
+**First, a bad control I caught.** 338 ran the row's exe directly, control with the committed seed and arm with
+it emptied, to see whether removing the seed turns `asym=1` into real A/B disagreements. Both arms printed
+**byte-identical** output - `blocks=102/429 clean=114 afault=286 asym=6` - and the tell was **`pinned=0` in
+both**. That exe invocation never reads `cow/seeds/<entry>.json` at all, so I had compared a configuration
+against itself and its "no failing state named" was measuring my command line, not the row. The seed only takes
+effect through `lift_proof`. Discarded and rerun.
+
+**338b, all three arms through `lift_proof` at an equal 400-state budget** (with `--idle-secs 600`, because
+337's `timeout` arms were the default 120 s watchdog reacting to table mode's forced `quiet=1`, not the row
+hanging):
+
+| arm | pinned | blocks | clean | afault | asym | states ran |
+|---|---|---|---|---|---|---|
+| full | 117 | **280**/429 | **33** | 165 | 1 | 199 |
+| entry | 1 | 102/429 | 114 | 287 | 6 | 401 |
+| none | 0 | 102/429 | 114 | 286 | 6 | 400 |
+
+Three readings, and the third corrects the second.
+
+**1. The seed buys 178 blocks and costs the clean count.** With it: coverage 280, clean 33. Without it:
+coverage 102, clean 114. Gold needs `clean >= 100` **and** every site, so neither extreme can book this row -
+it is a trade-off, not a knob. And `entry` == `none` in every field, so the single entry state contributes
+nothing: all 178 blocks of coverage come from the 116 *block-start* pins.
+
+**2. Why the row is stuck.** 105 of those 116 block pins fault, and per 336/337 each one occupies a slot a
+generated state could have used. So the seeded run only samples 199 states instead of 400 - it trades fuzz
+breadth for the block coverage its own pins deliver, and lands below the clean bar doing it.
+
+**3. `asym 1` vs `asym 6` is sample size, not masking.** My script printed "the seed IS hiding disagreement",
+and I am not filing that. The seeded run examined **199** states and the unseeded run **400** - the seed didn't
+conceal five mismatches, it simply ran fewer states, so it met fewer. Same mechanism as 336 and 337, arriving
+from the other side. Anyone reading the script's verdict line instead of its table would have filed a soundness
+bug that isn't there.
+
+**So the route for the largest row in the gap is now specific instead of vague.** Not "author 132 case worlds"
+(336), not "prune the seed" (337), not "the seed hides mismatches" (this script's own wrong conclusion). The
+needed set is the **intersection**: keep the block-start pins that actually complete cleanly, drop the ones that
+only fault, so the run keeps block coverage *and* clears `clean >= 100` with budget left for the fuzzer. That is
+a per-state census of 116 states - measurable, and cheap enough to be worth doing deliberately rather than by
+adding hopes to the seed.
+
+Seed restored byte-identical, `git: clean`, store never written, gold unchanged at 20,987 / 99.476%.
