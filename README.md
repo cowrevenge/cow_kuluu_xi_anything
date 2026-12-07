@@ -39,7 +39,7 @@
 - **trivial (awaiting a row): 915** more entries the meta calls <=8 bytes, still `todo`: same kind of shape, not yet classified by `tools/cow/mktable.py`. Kept out of the 19,190 so the denominator is only functions with logic; listed here so they stay visible.
 - Our own C: 5,293,273 lines in 21,450 files under `src/` and `layout/`; machine lift: 21,425 units written, 21,408 proven.
 - Names: 625 confirmed, 250 guess, 19 placeholder.
-- This block: commit `585425584`, worklog 293: blocks=0/0 means zero DECLARED, not zero reached - 292's question was answerable from text already printed
+- This block: commit `4d33cf8ef`, worklog 294: withdrawing 293 - these rows have no ledger record at all, so zero-declared was unsupported
 - [STATUS](docs/cow/STATUS.md) · [MAP](docs/cow/map.svg) · [NAMES_TODO](docs/cow/NAMES_TODO.md) · [LOOP](docs/cow/LOOP.md) · [STYLE](docs/cow/STYLE.md) · [MACHINERY](docs/cow/MACHINERY.md) · [SETUP](docs/cow/SETUP_REPORT.md)
 
 </details>

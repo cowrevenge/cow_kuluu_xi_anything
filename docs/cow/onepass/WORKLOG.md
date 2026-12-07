@@ -20949,3 +20949,43 @@ already printed before deciding more is needed**.
 
 No state change: gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832, rise.py unmodified, all eighteen
 tracked files 0-dirty, git clean, nothing launched detached.
+
+## 294 - WITHDRAWNING 293: I published a conclusion and then the query refuted it - these rows have NO record at all
+
+293 was committed, then the verification query in the same command came back and contradicted it. Recording
+the retraction rather than editing it away, because the failure is the useful part.
+
+293 claimed: records store blocks as 'a/b' where b is the declared total, these rows read 0/0, therefore
+**zero blocks declared**. What the ledger actually says:
+
+    10320a3b   stored blocks=None  tier=None  clean=None  afault=None
+    10319fc8   stored blocks=None  tier=None  clean=None  afault=None
+    1031b616   stored blocks=None  tier=None  clean=None  afault=None
+    controls:  100575a0 blocks=280/429 tier=weak   1000d400 blocks=29/170 tier=weak
+
+**There is no record for these three rows.** They are absent from cow/lift_proof_all.json, not present with a
+zero denominator. So:
+
+  * 293's 'zero declared blocks' is **unsupported**. I never established what the b field means, and I built a
+    chain of reasoning ('explains why COW_RET removal was a no-op', 'confirms 283 as the lead', 'one defect
+    with the 198 B') on top of an unverified field interpretation.
+  * the 0/0 I read came from build/probe_records_tgtC.json - **scratch** probe output from a run against a
+    scratch tree - and I silently promoted it to the status of a ledger fact. Absent a record, '0/0' in a
+    scratch file most plausibly means 'nothing was measured in that scratch run', which is not evidence about
+    block declaration at all.
+  * the correct statement is the boring one 292 had already reached: these rows are not-gold **with no stored
+    verdict**, and the declared-versus-reached question is **still open**, exactly as 292 left it.
+
+Where this session's discipline actually broke down, stated precisely: I checked a source (good) but the wrong
+source (a scratch artifact), and then argued forward from a field whose meaning I had not read in the code.
+Reading what is on screen is only a virtue when you know which of several similarly-shaped files is on screen.
+Conveniently, 293's conclusion was the one that would have justified closing the thread - which is the tell I
+should have trusted.
+
+Unchanged facts worth keeping from those sections: COW_RET removal is a no-op on the three rows (292, graded
+in scratch, reproduced three times); the candidate does not regress the gold control (291); 283's orphaned
+ranges (30 B, 168 B) are a genuine observation. What is NOT established is any diagnosis of why these rows are
+not gold, and no ask on the sheet should be repriced on the strength of 293.
+
+gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832, rise.py unmodified, all eighteen tracked files
+0-dirty, git clean, nothing launched detached.
