@@ -18892,3 +18892,167 @@ Nothing booked. No hashed file touched (all 15 `JUDGE_FILES` + `layout/x87.h` + 
 clean vs HEAD). Both probes restored every file they touched and printed `git status: CLEAN`; no probe copy left
 in `src/`. Nothing launched detached. Board re-verified at 20,986 / 3,124,088 B / 99.469% - and the A/B ran
 against scratch ledgers, so `10008ab0`'s gold record was never in the balance.
+## 248 - A confound in my own probe: a dropped state shifts the indices, so "the two arms differed" meant "I traced different states"
+
+Board unchanged: **gold 20,986 / 3,124,088 B / 99.469%**, gap **16,678 B**. Continues 247. One more probe run
+and the thread stops here, because the run did not answer the question - it invalidated the evidence I was
+about to answer it with.
+
+### What I ran, and what came back byte-identical
+
+To separate "`--pin-mem` data does not land" from "`esi` is not where I think it is", I pointed every argument at
+an address that is **certainly not mapped** (`0x00500000`). If args land, `mov al,[esi]` must fault.
+
+    forcing all 6 args to @0x00500000+0x0
+    COWDIFF TRACESTATE 6 A fault esp=00cc37bc eax=00001b37 last=00000004 / B fault esp=00cc37c0 ...
+    trace: 10128521: mov esi, dword ptr [esp + 0x14]
+    trace: 10128525: mov al, byte ptr [esi]         <-- does NOT fault
+    trace: 1012852f: cmp al, 0x7f
+
+**Identical to the `0x109f0000` (image `.data`) arm** - same `esp`, same `eax=00001b37`, same `last=00000004`,
+and the read at `[esi]` did not fault on a page that cannot be mapped. Two arms that should differ trivially do
+not differ at all.
+
+### The confound, and why it explains the earlier "difference" too
+
+`cowdiff.c:2696` - if a pin string fails to parse, **the whole state is dropped**:
+
+    else if (!(g_pinsrc[k].is_call ? parse_pin_call(...) : parse_pin_mem(...)))
+        ...            /* the state does not make it into g_pins */
+
+and `PINSTATE` is numbered by position in `g_pins`. So a seed edit that makes one string unparseable does not
+print an error - it **shifts every later state up by one**, and "state 6" becomes a different state.
+
+That is what my arms were doing. The two "different" arms (`0x109f0000`, `0x00500000`) both used an
+**absolute `where` with a trailing `+0x0`** (`@0x00500000+0x0`), while the three "identical, clean" arms used
+region **tokens** (`@arena+0x2000`, `@teb+0x100`, `@frame+0xf00`). Absolute-with-`+off` is exactly the form whose
+parsing is different (`parse_pin_write` supports it, but the **args** side is a comma-separated list and the
+`--pin-args` path is `parse_pin_args`, which is a different function). A failing string in one arm, not the
+other, is a complete explanation for "these arms differ", and it means:
+
+* **I retract 247's claim that `--pin-args` demonstrably acts.** The evidence for it was a behaviour difference
+  between two arms, and the arms were not comparable.
+* What 247 established **still stands**, because it is a single-arm, apples-to-apples comparison: on
+  `10008ab0`, deleting all 1,330 `mem` pins takes the row from `gold / blocks 250/250 / clean 950` to
+  `noisy / fault / blocks 0/0`. `--pin-mem` is honoured in general; my seeds-cannot-create-memory theory stays
+  dead.
+* And the unmodified `10128507` seed really is mine: it produced exactly 10 `PINSTATE` lines for my 10 states,
+  so nothing was dropped in it. The mystery is narrowed to *that* seed's data not steering the read.
+
+### The experiment that would actually answer it (designed so a drop cannot masquerade as a result)
+
+Three arms, all using only token forms that the working seeds use, and with a **state-count assertion first**:
+
+1. assert `PINSTATE` count == number of states in the file (if not, STOP - something is unparseable, and any
+   comparison is void);
+2. arm A: bytes at `@arena+0x2000` = `4142434445000000`;
+3. arm B: same, but bytes = `7f31414243440000`;
+4. arm C: same bytes as B, but the pointer token moves to `@arena+0x3000` (still a valid token, still 6 args).
+
+If A and B behave identically while C changes nothing either, the seed's data is not reaching the read at all
+and I stop chasing it for a 285 B row. If B reaches the `0x7f` body and C does not, my slot model was the
+problem. Either way the state-count assertion is what makes the answer mean something - and its absence is
+exactly what cost me a false conclusion today.
+
+### Confirmed on the spot, five minutes later
+
+Re-running the absolute-address arm in the **clean form** (`@0x00500000`, no trailing `+0x0`) with the new guard
+switched on:
+
+    forcing all 6 args to @0x00500000, buffer bytes 7f31414243440000
+    COWDIFF TRACESTATE 6 A fault esp=00cc37bc eax=00001b37 last=00000004
+    STATE COUNT: 0 PINSTATE lines for 10 states in the file   <<< MISMATCH: a pin string was rejected
+
+**Zero of my ten states survived.** The absolute form is rejected outright, the whole seed evaporated, and the
+"trace" I read was pure fuzz state 0. So every absolute-address arm in 247 and this turn is void - which is
+exactly the failure the guard now screams about, and why 247's "`--pin-args` demonstrably acts" is retracted
+rather than merely doubted.
+
+The trustworthy arms are the token ones (`STATE COUNT: 10` verified): `@arena+0x2000`, `@teb+0x100`,
+`@frame+0xf00`, and 4-byte as well as 8-byte payloads - all produce `A clean`, `eax=5`, and never the `0x7f`
+body. So for **this** row my laid data does not steer the read, while 10008ab0's A/B proves `--pin-mem` is
+honoured in general.
+
+Whether `--pin-args` lands for this seed is **not settled** - every arm that could have tested it used the
+rejected absolute form. The next clean test is two token-only arms that differ in nothing but the pinned byte
+content, and if that still moves nothing, rebuilding one of my states by copying `10008ab0`'s exact
+structure verbatim. And the cost check that keeps this honest: it is a **285 B** row; the two queued hashed
+decisions (ask S 190 B for 1 gold row; the 12,399 B batch) are where the bytes actually are, so this thread
+gets one more attempt and then stops.
+
+### Standing, unchanged by this entry
+
+`10128507` (285 B) and `1031b22b` (42 B) remain judge-15 rows: the original completes, both sides agree, and the
+frame rule - armed only in the `--table` path (`:4692` vs `:4825`) - sentences the state and denies it coverage
+too (`:4056-4082`). The `frame_bias` question (a hashed file) stays unproposed until I can show one of my states
+executing a site it was built for.
+
+Nothing booked. No hashed file touched (all 15 `JUDGE_FILES` + `layout/x87.h` + `layout/cow_rise.h` verified
+clean vs HEAD). Every probe restored its seed and printed `git status: CLEAN`; no candidate copy left in
+`src/`. Nothing launched detached. Board re-verified at 20,986 / 3,124,088 B / 99.469%.
+## 249 - A mem-free arm that settles what is inert in my seed, and the point where I stop
+
+Board unchanged: **gold 20,986 / 3,124,088 B / 99.469%**, gap **16,678 B**. 248 promised this thread one more
+attempt with a trustworthy state count. It got one, and it produced a clean answer about my own seed - then I
+stopped, because the row is 285 B and the bytes that remain are in the user's queue, not here.
+
+### The arm that has no moving parts
+
+Every previous arm mixed two things at once (a pointer and a write). This one writes **nothing**:
+
+- `PROBE_MEM=none` - no `--pin-mem`, so no `pin_apply`, no commit test, nothing to land;
+- all six `--pin-args` set to `@image+0xa204d4`, an address chosen from the image itself because its real first
+  byte **is** `0x7f` (verified with `vtable_model`: `POL1 0x10a204d4 = 7f 31 7f ad 70 d1 7f 50` - also the exact
+  `0x7f,0x31` pair that would have driven the `dl=2` jump-table case);
+- the state-count guard on, because 248 proved that without it a rejected pin string silently changes which
+  state you are looking at.
+
+    forcing all 6 args to @image+0xa204d4, and writing NOTHING (mem-free arm)
+    COWDIFF TRACESTATE 6 A clean esp=00cc37d8 eax=00000005 last=00cc37d0 / B clean ...
+    trace: 1012852f: cmp al, 0x7f
+    trace: 10128531: jne 0x10128585        <-- taken
+    STATE COUNT: 10 PINSTATE lines for 10 states in the file
+
+**The entry did not read `0x7f` at an address whose first byte is `0x7f`, with the count trustworthy and no write
+involved.** If `esi` had been the pointer I pinned, the escape branch would have executed. So for *this* seed the
+argument pins are not steering the read either.
+
+Two things make that a statement about my seed and not about the harness:
+
+1. **The same state's register pins demonstrably work.** `--pin-reg eax=6` is why the function loops five times
+   and returns `eax=5` (`lea ecx,[eax-1]`) in every one of these arms. That is a pinned value driving control
+   flow.
+2. **A truly malformed `--pin-args` cannot hide**: `cowdiff.c:2542` aborts the whole run with
+   `printf("bad --pin-args %s\n"); return 2;`. No abort happened, so the string parsed - and `2550` shows a
+   bare `--pin-mem` still counts as a state, which is why the absolute-address arms in 248 evaporated through
+   the mem path instead.
+
+And the general case is fine: `10008ab0`'s A/B (delete its 1,330 `mem` pins → `gold/250-250/clean 950` becomes
+`noisy/fault/0-0`) shows laid data is honoured for real seeds, including ones addressed as `@heap+0x...` in
+`args`.
+
+### What I am deliberately not doing
+
+I am not reading `parse_pin_args` to find the exact rule my arg list violates. It is one function, and I could
+spend another hour and be there - but the prize is a **285 B** row behind *two* blockers (my seed, then the
+hashed `frame_bias`), and the same hour is worth nothing next to the two decisions that are already priced and
+waiting:
+
+* **ask S** - reset the three never-restored shim globals in `runtime/portable/k32.c`: **190 B for 1 gold row
+  (17 B)**, the best ratio on the sheet, mechanism-level cause, no sibling cases left;
+* **the batch** - D + E + F + C2 + B + G + C + I: **12,399 B** of the 16,678 B gap, at most 88 gold rows able to
+  come back not-gold, with `tools/cow/regrade_stale.py` validated to select every currently-gold row if it has
+  to be undone.
+
+If a future turn wants the last 285+42 B, the thread is recorded completely in 240-249: the rows are judge-15
+fragments (`3` pushes vs `4` pops, bare `ret`, correct return `sp0+8` which is what the harness sees) whose
+`frame_bias` is 0 because the analysis gives up at a table jump; judge 15 additionally denies them coverage
+(`:4056-4082` credits only `clean` or `crash_cov`); and my seed's data and pointers demonstrably do not steer
+the read for those two rows while the same machinery works elsewhere.
+
+### Hygiene
+
+Nothing booked. No hashed file touched (all 15 `JUDGE_FILES` + `layout/x87.h` + `layout/cow_rise.h` verified
+clean vs HEAD). Every probe restored the seed it edited and printed `git status: CLEAN`; no candidate copy left
+in `src/`. Nothing launched detached. Board re-verified at **20,986 / 3,124,088 B / 99.469%**, judge
+`bc154ee97832`, HEAD == `origin/main`.
