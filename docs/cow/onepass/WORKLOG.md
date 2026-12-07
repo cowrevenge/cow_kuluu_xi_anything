@@ -21892,3 +21892,56 @@ not start it.
 Standing: nothing graded beyond the probes already recorded, nothing launched, no hashed file touched. Gold
 20986 / 3,124,088 B / 99.469%, bytes moved 0. Two words still move bytes faster than any of this: **"land"**
 (ask S, 190 B, demonstrated x3) and an **ask H ruling** (202 B, measured x3, blocked only on bookkeeping).
+## 308 - Correcting 307: the frame constant is not the cause, and the store's drop site is not yet localised
+
+Worklog 307 reported the dropped store as verified - it is - and then offered a mechanism: "every call site in
+the unit assigns the same `g->esp = sp0 - 0x18u`, so a store whose address resolves through a single
+function-level frame constant is a store the model has no slot for." That read like a cause. It is a
+**correlation I did not test**, and having just watched two of my own instruments lie, the framing gets
+corrected rather than left to be quoted.
+
+### What is verified, and how
+
+The store is absent from the unit. Not "absent under one spelling": I re-checked for every way rise could print
+that address - `esp + 0x34`, `sp0 + 0x1c`, the decimal `28` - and there is **no `wr32` of any of them**, and no
+model slot that the call's argument list reflects (slot 6 is still `0u` where the guest put `eax`). The 40 lines
+around the call contain, in full:
+
+    COW_AT(10321c6d)
+    t13 = (uint32_t)((int32_t)(eax - esi) >> 1u) + 1u;
+    t14 = rd32(COW_IMG(0x10329154u));
+    g->esp = sp0 - 0x18u;
+    t15 = cow_stdcall(g, t14, 8, 0u, 0u, esi, t13, 0u, 0u, 0u, 0u);   /* kernel32.dll!WideCharToMultiByte */
+
+The instruction produced *nothing*. And `store()` (rise.py:2042) has two branches - a slot write when
+`stack_off(addr)` resolves, and an emitted `wr32(...)` when it does not - **either of which would have left a
+line in the unit**. Neither ran, so `mov [esp+0x34], eax` never reached `store()` at all. That is the real
+finding, and it moves the search upstream.
+
+### Two suspects, named honestly, neither confirmed
+
+1. `callee_arg_writes()` (`rise.py:797-828`) walks a function's **first straight-line path and stops at the
+   first `call`, `ret`, or any jump** (`:809-810`). Our store sits far past both: `10321c64` and `10321c6b` are
+   `jne 0x10321c5f` back-edges in a string scan, and the call it feeds is at `10321c84`. A scanner that stops at
+   the first control transfer can never see it. Tempting - and its docstring is about exactly this shape of
+   caller-side argument store (`mov word ptr [esp + 6], dx`). But that helper models *a callee writing its own
+   argument words*, not the unit's own store before its own call, so it may not be on this path at all.
+2. The caller-side **argument harvest** at the call site - the thing that turned 8 pushes into `0u, 0u, esi, t13,
+   0u, 0u, 0u, 0u` and an esp delta - may recognise only `push`, so a non-push write into the argument area is
+   simply not part of its vocabulary and is discarded before `store()` is consulted.
+
+Localising this needs an experiment inside rise - make the unmodelled store case raise, lift just this entry, and
+see whether it fires and where - which is also exactly the minimum fix 307 asked for. I did not do it: it is
+CRLF-patch territory with `--selftest` and the installed-gold byte-identity gate, it moves the lifter stamp, and
+starting it with this much context left is how a half-validated lifter change gets left behind.
+
+### The discipline point, which is the reason this section exists
+
+307's mechanism sentence was *plausible, adjacent to the evidence, and untested* - the same shape as the "0/0
+means zero declared" (293) and "the range ends inside another entry" (298) errors, each of which came from a
+nearby fact dressed as a cause. The difference this time is only that I checked my own next claim before it
+became someone else's premise. The verified part stands on its own: **306 B, a store that reaches no line of the
+unit, and a search that now belongs upstream of `store()`.**
+
+Standing: nothing graded, built or launched; no hashed file touched; `rise.py` unmodified and 0-dirty. Gold
+20986 / 3,124,088 B / 99.469%, bytes moved 0.
