@@ -19489,3 +19489,45 @@ Measured, after this section:
 Ask J (468 B / 658 gold rows of exposure) stays held by measurement, not by taste.
 
 Nothing applied, nothing booked, `proven_c` unchanged, no hashed file touched, nothing launched detached.
+
+## 256 - Ask C gets a candidate, and the one thing an anchor can never verify
+
+Ask C (496 B) was the last ask in the batch with no patch. It is not a fix, it is legibility: the FAIL
+printf at `cowdiff.c:4859` reports `clean= afault= asym= judge= call= in= args=` and nothing that
+separates the two ways `afault` can rise - `:3920` when side A faulted, `:3935` when the judge-15 frame
+rule rejects a state that never faulted. Behind that ambiguity sit the four `noisy` parks and the last two
+authorable parked rows (`10128507` 285 B, `101c2ef9` 209 B) whose stored detail "names nothing".
+
+`build/patch_ask_C_faildetail.py` adds `crash=`, `states=` and `aframe=` to the FAIL line. `aframe` is the
+decisive word: only `:3935` increments it, so `afault=2000 aframe=2000` says *sentenced for its frame,
+nothing crashed* and `aframe=0` says the opposite. No behaviour changes; a row that fails the same way
+prints the same verdict with more words.
+
+Two things this patch had to do that the earlier candidates did not:
+
+  * **the anchor is shared with the PASS printf.** `"clean=%u afault=%u asym=%u judge=%d call=%u:%08x/%08x
+    "` occurs **twice** in `cowdiff.c`, so a plain replace would edit the wrong printf - and a count-based
+    anchor check that merely refuses does not tell you which one you were about to hit. My first draft was
+    refused by its own guard (`REFUSING: anchor FAIL format found 2 times`), which is the guard working.
+    The patch now locates the FAIL printf by its unique head (`printf("COWDIFF FAIL %s %u mismatch(es),
+    ...`, count 1) and edits only inside a 4 KB window of it, asserting both halves appear exactly once
+    there. `build/ask_c_anchors.py` is the probe that measured the 2-vs-1 counts.
+  * **a specifier/argument balance assertion.** The format gained three `%u`s, so the argument list must
+    gain exactly three expressions, or the FAIL line prints garbage at runtime - a bug no anchor can see.
+    The script refuses unless the two counts agree.
+
+And the honest limit, printed by the dry run itself: **I cannot show this compiles.** `cowdiff.c` is
+compiled by a grade, and compiling it means landing a hashed file, which is the user's decision. The three
+fields were read out of this same file's judge code, which is both the evidence and the risk. That makes
+ask C's candidate weaker than D/E/F/S's, and it should be landed *first* if he wants the cheapest possible
+proof of the whole batch (one compile, one run, no semantics).
+
+One discrepancy I am leaving visible rather than papering over: `build/batch_rehearsal.py` still reports
+ask C as NONE. Its own scan refuses to credit the new script and my one-line probe into why died on import
+without printing, so the *reason* is unknown. The candidate's own dry run is the authority here - it located
+the printf, verified both halves unique, and wrote nothing - but until the scan agrees, the rehearsal's C
+row must not be read as "no candidate exists".
+
+Batch state unchanged by this section (12,399 B priced, 11,859 B + S queued by candidate, 44 B ask I still
+without one). Nothing applied, nothing booked, `proven_c` unchanged, no hashed file touched, nothing
+launched detached.
