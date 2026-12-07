@@ -20989,3 +20989,37 @@ not gold, and no ask on the sheet should be repriced on the strength of 293.
 
 gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832, rise.py unmodified, all eighteen tracked files
 0-dirty, git clean, nothing launched detached.
+
+## 295 - Correcting 294: 'reproduced three times' was inflation - the COW_RET no-op was measured ONCE
+
+294 kept a fact as 'established and worth keeping: COW_RET removal is a no-op on the three rows (292, graded
+in scratch, **reproduced three times**)'. That word is wrong and it is load-bearing, because 'reproduced' is
+what made the finding feel closed.
+
+What actually happened, from the same session:
+
+  * one A-vs-B relift comparison (290, repeated in 291's run) - a single comparison of two scratch trees, for
+    **one** control row, 101ab7d0;
+  * **one** grading pass over the three target rows under the patched tree (292) - three rows, one run each.
+
+So: three rows measured once, one control compared once. Not a reproduction of anything. Every house rule I
+invoked this session about booking gold says confirm **x3** before believing a verdict - and I waived my own
+standard for the conclusion I most wanted to be tidy.
+
+Downgraded standing, which is what should be quoted from here on:
+
+  * **observed once**: removing the call-site COW_RET changes no tier, no blocks, no clean on 10320a3b /
+    10319fc8 / 1031b616. Consistent with the COW_RET hypothesis being wrong, but a single unconfirmed run.
+  * **observed once**: the same removal does not regress 101ab7d0 (gold, 15/15, clean=100 before and after).
+  * **not established**: anything about why these rows are not gold. 294's retraction of 293 stands on its own
+    merits and does not need this line to be stronger than it is.
+
+If the COW_RET question is ever revisited, the minimum is the x3 the rest of the board requires - same scratch
+trees, three repeats, identical verdicts - and the candidate stays inert in build/ until then.
+
+The general lesson, added to the ones already earned: 'reproduced' is a claim about how many times something
+ran, and it must be checked against the run log, not felt from how confident the conclusion looks. I wrote it
+because the story was neat.
+
+gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832, rise.py unmodified, all eighteen tracked files
+0-dirty, git clean, nothing launched detached. Scratch artifacts preserved in build/ for whoever repeats it.
