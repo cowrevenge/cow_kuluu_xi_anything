@@ -21682,3 +21682,60 @@ creditable, and no shim-fidelity change (a hashed decision) is needed for it.
 Nothing was written to the repo for this section; the probes and the scratch exes live in `build/`. Gold
 20986 / 3,124,088 B / 99.469%, bytes moved 0. The fifteen `JUDGE_FILES` plus `layout/x87.h`,
 `layout/cow_rise.h` and `tools/cow/rise/rise.py` are 0-dirty - `rise.py` unmodified throughout.
+## 305 - Ask S closes: all three rows gold in the scratch relink, confirmed x3, on two entry-only seeds
+
+Worklog 304 said the remaining 177 B was "one block-start state per row". It was, and both are now gold -
+measured in the patched scratch chunk, three runs each, same configuration, no repo file left behind.
+
+    row         blocks     pinned states   tier (x3)
+    10320a3b    4/4        0               gold   (303)
+    10319fc8    33/33      1               gold   gold   gold
+    1031b616    31/31      6               gold   gold   gold
+
+The states are **entry-only**: `{"entry": "0x1031a018", "args": ["0","0","0","0"]}`, and for `1031b616` six of
+them - the failure tail plus the five block heads of the HeapCreate success chain (`0x1031b645`, `0x1031b64f`,
+`0x1031b657`, `0x1031b65c`, `0x1031b660`; the remaining unreached addresses were mid-block and came by falling
+through). **No memory pins, no register pins, no stubs.** That is the standing rule earning its keep a third
+time: the unit's `cow_entry_fix` case rebases both sides onto the same frame, so `pop esi` reads the same word
+side B reads via `rd32(sp0 - 4u)`, and `ret` pops the return address `entry_arm` planted at the entry. Pinning
+those slots - the obvious thing to do - is what has turned block-start states into `callee-saved register`
+failures elsewhere in this tree.
+
+Three things this took, each worth writing down because each looked like a result while it was wrong:
+
+1. **`--pin-entry` needs the `0x`.** My first seeds said `"1031a018"`. The harness printed `bad --pin-entry` and
+   failed both rows with `its pinned states do not parse` (`cowdiff.c:2659`, `:4683`) - the loud outcome. Had it
+   dropped the states silently, which is what happens with a malformed `--pin-args` token, I would have graded
+   two rows on fuzz, seen `silver`/`weak`, and concluded "the block-start states do not help". The script now
+   refuses on any `bad --` line and runs a **second, diagnostic pass with `COWDIFF_PINS=1`** purely to count
+   `PINSTATE` lines, because a pin census taken inside the verdict run would contaminate it (the standing rule:
+   a trace-run PASS is not a PASS). `pinned=1/6, clean_of_pinned=1/6` is what makes the number mean what it says.
+2. **The seeds are compiled in, so the seed file must exist at chunk-render time** (`lift_proof.py:281`). The
+   driver writes `cow/seeds/<e>.json` transiently and removes it in a `finally`, then proves
+   `git status --porcelain` is empty - which it is.
+3. **The x3 rule applies to scratch too.** `build/askS_confirm.py` re-runs the exe that already has the pins
+   baked in, and re-checks the shim objects' hashes against production before every pass: three identical
+   "golds" from an exe that had quietly been relinked against the unpatched shim would be the most convincing
+   possible nothing.
+
+### What the user is now deciding, stated exactly
+
+Landing `build/patch_ask_S_worldreset.py` (37 lines, two hashed files, `k32.h` unhashed) books **190 B** - all
+three rows, measured gold and stable across three runs - *given* the three units and the two seed files, which
+are in hand in `build/rise_D` and in this section's text. The full sequence after a yes:
+
+1. `python build/patch_ask_S_worldreset.py --apply` (two `JUDGE_FILES`; `judge_id` moves).
+2. Compile-check, then install the three units and author the two seeds through the supervised path -
+   `lift_proof --out cow/lift_proof_all.json`, install only what is gold x3. Nothing copied out of `build/` by
+   hand, and no unit or seed goes in that is not graded against the real tree.
+3. The re-grade of the orphaned records - **only the user starts it** (`tools/cow/regrade_stale.py --run --yes`;
+   the `--as-if-judge` simulation selects 20,997 rows, a superset of the 20,986 proven gold).
+4. The same judge change releases all 1,756 parks (301), so the cycle the user starts can reach the 13,050 B
+   no-unit bucket.
+
+Ask S is no longer the best-evidenced ask on the sheet. It is the first one in this session with its bytes
+**demonstrated**, end to end, before the file is touched.
+
+Standing: gold 20986 / 3,124,088 B / 99.469%, bytes moved 0 - nothing is booked by scratch verdicts. Tree clean;
+the fifteen `JUDGE_FILES` plus `layout/x87.h`, `layout/cow_rise.h` and `tools/cow/rise/rise.py` 0-dirty;
+`rise.py` unmodified throughout (the units under test came from it as committed).
