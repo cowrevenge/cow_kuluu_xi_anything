@@ -631,6 +631,19 @@ blindness in a file I have not fixed, and it is why those two rows have never be
 
 ## 4. Also true, so nobody re-does it
 
+- **A hand-written floating-point state does not control the x87 precision mode - check this before calling an FP
+  row unreachable.** `cowdiff.c:2911`, under `if (g_stategen >= 2)` (the judge always passes `--stategen 4`), does
+  `g->fcw = (fuzz_word() & 1u) ? 0x007Fu : 0x027Fu;` - **including for pinned states**. The `if (!pin)` guard two
+  lines below covers `fields_plant` only, so the comment *"a hand-written state is left exactly as its author wrote
+  it"* does not cover the control word, and the `if (pin)` block restores just the seven GPRs plus args, mem,
+  entry, keep and call (`cowdiff.py:622-638`). There is no path by which a seed sets `fcw`. Half of every
+  hand-authored FP state therefore runs in 24-bit (the mode D3D8 puts the game's thread in) and half in 53-bit, so
+  `clean` is diluted by a coin flip and a unit can sit under `GOLD_CLEAN = 100` while being correct in the mode it
+  was written for. This is the same hole 335 named from the other side (`EntryState` has `r`,`f`,`s`,`x` and no
+  `fcw`/`top`/`c0..c3`), and it unifies asks **O**/**J** with the **R** class and the `rise.py` lever. Before any
+  future "this FP row is unreachable" conclusion, check which precision mode its states actually ran in - that
+  check costs a read of the run line, not a grade. worklog **352**.
+
 - **"Fully worked" is too strong for the no-unit pile - read this before accepting the bullet below it.**
   Worklog **321** measured that bucket row by row and **342** checked whether it can be booked at all: of the
   ~13 KB, **4,055 B ended `timeout` and 5,411 B `awaiting_solo` - 9,466 B that never received a verdict**, and

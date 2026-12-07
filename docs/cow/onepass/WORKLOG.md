@@ -24201,3 +24201,55 @@ is a flag, not a finding.
 
 Nothing hashed touched, nothing booked, store and seeds untouched, no processes left behind. Gold unchanged at
 20,987 / 3,124,306 B / 99.476%.
+## 352 - a hand-written FP seed has no control over the x87 precision mode; the comment saying otherwise is about a different path
+
+I raised a flag last turn: `guest_fill` sets `g->fcw = 0x027F` while the sheet's R discussion says the harness
+fuzzes it. **The sheet was right and my flag was wrong** - I read one line out of context. `:2895` is the default;
+`:2911`, inside `if (g_stategen >= 2)` - which the judge always passes, `--stategen 4` from `judge2.py:98` -
+re-draws it:
+
+```c
+g->fcw = (fuzz_word() & 1u) ? 0x007Fu : 0x027Fu;
+if (!pin)
+    fields_plant(g, nargs); /* a hand-written state is left exactly as its author wrote it */
+```
+
+Resolving that surfaced something sharper than the flag I came to chase.
+
+**The coin flip applies to pinned states.** Look at which line the `if (!pin)` guard actually covers: it guards
+`fields_plant` **only**. The `fcw` draw above it runs whether or not the state is hand-written. And the `if (pin)`
+block that follows restores exactly -
+
+```c
+uint32_t* const regs[7] = { &g->eax, &g->ecx, &g->edx, &g->ebx, &g->esi, &g->edi, &g->ebp };
+for (int i = 0; i < pin->nreg; ++i)
+    *regs[pin->reg[i].r] = pin->reg[i].v;
+```
+
+- seven GPRs, plus args, mem, entry, keep, call (`cowdiff.py:622-638`). There is **no path by which a seed puts
+`fcw` back**. So the comment *"a hand-written state is left exactly as its author wrote it"* is true of
+`fields_plant` and easy to misread as covering the whole state - it does not cover the control word.
+
+**Consequence, and it is not cosmetic.** Every hand-authored floating-point state runs its x87 arithmetic in a
+precision mode its author did not choose and cannot set: half in `0x007F` (24-bit - the mode the comment says
+Direct3D 8 puts the game's thread in, and where most game code runs), half in `0x027F` (the CRT 53-bit default).
+For a unit whose result depends on rounding, that means:
+
+- `clean` is diluted by a coin flip, so a row can sit under `GOLD_CLEAN = 100` while being *correct* in the mode
+  it was written for;
+- the same seed can look stable or unstable run to run for reasons that have nothing to do with the unit;
+- and this is the **same gap** 335 named from the other side - `EntryState` carries `r`, `f`, `s`, `x` and no
+  `fcw`/`top`/`c0..c3`, so neither a seed nor a block-start fix case can assert it. Two instruments, one hole.
+
+That unifies three things previously listed separately: **ask O/J** (`--pin-reg` knowing only seven names,
+`cowdiff.c:2667`), the **R** class (units that must round per-operation to survive both modes - now all gold, per
+346), and the **`rise.py` `EntryState` lever** (335). If `fcw` were assertable, FP rows stop being a coin flip.
+The routes are unchanged and both still cost something: `--pin-reg` gaining `fcw`/`top` is a hashed `cowdiff.c`
+edit; emitting it from a fix case is `rise.py`, which moves the lifter stamp.
+
+What this section adds is not a new ask - it is the evidence that **FP seeds cannot currently be trusted to test
+what they appear to test**, and that any future "this FP row is unreachable" conclusion should first check which
+precision mode its states were actually run in. That check costs a read of the run line, not a grade.
+
+Nothing edited, nothing booked, no grade spent, store and seeds untouched. Gold unchanged at
+20,987 / 3,124,306 B / 99.476%.
