@@ -19056,3 +19056,80 @@ Nothing booked. No hashed file touched (all 15 `JUDGE_FILES` + `layout/x87.h` + 
 clean vs HEAD). Every probe restored the seed it edited and printed `git status: CLEAN`; no candidate copy left
 in `src/`. Nothing launched detached. Board re-verified at **20,986 / 3,124,088 B / 99.469%**, judge
 `bc154ee97832`, HEAD == `origin/main`.
+## 250 - Retracting 249: my pins were never inert; I read an absence out of a 64-entry ring buffer
+
+Board unchanged: **gold 20,986 / 3,124,088 B / 99.469%**, gap **16,678 B**. 249 concluded that "both halves of my
+seed are inert for these two rows". That was wrong, the correction is cheap to state and expensive to have
+missed, and the corrected chain finally converges - which is why this entry also puts a new ask on the sheet.
+
+### What 249 actually measured
+
+249's evidence was: point every argument at an address whose first byte is `0x7f`, and the trace still shows
+`1012852f: cmp al, 0x7f` followed by `10128531: jne` with the escape-body sites absent.
+
+The trace is not a log of the state. It is a **ring buffer of the last `TRACE_N = 64` ticked sites**
+(`cowdiff.c:955-967`). On a function that loops ~25 sites per iteration, the first iterations - including the
+branch under test - have already scrolled out before the state finishes. "Site not in the trace" therefore means
+**"site not in the last 64 sites"**, and I read it as "branch not taken". The session has a rule for exactly this
+- a scan that reports absence must show the population it read - and my probe did not, so the rule did not fire.
+
+### The two runs that settle it, using observables that cannot scroll out
+
+The function returns the number of characters it scanned, so the return value is a ring-buffer-immune probe of
+what the entry actually read. Two arms, `PROBE_MEM=none`, all six args set to one image address chosen from the
+image bytes themselves:
+
+| arm | first byte at the pointed address | state's `eax` | meaning |
+|---|---|---|---|
+| `@image+0x9ff054` | `00 8b 06 50 ...` | **0** | the scan stopped at once - it read my `0x00` |
+| `@image+0x9ff6d4` | `7f 04 67 d5 ...` | **5** | it walked five characters |
+
+Both with `STATE COUNT: 10` (the guard 248 added). So **`--pin-args` lands.**
+
+And for the write half, laying a leading `00` into the arena at the address the arguments point at:
+
+    forcing all 6 args to @arena+0x2000, buffer bytes 0041424344454647
+    TRACESTATE 6 A clean esp=00cc37d8 eax=00000000 ...      STATE COUNT: 10
+
+`eax=0` means the entry read the `00` I wrote - if the pin had been skipped, it would have read stale non-zero
+arena bytes and returned 5. So **`--pin-mem` lands too**, which is also what 247's A/B on `10008ab0` said
+(delete its 1,330 mem pins → `gold` becomes `noisy/fault`).
+
+`--pin-reg` had already been landing all along: those states return `eax=5` because I pinned `eax=6` and the
+entry computes `lea ecx,[eax-1]`.
+
+### The corrected chain, which is now a single root cause
+
+Everything from 240 to 249 converges on one line of the row's declaration:
+
+1. the row never faults - `A clean`, and side A and side B agree on `esp` and `eax` (240, 242);
+2. its own instructions say the return is `sp0+8` (3 pushes, 4 pops, bare `ret`), which is what the harness
+   sees; the declaration demands `sp0+4`, so judge 15 (`cowdiff.c:3935`) sentences every state (241, 243);
+3. `frame_bias` - the field that exists for exactly this - returns 0 because the analysis abstains at the row's
+   table jump (243);
+4. the same branch also erases the state's *coverage* (`:4056-4082` credits only `clean` or `crash_cov`), which
+   is why `unreached` never moved no matter what my states executed - **244's "pinned states contribute nothing
+   to coverage" was the right observation about the wrong thing**, and 245/247/249's flip-flops were all
+   trace-artifact errors of this same family (246, 248);
+5. and the pins themselves are fine (this entry), so the states are real.
+
+### What went on the sheet as a result
+
+`build/patch_ask_sheet_250.py` adds **ask T**: declare the fragment rows' parent words (`frame_bias`) -
+**327 B, 2 rows** (`10128507`, `1031b22b`), file `tools/cow/judge2.py` (**hashed**, one of the fifteen), cost =
+a judge-id move over all 21,408 gold records. The sheet says plainly what is *not* claimed: the mechanism is
+proven (image disassembly + judge source + per-state traces), **gold is not**, and the missing demonstration -
+that some state reaches all the row's sites once the frame rule stops erasing them - **cannot be produced
+without the change**, because coverage from a judge-15-sentenced state is rolled back. That makes it a decision
+rather than a task, and it is the third priced option beside ask S (190 B for 1 gold row) and the 12,399 B batch.
+
+### Standing rules this entry adds to the file
+
+* **Never conclude absence from `TRACESTATE`** - it is a 64-entry ring buffer. Use the state's return value, the
+  `UNREACHED` list, or the counters, and say which one you used.
+* A probe that reports a negative must print the population it examined - here, the number of states that
+  survived parsing (`STATE COUNT`) and the observable that could not scroll out.
+
+Nothing booked. No hashed file touched (all 15 `JUDGE_FILES` + `layout/x87.h` + `layout/cow_rise.h` verified
+clean vs HEAD). No probe copy left in `src/`, every probe restored its seed and printed `git status: CLEAN`.
+Nothing launched detached. Board re-verified at 20,986 / 3,124,088 B / 99.469%, judge `bc154ee97832`.

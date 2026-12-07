@@ -238,6 +238,51 @@ restore `g_next_heap` **in step with** `gwin_cow_restore()`: the bump pointer an
 agree, or a reset heap pointer will hand out pages the allocator believes are still live. That interaction
 is the only real risk in the whole ask, and it is visible in the diff.
 
+### Ask T - declare the fragment rows' parent words (`frame_bias`): 327 B, 2 rows, mechanism proven
+
+This is the one the last ten sections dug up, and it is a different kind of ask from the others: the game's code
+is not wrong, the fuzz is not wrong, and the unit is not wrong. A **declaration** is.
+
+`10128507` (285 B) does this, read off the image:
+
+    10128507  push ebx / push esi / push edi                  (3 pushes)
+    ...
+    10128619  pop edi / pop esi / pop ebx / pop ebp           (4 pops)
+    10128623  ret            (c3, bare - purges nothing)
+
+Three pushes, four pops. The entry cannot be a whole function: its parent pushed `ebp` and the function table
+split it, so this address is entered mid-frame - which is exactly what judge 19's `frame_bias` exists to say.
+With a bare `ret` and one parent word the correct return is `sp0 + 8`, and that is precisely what the harness
+observes. `judge2.callee_purge` returns 0 (correct - every return is `c3`), so judge 15's test at
+`cowdiff.c:3935` demands `sp0 + 4`, and every state of the row is sentenced as "the original broke its own
+frame" while the original is behaving exactly as its instructions say.
+
+`judge2.frame_bias(index, '10128507')` returns **0**. Its own docstring describes this failure mode - *"judge 15
+then calls every state a broken frame and the fragment can never be judged"* - and its rule (the parent words
+must be the same on every path that reaches a `ret` with esp known) gives up at the row's table jump
+`jmp dword ptr [edx*4 + 0x10128624]`. So the analysis abstains, the declaration comes out 0, and the row is
+unjudgeable by construction.
+
+**And the same one line costs the row its coverage too.** `cowdiff.c:4056-4082` gives a state coverage credit
+only if it is `clean`, or via `crash_cov` (judge 14's same-crash credit). The judge-15 branch at `:3935` sets
+neither, so its sites are rolled back by `cov_restore()` - *"reached, but not in a state that verified
+anything"*. One wrong number therefore denies both halves of the gold door at once, which is why this row has
+sat in X since worklog 149 without ever being a unit problem.
+
+| fact | value |
+|---|---|
+| rows | `10128507` (285 B), `1031b22b` (42 B) - both traced `A clean` with side A and side B agreeing |
+| bytes | 327 B |
+| file to change | `tools/cow/judge2.py` (`frame_bias` / `_flow`) - **hashed**, one of the fifteen |
+| cost of landing | a judge-id move: all 21,408 stored gold records re-graded |
+| demonstrated? | the mechanism, yes (image disassembly + judge source + per-state traces). Gold, **no**: the payoff is what the mechanism implies, not what has been measured |
+
+Before this one is worth a rebuild, the two rows need one more thing I have not shown: that some state actually
+reaches all of their sites once the frame rule stops erasing them. The pins themselves are fine - proven two ways
+this session, `--pin-args` by the function's return value and `--pin-mem` by laying a leading `00` that makes the
+scan stop - but coverage from a judge-15-sentenced state is rolled back, so the proof cannot be produced without
+the change. That is what makes it a decision rather than a task.
+
 ## 2. Declined on stated risk (say the word and I'll do it)
 
 - **The x87 NaN/depth class, ~1.4 KB** (102cc6d0 604 B, 102cea40 450 B, 1031de3a 305 B, 1031b269 163 B). The
