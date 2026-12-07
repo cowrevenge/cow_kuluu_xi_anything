@@ -22536,3 +22536,62 @@ Standing: nothing graded, installed or launched; `git status` clean; no unproven
 `cow/seeds`; all fifteen hashed files 0-dirty; `rise.py` unmodified. Gold 20986 / 3,124,088 B / 99.469%, bytes
 moved 0. Gates unchanged and still the only route to the remaining 16,678 B: **land ask S** (190 B, gold x3),
 **ask H** (202 B, measured x3), start the cycle/aim (13,050 B no-unit bucket, releases 1,756 parks).
+## 319 - +218 B: `102da1d8` was never broken - it was graded by a probe that forgot to link a file the product links
+
+**gold 20987 (+1) 99.476% bytes moved: 218 B.** `hand` 4 → 3 (499 → 281 B); model-written unchanged at
+12,985, which is correct: this is a hand unit, so it is PROVEN C but not model-written.
+
+`build/near_gold_319.py` asked the question the owner-census does not: which not-gold rows **have a unit**, and
+what is their arithmetic distance from gold? Gold is a conjunction (judge2.py:1210-1228): `judge==2 and
+clean >= GOLD_CLEAN(100) and cov[0]==cov[1]`, so distance = (missing sites, clean shortfall). Eleven rows have
+units. Two are within six sites (`100e5fc0` 8/12 clean=1329 - the unmapped-`0x2cf48` region ask; `102e74df`
+20/26 clean=2000 - the CPUID ask), three are `no clean state`, two are `hang` - and one was something else
+entirely:
+
+    102da1d8  218 B  state=stale  valid=False  unit=src/lifted/cow_102da1d8.c  seed=yes (5 states)
+
+`conveyor.py`'s own meaning table defines **`stale`** as *"has a unit, not yet judged by THIS judge (run the
+baseline)"*. So the harness had been telling somebody to run the baseline on this row, and nobody had.
+
+The first baseline attempt did not grade; it failed to link:
+
+    cow_102da1d8.obj : error LNK2019: unresolved external symbol cow_call_vector4_from_table
+                       referenced in function cow_adapter_102da1d8
+
+That symbol is **defined at `layout/calls.c:243`**, unconditionally - no `#if` guard anywhere in the file. The
+reason it failed is in the prover's own comment block (`tools/cow/ghidra/lift_proof.py:107-118`): the chunk link
+set is `[cowdiff.c, the rendered target, this chunk's units, lifted_bridges.obj]`, so a unit calling one of the
+"named call helpers in `layout/calls.c`" cannot link unless `COW_LIFT_EXTRA_SRCS=layout/calls.c` is set. That
+comment exists because the same false negative once reported *"0/31 gold, link_error"* for an entire population
+whose symbols "were all present in the tree the whole time".
+
+And the clincher: **`regrade_stale.py:154` sets exactly that variable.** The production re-grade driver always
+did; the probe I used did not. So the row's `stale` verdict was never a property of the unit, the seed or the
+judge - it was an **invocation gap in my own tooling**, and the "dead" hand row was a link flag.
+
+Graded with the blessed environment (`COW_LIFT_EXTRA_SRCS=layout/calls.c`, the same settings
+`regrade_stale.py` passes), it is gold, three times, first try:
+
+    102da1d8  gold  blocks=86/86  clean=100  afault=264      (runs 1, 2 and 3 identical)
+
+Booked through the real ledger path, not a scratch file:
+
+    lift_proof.py --entries 102da1d8 --judge 2 --rerun --out cow/lift_proof_all.json
+
+which is `regrade_stale.py`'s own invocation narrowed to one entry. I did **not** touch the ledger `status`, the
+unit, or the seed - none of them needed changing, which is the point. It counts because `scoreboard` already
+credits a hand unit the judge calls gold (conveyor.py:1964-1972, "Who wrote the C does not change what the judge
+proved"); no bookkeeping flag was flipped to buy the number.
+
+### The rule this buys, and the one it retires
+
+`probe_judge.py` (and anything else that drives `lift_proof` for hand units) must set
+`COW_LIFT_EXTRA_SRCS=layout/calls.c`, or every hand row it touches will report `link_error` and be filed dead.
+**Any `stale`, `error`, `nocompile` or `link_error` verdict on a row that has a unit is now suspect until it has
+been re-graded with that variable set** - this session has already found two populations written off by a tool
+that forgot to compile a file (`102da1d8` here, and the 31 hand units in the prover's own comment).
+
+Standing: only `cow/lift_proof_all.json` changed; all fifteen hashed files 0-dirty; `rise.py` unmodified;
+nothing installed, launched or detached. Gold 20987 / 3,124,306 B / 99.476%, gap 16,460 B. Gates for the rest
+unchanged: **land ask S** (190 B, gold x3), **ask H** (202 B, measured x3), start the cycle/aim (13,050 B
+no-unit bucket, releases 1,756 parks).
