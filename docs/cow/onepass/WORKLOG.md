@@ -20607,3 +20607,49 @@ Twenty-six corrections, ten rows graded, zero gold. Chain: 274 defect -> 276 fal
 ordering -> 281 two sub-defects -> 282 classification -> **284 one emitter, firing after a call**. Nothing
 landed, booked or graded into the store; no hashed file touched. gold 20986 / 3,124,088 B / 99.469%, judge
 bc154ee97832, tree clean, nothing launched detached.
+
+## 285 - Root cause located exactly: rise.py:3959 appends COW_RET before the call is emitted
+
+284's pointer was followed. The enclosing code is short and the defect is visible without interpretation
+(tools/cow/rise/rise.py, the call-emission path):
+
+    3951   ret_site = 'COW_IMG(0x%xu)' % ((ins.address + ins.size) & 0xFFFFFFFF)
+    3952   if n > 16:
+    3954       call = 'cow_bridge_indirect(g, %s, %s, ...' % (T, ret_site, n, ...)     # NO COW_RET emitted
+    3958   else:
+    3959       self.out.append('COW_RET(0x%xu);' % ((ins.address + ins.size) & 0xFFFFFFFF))   # <-- FIRST
+    3960   note = ...
+    3961   if ret_live:
+    3963       self.out.append('%s = %s;' % (tv[1], call, note))                       # <-- the call, AFTER
+    3965   else:
+    3966       self.out.append('%s;' % (call, note))
+
+So on the ordinary (n <= 16) call path rise appends the **block-terminating COW_RET and only then emits the
+call itself** - every instruction in the body after the call is unreachable, which is precisely what the three
+orphaned units show (274, 279, 282). The address is right (the call's own fall-through, same value as
+ret_site at 3951); the **position in self.out is wrong**.
+
+Two things in the same window that make the reading firm rather than inferred:
+
+  * the n > 16 bridge path emits no COW_RET at all, so the two paths of one if/else disagree - a deliberate
+    terminator would not be present on one side only;
+  * 3951 already computed the same address as ret_site, the value passed to the callee as its return word.
+    A return word for the callee and a block terminator for this unit are different things wearing the same
+    number, which is how the misplaced append at 3959 survived review.
+
+Scope of what is claimed and what is not:
+
+  * **verified by reading**: line 3959 appends before 3963/3966 append the call; the bridge path lacks it;
+    the three rows' targets are each a call's address + size (284).
+  * **not claimed**: that moving the append fixes them. COW_RET placement is on every unit's path, so the
+    change must be gated on several INSTALLED GOLD rows re-judging byte-identical before relifting, then
+    relift the three entries per-entry and re-grade. Expected direct payout 190 B; other rows may move too,
+    in either direction.
+  * **also unexamined**: whether a COW_RET belongs at that site at all for a fall-through-only block, or
+    whether the block simply continues - 3959's twin at 3951 argues the terminator is a separate concern from
+    the call, which is the question to settle while the file is open.
+
+Twenty-six corrections, ten rows graded, zero gold, and the session ends where it should: not a bucket
+label, but a named line, a mechanism read from the source, and the gate that has to be passed before it is
+touched. gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832, tree clean, no hashed file touched, nothing
+launched detached.
