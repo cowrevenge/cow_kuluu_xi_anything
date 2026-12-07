@@ -21196,3 +21196,60 @@ front of him rather than the flattering 0.0005% I first put on the sheet.
 Nothing was graded, built or launched. No hashed file touched: `git diff --stat HEAD` over the fifteen
 `JUDGE_FILES` plus `layout/x87.h`, `layout/cow_rise.h` and `tools/cow/rise/rise.py` is empty, and
 `git status --porcelain` was clean before this section and holds only this file and the sheet after it.
+## 298 - The 198 B of "orphaned meta ranges" was an off-by-one in my own instrument; the class is closed at 0 B
+
+Worklog 283 handed forward a lead: `cow_row_ranges.py` said two of the ask-S rows declared a range that
+"ends INSIDE" the next entry, and priced **198 B of orphaned bytes** - `0x10319fc8..0x1031a01c` ending inside
+`0x1031a01c` (30 B) and `0x1031b616..0x1031b673` ending inside `0x1031b673` (168 B). It was the only unpriced,
+unlabelled lead left outside the ask decomposition, and the same tool exists to pin a whole class - its
+docstring named "the range-boundary fall-through class (`103246d8` -> `0x10324970` owned by `0x10324742`)".
+
+It was reading an exclusive bound as an inclusive one. The metadata's ranges are `[lo, hi)`:
+
+    sanity 0x10319fc8 ranges[0] = 0x10319fc8..0x1031a01c -> hi-lo=84, ledger size=84   EXCLUSIVE
+
+and the test was
+
+    if oa <= b < ob and other != va:        # tools/cow/cow_row_ranges.py, before this section
+        print('  range ... ends INSIDE entry ... (%d B orphan)' % (ob - b))
+
+For two perfectly adjacent functions - the normal shape of compiled code - `b == oa`, so `oa <= b` is true,
+`b < ob` is true, and the tool prints a confident orphan whose size is `ob - b`, a number computed from the
+*other* row's end. Both rows in 283 end exactly where the next entry starts.
+
+`build/ranges_scan.py` runs the population both ways over all 21,761 meta functions, and it is not close:
+
+    BUGGY  (`oa <= b < ob`)   rows with another entry owning their bytes: 3155
+        100014a0 range 0x100014a0..0x10001520 vs other 10001520 0x10001520..0x100016b6   overlap=0 B
+        10002f20 range 0x10002f20..0x10003040 vs other 10003040 0x10003040..0x1000306a   overlap=0 B
+        ... every one of the 3,155 reports overlap=0 B, and every "other" starts at the end
+    CORRECT(`oa < b`)         rows with another entry owning their bytes: **0**
+
+**Zero rows in the entire image overlap.** The fall-through class, the 198 B, and the tool's founding example
+are one arithmetic mistake. The clincher is that founding example itself: `103246d8` is **gold, blocks
+275/275, clean=327** - a row the tool says is being robbed of bytes that is at complete coverage parity.
+
+Fixed in place (`tools/cow/cow_row_ranges.py`, unhashed, nothing else references it but worklog prose). The
+docstring now says the class does not exist and why, and the loop distinguishes the three cases the old one
+conflated - genuine overlap, flush adjacency at either end - printing overlap bytes instead of a borrowed
+`ob - b`:
+
+    range 0x10319fc8..0x1031a01c ends exactly where entry 0x1031a01c begins: ADJACENT, 0 B orphan.
+      A fall-through past this end lands in that entry, and that entry owns the bytes - which is metadata
+      saying so, not a defect.
+
+Why this matters more than 198 B. Two things were resting on that output: a pending lead ("price the 198 B of
+orphaned ranges"), and a *hypothesis* carried in 292's wake - that the ask-S rows might not be gold because
+their blocks were mis-declared by mis-owned ranges. Both are now closed, and they closed for the same reason
+the COW_RET thread closed: a plausible mechanism produced by an instrument nobody had checked. The lesson is
+the same one 293/294 taught, from the other side - **a number from a tool is only as good as a test of the
+tool**, and the test here cost one sanity print (`hi - lo == ledger size`) that should have been in the tool
+from the start.
+
+The open list shrinks accordingly. Still unlabelled after this section: `10326e60`'s `COW_EX_NO_TRANSLATION`
+at `0x10326eb9` inside `.text`, and ask K's 455 B of duplicate `cow_adapter` rows. Everything else in the
+16,678 B gap is attributed to a named ask, and ask S - 190 B booked, 2 gold rows / 234 B of measured
+exposure, mechanism proven three ways - is the one the user should say yes to first.
+
+Nothing was graded, built or launched. No hashed file touched: `git diff --stat HEAD` over the fifteen
+`JUDGE_FILES` plus `layout/x87.h`, `layout/cow_rise.h` and `tools/cow/rise/rise.py` is empty.
