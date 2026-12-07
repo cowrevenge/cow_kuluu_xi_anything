@@ -20065,3 +20065,43 @@ loop spins) and confirm the row actually reaches the sites `patch_guest_faults.p
 
 Nothing landed, booked or graded into the store; no hashed file touched. **gold 20986 / 3,124,088 B /
 99.469%**, tree clean, judge `bc154ee97832`, nothing launched detached.
+
+## 270 - E is half-right: `10247960` carries 14 RT_DIVIDE traps, `102a2740` carries none
+
+Section 269 withdrew E's mechanism as inherited. Counting the recompiler's own emitted traps in the
+**side-A translation** of each row's scratch chunk (`build/lift_stg*/lift_target_*.c`, which is where
+`recomp/x86c.py` writes `RT_*` when it compiles a faulting instruction - a generated artifact, so this is a
+count, not an interpretation):
+
+| row | B | RT_DIVIDE | RT_BADJUMP | rt_fatal | verdict | E applies? |
+|---|---|---|---|---|---|---|
+| `10247960` | 1,920 | **14** | 0 | 0 | `hang` | **yes - mechanism present** |
+| `102a2740` | 414 | **0** | 0 | 0 | `hang` | **no - nothing to fix** |
+
+So E's 2,334 B is really **1,920 B corroborated + 414 B misattributed**. The first positive mechanism
+evidence this session produced for any ask, and it also settles 269's worry in both directions: worklog 103
+was right about one row and wrong about the other, which is exactly why inherited labels are worth a grep.
+
+Context for the numbers, since they will be quoted back:
+
+  * `RT_BADJUMP` is **0 everywhere** except one occurrence in `100d8520` (a **D** row). E's candidate patches
+    `RT_BADJUMP` and `RT_DIVIDE` together, but only `RT_DIVIDE` is ever present here - so the
+    `RT_BADJUMP` half of `patch_guest_faults.py` has no work to do on any row tested, and `cow_fatal_sites`
+    reporting "0 rows with rt_fatal traps" is consistent: 14 emitted traps is not the same as a row
+    *reaching* one. Whether `10247960`'s hang actually goes through one of its 14 still needs the trace.
+  * `102480e0` (a **B** row) carries 18 `RT_DIVIDE` - which does **not** make E its fix; its verdict is
+    `timeout afault=652`. Trap counts are a precondition, never an attribution.
+
+Revised ask standing after ten corrections:
+
+| ask | verified payout | mechanism |
+|---|---|---|
+| **E** | 1,920 B plausible (414 B removed) | present in the row; **unproven that the hang traverses it** - trace it |
+| **D** | 3,945 B | wait-spin corroborated; 78 gold rows of exposure |
+| C2 / G / S / B | do not assume listed bytes | 265-268 |
+
+Next, before buying E: `probe_judge` `10247960` with `COWDIFF_TRACE_STATE` on the blamed state and check
+whether execution reaches one of those 14 sites. If it does not, E joins S on the unsupported list.
+
+Nothing landed, booked or graded into the store; no hashed file touched. **gold 20986 / 3,124,088 B /
+99.469%**, judge `bc154ee97832`, tree clean, nothing launched detached.
