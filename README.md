@@ -5,7 +5,7 @@
 
 **3,120,213 of 3,140,766 code bytes** (20,946 of 21,038 functions) are C that the judge has shown to be equal to the original. Today: **+0.00%**, goal +1.00% a day (not yet). At the goal pace the rest takes 1 days.
 
-**Line: finished its queue.** Judge check: recheck ok, audit ok (2026-12-04). Updated 2026-12-07 12:26 UTC+9; this block is rewritten with every push, about every 30 minutes while the line runs. <!-- now -->
+**Line: finished its queue.** Judge check: recheck ok, audit ok (2026-12-04). Updated 2026-12-07 12:27 UTC+9; this block is rewritten with every push, about every 30 minutes while the line runs. <!-- now -->
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/cow/progress-dark.svg">
@@ -38,7 +38,7 @@
 - **trivial (awaiting a row): 915** more entries the meta calls <=8 bytes, still `todo`: same kind of shape, not yet classified by `tools/cow/mktable.py`. Kept out of the 19,190 so the denominator is only functions with logic; listed here so they stay visible.
 - Our own C: 5,293,273 lines in 21,450 files under `src/` and `layout/`; machine lift: 21,425 units written, 21,408 proven.
 - Names: 625 confirmed, 250 guess, 19 placeholder.
-- This block: commit `f2ca4e519`, worklog 229: hashed has been fifteen files not two, and the whole ask queue is now priced and verified ready
+- This block: commit `52a437048`, worklog 230: the gold set is provably complete, 0 bytes hiding and 0 stale records
 - [STATUS](docs/cow/STATUS.md) · [MAP](docs/cow/map.svg) · [NAMES_TODO](docs/cow/NAMES_TODO.md) · [LOOP](docs/cow/LOOP.md) · [STYLE](docs/cow/STYLE.md) · [MACHINERY](docs/cow/MACHINERY.md) · [SETUP](docs/cow/SETUP_REPORT.md)
 
 </details>

@@ -17405,3 +17405,61 @@ No hashed file was touched (`git diff HEAD` empty across all fifteen `JUDGE_FILE
 list). No ledger written, no record changed, no candidate applied - the four safe dry runs write nothing and the
 two writers were never executed. Board re-verified with parity against `conveyor.scoreboard()`. `git status`
 empty, no unverified unit in `src/`, 0 orphan processes, nothing launched in the background.
+## 230. The gold set is provably complete: 0 bytes hiding, 0 stale records
+
+**Board: 20,986 gold / 3,124,088 B / 99.469% of 3,140,766 B, judge `bc154ee97832`. Bytes moved this section: 0.**
+
+Last byte-hunting avenue that needs neither a hashed file nor the cycle. `conveyor.state_of()` looks at exactly one
+path - `src/lifted/cow_<entry>.c` - so a unit the judge proved gold can sit uncounted if its file is anywhere else
+(`src/geom`, `src/net`, `src/ui`, `src/util`, `src/unsorted`, a staging dir). That is ask H's own stated defect:
+*"compiled into the image but can be neither graded nor counted"*, and its prescribed fix - `git mv` where the
+toolchain looks - is **not hashed**. `build/invisible_gold.py` sweeps every unit `.c` under `src` and applies the
+strict test: the record's `src` must equal `judge2.file_sha` of a file that exists, under the current judge, with
+`tier == gold`. It prints the population it read (21,433 files, 21,428 entries) and aborts on a small count,
+because a failed walk has twice this session been mistaken for an absence.
+
+```
+scanned 21433 unit .c files under ['src'], 21428 distinct entries
+21408 rows already gold and counted. 0 rows have a current-judge record whose bytes do NOT match any file on disk
+INVISIBLE GOLD: ... TOTAL recoverable by a NON-HASHED move + --deep confirmation: 0 B over 0 gold rows
+```
+
+Two things fall out, and neither is obvious from the board:
+
+1. **No gold is hiding.** Every file on disk whose bytes a current-judge record proves gold is already at
+   `conveyor.unit_path()` and already counted. The dead-zone rows that do exist (`100dbf20` 175 B, `103162e8` 79 B,
+   `100dc1f0` 27 B) carry silver/fail/no-record - which section 225 established by grading each over every state,
+   not by trusting the label. So ask H is **499 B of hand-unit bookkeeping, not 2,954 B of hidden gold**, exactly
+   as the fixed table in 226 says.
+2. **Zero stale records under the current judge.** Before this session, `100dc1f0` held a committed `tier=gold`
+   whose `src` (`74162d97cb77`) was not the file on disk (`93becd0040d0`) - a verdict about bytes that had ceased to
+   exist, recorded at `clean=100` exactly. It is retracted with a tombstone, and this sweep confirms there are no
+   others: for every current-judge record, `src == judge2.file_sha` of its file. The published headline is
+   therefore not merely parity-checked against `conveyor.scoreboard()` (which `build/proven_c.py` has asserted every
+   turn) but **byte-verified end to end**: 21,408 gold records, each naming bytes that exist and match.
+
+The rows the sweep does surface are the correctly-uncounted ones, and they are the same named asks:
+`100575a0` 1,423 (C2), `10306a9d` 824 (G), `1000d400` 504 (F), `1031b269` 163 (J+O), `102e74df` 56 (F),
+`100e5fc0` 44 (N/I), plus four sub-100 B `fail`/`hang` rows. Nothing new, which is the point.
+
+### Where the grind actually stands, after five sections of trying to move it
+
+* **227**: no row in the gap is closable by authoring a state or a per-unit model fix - measured, not assumed.
+* **226 / 228 / 229**: the tool the decisions are made *from* had a hand-before-gold bug, billed four files' worth
+  of rows to one, and never stated the cost of a yes. All three fixed; the ask table now sums to the gap exactly and
+  refuses to print if it doesn't.
+* **229**: every queued hashed ask costs the same thing - a judge-id move orphaning **21,408** gold records - so the
+  rational decision is one batched move covering **12,867 B, 77% of the gap**, and all six candidates verified READY
+  with no hashed file touched to check them.
+* **230 (this)**: the remaining gold is not hidden and no record is lying.
+
+So the distance to 100% gold is not effort and not investigation. It is one of: **the batched hashed move**
+(I land it and drive the re-grade, which only you can start), **the cycle** for ask A's 1,054 B, or a ruling on
+ask H's 499 B of hand units. Absent one of those, the honest output of a "keep working" turn is what this section
+is: another proof that the number is what it says it is.
+
+Instruments added: `build/invisible_gold.py`.
+
+No hashed file touched (all fifteen `JUDGE_FILES` clean against `HEAD`), no ledger written, no record changed, no
+candidate applied. `git status` empty, no unverified unit in `src/`, 0 orphan processes, nothing launched in the
+background. Board re-verified with parity: 20,986 / 3,124,088 B / 99.469%.
