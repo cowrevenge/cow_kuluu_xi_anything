@@ -21332,3 +21332,76 @@ Nothing was graded, built or launched this session. `git status --porcelain` emp
 plus `layout/x87.h`, `layout/cow_rise.h` and `tools/cow/rise/rise.py` all 0-dirty; `build/proven_c.py`
 reports gold 20986 / 3,124,088 B / 99.469%, bytes moved 0. The decision on ask S - and on the rest of the
 hashed batch - remains the user's, and only the user may start the re-grade it forces.
+## 300 - Ask S under a single state: the leak needs no history, and a probe that lied to me on the way
+
+Ask S says three k32 globals are run-mutable and are not in the world snapshot. The sheet's own table sold it
+as accumulation *across the 2,000 states*. That framing was testable, and the test came back better than the
+claim - plus it caught a probe printing a verdict it had no right to print.
+
+**The single-state test (`build/s_leaktest.py`, runs the already-linked chunk exe, no rebuild).** If the
+disagreement were drift across states, one state should behave differently from two thousand. It does not.
+Each of the three rows disagrees by exactly one counter step at `--states 1`, at `--states 2`, and in the
+stored 2,000-state verdict:
+
+    10319fc8   states=1  @103d0900 00000001/00000002      states=2  identical, mismatches 1 -> 2
+    1031b616   states=1  @109f8404 000a2000/000a3000      states=2  identical, mismatches 1 -> 2
+    10320a3b   states=1  reg=eax   103209e4/00000000      states=2  identical
+
+One state is enough: side A runs, side B runs, side B is one step ahead. So the leak is at the **between-sides
+`snap_restore()` (`cowdiff.c:3743`)**, which is the call whose own comment promises "the same starting world,
+not the next one" - not 2,000 rounds of drift. That is a stronger claim than the sheet's and it is the one the
+fix has to satisfy.
+
+Two things this test does NOT establish, said plainly because they look like it does. (a) It cannot show the
+*absolute* values are right: the FAIL line reports the FIRST failing state, so `--states 1` and `--states
+2000` print the same numbers by construction, and my hoped-for "falls back to the initial constants" result
+was unfalsifiable as designed. (b) The values sit one step ABOVE the documented initial constants -
+`g_next_heap` starts at `PROCESS_HEAP + 0x1000` = `0x000a1000` yet side A is handed `0x000a2000`, and
+`g_tls_used` starts empty yet side A gets index 1. So exactly one `HeapCreate`/`TlsAlloc` happened before the
+graded state, and I have not accounted for it. It does not touch the A/B delta, but it is an unexplained
+number and it should be chased before anyone calls this row fully understood.
+
+**The alternative that had to die.** A unit that calls the import *twice* produces the same one-step delta
+with an entirely different fix - and in a tree whose lifter was recently caught emitting a stray `COW_RET`,
+that was the likelier story. `build/s_callsites.py` counts call sites per side. All three rows: **one on side
+A, one on side B**, and side B's own comment names the API the IAT dump named, which cross-checks
+`tools/cow/iat_slot.py`:
+
+    A| /* 10319fce: call dword ptr [0x103290cc] */
+    B| t4 = cow_stdcall(g, rd32(COW_IMG(0x103290ccu)), 0);   /* kernel32.dll!TlsAlloc */
+
+    A| /* 1031b627: call dword ptr [0x103290bc] */
+    B| t1 = cow_stdcall(g, rd32(COW_IMG(0x103290bcu)), 3, arg1 == 0u, 0x1000u, 0u);   /* kernel32.dll!HeapCreate */
+
+    A| /* 10320a41: call dword ptr [0x103292cc] */
+    B| t1 = cow_stdcall(g, rd32(COW_IMG(0x103292ccu)), 1, rd32(COW_IMG(0x109b28c8u))); /* kernel32.dll!SetUnhandledExceptionFilter */
+
+Equal sites, equal args, one step of difference: the counter is shared and side B inherits side A's
+increment. Ask S, for these rows, is no longer an attribution.
+
+**And the probe that printed a verdict it had not earned.** The first version of `s_callsites.py` printed:
+
+    CALLS: side A 2   side B 2   ->  EQUAL: the alternative is dead ... ASK S
+
+Both numbers were fabricated by the same two defects. The mention pattern ended in `\b`, and side B writes
+`0x103292ccu` - a word character after the hex - so the `\b` never matched and side B's calls were invisible,
+reported as ZERO mentions; meanwhile side A's two patterns both matched the single disassembly comment, so one
+site counted twice. Two wrong numbers were equal, and the script concluded. Had I pasted that into the sheet
+the "alternative is dead" line would have been my evidence for a claim I never checked, and it would have
+looked like the kind of confirmation that ends an investigation.
+
+The rewrite (a) matches the hex with `(?![0-9a-fA-F])` so the `u` suffix is allowed and a longer hex is not,
+(b) uses a pattern correct for each side's own syntax instead of one shared regex, (c) prints every matched
+line so the verdict and its evidence sit next to each other, and (d) refuses to conclude if either side shows
+zero sites - because a side with zero sites means *my pattern is wrong for that syntax*, which is exactly the
+bug it now guards against.
+
+The session's rule again, at the level of the tool rather than the conclusion: a number a script prints is
+not evidence until the script has shown the lines it counted. 293 was me promoting a scratch field to a fact;
+300 was a probe doing it for me, in a format that looked like proof.
+
+**Standing.** Nothing graded, built or launched - the leak test runs exes that already existed and writes
+nothing. No hashed file touched (`git diff --stat HEAD` over the fifteen `JUDGE_FILES` plus `layout/x87.h`,
+`layout/cow_rise.h`, `tools/cow/rise/rise.py` empty). `build/proven_c.py`: gold 20986 / 3,124,088 B /
+99.469%, bytes moved 0. Ask S stays the recommended first landing at 190 B booked against 2 gold rows /
+234 B of measured exposure - and it stays the user's call, with only the user allowed to start the re-grade.

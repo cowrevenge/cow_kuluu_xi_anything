@@ -202,7 +202,7 @@ call writes and **nothing ever resets**:
 | global | written by | why a row can never agree |
 |---|---|---|
 | `g_next_heap` | `sh_HeapCreate` | a bump pointer - the address handed back depends on how many `HeapCreate`s ran earlier, so side A and side B get different values for the same state |
-| `g_tls_used` | `sh_TlsFree` | a bitmask that accumulates across all 2,000 states |
+| `g_tls_used` | set in `sh_TlsAlloc` (`k32.c:273`), cleared in `sh_TlsFree` (`:279`) | the index it hands out is the first free bit, so side B inherits whatever side A allocated. **One state is enough** (`build/s_leaktest.py`: the same `00000001/00000002` at `--states 1`, `2` and the stored 2,000-state verdict), so the leak is the between-sides `snap_restore()` at `cowdiff.c:3743` - not 2,000 rounds of drift |
 | `g_top_filter` | `sh_SetUnhandledExceptionFilter` | returns the PREVIOUS value, so the answer is a function of execution history, not of the state |
 
 This is not a theory fitted to one row. It is the exact signature of the three rows the parked lane refused
