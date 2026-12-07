@@ -20029,3 +20029,39 @@ their rows' own verdicts point elsewhere, and G's rows never return a verdict at
 
 Nothing landed, booked or graded into the store; no hashed file touched. **gold 20986 / 3,124,088 B /
 99.469%**, judge `bc154ee97832`, tree clean, nothing launched detached.
+
+## 269 - E's mechanism is NOT confirmed: cow_fatal_sites finds zero rt_fatal traps, so 268 over-stated it
+
+Section 268's table says "**E** - `rt_fatal` ending the row: `hang`, consistent with E - the
+best-corroborated ask found," and I had been repeating "**E** is free to try, 2,334 B, blast radius 0" for
+many sections. The verified half of that is the verdict; the mechanism half was inherited.
+
+What I actually measured this session for E's two rows (`10247960` 1,920 B, `102a2740` 414 B): both grade
+**`hang`**, with real staged units reproducing their stored tiers. That is all. "…hang *because `rt_fatal`
+ends the row*" came from **worklog 103**, another session's attribution, and I passed it through every
+report without testing it - the precise failure this session exists to catch.
+
+The test, run this section (`python tools/cow/cow_fatal_sites.py`, read-only, judge `bc154ee97832`):
+
+    coverage-shortfall rows: 5 / 2190 B
+      with rt_fatal traps : 0 rows / 0 B   <- sites that CANNOT be reached clean
+      no traps at all     : 5 rows / 2190 B
+
+**Zero rows carry an `rt_fatal` trap.** E's two rows are not in that population at all (they are `hang`,
+not coverage-shortfall), so the instrument does not corroborate the mechanism - and there is no evidence in
+hand that either row reaches `RT_DIVIDE`/`RT_BADJUMP` in the first place.
+
+Corrected standing, and it is a real downgrade:
+
+| ask | verdicts verified | mechanism verified | exposure |
+|---|---|---|---|
+| **E** | ✅ both rows `hang` | ❌ **not confirmed** - 0 rt_fatal traps found | 0 (prior measurement) |
+| **D** | ✅ `hang` / `timeout afault=97` | ✅ corroborated independently: the wait slots are named and the failure is a spin | 78 gold rows |
+
+So **D, not E, is now the only ask whose named mechanism is corroborated by this session's own checks** -
+and D costs 78 gold rows. **E is cheap to try but its premise is unproven**; before buying it, trace one
+row's hang (`build/trace_state.py` / `COWDIFF_TRACE_STATE` on the blamed state, or `--self` to decide whose
+loop spins) and confirm the row actually reaches the sites `patch_guest_faults.py` changes.
+
+Nothing landed, booked or graded into the store; no hashed file touched. **gold 20986 / 3,124,088 B /
+99.469%**, tree clean, judge `bc154ee97832`, nothing launched detached.
