@@ -16655,3 +16655,53 @@ helpers, so any unit built on them models the machine's rounding only when the d
 what already-gold units compile to while their stored verdicts stay "valid" (the record hashes the unit file,
 not the header), so that is a ruling and not something to do underneath the board. Ask R on the sheet now says
 exactly that, with the width story struck out.
+## 221 - the FP-fidelity class is closed as a source of bytes, and two rows I hoped to fix are not in it
+
+**0 bytes moved.** What this turn bought is a *closed* class and two killed hypotheses, which is the thing to
+have before spending grades on 16,678 B of gap.
+
+**1. The two rows I hoped were the rounding class are not.** The parked bucket's only `why=memory` FP rows
+were `102cc6d0` 604 B and `102cea40` 450 B - together 1,054 B, the exact figure the sheet has been carrying
+as ask A. I took the staged candidate into `src/lifted`, graded a **baseline under `--deep`** first
+(`fail: memory`, `clean=21`, `@009949f8 ffc00000/fffffff8`, 10 mismatches), applied the proven eight-macro
+fix, and re-graded: **byte-identical verdict**. Not a rounding row - `ffc00000` vs `fffffff8` is two NaN
+payloads, i.e. the payload/depth family the sheet already carries, with a different mechanism.
+
+Then the reason came from reading the unit instead of patching it again: the rise candidate **already** emits
+the control-word rounding -
+
+```
+d12 = fr(g, cow_faddp(d10, fr(g, (double)rdf32(COW_IMG(0x10343d20u)) * (double)rdf32(eax + esi))));
+```
+
+- so the fix could not possibly have applied. The unit was removed; nothing was booked.
+
+**2. Which gives the taxonomy I should have had before starting: this defect is specific to hand-authored
+units.** `rise` models `fr(g, x)` itself; the four rows the fix closed (`102d7c47`, `102d7ef1`, `102d8019`,
+`102d8161`) are all hand units. So the exposure question is never "is this an FP row", it is "is this a
+**hand** unit with a chained modelled operation".
+
+**3. The scan now answers that over the whole tree, and its own controls caught me twice.**
+`build/fcw_exposure_scan.py` classifies by *chain* (one operation before a store is safe - the store rounds
+to float32 anyway; only an operation feeding another makes the intermediate rounding observable). Two bugs it
+refused to hide:
+
+  * it first reported **OPEN-CANDIDATE 0** having looked only at `src/` - while a 604 B FP candidate sat in
+    gitignored `build/cycle/rise_lifted`. The same false zero as `conveyor.unit_path()`'s dead-zone blind
+    spot, in an instrument whose whole job was to find leftovers. Staging dirs are now scanned too.
+  * after that fix it reported `it saw 0` - my entry regex had become `cow_0x?([0-9a-f]{8})`, which demands a
+    literal leading `0`, so **every** file failed to match and all three lists were empty. The
+    `>=1 CHAINED-OK row` control exited non-zero instead of publishing three reassuring zeros. A scan that
+    sees nothing must fail, not look clean.
+
+Final state, over **22,638 unit files** including staging: **FRAGILE-GOLD 0, OPEN-CANDIDATE 0, CHAINED-OK
+4 / 1,144 B (all hand)**. The fuzzed-control-word cause is exhausted - there is no more gold behind it, and
+nobody should re-mine it.
+
+**4. What the remaining gap is actually made of,** so the next move is a ruling and not a probe: parked 38
+rows / 13,050 B is dominated by `hang` and `timeout` (`101c4d80` 2,689 B, `102480e0` 2,110 B, `10247960`
+1,920 B, `100d8520` 1,256 B) - the harness ends those rows, asks B/G/E; the FP leftovers are the NaN
+payload/depth family (`102cc6d0` 604, `102cea40` 450, `1031de3a` 305, `1031b269` 163); and `102da1d8` 218 B
+is the one row whose `memory` mismatch I cannot trace because the harness prints sites and addresses but not
+both sides' **values**. Board: **20,986 / 3,124,088 B / 99.469%**, judge `bc154ee97832`, tree clean, no
+hashed file touched.
