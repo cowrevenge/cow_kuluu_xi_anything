@@ -18585,3 +18585,79 @@ bad unit - it is refusing the game's own code, on a declaration it computed as 0
 Nothing booked, no hashed file touched (all 15 `JUDGE_FILES` + `layout/x87.h` + `layout/cow_rise.h` verified
 clean vs HEAD), no probe copy survived (`git status` CLEAN after every run), nothing launched detached, board
 re-verified.
+## 244 - The 20-row family is fully classified, and a seed that completes states but moves no coverage
+
+Board unchanged: **gold 20,986 / 3,124,088 B / 99.469%**, gap **16,678 B**. Finished the classification 243
+left 5 rows short, extended the one row where I can act (its seed is not hashed), and got a negative I did not
+expect.
+
+### Every one of the 20 never-judged rows, individually traced
+
+`build/why_afault.py --build lift --states 20`, one harness invocation per row, candidate copied in and removed
+in `finally`:
+
+| condition | rows | bytes |
+|---|---|---|
+| side A genuinely faults (`A fault`) | **15** | **1,164** |
+| **judge 15, both sides agree (`A clean`, `clean=0`)** | **2** - `10128507` 285, `1031b22b` 42 | **327** |
+| freed by ask S (unrestored shim globals) | 3 - `1031b616` 93, `10319fc8` 84, `10320a3b` 13 | 190 |
+
+1,164 + 327 + 190 = **1,681 B**, which is the census total. No row is left to "looks like the family" - each has
+a trace line to its name. Newly traced this turn: `102ef234`, `102dbb3e`, `10317251`, `10321868`, `103218d6`
+(all `A fault`), and `10326e60`, `1032708c`, `1032181c`, `10321895`, `1031ae50`, `10321379`, `10315ce7`.
+
+`1032181c` / `10321895` / `10317251` are worth a second look sometime: they fault *and* diverge -
+`A eax=103209e4 / B eax=00000000` - the same `103209e4` that showed up in ask S's `g_top_filter` row. Not
+chased today.
+
+### The seed works. The coverage counter does not notice.
+
+`cow/seeds/10128507.json` went from 6 states to 10. The four new ones drive the jump table cases I had not
+reached, using the table read out of the image:
+
+    jump table @0x10128624: 0x1012857b, 0x10128571, 0x10128559, 0x10128561, 0x10128569, 0x10128582
+    index table @0x1012863c: 00 01 05×52 02 02 02 03 03 03 02 04 90 90
+      [esi+1]=0xfc -> dl=1 -> 0x10128571      0x31 -> dl=2 -> 0x10128559
+      [esi+1]=0x34 -> dl=3 -> 0x10128561      0x38 -> dl=4 -> 0x10128569   (the boundary the ja at 10128548 does not take)
+
+All ten states now complete on both sides:
+
+    COWDIFF PINSTATE 10128507 6 clean ... eax=00000005
+    COWDIFF PINSTATE 10128507 7 clean ... eax=00000005
+    COWDIFF PINSTATE 10128507 8 clean ... eax=00000005
+    COWDIFF PINSTATE 10128507 9 clean ... eax=00000005     (and 0-5 as before)
+
+**And `unreached` did not move: 25 sites before the four new states, 25 sites after.** So in this mode -
+`--table`, batch path - pinned states run, complete, and contribute **nothing** to the coverage the gold door
+requires (`cov[0] == cov[1]`). `pinned=0` in the TABLE line goes with it.
+
+That kills the argument I was building toward. 243's plan was: reach 98/98 sites with seeds, then show the user
+"the states exist, only the hashed declaration stands in the way". The measurement says I cannot demonstrate
+that from seeds, and I am not going to assert coverage is reachable when the counter I would have to quote
+cannot see the states I wrote. The gold question for `10128507` and `1031b22b` stays **open**, and the frame
+class stays at 2 rows / 327 B with an unproven payoff.
+
+The open sub-question, named precisely: is coverage accumulation for pinned states a real gap, or does it
+require judge 14 (`--pin-entry` blocks the unit declares), which these units do not? `cowdiff.c:3183` promises
+"sites the original reached on the way count as reached. The state stays afault" - for *afault fuzz* states.
+Nothing promises it for pinned ones.
+
+### A picker bug that nearly became a finding
+
+`10321868` and `103218d6` first produced no trace at all, and my probe said `link_error`:
+
+    cow_10321868.obj : error LNK2019: unresolved external symbol
+    cow_bridge_tail_10317251 referenced in function cow_adapter_10321868
+
+My picker chose candidates by size, so it grabbed a 3,040-byte unit that **tail-calls another parked row**
+(`10317251`, itself unbooked) and needs a bridge symbol that no chunk containing only this row can supply. The
+production lane ranks rise candidates first and never picks it. `why_afault.py` now uses the same preference,
+and both rows grade normally (`A fault`). Side finding worth keeping: **some parked candidates are unbookable
+because they bridge into a sibling row that has never been booked** - a dependency between parked rows, which
+the census reports as independent failures.
+
+### State of things
+
+Nothing booked (no row reached gold). Seed extended and committed as states, not as a claim. No hashed file
+touched (all 15 `JUDGE_FILES` + `layout/x87.h` + `layout/cow_rise.h` verified clean vs HEAD), no probe copy
+survived, nothing launched detached, board re-verified at 20,986 / 3,124,088 B / 99.469%.
