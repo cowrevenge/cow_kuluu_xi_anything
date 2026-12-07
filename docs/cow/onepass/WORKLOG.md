@@ -19382,3 +19382,58 @@ and whether the CPUID half moves that row at all has not been shown - it is show
 `102e74df`'s six sites, by the unreached list.
 
 Nothing applied, nothing booked, `proven_c` unchanged, no hashed file touched, nothing launched detached.
+
+## 254 - Ask S gets a candidate, and the sheet's prose gets over-ruled by the map it is supposed to summarise
+
+I wrote the missing candidate for **ask S** rather than only noting that it was missing:
+`build/patch_ask_S_worldreset.py`. The mechanism was already established (worklog 238) - `snap_restore()`
+puts back the allocator, the handle table, the named-object table and the guest TLS, and these three
+`k32.c` statics are the only run-mutable state outside that list:
+
+    k32.c:205  static uint32_t g_next_heap = PROCESS_HEAP + 0x1000u;   /* sh_HeapCreate bumps it */
+    k32.c:266  static uint64_t g_tls_used;                              /* sh_TlsAlloc/sh_TlsFree */
+    k32.c:615  static uint32_t g_top_filter;                            /* sh_SetUnhandledExceptionFilter */
+
+It adds the snapshot pair in `k32.c`, the declarations in `k32.h` (which is **not** hashed, so the
+declarations are free), and hooks them into `k32_cow_save`/`k32_cow_restore` in `k32_io.c` so they go
+back in step with `gwin_cow_restore()` - the caveat my own sheet flagged, because a heap handle is only
+meaningful against the allocator's snapshot. `g_next_heap_snap` is initialised to the same
+`PROCESS_HEAP + 0x1000u` as the real variable, so a restore before any save is inert rather than fatal.
+Unlike the B/C2/G candidates this one is **not** env-gated, and the reason is in the file: a save/restore
+pair is a bug fix, not a behaviour to opt into, and gating it would keep the bug reachable in the
+configuration nobody measures. Dry run verifies all three anchors; the hashed files are untouched.
+
+### Then the map over-ruled me
+
+`build/batch_rehearsal.py` grew ask S, and while wiring its prices in I went back to the authority for
+the numbers instead of the sheet's prose - which found that **last section's "correction" was wrong**.
+I had re-priced F to 560 B / 2 rows and the batch to 12,455 B by trusting section 0. `build/unlock_map.py`
+is the instrument that *refuses to print unless its columns sum to the published gap exactly*, and it says:
+
+    F    504   1     (1000d400 only)
+    I     44   1     (100e5fc0)
+    ...
+    102e74df     56 B  ask X   silver, CPUID extended leaf - declined
+    100e5fc0     44 B  ask I   weak, region-other word + sub-1MB store
+
+So `102e74df`'s 56 B was **already billed to X as declined**, and section 0 was double-counting it into F;
+and section 0's I cell still carried 1,023 B / 8 rows from worklog 176, whose four `noisy` parks have
+since moved to X too. The batch is **12,399 B**, which is what the sheet said before I "fixed" it. The
+number was right, the instrument I trusted in the moment was not, and the guard in
+`build/patch_ask_sheet_254.py` (`REFUSING: a figure the map contradicts still survives`) is what made me
+look instead of shipping it. It fired once on my own explanatory sentence, which quoted the bad figure -
+correct refusal, awkward wording, fixed in `254b` by re-deriving from the numbers rather than typing them.
+
+Rehearsal state now, all candidates verified without touching a hashed file:
+
+| | |
+|---|---|
+| has a candidate | D 3,945 + E 2,334 + C2 1,423 + B 2,411 + G 1,242 = **11,355 B**, plus **S 190 B** |
+| cowdiff.c collisions | none; safe apply order **E -> C2 -> B -> G** |
+| priced, not queued | **1,044 B** - F half (CPUID written, `recomp/x86c.py` EFLAGS ID bit not), C none, I none |
+
+One honesty note about the rehearsal itself: it counts only the hashed targets, so ask S's `k32.h`
+declaration anchor is not rehearsed by it - that anchor is verified by the patch script's own dry run,
+which checks all three.
+
+Nothing applied, nothing booked, `proven_c` unchanged, no hashed file touched, nothing launched detached.
