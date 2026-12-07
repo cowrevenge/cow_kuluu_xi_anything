@@ -17309,3 +17309,99 @@ No hashed file touched (`git diff HEAD` empty across `cowdiff.c`, `judge2.py`, `
 `runtime.c`, `layout/x87.h`, `layout/cow_rise.h`, `recomp/*.py`, `cow/retuse.json`). No ledger written, no record
 changed. Board re-verified with parity against `conveyor.scoreboard()` at 20,986 / 3,124,088 B / 99.469%. `git status`
 empty, no unverified unit in `src/`, 0 orphan processes, nothing launched in the background.
+## 229. "Hashed" has been costing me the whole session's framing - it is fifteen files, not two
+
+**Board: 20,986 gold / 3,124,088 B / 99.469% of 3,140,766 B, judge `bc154ee97832`. Bytes moved this section: 0.**
+**Six pending decisions verified executable; one number the whole sheet was missing is now on it.**
+
+Nothing in the gap is closable by grinding (worklog 227), no decision arrived, so the runtime stayed untouched
+and I went at the thing a grind turn can still do that changes the outcome: **is the queue of asks actually
+executable, and does the sheet say what one costs?**
+
+### The fact that re-frames every ask on the sheet
+
+I have been saying "hashed" all session to mean `tools/cow/cowdiff.c` + `tools/cow/judge2.py`, and the sheet's
+risk columns match that - ask **D** is *"medium - changes a shim's answer to a fuzzed value; needs the full
+gate"*. Read `judge2.JUDGE_FILES` today and it is **fifteen** files:
+
+```
+tools/cow/cowdiff.c, tools/cow/cowdiff_batch.h, tools/cow/judge2.py, runtime/guest.h, runtime/simd.h,
+runtime/portable/gwin.c, cow/retuse.json, runtime/runtime.c, recomp/x86c.py, recomp/recomp.py,
+runtime/portable/kobj.c, runtime/portable/k32_io.c, runtime/portable/k32.c, tools/cow/cowdiff.py,
+tools/cow/judge_import_pops.h
+```
+
+`conveyor.state_of()` returns `"stale"` for any record whose `judge` is not the id on disk, so an edit to **any**
+of those fifteen moves `judge_id` and orphans the store. Measured from the ledgers, not estimated:
+
+```
+cow/lift_proof_all.json    21,442 records, 21,408 gold
+cow/lift_proof.json           367 records,      0 gold
+TOTAL                      21,809 records, 21,408 gold
+```
+
+So ask D is not "medium". It is a judge-id move that takes the board to **0 gold** until a supervised re-grade of
+21,408 rows - the same cost as B, C2, G, E, F, I and J. The candidates always knew: ask D's own docstring says
+*"kobj.c is in judge2.JUDGE_FILES ... ~21,000 stored verdicts"*, and ask E's says *"runtime/guest.h AND
+tools/cow/cowdiff.c are in JUDGE_FILES"*. The sheet is where it was wrong, and I relayed the sheet.
+
+**Which turns the queue inside out.** These are not eight decisions ranked against each other; they are **one**
+judge-id move and one re-grade, and the question is what rides along. The hashed bundle - B 2,411 (door) + C 496
+(door) + C2 1,423 + D 3,945 + E 2,334 + F 504 + G 1,242 + I 44 + J 468 - is **12,867 B, 77% of the 16,678 B gap,
+for one rebuild and one re-grade**. The rest is 2,258 B closed class + 1,054 B cycle-only + 499 B hand
+bookkeeping: `12,867 + 2,258 + 1,054 + 499 = 16,678` exactly. Four of the six candidates are env-gated
+(`COW_C2_MIRROR`, `COW_G_SAFEPOINT`, and the two trace gates), so they can be landed and measured without
+booking anything the user did not opt into.
+
+### Readiness: is a "yes" executable today?
+
+`build/ask_readiness.py` answers it, and by the method safe for each script:
+
+| ask | B | candidate | readiness |
+|---|---|---|---|
+| D | 3,945 | `patch_kobj_unknown_handle.py` | **READY** - anchor verified against `kobj.c` itself |
+| E | 2,334 | `patch_guest_faults.py` | **READY** - both anchors, against `guest.h` **and** `cowdiff.c` |
+| B | 2,411 | `patch_ask_B_trace.py` | **READY** - its own dry run passes |
+| C2 | 1,423 | `patch_ask_C2_mirror.py` | **READY** - its own dry run passes |
+| G | 1,242 | `patch_ask_G_yield.py` | **READY** - its own dry run passes |
+| J | 468 | `patch_guest_fstsw_pe.py` | **READY** - its own dry run passes |
+
+Two rules kept me honest here, and one of them caught me. **Nothing was executed that writes on sight**:
+`patch_kobj_unknown_handle.py` and `patch_guest_faults.py` have no `--dry-run` - they patch a hashed file the
+moment you run them - so their anchors were checked by importing the module (`main()` is guarded, so importing is
+inert) and comparing each `BEFORE` against the exact file the script's own `main()` swaps it into. A pre-flight
+guard refuses to run *any* writer against a hashed target unless the script itself proves it needs `--apply` and
+offers `--undo`. `git status` was empty after the whole exercise.
+
+**And my first version of this probe produced a false NOT READY for ask E.** It compared every anchor against the
+single `target` column, but ask E patches **two** files - `_swap(GUEST_H, H_BEFORE, …)` and `_swap(COWDIFF_C,
+C_BEFORE, …)` - so I was looking for a `cowdiff.c` anchor inside `guest.h`. A false NOT READY is worse than no
+check: it is the answer that stops a good decision. The fix reads the script's own constants rather than my guess
+at its shape.
+
+Ask E also came with the smoking gun I could not get from a disassembly pass, already in its docstring:
+
+```
+[recomp] FATAL at 102479b1: divide error (#DE)   eax=00060000 ecx=00000000   (the divisor, fuzzed to 0)
+[recomp] FATAL at 2f4c9235: indirect call/jump to an address with no translation
+```
+
+Those are `10247960` (1,920 B) and `102a2740` (414 B) - the two rows I attributed to ask E last section by
+citation. They are not hangs at all: one state the harness would have shrugged off as an `afault` killed the whole
+row, because `RT_DIVIDE`/`RT_BADJUMP` call `rt_fatal` while `cowdiff.c:3030` already accepts those very codes per
+state. That is an asymmetry inside the judge's own files, and it is worth 2,334 B for a routing change.
+
+Sheet corrected by `build/patch_ask_sheet_229.py`: a "What a YES costs" note at the head of section 1 with the
+fifteen files, the 21,408 number, the 77%-for-one-move framing and the readiness table; ask D's risk column now
+says what it costs instead of "medium". Two of my own patch guards were wrong before they were right - one banned
+pipes outright, which bans every table, and one refused a legitimate row-count increase from adding a table. Both
+now check the thing that actually breaks markdown (a prose line carrying a pipe; a row count that moved by
+anything other than the intended delta). `build/check_sheet.py`: 4 blocks, all rows consistent.
+
+Instruments added: `build/check_pending_asks.py`, `build/price_the_yes.py`, `build/ask_readiness.py`,
+`build/patch_ask_sheet_229.py`.
+
+No hashed file was touched (`git diff HEAD` empty across all fifteen `JUDGE_FILES` and the rest of the usual
+list). No ledger written, no record changed, no candidate applied - the four safe dry runs write nothing and the
+two writers were never executed. Board re-verified with parity against `conveyor.scoreboard()`. `git status`
+empty, no unverified unit in `src/`, 0 orphan processes, nothing launched in the background.
