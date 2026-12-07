@@ -22251,3 +22251,77 @@ Standing: nothing graded, built into the tree, or launched; `rise.py` unmodified
 0-dirty; probe units stay in `build/`. Gold 20986 / 3,124,088 B / 99.469%, bytes moved 0. The user gates are
 unchanged: **"land"** ask S (190 B demonstrated x3 - and this section removes 306 B of phantom rise work from
 its shadow), **ask H** (202 B), the cycle/aim for the 13,050 B no-unit bucket, and the remaining hashed asks.
+## 314 - The whole 16,678 B attributed in one reconciling table, and the 714 B nobody has claimed is not what it was filed as
+
+No bytes moved, so this section's job was to make the remaining gap **auditable** rather than to grind it.
+`build/census_314.py` walks the same universe `conveyor.scoreboard` uses (mirroring its bucket logic at
+conveyor.py:1961-1979 so the totals must agree), and attributes every not-gold row to the ask that names it in
+`docs/cow/onepass/ASK_SHEET.md` by nearest preceding `Ask X` marker - heading-only matching would have silently
+called the table-only asks unclaimed and sent me grinding owned rows.
+
+It reconciles: **gold 3,124,088 B, 52 not-gold rows, 16,678 B**, buckets exactly as `proven_c` reports.
+
+    attributed to a hashed ask : 41 rows / 15,964 B   (USER decision)
+    UNCLAIMED by any ask       : 11 rows /   714 B   (my lane, in principle)
+
+### The finding: "parked (no unit)" was lying about these eleven
+
+All eleven unclaimed rows carry the same park reason - `no clean state: the original completes on no generated
+input (afault=2000)` - and none of them has a unit. The natural reading, which every prior session accepted, is
+the measured-dead class: the lifter never offered them and the original cannot be made to complete.
+
+The first half is false. `python tools/cow/rise/rise.py --entries <the 11> --out build/rise_N` returns
+**`lifted 11 of 11`**. These are not lifter refusals; they are functions that were simply never re-lifted after
+they were parked, and their "no unit" status is a bookkeeping artefact of the park, not a verdict on rise. That
+distinction is worth having in writing: the 13,050 B `parked (no unit)` bucket is not one class.
+
+The second half is true, and it is what the 714 B actually costs. Graded one row per `lift_proof` call (never as
+one chunk - one bad link books the whole chunk `nocompile`), the five biggest come back
+
+    102bc97e fail blocks=0/0 clean=0 afault=2000      102bcb20 fail blocks=0/0 clean=0 afault=2000
+    10326e60 fail blocks=0/0 clean=0 afault=2000      1032708c fail blocks=0/0 clean=0 afault=2000
+    1032181c fail blocks=0/0 clean=0 afault=2000
+
+and the park reason is honest: side A, the original, faults on every single generated state, so nothing is ever
+compared and the row cannot be graded by any amount of fuzz.
+
+### Why the two state recipes that close other rows do not close these
+
+*entry-only block starts* (`build/entryonly_run.py 102bc97e --src build/stage_N`): 16 start-able blocks, 16
+states, all 16 confirmed to reach the harness command line, result `clean=0 afault=2021 clean_of_pinned=0`. The
+recipe passes `args ["0","0","0","0"]`, and `build/dis_at.py 102bc97e` shows why that can only fault:
+
+    102bc985  8b5d08   mov ebx, dword ptr [ebp + 8]     ; arg0 -> an OBJECT
+    102bc989  8b750c   mov esi, dword ptr [ebp + 0xc]   ; arg1 -> a STRING
+    102bc98c  8b4b6c   mov ecx, dword ptr [ebx + 0x6c]  ; dereferenced -> faults at 0x6c when ebx = 0
+    102bc98f  f7c100000c00 test ecx, 0xc0000            ; its bits choose the path
+    102bc997  803e23   cmp byte ptr [esi], 0x23         ; and esi must be readable memory
+
+`COW_CONTRACT ret=void stack_args=2` - the function needs one pointer to an object **and** one pointer to a
+string, plus a flags word at `+0x6c` whose bits decide the path. Zero args guarantee the fault.
+
+*forest's self-similar object* (`build/forest.py 102bc97e`, 17 states, one object whose dereferenced fields
+point at itself): `clean=0 afault=2017` - the single generic object cannot be the object, the string and the
+flags word at once, which is the same limit that made the per-block states beat the template on 102f4c8d and
+1000dad0. The seed was untracked and forest-authored, so it was removed; `git status` is clean and nothing
+unproven is in `cow/seeds` or `src/lifted`.
+
+So the 714 B is real, in my lane, and priced: it needs **bespoke per-row state authoring** (read each function's
+contract, name its pointer arguments and its branch-controlling words, one function at a time) at an average of
+65 B per row. That is a campaign, not a sweep, and this session's own measurement of the generic versions of it
+is 0%.
+
+### Tool corrections recorded so the census is not re-derived wrong
+
+`conveyor.scoreboard(write=False)` returns `(text, summary)` - not a dict; the buckets are in
+`summary["rows"]` as `[n, bytes]`. `load_functions()` yields `{"entry","size","hand","done"}` - **`size`**, never
+`bytes`. The park list is `cow/conveyor/parked.tsv` (1,756 rows, tab-separated `entry / reason / when /
+judge-prompt`) and `load_parked()`'s values are dicts, so `[:22]` on one raises `KeyError: slice(None, 22, None)`.
+`conveyor.py`'s own meaning table is worth quoting at anyone tempted to re-litigate 313: **`noisy` = "the harness
+disagrees with itself here"**.
+
+Standing: nothing graded, installed or launched; all fifteen hashed files 0-dirty; `rise.py` unmodified; probe
+units stay in `build/` (gitignored, the only copy). Gold 20986 / 3,124,088 B / 99.469%, bytes moved 0. The gates
+are unchanged and are the only routes to the remaining 16,678 B: **land ask S** (190 B demonstrated x3), **ask H**
+(202 B measured x3), start the cycle/aim (releases 1,756 parks incl. the no-unit bucket), and the rest of the
+hashed asks. 714 B of it is genuinely mine, and it is now listed row by row instead of hidden inside a bucket.
