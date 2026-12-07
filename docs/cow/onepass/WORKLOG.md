@@ -21253,14 +21253,14 @@ exposure, mechanism proven three ways - is the one the user should say yes to fi
 
 Nothing was graded, built or launched. No hashed file touched: `git diff --stat HEAD` over the fifteen
 `JUDGE_FILES` plus `layout/x87.h`, `layout/cow_rise.h` and `tools/cow/rise/rise.py` is empty.
-"""Worklog 299 - what three instruments said when I stopped trusting them, and the one ask that survived.
+## 299 - What three instruments said when I stopped trusting them, and the one ask that survived.
 
 This is the record of the pass over the instruments themselves, prompted by section 298: three of my own
 tools had three different defects, each of which could have moved a number onto the sheet or off it. None of
 the three defects was in a judgement call; all three were mechanical, and all three pointed the same way -
 toward an optimistic number.
 
-## The three defects
+### The three defects
 
 **1. `build/s_blast.py` derived gold from the wrong predicate.** First version:
 
@@ -21287,7 +21287,7 @@ inclusive** - section 298, 198 B of phantom orphans and a class that never exist
 distinction the old code could not express: `ends INSIDE another entry` versus `ends exactly where another
 entry begins`. The second is what 3,155 of those 3,155 rows actually were - ordinary adjacency.
 
-## What survived, and what that means for the pending decision
+### What survived, and what that means for the pending decision
 
 Ask S is the only ask on the sheet whose mechanism has been proven rather than attributed, and it survived
 all three instrument failures intact:
@@ -21315,7 +21315,7 @@ sequitur, because a leaked counter changes values, not faults, and `fault 0/0` w
 disagreement is precisely what this bug looks like. A correct-looking measurement read the wrong way cost
 the session's best candidate a night.
 
-## Two numbers worth keeping
+### Two numbers worth keeping
 
 `blocks=0/0` on any non-gold row is a placeholder, not a coverage statement: `parse_line` gives every FAIL
 `cov=None` (`judge2.py:1202`) and `make_record` renders that as `0/0` (`:1308-1311`), while the FAIL printfs
@@ -21326,7 +21326,7 @@ And the ledger/panel reconciliation, for whoever tries it: 21,442 records, 21,40
 scores 20,986 gold. The 422 are real gold records outside the scored universe, so a `pass`-count cross-check
 is 2% wrong by construction, not stale.
 
-## Standing
+### Standing
 
 Nothing was graded, built or launched this session. `git status --porcelain` empty; the fifteen `JUDGE_FILES`
 plus `layout/x87.h`, `layout/cow_rise.h` and `tools/cow/rise/rise.py` all 0-dirty; `build/proven_c.py`
