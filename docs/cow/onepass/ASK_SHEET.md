@@ -313,6 +313,19 @@ one guest-visible observable: the value its shim returns. Restoring them cannot 
 whether the two sides see the same world. There is no interaction left to watch for in the diff - which is
 why this ask, at 190 B booked against 17 B of gold exposure, is the cheapest yes on the sheet.
 
+**And a hashed landing buys more than its own rows (worklog 301).** Landing ask S edits a hashed file, so
+`judge_id` moves - and `conveyor.park_holds` (`:497-504`) releases a park the moment the judge part of its key
+differs. That includes the reasons `PROMPT_INDEPENDENT` (`:488`) keeps locked against every prompt bump:
+`no clean state` and `noisy`. So one judge change releases **all 1,756 parked rows**, among them the
+`parked (no unit)` bucket of **38 functions / 13,050 B - 78% of the remaining 16,678 B gap** - which no prompt
+version will ever retry on its own. Two consequences to weigh, both of them the user's call:
+
+- the ask S decision is really **"190 B of proven booking + the release of the largest bucket"** against
+  2 gold rows / 234 B of exposure and one re-grade; and
+- releasing the parks only matters if someone then **starts the cycle** (ask A and the model lane), which the
+  conveyor does not do by itself and this session has not done at all. An unlocked park list with no cycle
+  running books nothing.
+
 ### Ask T - declare the fragment rows' parent words (`frame_bias`): **31 B bookable**, not 567 B - 3 of the 4 rows also need a unit
 
 This is the one the last ten sections dug up, and it is a different kind of ask from the others: the game's code
