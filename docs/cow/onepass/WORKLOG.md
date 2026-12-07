@@ -16610,3 +16610,48 @@ those words, because "it is an x87 precision wall" had been the accepted story f
 
 Board: **20,984 / 3,123,502 B / 99.450%**. Net for the session so far: 4 rows retracted as false, 3 of them
 proven back with real fixes, 1 still open.
+## 219 - the control-word fix reaches past the retracted rows: two never-bookable units booked, +586 B
+
+Section 218 recovered two of the four rows I had retracted. This applies the same cause to the two units in
+that family that had **never** been bookable at all, and both close on their first try under every state:
+
+| row | bytes | before this session | now |
+| --- | ---: | --- | --- |
+| `102d8019` view matrix from eye/at/up | 328 | never gold (dead zone + `fail: memory`) | **gold 131/131 clean=577 states=2000** |
+| `102d7c47` rotation matrix from axis/angle | 258 | never gold (`fail: memory`, and `layout/x87.h`'s NaN rules were *measured on it*) | **gold 107/107 clean=800 states=2000** |
+
+Board **20,986 / 3,124,088 B / 99.469%**. Net across sections 214-219: **749 B of the 967 B I retracted as
+false gold is back** (`102da2b2` 191 and `102d8161` 328 from the control word, `102d7ef1` 230 from the
+operand-order fix in 214), the remaining `102da1d8` 218 B stays out, and **586 B that had never been on the
+board at all** is now on it (`102d8019` 328, `102d7c47` 258). **1,105 B of that is one read of
+`cowdiff.c:2911`** that nobody had made, and 230 B of it is one read of the state trace.
+
+**The instrument is now reusable: `build/fcw_family.py <entry...>`.** For one unit it does, in this order,
+each step gated: `git mv` a dead-zone unit into `src/lifted` so `conveyor.unit_path()` can see it; insert the
+file-scope copy of `g->fcw` written as the adapter's first statement; shadow `layout/x87.h`'s eight per-form
+helpers with the machine's own `fr_cw` (a macro is not re-expanded inside its own replacement list, so the
+inner call is the real inline and no call site is rewritten); refuse to grade if `cow_adapter_dupes` sees a
+second definition of the entry; run **`--deep` FIRST**; and only then book at the judge's own depth into the
+committed ledger and update the ledger's `file` column. Nothing is credited for having a file.
+
+Two bugs it taught me, both mine, both worth not repeating. The dead-zone test was
+`path.split('/')[0] != 'src/lifted'`, which is always true - the first component is `src`, so the script tried
+to `git mv` an already-moved unit into itself and died; it now compares the whole path. And my earlier probes
+restored files through text mode, which flips CRLF to LF: harmless to `judge2.file_sha` (it normalises) but it
+dirties the working tree and makes a probe look like an edit, so every writer here goes through bytes and
+restores the file's own endings.
+
+**`102da1d8` (218 B) is the residue, and it stayed retracted.** Same family, same eight shadow macros, still
+`fail: memory` at state 569 - `7fd3c415` vs `ffd3c415`, the field that adds the dot, differing only in the
+sign bit. The unit was reverted, not left carrying a model that did not close it. Two things make it worth
+naming instead of grinding: at *booking* depth that row reports gold, so "prove and book it" would have
+re-imported the exact artifact removed in 212; and the reason I cannot finish it is missing instrumentation,
+not effort - `COWDIFF_TRACE_STATE` prints site strings and `btrace` addresses but never both sides' VALUES,
+so a `memory` mismatch cannot be traced to the operation that made it. That is `cowdiff.c`, i.e. hashed.
+
+**One honest caveat about the fix's scope.** `layout/x87.h` still does not apply `fr_cw` in its shared
+helpers, so any unit built on them models the machine's rounding only when the draw happens not to bite -
+`102d7ef1` is gold and passes all 2000 states without it. Changing the shared header would silently change
+what already-gold units compile to while their stored verdicts stay "valid" (the record hashes the unit file,
+not the header), so that is a ruling and not something to do underneath the board. Ask R on the sheet now says
+exactly that, with the width story struck out.
