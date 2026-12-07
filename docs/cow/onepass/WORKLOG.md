@@ -20755,3 +20755,46 @@ Two notes so this is not misread later:
 Sequence unchanged: --apply, relift the three controls plus 10320a3b / 10319fc8 / 1031b616 per-entry, grade,
 expect 190 B. Twenty-nine corrections, ten rows graded, zero gold booked. gold 20986 / 3,124,088 B / 99.469%,
 judge bc154ee97832, tree clean, no hashed file touched, nothing launched detached.
+
+## 289 - Testing the gate broke my own tool and invalidated my own gate: three defects, tree verified clean
+
+I had said applying was beyond zero context. I tested that claim instead of trusting it - fifth time the
+framing has been wrong - and the test paid for itself immediately by finding three defects, two in the tool
+and one in the gate I specified in 288.
+
+**Defect 1 - the candidate's --undo refused to run.** It validated the *apply*-direction anchor even when
+undoing; after --apply the BEFORE text is legitimately gone, so --undo said 'anchor found 0 times' and left
+rise.py modified in the working tree. Fixed: the anchor check now follows the direction of travel.
+
+**Defect 2 - the candidate's --undo never wrote.** Worse, because it is silent about it: the write was gated
+on the --apply flag alone, so --undo printed the dry-run message and returned without restoring anything.
+Reproduced - rise.py stayed modified after an --undo - and recovered with git checkout --
+tools/cow/rise/rise.py. Fixed: only a bare invocation is a dry run; --undo writes. Verified end to end:
+apply -> modified True -> undo -> modified empty -> 18 tracked files (fifteen JUDGE_FILES + x87.h, cow_rise.h,
+rise.py) **0-dirty**, git status empty. A tool that can enter a state it cannot leave is not safe to hand
+over, which is exactly what this was. (Cosmetic remnant: --undo still prints the 'APPLIED and compiles'
+line; verified harmless by the tree-state check, but fix the wording before relying on it.)
+
+**Defect 3 - and the important one: 288's gate cannot pass as designed.** I assumed the control was 'relift
+an installed gold row and compare to src/lifted byte-identical'. The no-op control - relifting 101ab7d0 with
+rise.py **unmodified** - differs from the committed unit by **127 lines**, including lines where the committed
+unit has COW_RET and the fresh relift does not. So a bare 
+ise.py --entries does not reproduce committed
+units at all (they come through the station's post-processing, not the raw emitter), and **any** comparison
+against src/lifted fails whether or not my change is correct.
+
+Corrected gate, which is the only comparison that means anything here:
+
+    A. relift the control entries with rise.py UNMODIFIED   -> build/rise_noop/     (baseline)
+    B. --apply, relift the SAME entries                      -> build/rise_patched/
+    C. diff A vs B. Only deltas in this pair are evidence about the change.
+       Anything that also differs in A-vs-committed is station noise, not regression.
+    D. then grade A and B rows with build/probe_judge.py --src <tree> and compare tiers/blocks/clean.
+
+288's numbers stay useful, but as a grade baseline (probe_judge against src/lifted), not as a byte-identity
+baseline. That distinction is the difference between a gate that can be passed and one that can only ever be
+failed - or worse, 'passed' by someone who mistook noise for a match.
+
+State: gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832, **rise.py restored and 0-dirty, git clean**,
+HEAD 49970257b, no hashed file touched, nothing launched detached. Thirty-two corrections now - the last
+three found only because I ran the thing instead of describing it.
