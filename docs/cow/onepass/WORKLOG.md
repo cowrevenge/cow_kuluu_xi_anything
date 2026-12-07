@@ -23493,3 +23493,59 @@ What is actually left, stated without decoration: `100575a0` needs its faults di
 against the trace, which is model work with a grade per iteration; the five-row x87 lever is a `rise.py` change
 that moves the lifter stamp and re-lifts every non-gold function; and the rest is the hashed asks S/T/U/V/W or
 the cycle. Nothing edited, gold unchanged at 20987, tree clean.
+## 336 - 100575a0's blocker named by the harness at last: a 132-case switch nobody dispatches into - and the selector fix made it *worse*, which taught me pinned states are not free
+
+Went after the largest row in the repo (1,423 B) by asking the harness instead of theorising, and got two real
+answers and one refutation.
+
+**First, an instrument I had wrongly written off.** `cow_pin_repair.py 100575a0` reported `states reported=0`,
+which is the zero-from-a-path-that-never-ran shape - there was simply no exe linked for the row. Build one
+(`lift_proof --entries 100575a0 --out build/scratch_336.json`, 40 s, reproducing `weak` exactly), and
+`cow_row_values.py` gives the per-run detail. It also corrects a rule I have been carrying since worklog 318:
+**`COWDIFF_TRACE_STATE` does work in table mode and does not poison the comparison.** The "the trace path is
+blind" belief came from the *single-entry* path, and the tool's own docstring says the earlier "trace makes a
+failing row print PASS" was a stale exe. Two of my long-held instrument rules were wrong in the same direction -
+too pessimistic - and it cost this session diagnosis time.
+
+**What the harness said** (`build/raw_100575a0.txt`):
+
+    COWDIFF PASS 100575a0 states=203 blocks=280/429 clean=34 afault=168 asym=1 samecrash=105
+    [recomp] FATAL at 1005768b: jump to an address with no translation      (and a `switch` variant)
+
+`0x1005768b` is a jump table, and the unit models it faithfully:
+
+    10057666  mov  eax, [esi + 0x88]
+    1005766c  mov  ecx, [eax]
+    1005766e  and  ecx, 0xff
+    10057674  add  ecx, -2
+    10057677  cmp  ecx, 0x83
+    1005767d  ja   0x10057abd                      ; default
+    10057685  mov  dl, byte ptr [ecx + 0x10057b4c]
+    1005768b  jmp  dword ptr [edx*4 + 0x10057b30]
+
+The selector is `[ [self+0x88] ] & 0xff`, cases 2..0x85 - **132 of them**. All 117 seeded states pin `esi` to
+the self-similar object and `[0x2088]` to that same object, so the selector word is a heap pointer whose low
+byte is `0x00`, `0 - 2 > 0x83` holds, and **every state takes the default arm**. The 149 unreached blocks are the
+case bodies nobody has ever entered. Not x87, which 335 already dethroned - a dispatch table.
+
+**Then the obvious fix failed.** `build/mk_575a0_selector.py` added one state per selector, each asserting
+`[self+0x88] -> heap+0x3000` and `[heap+0x3000] = case`, base pins first so the overrides win in `pin_apply`
+list order:
+
+    BEFORE  blocks=280/429 clean=33 afault=165 asym=1 states=199 tier=weak
+    AFTER   blocks=225/429 clean=12 afault=123 asym=0 states=136 tier=weak
+
+Not closer. **Worse.** And the reason is the useful part: I *added* 132 states and the number the harness
+actually ran went **down**, 199 to 136. Pinned states are not free - they displace generated ones under the
+run's budget, and a state that dispatches into a case body without that case's own world faults immediately,
+consuming a slot and crediting nothing. Coverage fell because good fuzzed states were pushed out by bad pinned
+ones. That is why `cow_try_seed.py` and `cow_pin_repair.py` both revert anything that does not raise a row's
+own blocks, and it is worth writing down before anyone else treats a seed as a free place to add hopes.
+
+So `100575a0` needs 132 **per-case worlds**, each laying down the fields its own case dereferences - bespoke
+bulk state authoring, the class that has returned 0 B every time it has been attempted here. The mechanism is
+now named and the route is known; the price is real work per case, not a pin.
+
+The standing rules held: the improvement gate refused the change, the tracked seed was restored **binary** and
+`git status` is empty, the store was never written (`build/scratch_336*.json` only), and gold is unchanged at
+20,987 / 99.476%.
