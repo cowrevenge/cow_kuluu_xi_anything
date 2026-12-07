@@ -21253,3 +21253,82 @@ exposure, mechanism proven three ways - is the one the user should say yes to fi
 
 Nothing was graded, built or launched. No hashed file touched: `git diff --stat HEAD` over the fifteen
 `JUDGE_FILES` plus `layout/x87.h`, `layout/cow_rise.h` and `tools/cow/rise/rise.py` is empty.
+"""Worklog 299 - what three instruments said when I stopped trusting them, and the one ask that survived.
+
+This is the record of the pass over the instruments themselves, prompted by section 298: three of my own
+tools had three different defects, each of which could have moved a number onto the sheet or off it. None of
+the three defects was in a judgement call; all three were mechanical, and all three pointed the same way -
+toward an optimistic number.
+
+## The three defects
+
+**1. `build/s_blast.py` derived gold from the wrong predicate.** First version:
+
+    gold = {e for e, r in recs.items() if isinstance(r, dict) and r.get("pass")}   # -> 21,408
+
+The trusted figure is 20,986. The 422 difference is not staleness: those records are valid, they carry
+`tier=gold`, and the entries are simply outside `load_functions()` (thunks and oversized rows the judge
+never scores). A blast radius measured against that set counts rows nobody scores as collateral, so it
+UNDER-states the risk to the scored population. Fixed by deriving gold two independent ways -
+`conveyor.state_of(...) == "gold"` (the panel's predicate) and `judge2.is_valid(record, file_sha(unit), jid)`
+plus `tier == "gold"` restricted to the universe - and REFUSING unless the two agree:
+
+    gold by panel predicate: 20986   gold by independent validation: 20986   disagreement: 0
+
+**2. The same probe scanned only a row's own body, so it missed inherited exposure.** Ask S changes what
+three shims return. A gold row that never mentions `TlsAlloc` but *calls* the row that calls it sees the
+different return value all the same, and my first exposure number (1 gold row / 17 B) silently treated that
+as zero. Adding a caller walk found `10316696` (217 B, gold) calling both counter rows. Honest figure:
+**2 gold rows / 234 B = 0.0075%**, thirteen times what I published an hour earlier. I corrected the sheet the
+same session rather than leaving the flattering number in place.
+
+**3. `tools/cow/cow_row_ranges.py` tested range ownership against an exclusive bound as if it were
+inclusive** - section 298, 198 B of phantom orphans and a class that never existed. Its fix came with a
+distinction the old code could not express: `ends INSIDE another entry` versus `ends exactly where another
+entry begins`. The second is what 3,155 of those 3,155 rows actually were - ordinary adjacency.
+
+## What survived, and what that means for the pending decision
+
+Ask S is the only ask on the sheet whose mechanism has been proven rather than attributed, and it survived
+all three instrument failures intact:
+
+- **named imports**, from the image: `0x103290cc -> TlsAlloc`, `0x103290bc -> HeapCreate`,
+  `0x103292cc -> SetUnhandledExceptionFilter` - none indexed by the PE import directory, which is why an
+  earlier pass priced them as unexplained.
+- **one reader each.** `git grep 'g_next_heap\|g_tls_used\|g_top_filter' -- runtime/` returns nine lines:
+  three definitions, and the rest inside the handlers that own them. So each global has exactly one
+  guest-visible observable, the value its shim returns - which is also why the risk the sheet used to warn
+  about (`g_next_heap` needing to agree with the gwin page tracker) cannot happen: `k32.c:201`, *handles are
+  small unmapped addresses*, `sh_HeapAlloc` never looks at the handle, and `gwin_cow_save/restore` never
+  mention the global.
+- **the harness's own contract**, `cowdiff.c:3743`: `snap_restore()` runs between the sides under "the same
+  starting world, not the next one". These three are the only thing that breaks it, so `noisy` is this bug's
+  name - and the park list, which filed all three as *the harness disagrees with itself*, was right.
+- **arithmetic in the stored verdicts**, unedited: `00000001/00000002` is one `TlsAlloc`; `000a2000/000a3000`
+  is the `+= 0x1000u` of `k32.c:208`; `reg=eax 103209e4/00000000` returns the filter that the adjacent gold
+  row `10320a2a` installs two bytes earlier.
+- **measured price**: 190 B booked, 2 gold rows / 234 B exposed.
+
+I also have to record that I nearly killed this ask myself. After section 292 I downgraded it because all
+three rows report `afault=0` and "nothing faults, so unrestored state cannot be the blocker" - a non
+sequitur, because a leaked counter changes values, not faults, and `fault 0/0` with a `store=value`
+disagreement is precisely what this bug looks like. A correct-looking measurement read the wrong way cost
+the session's best candidate a night.
+
+## Two numbers worth keeping
+
+`blocks=0/0` on any non-gold row is a placeholder, not a coverage statement: `parse_line` gives every FAIL
+`cov=None` (`judge2.py:1202`) and `make_record` renders that as `0/0` (`:1308-1311`), while the FAIL printfs
+never print blocks at all even though `reached` and `cov_count` are in scope. Ask C's candidate should add
+`blocks=%u/%u` to the FAIL line for that reason as much as for crash/states/aframe.
+
+And the ledger/panel reconciliation, for whoever tries it: 21,442 records, 21,408 say `pass`, the panel
+scores 20,986 gold. The 422 are real gold records outside the scored universe, so a `pass`-count cross-check
+is 2% wrong by construction, not stale.
+
+## Standing
+
+Nothing was graded, built or launched this session. `git status --porcelain` empty; the fifteen `JUDGE_FILES`
+plus `layout/x87.h`, `layout/cow_rise.h` and `tools/cow/rise/rise.py` all 0-dirty; `build/proven_c.py`
+reports gold 20986 / 3,124,088 B / 99.469%, bytes moved 0. The decision on ask S - and on the rest of the
+hashed batch - remains the user's, and only the user may start the re-grade it forces.
