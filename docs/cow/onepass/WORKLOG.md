@@ -20409,3 +20409,39 @@ Corrected standing:
 
 Nothing landed, booked or graded into the store; no hashed file touched. gold 20986 / 3,124,088 B / 99.469%,
 judge bc154ee97832, tree clean, nothing launched detached.
+
+## 280 - Sharpening 279: it is an ORDERING bug, not a spurious COW_RET - the terminus is hoisted above the code it follows
+
+279 specified the fix as 'do not emit COW_RET when the block falls through into its own body'. Disassembling
+the three rows' own byte ranges shows that is the wrong instruction to change. For 10320a3b:
+
+    10320a3b  push dword ptr [0x109b28c8]
+    10320a41  call dword ptr [0x103292cc]      <== SetUnhandledExceptionFilter
+    10320a47  ret                              <== the block's terminus
+    10320a48  push ecx                         (next function)
+
+The call is at 0x10320a41 and the ret that ends the block is at 0x10320a47 - **the call precedes the ret
+inside the same block**. The unit 274 read is:
+
+    COW_AT(10320a3b); ... COW_RET(0x10320a47u);          /* terminus */
+    t1 = cow_stdcall(g, ...0x103292cc...);               /* the call - emitted AFTER the return */
+
+So COW_RET is not spurious - this function really does return at 0x10320a47. The bug is that rise emitted the
+terminus **before** the block's own preceding instructions, making them unreachable. 10319fc8 shows the same
+shape (COW_RET(0x10319fce) emitted ahead of code from 0x10319fc9), and 1031b616 likewise.
+
+Corrected fix spec, replacing 279's:
+
+  * **the block-terminus COW_RET must be emitted after every instruction whose address is lower than the
+    terminus address in that block.** Ordering by address, not by 'terminus exists'.
+  * do NOT suppress the terminus: these functions genuinely end in ret, and suppressing it would corrupt
+    units that are correct today.
+  * gate unchanged: several INSTALLED GOLD rows must re-judge byte-identical, because emission order is on
+    every unit's path. Then relift the three entries per-entry and re-grade; expected direct payout 190 B.
+
+Why this matters beyond wording: 279's spec would have had someone suppress a legitimate return, which
+cannot fix these rows (the return is real) and risks changing units where fall-through handling is currently
+correct. The disassembly was cheap; the wrong spec was not.
+
+Nothing landed, booked or graded into the store; no hashed file touched. gold 20986 / 3,124,088 B / 99.469%,
+judge bc154ee97832, tree clean, nothing launched detached.
