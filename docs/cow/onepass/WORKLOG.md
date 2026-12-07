@@ -20133,8 +20133,11 @@ demonstrated by them either.
 this sheet has a mechanism proven to be the blocker for the bytes it is priced on.** E: rows spin, not trap.
 S: nothing faults. C2: asym and 149 blocks. B: a door. D: plausible, detail masked. F: afault=570. J: held.
 What that means is not 'land something' - it is that the pricing needs re-deriving per row with a mechanism
-test that can actually distinguish causes, and the row-level instruments for that (probe_judge,
-cow_fatal_sites, cow_bead... the trace path) exist now where they did not before.
+test that can actually distinguish causes, and the row-level instruments for that exist now where they did not
+before: `build/probe_judge.py` (scratch-grade one row), `tools/cow/cow_fatal_sites.py` (does the row
+carry emitted traps at all), `build/x_triage.py` and `build/batch_unit_check.py` (does the row have a
+unit), and `build/trace_state.py` (whose loop spins). (An earlier draft of this section named a tool
+`cow_bead...` that does not exist - it was a slip while writing, recorded here so nobody hunts for it.)
 
 Nothing landed, booked or graded into the store; no hashed file touched. gold 20986 / 3,124,088 B / 99.469%,
 judge bc154ee97832, tree clean, nothing launched detached.

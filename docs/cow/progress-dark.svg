@@ -35,9 +35,9 @@
 <text x="296.7" y="318" text-anchor="middle">Dec 4</text>
 <line x1="378.2" y1="138" x2="378.2" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
 <text x="459.8" y="318" text-anchor="middle">Dec 5</text>
-<line x1="541.4" y1="138" x2="541.4" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="541.3" y1="138" x2="541.3" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
 <text x="622.9" y="318" text-anchor="middle">Dec 6</text>
-<line x1="704.5" y1="138" x2="704.5" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="704.4" y1="138" x2="704.4" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
 <text x="786.0" y="318" text-anchor="middle">Dec 7</text>
 <line x1="52.0" y1="300.0" x2="810.0" y2="293.2" stroke="#f85149" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="816.0" y="297.2" style="fill:#f85149">goal</text>
