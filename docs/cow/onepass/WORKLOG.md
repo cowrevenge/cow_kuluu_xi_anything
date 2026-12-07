@@ -23746,3 +23746,52 @@ Also corrected the sheet's own headline, which was two sessions stale: **20,987 
 `build/check_sheet.py` passes (11 table blocks, all rows consistent). Nothing in the table was deleted - the
 stale cells stay, now contradicted in the open with a pointer to the worklog that killed them, because silently
 rewriting history in an audit document is worse than leaving a wrong cell that is clearly marked wrong.
+## 342 - the decision table's real headline: only 1,927 B of the 16,460 B gap sits on a row that has a unit, and I mis-sold Ask S doing it
+
+The sheet invites you to weigh six decisions as if they were comparable. I ran the tools it itself names for
+that check (`build/unlock_map.py`, `build/batch_unit_check.py`), and they are not comparable - most of them
+cannot pay at all without the model lane first.
+
+`unlock_map.py` recomputes the asks from the tree and **parity is honest: the gap asks sum to 16,460 B exactly**,
+matching `conveyor.load_functions()`. Then `batch_unit_check.py` asks the question the byte figures hide - a row
+is gold only if there is a side B to compare, so does the row have a unit?
+
+    priced on rows that have a unit     :  1,927 B
+    priced on at least one unitless row : 10,122 B   <- needs the MODEL LANE as well as the judge change
+
+Per ask, with the tool's own words:
+
+    ask D  3,945 B -> only    0 B of its named rows has a unit   (101c4d80, 100d8520)
+    ask B  2,411 B -> only    0 B of its named rows has a unit   (102480e0, 10307b3c)
+    ask E  2,334 B -> only    0 B of its named rows has a unit   (10247960, 102a2740)
+    ask G  1,242 B -> only  854 B of its named rows has a unit
+    ask S    190 B -> only    0 B of its named rows has a unit
+
+**So 8,690 B - the three biggest "hashed" buckets in the repo, 53% of the gap - is priced on rows with no side B
+at all.** No edit to `kobj.c`, `cowdiff.c` or `guest.h` books a single one of those bytes, because there is
+nothing for the judge to compare. That reframes the menu: the cycle is not one option among six, it is a
+**precondition** for the majority of the remaining distance, and D/E/B are diagnostics-questions ("what is the
+harness doing on these rows") rather than payouts.
+
+**And it means I mis-sold Ask S to you last turn.** I wrote "land Ask S (190 B + releases all 1,756 parks)".
+`batch_unit_check` says 0 B of its three named rows has a unit, and I confirmed where they are:
+
+    build/rise_D/cow_10319fc8.c  8,810 B   build/rise_D/cow_1031b616.c  6,500 B   build/rise_D/cow_10320a3b.c 1,749 B
+    build/askS_seeds/10319fc8.json           build/askS_seeds/1031b616.json
+
+Those live in `build/`, which is **gitignored** - they are scratch, not product - and all three rows are parked
+`noisy: the harness disagrees with itself on this function`. So Ask S is not "run the patch script and collect
+190 B". It is a four-part package: land the hashed `k32.c`/`k32_io.c` change (judge id moves, every stored
+verdict orphans), install three units and two seeds through the supervised `lift_proof` path - **never a file
+copy from a scratch tree, which is a standing rule here** - then run the full re-grade. The patch alone books
+nothing. The measured gold x3 for those rows was done against scratch trees, which is exactly why it needs
+re-proving on installed bytes.
+
+One more thing the run showed: `unlock_map.py`'s own rationale string still prints `100575a0 ... weak clean=183,
+needs the cowdiff.c:3798 mirror`, while the store and a freshly relinked exe both say `clean=32`. The generator's
+per-row prose is partly hardcoded, so its labels must not be trusted any more than the sheet's cells were - which
+is the same lesson as 339's carried exe, in a different instrument.
+
+Nothing here books bytes. What it does is stop you spending a hashed-file decision, and a re-grade of 21,408
+verdicts, on the assumption that D, E, B or S are payouts. Gold unchanged at 20,987 / 3,124,306 B / 99.476%;
+tree clean; store untouched.

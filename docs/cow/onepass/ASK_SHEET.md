@@ -29,6 +29,14 @@ wrong**, several of them in a direction that would lose bytes if funded as writt
 | **J / O** (468-515 B, x87 status word) | gated on a bit no state can set | the **ceiling is 1,980 B over 5 rows**, not a family - and `100575a0` (1,423 of it) is not in that class at all. The gap in `EntryState` (`r`,`f`,`s`,`x` only - no `fcw`/`top`/`c0..c3`) is real and **not hashed**, so it is a `rise.py` change at the cost of moving the lifter stamp | 335 |
 | **N** (the `100e5fc0` 44 B clause) | "judge 18's folded-code rule not firing when zero-ness comes from a load-and-compare" | the actual mechanism: the arm does `mov byte ptr [0x2cf48], al`, and `gwin.c:14` reserves the whole `LOW_RESERVED = 0x100000` as "never handed out", so it faults in every state; `_after_null_read` exempts only `< 0x1000` and that rule **catches zero functions in this image**. Filed as **Ask W - one constant, 44 B** | 333 |
 | **A** (start the cycle) | implies a wide model-lane payout | the real picker, `aim.candidates(jid)`, selects **2,275 B**, not the 13,492 B an earlier reading of `park_holds` suggested | 325, 327 |
+| **S** (190 B, "best ratio on the sheet") | landing the `k32.c`/`k32_io.c` patch books 190 B | **the patch alone books 0 B.** `build/batch_unit_check.py`: *only 0 B of its named rows has a unit*. The three measured-gold units live in **gitignored** `build/rise_D/` (+ `build/askS_seeds/`), and all three rows are parked `noisy`. Ask S is a four-part package: hashed patch (judge id moves, ~21,408 verdicts orphan) **and** three units + two seeds installed through the supervised `lift_proof` path - never a file copy from a scratch tree - **and** your full re-grade | 342 |
+| **D / E / B** (3,945 + 2,334 + 2,411 B) | presented as hashed payouts in `kobj.c`, `guest.h`, `cowdiff.c` | **8,690 B - 53% of the gap - sits on rows with no unit at all** (`batch_unit_check.py`: "only 0 B of its named rows has a unit" for each). With no side B there is nothing for the judge to compare, so no hashed edit can book them; they are diagnostics-questions, and the cycle is a **precondition**, not one option among six | 342 |
+
+**The one number to carry away from this sheet: of the 16,460 B gap, `build/batch_unit_check.py` finds only
+1,927 B priced on rows that actually have a unit; 10,122 B is priced on at least one unitless row.** Gold is a
+comparison, so a unitless row cannot be booked by any decision on this sheet. Ask before funding any cell whose
+rows are not in `src/lifted` (or named by the ledger) - `python build/batch_unit_check.py` prints it per ask in a
+few seconds, read-only.
 
 Two more numbers in the table's own preamble are stale: the board is **20,987 / 3,124,306 B / 99.476%** (the
 line above, which `build/proven_c.py` prints), and `100dbf20`'s three dead sites remain **Ask U** - still hashed,
