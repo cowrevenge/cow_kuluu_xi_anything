@@ -23943,3 +23943,45 @@ before believing it, which costs a `batch_unit_check` run and a `grep`, not a gr
 
 Gold unchanged at 20,987 / 3,124,306 B / 99.476%. `build/check_sheet.py` passes, tree clean, store untouched,
 nothing launched.
+## 346 - R is already finished and the sheet is still selling it: all six `fr_cw` rows are gold, 1,553 B booked, 0 B of per-unit work left
+
+Finished the last two unverified cells. `R` was the one that mattered, because it advertises open work - *"~1,054
+B ... per-unit ... Still open: `102da1d8` 218 B ... plus `102d8019` 328 B / `102d7c47` 258 B which never booked
+and carry zero `fr_cw`"*. Checked against the store and the files:
+
+| row | B | state_of | tier | blocks | clean | `fr_cw` |
+|---|---|---|---|---|---|---|
+| `102da2b2` | 191 | **gold** | gold | 70/70 | 100 | 21 |
+| `102d8161` | 328 | **gold** | gold | 131/131 | 100 | 7 |
+| `102d7ef1` | 230 | **gold** | gold | 90/90 | 100 | 11 |
+| `102da1d8` | 218 | **gold** | gold | 86/86 | 100 | - |
+| `102d8019` | 328 | **gold** | gold | 131/131 | 100 | **11** |
+| `102d7c47` | 258 | **gold** | gold | 107/107 | 100 | **12** |
+
+**not-gold bytes in the list: 0.** So R's per-unit campaign is not "~1,100 B open" - it is **complete**, 1,553 B
+booked, and three of its claims are simply no longer true: `102da1d8` was booked **this session** (+218 B, the
+`COW_LIFT_EXTRA_SRCS`/`layout/calls.c` link fix in 319/322), and the two rows said to *"carry zero `fr_cw`"* carry
+**11 and 12** occurrences and are gold at full coverage. Whatever the sheet says, someone did the work and the
+judge proved it, and the cell was never updated.
+
+**What genuinely remains in R** is the half it also named: `layout/x87.h`'s shared helpers (`cow_fmul_m`,
+`cow_faddp`, `cow_fsub_m`, ...) still not applying `fr_cw`, so every unit built on them carries the same latent
+defect even though each is currently gold. That is a **correctness** decision, not a payout - adopting it in the
+shared header would stale the verdicts of gold rows, and `layout/x87.h` is not hashed, so it costs no judge-id
+move but does cost a baseline re-run. It should be argued on whether the game's rounding is right, not on bytes.
+
+**G, checked while I was there:** 1,242 B splits **854 B bookable / 388 B not** - `10306a9d` (824) and `10109180`
+(30) have units, `10281850` (388) has none, per 342's rule. And this is the one ask the session has *strengthened*
+rather than dented: 329's call-free census classifies `10306a9d` as **SIDE A** - the guest has a store-free loop at
+`0x10306cb1..0x10306cbd`, and `cow_tick`, the cpu budget and the memory-write budget all live behind a memory
+write, so nothing in-process can interrupt it. That is precisely the case for G's *"arm the row checkpoint in
+`cowdiff.c`"*, and equally the reason no seed or lift change will ever touch those 824 B.
+
+That completes the audit of §0, §0a, §1, §2 and §3/§4 prose. The sheet's byte claims that survived verification
+unchanged: **U 175 B, T 31 B, W 44 B, S 190 B (as the package in 343), K (link fix), cycle 2,275 B**. The ones
+corrected across 341-346: **F** (+560 → −393), **K** (direction reversed), **S** (190 → 0 without the package),
+**R** (~1,100 open → 0), **H** (would un-book 208 B), **C2/J/O** (x87 class dead), **N/§3** (`100e5fc0` closed on
+the wrong two routes), **D/E/B** (8,690 B with no side B at all), plus the stale headline.
+
+Gold unchanged at 20,987 / 3,124,306 B / 99.476%; `check_sheet.py` passes; tree clean; store untouched; nothing
+launched.
