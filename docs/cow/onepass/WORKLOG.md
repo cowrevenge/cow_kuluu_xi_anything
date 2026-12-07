@@ -19939,3 +19939,49 @@ attributions, and **E is free to try**.
 
 Nothing landed, booked or graded into the store; no hashed file touched. **gold 20986 / 3,124,088 B /
 99.469%**, judge `bc154ee97832`, tree clean, nothing launched detached.
+
+## 267 - C2's row is not ready: `clean=32, asym=1` says the mirror is not the only blocker
+
+Section 265's ask table lists **C2 (1,423 B)** under *"env-gated - land and measure without moving a
+verdict; units in tree."* Both halves of that are true and neither is complete, so it invited the same
+mistake I have corrected six times: reading "the candidate is safe to land" as "the row is one change from
+gold."
+
+The row itself, from its stored record (`cow/lift_proof_all.json`, read this session):
+
+    100575a0   1,423 B   tier=weak   verdict=pass   blocks=280/429
+    clean=32   states=195   afault=163   asym=1
+
+Why that matters for the decision:
+
+  * **`asym=1` is a genuine asymmetric divergence** - one side took a fault the other did not. The
+    `cowdiff.c:3798` mirror that ask C2 adds is about side B's missing mirror of a side-A path; it does not
+    claim to explain an asymmetry, and nothing in the sheet's C2 row addresses one.
+  * **`clean=32` is below `GOLD_CLEAN=100`**, so even with full coverage parity the row would still fail the
+    gold gate on state count. Getting from 32 clean states to 100 is a state/coverage problem, not a
+    hashed-mirror problem.
+  * Coverage is `280/429` - 149 blocks unreached. Whatever the mirror fixes, it does not conjure 149 blocks.
+
+So C2 should be read as **"safe to land, unlikely to book this row"**, and the 1,423 B should not be counted
+toward what a judge-id move buys. The env gate (`COW_C2_MIRROR`) still makes it a free experiment - unset,
+nothing moves - but the expectation should match the record.
+
+Same caution applied to **G (854 B)** while I was in the file: its two rows with units are both
+`tier=hang`, i.e. they never produce a verdict at all. An env-gated checkpoint may be exactly right for
+them, but "land and measure" there means "the row still doesn't return," not "the row is close."
+
+Corrected reading of the whole landing list, so no entry in this sheet can be mistaken for a payout:
+
+| ask | lands | what the record actually shows |
+|---|---|---|
+| E | 2,334 B | 2/2 rows `hang` on `rt_fatal` ending the row; exposure **0** - the cleanest experiment |
+| D | 3,945 B | 2/2 rows fail by the wait-spin D names; exposure **78 gold rows** |
+| C2 | 1,423 B | `clean=32, asym=1, 149 blocks short` - safe, **unlikely to book** |
+| G | 854 B | both rows `hang`, no verdict produced |
+| F | 504 B | `afault=570`, 29/170 coverage; exposure 8+2 |
+| S | 190 B | unsupported: `noisy`, nothing faults |
+| B | 2,411 B | a trace - a door, not a payout |
+
+No byte figure changed, because no new measurement was taken; what changed is that a description which read
+as "ready" now carries the numbers behind it. **gold 20986 / 3,124,088 B / 99.469%**, judge `bc154ee97832`,
+tree clean, no hashed file touched, nothing launched detached.
