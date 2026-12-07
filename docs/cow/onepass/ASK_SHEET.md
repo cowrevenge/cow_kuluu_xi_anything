@@ -86,6 +86,24 @@ B 2,411 (door) + C 496 (door) + C2 1,423 + D 3,945 + E 2,334 + F 504 + G 1,242 +
 closed class, 1,054 B that only the cycle can take (ask A), and 499 B of hand-unit bookkeeping (ask H):
 12,867 + 2,258 + 1,054 + 499 = 16,678, the gap exactly.
 
+**Blast radius, measured today (`build/blast_radius.py`; 56 files / 165 MB of side-A corpus, 20,986 of
+20,986 gold bodies matched - it refuses to print otherwise).** "at risk" = currently-GOLD rows that
+actually execute the code the change alters, so it is the number of rows that could come back **not
+gold** from the re-grade. It is not extra cost: the judge-id move re-grades all 21,408 records anyway.
+
+| ask | books | gold rows it can reach | note |
+|---|---|---|---|
+| D | 3,945 | **78 (0.37%)** | slots named, not guessed: `0x103291c8` WaitForSingleObject, `0x103291c0` WaitForMultipleObjects, `0x103290f8` Sleep. `iat_slot --dump` names 0 of 1,582 slots on this image, so single-slot mode was used |
+| E | 2,334 | **0** | proven as well as measured: a row that reached `RT_DIVIDE`/`RT_BADJUMP` had its ROW ended by `rt_fatal`, so it cannot be gold. (275 gold bodies contain a `div`, 2,758 a register-indirect jump - the bound if that argument were wrong) |
+| F | 504 | **8 (cpuid) + 2 (pushfd/popfd)** | 0.04%. The "medium-high" in this sheet's F row is not supported by execution: only 8 gold rows run `cpuid` at all |
+| J | 468 | **658 (3.1%)** | **the worst ratio in the batch** - the largest reachable set for the second-smallest payout. Land the O half (an added `--pin-st` parse, no side-A change) and hold the J half (the `fstsw` PE bit) for its own decision |
+| B, C, C2, G, I | 5,616 | **0** | harness-side only: a trace, an evidence field, an env-gated mirror, an env-gated checkpoint, a world snapshot. No side-A semantics change |
+
+**So the batch has an obvious order.** Land **D + E + F + C2 + B + G + C + I** in one judge-id move -
+12,399 B, with at most 88 gold rows (0.42%) able to come back not-gold, and E/F/G/C2/C/I effectively
+zero-risk - and keep **J** out until it earns its 658. That is a measured recommendation, not a
+hunch: before this table, the sheet ranked these asks by bytes alone.
+
 **Readiness, verified today by `build/ask_readiness.py` (and no hashed file was touched to check it):**
 
 | ask | candidate | readiness |

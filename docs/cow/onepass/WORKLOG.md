@@ -17805,3 +17805,96 @@ Instruments added: `build/resolve_stale_contradiction.py`.
 Board unchanged and verified with parity against `conveyor.scoreboard()`: 20,986 / 3,124,088 B / 99.469%, judge
 `bc154ee97832`. No hashed file touched (all fifteen `JUDGE_FILES` clean against `HEAD`), no ledger written, no record
 added or removed, no re-grade executed, nothing launched in the background, `git status` empty at commit.
+## 235 - The blast radius of the pending decision, measured instead of assumed
+
+The board has not moved and cannot move from the grind side any more: gold is
+**20,986 functions / 3,124,088 B / 99.469%**, the gap is **16,678 B**, and every
+byte of it is attributed to a named ask in someone else's file (sections 225-234).
+So this turn did not grind. It priced the one decision that is actually waiting -
+the batched hashed move - because until section 234 the sheet ranked those asks by
+**bytes alone**, which is the wrong axis for a change that moves the judge id.
+
+**What the question really is.** Any edit to any of the fifteen files in
+`judge2.JUDGE_FILES` moves `judge_id` and invalidates all 21,408 stored gold
+records, so the re-grade happens for the whole board whether the change touches
+one row or ten thousand. The re-grade is therefore *not* the differentiator between
+asks. The differentiator is how many **currently-gold** rows the change can knock
+back to not-gold. Nothing in the repo had ever measured that.
+
+**The instrument: `build/blast_radius.py`.** It streams all 56 files of
+`generated/all` (165.5 MB of side-A C), keys every `f_<entry>(Guest* g)` body to
+its entry with `FUNC`, and counts **only gold rows** - a not-gold row has nothing
+to lose. For each ask it counts gold rows that execute the code that ask changes:
+`div`/`idiv` and register-indirect `jmp`/`call` (E), `cpuid` and `pushfd`/`popfd`
+(F), the wait slots (D), and `fstsw` (J). Population control, because I have been
+burned by silent-empty scans twice: it refuses to publish unless it matched at
+least 90% of the gold set. It matched **20,986 of 20,986**.
+
+**Measured.**
+
+| ask | books | gold rows it can reach |
+|---|---|---|
+| D | 3,945 | **78 (0.372%)** |
+| E | 2,334 | **0** (proved, not just measured) |
+| F | 504 | **8** cpuid + **2** pushfd/popfd |
+| J | 468 | **658 (3.1%)** |
+| B, C, C2, G, I | 5,616 | **0** (harness-side only) |
+
+Two of those numbers changed my recommendation, and one of them changed a claim
+this sheet has been carrying for weeks.
+
+**E is zero twice over.** Measured zero, and provably zero: `RT_DIVIDE` and
+`RT_BADJUMP` (runtime/guest.h:184-185) call `rt_fatal`, which **ends the row**. A
+gold row by construction never reached either macro - if it had, the row would
+have died. So making those paths survivable cannot disturb a gold verdict. I still
+printed the bound in case my argument is wrong somewhere: 275 gold bodies contain
+a `div`/`idiv`, 2,758 contain a register-indirect jump. If the proof fails, the
+exposure is those, not nothing.
+
+**J is the worst ratio in the batch and should be held.** 468 B of gap - the
+second-smallest ask in the queue - against **658 gold rows** that read `fstsw`,
+3.1% of everything gold. Setting the PE bit in the synthesised status word is a
+semantic change to every x87 compare on the board. Splitting the ask is the right
+move: the **O** half is an added `--pin-st` parse in the harness with no side-A
+change, so it belongs in the batch; the **J** half is the PE bit and belongs in its
+own decision with its own re-grade.
+
+**F's own risk column was wrong.** The F row in this sheet says "medium-high"
+because changing `guest.h` EFLAGS handling and the CPUID leaf in `runtime.c` sounds
+scary. Only **8 gold rows execute `cpuid` at all**, and 2 use `pushfd`/`popfd`.
+That is 0.04% of the board. Nobody had counted before, and the scare was inherited
+from the file's importance rather than from anything the file does on this board.
+
+**D at 78 rows is the biggest real exposure in the batch, and it is still 0.37%.**
+The three slots were **named, not guessed**: `0x103291c8` WaitForSingleObject,
+`0x103291c0` WaitForMultipleObjects, `0x103290f8` Sleep. Getting there exposed a
+tool defect worth recording: **`iat_slot.py --dump` names 0 of 1,582 slots** on
+this unpacked image - it walks only the PE import directory, which does not index
+them - so the dump path silently produces a wall of `?!?`. Single-slot mode reads
+the slot's own hint/name record and does work, so the probe resolves slots lazily
+through single-slot mode for the top slots referenced by gold bodies. `--dump` is
+broken and I did not fix it: it lives beside the judge tooling and its output is
+not in any verdict path. Note it before someone trusts an empty dump as "these
+slots are unnamed".
+
+**The ordering, which is the point of the section.** Land **D + E + F + C2 + B + G
++ C + I** in one judge-id move: **12,399 B**, 74% of the gap, with at most **88
+gold rows (0.42%)** able to come back not-gold, and E/F/G/C2/C/I effectively
+zero-risk. **Hold J** (468 B) for its 658. Same hygiene as always - the re-grade
+afterwards is `tools/cow/regrade_stale.py` (section 233), which refuses to run
+unless its selector provably covers every currently-gold row, so a landing that
+goes badly is recoverable by `git checkout` and not by luck.
+
+**What this section did NOT do.** No hashed file was edited. `git diff --stat HEAD`
+over all fifteen `JUDGE_FILES` plus `layout/x87.h` and `layout/cow_rise.h` is
+empty, `build/proven_c.py` still reports parity, and nothing was launched detached.
+The decision stays the user's; what changed today is that it now has numbers under
+it instead of adjectives.
+
+**And one of those numbers was mine and was wrong.** The first cut of this table
+printed the harness-side subtotal as **6,616 B**; the five asks sum to **5,616**.
+Nothing in the tree checks a subtotal I type, so `build/patch_ask_sheet_235b.py` now
+re-derives it from the per-ask bytes and refuses to write unless its own arithmetic
+disagrees with the file - the same reason `build/unlock_map.py` refuses to publish a
+table whose columns do not sum (section 226). The batch total was recomputed
+independently and stands.
