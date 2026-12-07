@@ -17,6 +17,14 @@ effort. Each one lists the exact change, what it books, the evidence, and the ri
 
 ## 0. What one decision actually buys - recomputed from the tree today
 
+> **Read this before pricing anything from the table below.** Each row's byte figure is an
+> *attribution* - "this row's blocker is mechanism X" - **not** a payout. A row can only be booked
+> if it has a unit in `src/lifted` (gold is a comparison, so there must be a side B), and several
+> asks here are priced on rows that have none installed. What this session actually verified,
+> row by row, is in **WORKLOG 259-263**; where it contradicts a number below, the worklog is the
+> measurement and the table is the label. Before landing anything, run `build/batch_rehearsal.py`
+> (do the candidates still apply) and `build/batch_unit_check.py` (does the row have a unit).
+
 `build/unlock_map.py` walks every non-gold row in `conveyor.load_functions()` and assigns each to the single ask
 that stands between it and gold; individually-evidenced rows are pinned by their own finding, not by a reason
 string. **The gap asks sum to the published gap exactly (16,678 B)**, and `unlock_map.py` now refuses the table if they do not - so this is the whole remaining distance, not a selection from it. **The figures in this table are re-derived from the fixed tool (worklog 226).** It used to test `hand` before the gold check, the exact bug `build/proven_c.py` was caught making in worklog 199, and so it re-assigned ~972 rows of judge-proven GOLD to asks H and L: H was priced at 2,954 B / 27 rows when the board's `hand` bucket is 4 rows / 499 B, and the WITHDRAWN phantom ask L was still generating 2,804 B / 943 rows inside the tool this section quotes. The 22,797 B it claimed to match was a hardcoded literal, not a computation.
