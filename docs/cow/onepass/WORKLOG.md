@@ -18332,3 +18332,78 @@ their own code uses makes `afault` collapse and the row's 285 B becomes gradeabl
 seed can carry that answer, the bytes are mine to earn without asking for a judge-id move. Nothing was booked,
 no hashed file was touched (all 15 `JUDGE_FILES` + `layout/x87.h` + `layout/cow_rise.h` clean vs HEAD), no
 probe copy survived, nothing launched detached, board re-verified.
+## 241 - Chasing 4 bytes: three explanations ruled out, and the instrument that inferred from an absent field
+
+Board unchanged: **gold 20,986 / 3,124,088 B / 99.469%**, gap **16,678 B**. Continues 240: `10128507` (285 B)
+never faults, yet every state is counted `afault` by judge 15 because the original comes back 4 bytes off the
+esp its own bare `ret` predicts. This turn narrowed where those 4 bytes do **not** come from, then stopped.
+
+### First, a correctness note on 240's own conclusion - it holds, and here is why it could have failed
+
+Judge 15 is armed per path:
+
+    cowdiff.c:4692   g_ret_pop1 = br->ret_pop1;   /* the --table batch path: ARMED        */
+    cowdiff.c:4825   g_ret_pop1 = 0u;             /* the single-entry path: DISARMED      */
+
+The rule at `:3935` starts with `g_ret_pop1 &&`, so in a single-entry build that branch can never fire and
+`10128507` would be graded by a different rule set entirely. Every run in 240 and 241 used `--table --rows`
+(the printed `COWDIFF TABLE ... rows=1` confirms it), so the deduction stands: with `oa.faulted` false and the
+batch path armed, the aframe branch is the only one left. Worth writing down anyway, because "grade it the
+other way and the verdict changes" is the kind of thing that produces two contradictory worklog entries.
+
+### Three explanations for the +4, each ruled out by reading the tree
+
+1. **The callees' own purge.** `build/ret_form.py` disassembles both callees the loop calls: `0x1011da80`
+   returns at 1011da98/a0ca/a0de/a0f6/b05/b30 and `0x1011d940` at 1011d95a/1011d965 - **every one is `c3`,
+   bare `ret`.** They are cdecl and purge nothing, so they cannot supply a 4-byte drift.
+2. **The entry's own call/return accounting.** Side A's generated code is balanced, not clever:
+
+       /* generated/all/funcs_020.c:62645-62649 */
+       /* 101285b8: call 0x1011da80 */
+       {
+           esp -= 4; wr32(esp, 0x101285BDu + RD);
+           REGS_STORE; f_1011da80(g); REGS_LOAD;
+       }
+
+   The call site *does* push the return address, and the callee's `ret` site pops it. Net zero. The two
+   `push esi` (101285b7, 101285bd) are balanced by `add esp, 8` at 101285c5. The entry's ledger is clean.
+3. **A harness answer.** There is no answer to blame, because for this row there are none: `judge2.stub_list()`
+   (`judge2.py:855-862`) returns **[]** as soon as the unit text contains `COW_OWNER: conveyor`, and
+   `build/grab_out/cow_10128507.c:1` is
+   `/* f_0x10128507 - RISE UNIT. COW_OWNER: conveyor   station: rise */`. Both sides therefore run their
+   callees for real.
+
+So the drift is produced deeper than I wanted to go on a 285 B row: inside a generated callee body's esp
+accounting, or at a rewrite site. I stopped there deliberately - the mechanism hunt has a diminishing return,
+and the useful part (it is *not* a crash, *not* a timeout, *not* a stub answer, *not* the entry's own
+bookkeeping) is recorded and cost four probes.
+
+### One asymmetry that deserves its own line
+
+`stub_list()` vetoes auto-answers on `COW_OWNER: conveyor` **or** a named `f_` call. `pin_stub_list()`
+(`judge2.py:878+`) carries **only** the `f_`-name veto. So for this same row, a *pinned* state may answer
+`0x1011da80` / `0x1011d940` while a *fuzzed* state runs them for real. Pinned and fuzzed states of one row can
+therefore execute the callee by different rules - which is fine as design (a pinned state declares what it
+needs) but is a hazard for anyone reading a mixed verdict, and it is also the lever the next experiment should
+use: a seed for `10128507` with `stubs:[{target:'1011da80',...},{target:'1011d940',...}]` is permitted by
+`lift_proof._ok()` precisely because those targets are in `pin_stub_list`.
+
+### My instrument inferred from a field that does not exist on that path
+
+`build/why_afault.py` decided "side A really did fault" whenever `brokeframe=` was missing from the output -
+but `brokeframe=%u` is emitted only by the **PASS** printf (`cowdiff.c:4789`) and never by the FAIL one
+(`:4861`). Every failing row looked "fault-like" to that logic, including the one that did not fault. The
+contradiction was visible only because the same script printed `TRACESTATE 0 A clean` six lines above its own
+verdict. Fixed: the conclusion now comes from the trace's **A label**, and if that label is missing the script
+says `UNKNOWN` instead of picking a side. Rule restated: a missing field proves nothing about the field.
+
+### Standing state of the 20 never-judged rows after 236/239/240/241
+
+**4 rows have been told apart individually** by the trace: `10128507` (285 B) is judge 15 - no fault, mechanism
+narrowed this turn, not yet something I can fix; `101c2ef9` (209 B), `102bc97e` (140 B) and `102bcb20` (124 B)
+show `A fault`, so their side-A failure is real. **The other 13 have NOT been traced and I am not calling them
+anything** - "looks like the same family" is how the refuted regex classifier of 235 was built, and 10128507
+sits in that pile as proof that the shape does not decide. Plus 3 rows (`1031b616` 93 B, `10319fc8` 84 B,
+`10320a3b` 13 B) that only **ask S** can free. Nothing was booked, no hashed file was touched (all 15
+`JUDGE_FILES` + `layout/x87.h` + `layout/cow_rise.h` verified clean vs HEAD), no probe copy survived
+(`git status` printed CLEAN after every run), nothing launched detached, board re-verified.
