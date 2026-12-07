@@ -18152,3 +18152,85 @@ Ask S as it now stands: **190 B for 1 gold row / 17 B**, mechanism-level cause, 
 follows an existing pattern in the same file family. Ask J remains 468 B for 658 rows. Nothing was booked,
 no hashed file was touched (all 15 `JUDGE_FILES` + `layout/x87.h` + `layout/cow_rise.h` verified clean vs
 HEAD), nothing launched detached, and the board was re-verified after every edit.
+## 239 - A hypothesis I formed from reading, built an instrument for, and then disproved
+
+Board unchanged: **gold 20,986 / 3,124,088 B / 99.469%**, gap **16,678 B**. Nothing was booked this turn and
+no new ask was minted. What happened is the other half of the job: a plausible theory about ~1.5 KB of the
+gap was tested and found false before it could become a recommendation.
+
+### The theory, and why it looked good
+
+Reading `tools/cow/cowdiff.c:899-913` - the harness's own "THE STATE BUDGET" comment:
+
+> side A, the original, gets a per-state share of the row's CPU (g_state_cap). An original that has not
+> finished a state by then is a state the original did not complete, **exactly like a fault: it is counted as
+> afault** and proves nothing.
+
+and `:4723  g_state_cap = g_row_budget / 128;` - the effective default being `judge2.ROW_CPU_SECS = 30`
+(~**234 ms** per side per state), so the original gets about a fifth of a second per state.
+
+That means `afault=2000` - the evidence behind seventeen `fail / no clean state` rows - does **not** prove the
+original crashes. It proves the original did not *finish* 2,000 states inside 234 ms. If those rows were
+merely slow, they were starved rather than unreachable, ~925 B would be movable, and a seed (`cow/seeds/`, my
+lane, not hashed) could make the state terminate. The `build/probe_side_a_fault.py` trace of `10128507` fit
+that reading perfectly: a string scan that calls two helpers per character and loops on a count read from
+`[esp+0x1c]` - a fuzzed value. Slow is exactly what that looks like.
+
+### The test, and what it said
+
+`build/starved_or_faulted.py`: same row, same exe, two settings - the judge's own default, and
+`COWDIFF_ROW_CPU_SECS=200` (state cap ~1.56 s, 8x). Every grade goes to a scratch file that is deleted; the
+candidate copy is removed in `finally`; `git status` is printed to prove it; and if the two numbers do not fit
+either pattern the script says `UNKNOWN` instead of picking a story.
+
+**Control first, because a knob I assume works is not a knob.** At 1 second of CPU budget the verdict
+* moves*: `tier=timeout`, `afault=1796` instead of 2000. So the environment variable is honored end to end -
+which is worth knowing, since `lift_proof.py:797` sets it with `env.setdefault`, meaning a caller's value
+wins only because setdefault does not overwrite. Without that bidirectional check, a "nothing changed" result
+could just have meant a broken override.
+
+**Result: the theory is false.** Five rows, each graded at the default and at 8x:
+
+| entry | B | afault @default | afault @200s | call |
+|---|---|---|---|---|
+| `10128507` | 285 | 2000 | 2000 | WALL |
+| `101c2ef9` | 209 | 2000 | 2000 | WALL |
+| `10315ce7` | 167 | 2000 | 2000 | WALL |
+| `102bc97e` | 140 | 2000 | 2000 | WALL |
+| `102bcb20` | 124 | 2000 | 2000 | WALL |
+
+**925 B keeps its X label, and the label is now earned by measurement instead of inherited from worklog 149.**
+The conflation in the code is real and is a genuine hazard for anyone reading an `afault` number - it just does
+not explain these rows. The right outcome of a good theory is a documented dead end, and this one saved the
+user a judge-id move and a re-grade of 21,408 records on a class that was never starved.
+
+### Two instrument faults, both mine, neither allowed to become a finding
+
+1. **The budget I quoted was the fallback, not the live default.** The script header said 25 s / 60 s →
+   ~195 ms, read from `cowdiff.c:4717-4719`, but `lift_proof.py:797-798` always sets
+   `COWDIFF_ROW_CPU_SECS` from `judge2.ROW_CPU_SECS` (**30**) and `ROW_WALL_SECS` (**120**), so the state cap
+   the board actually runs under is ~234 ms. Same order, wrong number, and the kind of error that makes a
+   later reader tune the wrong constant.
+2. **A batch run reported `102bcb20` as `tier=error why=no_adapter` while the default pass on the same row
+   was a normal `fail`.** Re-running that row alone reproduced `WALL` cleanly. Sequential grades reuse the same
+   chunk exe name (`lift_c000.exe`), and a 200-second grade killed as a tree can leave the link half-done. So
+   a per-row `error` that vanishes on a solo re-run belongs to my probe, never to the row - which is exactly
+   the class of artifact this session has already caught twice in the parked census.
+
+### The thread I am leaving open, deliberately, for next time
+
+`build/probe_side_a_fault.py` printed this for `10128507`'s failing state:
+
+    COWDIFF TRACESTATE 0 A clean esp=00cc37d8 eax=00000003 last=00cc37d0 / B clean esp=00cc37d8 eax=00000003
+       trace: ... (the full scan, the epilogue, `pop edi / pop esi`, the return)
+
+against a verdict of `clean=0, states=0, afault=2000` and a first-mismatch line that reads
+`store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000`. **Both sides clean, identical `esp` and
+`eax`, and yet a mismatch at state 0 with no evidence attached** - no store, no register, nothing. Seventeen
+rows share that identical string. Either the trace's word `clean` means something narrower than the counter's
+`clean`, or a `contract: strict` / return-shape check is rejecting a state that agreed. That is a defect
+candidate in the layer between the judge and the reader - the same layer that produced every real find this
+session - and it needs the row's own site-level comparison before anyone calls those 925 B unreachable.
+
+Nothing booked, no hashed file touched (all 15 `JUDGE_FILES` + `layout/x87.h` + `layout/cow_rise.h` clean vs
+HEAD), no candidate unit left in `src/`, nothing launched detached, board re-verified.
