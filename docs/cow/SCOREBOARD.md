@@ -6,9 +6,9 @@ Judge `bc154ee97832`. Universe: 21038 functions, 3140766 bytes of original code 
 
 | line | functions | % | code bytes | % |
 | --- | ---: | ---: | ---: | ---: |
-| **PROVEN C** (gold under judge v2) | 20986 | 99.75% | 3124088 | **99.47%** |
+| **PROVEN C** (gold under judge v2) | 20987 | 99.76% | 3124306 | **99.48%** |
 | of which CLEAN C (model-written, no machine residue) | 12985 | 61.72% | 2855648 | 90.92% |
-| hand units and table rows not gold under this judge | 4 | 0.02% | 499 | 0.02% |
+| hand units and table rows not gold under this judge | 3 | 0.01% | 281 | 0.01% |
 
 Everything else, by what the judge last said:
 
@@ -24,7 +24,6 @@ Everything else, by what the judge last said:
 
 | date | proven functions | proven bytes | % of bytes | change | judge |
 | --- | ---: | ---: | ---: | ---: | --- |
-| 2026-11-16 | 11613 | 700959 | 22.318% | +22.318 | 1e76be48d1da |
 | 2026-11-17 | 14122 | 1065478 | 33.924% | +33.924 | 6318f4f96b8d |
 | 2026-11-18 | 15701 | 1394961 | 44.415% | +44.415 | e39543763510 |
 | 2026-11-19 | 18273 | 2263033 | 72.054% | +72.054 | 5b10bdaae575 |
@@ -45,6 +44,7 @@ Everything else, by what the judge last said:
 | 2026-12-04 | 20878 | 3094435 | 98.525% | +0.203 | bc154ee97832 |
 | 2026-12-06 | 20946 | 3120213 | 99.346% | +0.821 | bc154ee97832 |
 | 2026-12-07 | 20986 | 3124088 | 99.469% | +0.123 | bc154ee97832 |
+| 2026-12-08 | 20987 | 3124306 | 99.476% | +0.007 | bc154ee97832 |
 
 ## Is the judge still a judge
 

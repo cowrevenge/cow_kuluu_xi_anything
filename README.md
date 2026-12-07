@@ -1,11 +1,11 @@
 <a href="https://discord.gg/4vUKPgyvEp"><img src="screenshots/discord_banner.webp" alt="XI on Anything: join the community on Discord"></a>
 
 <!-- COW-STATUS:BEGIN -->
-## 99.47% of FFXiMain is proven C
+## 99.48% of FFXiMain is proven C
 
-**3,124,088 of 3,140,766 code bytes** (20,986 of 21,038 functions) are C that the judge has shown to be equal to the original. Today: **+0.12%**, goal +1.00% a day (not yet). At the goal pace the rest takes 1 days.
+**3,124,306 of 3,140,766 code bytes** (20,987 of 21,038 functions) are C that the judge has shown to be equal to the original. Today: **+0.01%**, goal +1.00% a day (not yet). At the goal pace the rest takes 1 days.
 
-**Line: finished its queue.** Judge check: recheck ok, audit ok (2026-12-04). Updated 2026-12-07 20:37 UTC+9; this block is rewritten with every push, about every 30 minutes while the line runs. <!-- now -->
+**Line: finished its queue.** Judge check: recheck ok, audit ok (2026-12-04). Updated 2026-12-08 08:03 UTC+9; this block is rewritten with every push, about every 30 minutes while the line runs. <!-- now -->
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/cow/progress-dark.svg">
@@ -14,9 +14,9 @@
 
 | | functions | code bytes | share of the code |
 | :-- | --: | --: | --: |
-| **Proven C**: the judge found it equal to the original | 20,986 | 3,124,088 | **99.47%** |
+| **Proven C**: the judge found it equal to the original | 20,987 | 3,124,306 | **99.48%** |
 | &nbsp;&nbsp;&nbsp;of which rewritten as clean C by the model | 12,985 | 2,855,648 | 90.92% |
-| Hand-written units and table rows, proven earlier | 4 | 499 | 0.02% |
+| Hand-written units and table rows, proven earlier | 3 | 281 | 0.01% |
 | Written, not proven: the judge found a difference or could not finish | 10 | 3,129 | 0.10% |
 | Written, waiting for the judge | 0 | 0 | 0.00% |
 | Not written yet | 38 | 13,050 | 0.42% |
@@ -24,7 +24,8 @@
 
 | day | proven C | change | goal +1.00% |
 | :-- | --: | --: | :-- |
-| 2026-12-07 | 99.47% | +0.12% | not yet |
+| 2026-12-08 | 99.48% | +0.01% | not yet |
+| 2026-12-07 | 99.47% | +0.12% | missed |
 | 2026-12-06 | 99.35% | +0.82% | missed |
 | 2026-12-04 | 98.53% | +0.20% | missed |
 | 2026-12-03 | 98.32% | +98.32% | met |
@@ -39,7 +40,7 @@
 - **trivial (awaiting a row): 915** more entries the meta calls <=8 bytes, still `todo`: same kind of shape, not yet classified by `tools/cow/mktable.py`. Kept out of the 19,190 so the denominator is only functions with logic; listed here so they stay visible.
 - Our own C: 5,293,273 lines in 21,450 files under `src/` and `layout/`; machine lift: 21,425 units written, 21,409 proven.
 - Names: 625 confirmed, 250 guess, 19 placeholder.
-- This block: commit `9545c8d79`, worklog 353: no row on the board is one clean state away from gold - every not-gold row is coverage-short, so the fcw lever is correctness not bytes
+- This block: commit `36ae78aa6`, cow: scoreboard - 20987 gold in all, 99.476% of code bytes
 - [STATUS](docs/cow/STATUS.md) · [MAP](docs/cow/map.svg) · [NAMES_TODO](docs/cow/NAMES_TODO.md) · [LOOP](docs/cow/LOOP.md) · [STYLE](docs/cow/STYLE.md) · [MACHINERY](docs/cow/MACHINERY.md) · [SETUP](docs/cow/SETUP_REPORT.md)
 
 </details>
