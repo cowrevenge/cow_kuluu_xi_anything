@@ -16333,3 +16333,53 @@ seed-authoring, and none of them is a dead-zone bookkeeping problem.
 `1000de80`, long-standing gold I never touched, fails `--deep` too (`memory`, clean=700). The artifact class
 is not confined to rows I booked; it is a property of booking at `--clean 100`. A repo-wide deep-failure rate
 is now measurable with this instrument, and `1000de80` is the first row of it.
+## 213 - the calibration is 40/40, which makes the four retractions evidence - and names one row that is not mine
+
+Section 212 retracted 967 B on the strength of a 14-row control. Fourteen is a thin thing to hang a
+retraction on, so the control went to a deterministic random sample of **40** gold rows (same seed, the
+first 14 are a prefix of the 40, none touched this session), each run with every state.
+
+| group | rows | deep pass | deep fail |
+| --- | ---: | ---: | ---: |
+| CONTROL (random 40, untouched) | 40 | **40** | 0 |
+| MINE-SEED (the 350 B IME rows) | 4 | 4 | 0 |
+| MINE-UNIT (the 1,737 B recoveries) | 17 | 13 | **4** |
+
+Ordinary, long-standing gold survives `--deep` at 40/40. So `--deep` is not a hair-trigger test that
+condemns anything you point it at, and the four failures in my own recovered-units group are about those
+four rows, not about the instrument. That is the whole reason the retraction script refuses to run without
+a 100% control: a broken yardstick must not be able to delete gold.
+
+**One row outside my work fails it, and it needs naming rather than burying.** My very first, hand-picked
+control set included `1000de80` - long-standing gold, never touched this session - and it fails `--deep`
+(`clean=700`, one mismatch):
+
+```
+1 mismatch(es), first at state 389 (memory) @005c04bc 00003f3f/0000cc3f x1 other
+store=missing A:0/00000000 B:0/00000000 ... in=eax:00cc3d8c,...,edi:80000000,ebp:00000003 args=00cc2e74,...
+```
+
+Two things make it more interesting than the geom family. It is not a float: the region is `other`, and
+`store=missing A:0 B:0` says **neither side logged a store to that word** yet the two sides end up with
+different bytes in it - a write that reached guest memory through a path the store log does not cover, which
+is a harness-shaped question, not a unit-shaped one. And it shows the artifact class is a property of
+booking at `--clean 100` in general, not of the rows I happened to write this session. I did not touch its
+record: retracting somebody else's booking on a single unsampled run is not my call, and one row is an
+anecdote. What it is, is the first element of a population - **a supervised repo-wide `--deep` sweep is now
+a measurable, instrumented question** (`build/deep_audit_mine.py` caches per-entry and resumes, so 21k rows
+is a schedule, not an experiment), and I would rather the user decide to spend it than have a half of the
+board silently mean something different from the other half.
+
+**The four retracted rows are one family, read not guessed.** With the unmasked `raw` lines and the
+two-sided state trace: `102da2b2` is `3e9cbc92` vs `3e9cbc91` - one ULP on a diagonal field;
+`102da1d8` differs **only in the sign bit** (`7fd3c415`/`ffd3c415`) on the single field that adds the dot
+product, which is cancellation between `dot` and `q3*e3` where the residue is round-off; `102d7ef1` is
+`fffffff0`/`fffffff1`, two NaN payloads; `102d8161` is `29000000`/`28937307` at the `fstp [eax+0x30]` site
+of a three-product `fld/fmul/faddp` sum that cancels - a 27% gap in a value near 2e-14, which is what a
+round-off residue looks like when the leading digits cancel. That is the door written up at section ~1368:
+side A keeps the arithmetic in the hardware x87 stack's width and rounds once at the
+store, side B is built `/MACHINE:X64` (`lift_proof.py:380/445`) and rounds through double. `layout/x87.h` is where the tree already keeps the measured per-form rules (the NaN
+operand-selection rules for `fadd`/`faddp`, `fchs` before the rounding), and it is not hashed - so the fix
+is a widened FP model in the runtime/harness, which is a reference-implementation decision, not something to
+improvise inside four units. They stay retracted until that door opens; the units stay on disk, because they
+are the best candidates anyone has.
