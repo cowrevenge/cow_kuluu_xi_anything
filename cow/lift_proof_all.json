@@ -319752,6 +319752,21 @@
   "verdict": "pass",
   "why": ""
  },
+ "102d8161": {
+  "afault": 256,
+  "asym": 0,
+  "blocks": "131/131",
+  "clean": 100,
+  "contract": "void",
+  "grade": "contract",
+  "judge": "bc154ee97832",
+  "pass": true,
+  "src": "7efe05be1d89e617095f8e8eb4b4443a0b223ece",
+  "states": 356,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
+ },
  "102d82a9": {
   "afault": 192,
   "asym": 0,
@@ -320843,6 +320858,22 @@
   "pass": true,
   "src": "015dcc637faa6c344436f83e03e136a43a9132f4",
   "states": 482,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
+ },
+ "102da2b2": {
+  "afault": 150,
+  "asym": 0,
+  "blocks": "70/70",
+  "clean": 100,
+  "contract": "strict",
+  "grade": "exact",
+  "judge": "bc154ee97832",
+  "note": "no direct caller to witness the return contract",
+  "pass": true,
+  "src": "e9a990c133392d2d95e1ffbcf7cf73b442ff6c3d",
+  "states": 250,
   "tier": "gold",
   "verdict": "pass",
   "why": ""

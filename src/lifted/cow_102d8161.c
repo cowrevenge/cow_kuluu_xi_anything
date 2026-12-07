@@ -115,18 +115,29 @@ double cow_face_matrix_cross_component(double minuend, double subtrahend)
    0x102d8276/0x102d827c/0x102d8283). The accumulator starts at the FIRST product - there is no +0.0 in the
    entry anywhere - which is what keeps a zero result's sign, and the association is
    ((term_first + term_second) + term_third) because the two `faddp st(1)` fold left. */
+/* The guest's x87 control word for this call, copied by the adapter as its first act. The harness
+   FUZZES it (cowdiff.c:2911 draws 0x007F or 0x027F); PC=00 makes every x87 operation round its result
+   to SINGLE precision, and side A applies that per statement (`x87_s0 = fr_cw(x87_cw, ...)` in
+   generated/all/funcs_*.c). The builders below cannot see the Guest, so the word reaches them this
+   way: one write, at the top of cow_adapter_102d8161, and every rounded expression reads it. */
+static unsigned cow_102d8161_fcw;
+RT_INLINE unsigned cow_102d8161_fcw_of(void) { return cow_102d8161_fcw; }
+
 double cow_face_matrix_dot_product(uint32_t axis_at, uint32_t vector_at, int first, int second, int third)
 {
     /* The order is data, not unrolled code: the entry picks it per site and all three sites pick the same
        one. Folding left in a loop is exactly the guest's two `faddp st(1)` - same reads, same order, same
        association - and it is the form the sibling unit 0x102d8019 already uses. */
+    const unsigned fcw = cow_102d8161_fcw_of();
     const int order[3] = { first, second, third };
-    double sum = cow_fmul_m((double)rdf32((uint32_t)(axis_at + 4u * (unsigned)order[0])),
-                            (uint32_t)(vector_at + 4u * (unsigned)order[0]));
+    double sum = fr_cw(fcw, cow_fmul_m((double)rdf32((uint32_t)(axis_at + 4u * (unsigned)order[0])),
+                                       (uint32_t)(vector_at + 4u * (unsigned)order[0])));
     for (int component = 1; component < 3; ++component) {
         const int k = order[component];
-        sum = cow_fadd_r(sum, cow_fmul_m((double)rdf32((uint32_t)(axis_at + 4u * (unsigned)k)),
-                                              (uint32_t)(vector_at + 4u * (unsigned)k)));
+        /* fmul then faddp: TWO rounded operations, not one expression. */
+        sum = fr_cw(fcw, cow_faddp(sum,
+                     fr_cw(fcw, cow_fmul_m((double)rdf32((uint32_t)(axis_at + 4u * (unsigned)k)),
+                                           (uint32_t)(vector_at + 4u * (unsigned)k)))));
     }
     return sum;
 }
@@ -140,12 +151,15 @@ double cow_face_matrix_dot_product_regs(const double axis[3], uint32_t vector_at
     /* As above: the order is the entry's, the left-fold is the guest's, and the factors on the axis side
        come from the live register stack while the vector is read through memory, in the order the listing
        reaches them. */
+    const unsigned fcw = cow_102d8161_fcw_of();
     const int order[3] = { first, second, third };
-    double sum = cow_fmul_m(axis[order[0]], (uint32_t)(vector_at + 4u * (unsigned)order[0]));
+    double sum = fr_cw(fcw, cow_fmul_m(axis[order[0]],
+                                       (uint32_t)(vector_at + 4u * (unsigned)order[0])));
     for (int component = 1; component < 3; ++component) {
         const int k = order[component];
-        sum = cow_fadd_r(sum, cow_fmul_m(axis[k],
-                                              (uint32_t)(vector_at + 4u * (unsigned)k)));
+        sum = fr_cw(fcw, cow_faddp(sum,
+                     fr_cw(fcw, cow_fmul_m(axis[k],
+                                           (uint32_t)(vector_at + 4u * (unsigned)k)))));
     }
     return sum;
 }
@@ -157,6 +171,7 @@ double cow_face_matrix_dot_product_regs(const double axis[3], uint32_t vector_at
    written before a fault. The readability gate skips this block. */
 void cow_adapter_102d8161(Guest* g)
 {
+    cow_102d8161_fcw = g->fcw; /* the guest's FUZZED control word, before anything else */
     g->esp -= 4u; /* 0x102d8161: push ebp */
     wr32(g->esp, g->ebp);
     g->ebp = g->esp; /* 0x102d8162: mov ebp, esp */

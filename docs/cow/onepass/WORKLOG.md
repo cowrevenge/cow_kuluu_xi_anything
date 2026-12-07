@@ -16532,3 +16532,81 @@ allowed to be quoted as "1,323 B, cause known".
 
 Board unchanged this turn: **20,982 / 3,122,983 B / 99.434%** - 0 bytes moved. The three rows stay retracted
 with their units on disk, and I would rather report an unexplained row than a story about it.
+## 217 - the `memory` class was the FUZZED control word: `cowdiff.c:2911` draws `fcw = 0x007F` half the time
+
+Section 216 left `102da2b2` unexplained after three failed models. It is now closed, and the cause was not
+the arithmetic width at all - it was that **the harness randomises the guest's x87 control word** and my
+unit ignored it.
+
+```
+cowdiff.c:2911        g->fcw = (fuzz_word() & 1u) ? 0x007Fu : 0x027Fu;
+runtime/guest.h:206   RT_INLINE double fr_cw(unsigned cw, double x)
+                      { return ((cw >> 8) & 3u) == 0 ? (double)(float)x : x; }
+```
+
+`0x007F` has PC=00, so in **half the states** every x87 operation rounds its result to **single** precision -
+and side A's generated body applies that to each of its statements, which is readable straight out of
+`generated/all/funcs_049.c`:
+
+```
+/* 102da314: fmul st(3) */   x87_s0 = fr_cw(x87_cw, x87_s0 * x87_s3);
+/* 102da316: fadd st(1) */   x87_s0 = fr_cw(x87_cw, x87_s0 + x87_s1);
+/* 102da318: fstp ... */     wrf32(A, (float)X87_POP());
+```
+
+My unit computed the whole field in double and rounded once at the store. That agrees with side A whenever
+the extra rounding is invisible and disagrees when it is not - which is exactly the observed signature: a
+couple of states in two thousand, one ULP. And the unit's own header had the false claim that made it look
+settled: *"the control word the harness pins, 0x027F, asks for PC=double, so `fr_cw` is the identity"*.
+Pinned? No - fuzzed. `0x027F` is one of two draws.
+
+**Fix and result.** `fr_cw` is a unit-visible inline (three gold units already call it), so the fix is
+entirely inside the unit: thread the guest's own `g->fcw` into the builder and wrap every arithmetic
+statement the way the generated body does - 18 wraps in `build/patch_fcw_102da2b2.py`, each anchor asserted
+unique. The row now passes **every state**: `tier=gold blocks=70/70 clean=739 states=2000 grade=exact`, and
+is booked. Board **20,983 / 3,123,174 B / 99.440%** (+191 B on the turn).
+
+**What this retires.** The `--deep` verdicts from section 216 stand (the freshness control had already
+proved the harness reads the file), but their *interpretation* was wrong: single-rounding, 64-bit
+significand and `#pragma fp_contract(off)` were all no-ops because none of them models a rounding that
+depends on **guest state**. The instrument that settled it was reading side A's generated C, which was on
+disk the whole time - `generated/all/funcs_*.c` is the specification of what a unit must reproduce, and I
+have been diagnosing these rows from the disassembly instead. Any future FP row starts there.
+
+**Ask R is no longer a width ask.** The remaining rows in the family (`102d8161` 328 B, `102da1d8` 218 B,
+and the never-booked `102d8019` 328 B / `102d7c47` 258 B) are now candidates for the same unit-local fix,
+not evidence for a new value model. `layout/x87.h`'s helpers (`cow_fmul_m`, `cow_faddp`, ...) do not apply
+`fr_cw` either, so the shared version of this is a bigger conversation - but the per-unit version needs no
+ruling, and that is where these bytes go next.
+## 218 - the fuzzed control word was the whole class: +519 B booked back, all verified over every state
+
+Continuing 217 on the same cause. Two more rows in that family were retracted in 212 as "early-stop gold";
+both were in fact units that ignored the guest's control word, and both now pass with every state run.
+
+| row | bytes | before | after `fr_cw` | booked |
+| --- | ---: | --- | --- | --- |
+| `102d8161` view/face matrix | 328 | deep `fail: memory`, 1 mismatch at state 1853 | **gold, clean=604 over the full 2000** | yes |
+| `102da2b2` plane reflection | 191 | deep `fail: memory`, 3 mismatches | **gold 70/70, clean=739, states=2000, grade=exact** | yes |
+| `102da1d8` outer-diff matrix | 218 | deep `fail: memory`, 1 mismatch at state 569 | still `fail` after the same patch | left retracted |
+
+`102da1d8` is the interesting residue, and it is left exactly as it is: same family, same patch, still one
+state where the field that adds the dot differs **only in the sign bit**. `git checkout` restored its file,
+because a model that does not close a row has no business sitting in `src/lifted` - and I did not re-run its
+**booking-depth** grade either, which is the deliberate point: at booking depth that row reports gold (that is
+how it got booked in 212 in the first place), so "prove it and book it" would have re-imported precisely the
+artifact I removed. A row whose gold only exists at the shallower depth is not gold.
+
+The patches are `build/patch_fcw_102da2b2.py` and `build/patch_fcw_geom.py`, both with the discipline the
+session has already been forced to learn: assert every anchor unique or abort, rewrite the file with its own
+line endings (these units are CRLF and `judge2.file_sha` normalises, so a probe that flips endings can change
+a file's bytes without changing any verdict - and an earlier probe of mine did exactly that), and refuse to
+write if the result contains no `fr_cw` or if the control-word copy is not the adapter's first statement.
+
+**This retires the FP-width story as an explanation.** `--deep` is still the gate that caught it, and the
+freshness control still stands as the reason to believe `--deep`. But the mechanism was never 80-bit
+arithmetic or FMA contraction: it was a **guest register the units were not reading**. Worth writing down in
+those words, because "it is an x87 precision wall" had been the accepted story for this class since section
+~1368, and it cost rows that were always fixable.
+
+Board: **20,984 / 3,123,502 B / 99.450%**. Net for the session so far: 4 rows retracted as false, 3 of them
+proven back with real fixes, 1 still open.

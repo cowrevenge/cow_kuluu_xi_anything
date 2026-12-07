@@ -49,10 +49,14 @@
    - the zeros and the one are pushed, not copied .. 0x102da304/0x102da323/0x102da346 `fldz` and 0x102da368
                                 `fld1` put them on the register stack before 0x102da306/0x102da325/0x102da348/
                                 0x102da36a `fstp` them out. They are constants of the shape, not of the data
-   - nothing is rounded except at the stores .. every factor is a float read from memory and every product
-                                and sum is a single x87 operation in double precision (the control word the
-                                harness pins, 0x027F, asks for PC=double, so fr_cw is the identity), and the
-                                only roundings are the sixteen `fstp` to memory. The doubling by -2.0f is
+   - EVERY operation is rounded, by the control word the harness FUZZES .. `cowdiff.c:2911`
+                                draws `g->fcw = (fuzz_word() & 1u) ? 0x007Fu : 0x027Fu;`, and in the 0x007F
+                                half of the states PC=00, so `runtime/guest.h:206` `fr_cw(cw, x)` rounds to
+                                SINGLE after every x87 operation - which is what side A's generated body
+                                applies to each of its statements (`x87_s0 = fr_cw(x87_cw, x87_s0 * x87_s3)`
+                                at 0x102da314). This file used to claim the harness pinned 0x027F and that
+                                the only roundings were the sixteen `fstp`; that is true for half the states
+                                and is why `--deep` reported `3e9cbc92` vs `3e9cbc91`. The doubling by -2.0f is
                                 exact, so the stored -2n.z equals the register one - which is precisely why
                                 this unit has no seed state for it and the sibling at 0x102d9502 does
    - the frame traffic is the entry's own .. push ebp (0x102da2b2), sub esp,0x10 (0x102da2b5), the two
@@ -99,36 +103,41 @@ typedef struct CowPlaneReflectionMatrix
 
 /* The mirror in the plane whose (normal.x, normal.y, normal.z, offset) the table routine handed over.
    negative_two and one are the image's own floats, read by the adapter where the original's `fmul` and
-   `fld` read them, so a conversion cannot disagree with the data. The doubling is exact and the products
-   of two floats are exact in double precision, so each of these is one rounding at the store - which is
-   how the original works, and why nothing here needs the x87 stack rebuilt. */
+   `fld` read them, so a conversion cannot disagree with the data. `fcw` is the GUEST'S OWN control word
+   as the harness drew it, and every arithmetic statement below is wrapped in the harness's own `fr_cw`
+   for the reason the header gives: in half the states it rounds each operation to float32, and a chain
+   that rounds only at the store is a different number. Nothing here rebuilds the x87 stack - the entry's
+   x87 work nets to nothing - this is only where the machine rounds. */
 void cow_reflection_matrix_from_plane(const float plane[4], float negative_two, float one,
-                                      CowPlaneReflectionMatrix* m)
+                                      unsigned fcw, CowPlaneReflectionMatrix* m)
 {
-    const double nx2 = (double)plane[0] * (double)negative_two; /* 0x102da2c7 */
-    const double ny2 = (double)plane[1] * (double)negative_two; /* 0x102da2d3 */
-    const double nz2 = (double)plane[2] * (double)negative_two; /* 0x102da2dc */
+    const double nx2 = fr_cw(fcw, (double)plane[0] * (double)negative_two); /* 0x102da2c7 */
+    const double ny2 = fr_cw(fcw, (double)plane[1] * (double)negative_two); /* 0x102da2d3 */
+    const double nz2 = fr_cw(fcw, (double)plane[2] * (double)negative_two); /* 0x102da2dc */
 
     m->doubled_normal_z = (float)nz2; /* 0x102da2e2: `fst [ebp+0xc]`, and 0x102da362 reads THIS back */
 
-    m->m00 = (float)(one + (double)plane[0] * nx2); /* 0x102da2e5-0x102da2f2: 1 - 2nx^2 */
-    m->m01 = (float)(ny2 * (double)plane[0]);       /* 0x102da2f4-0x102da2f9 */
-    m->m02 = (float)(nz2 * (double)plane[0]);       /* 0x102da2fc-0x102da301 */
+    m->m00 = (float)fr_cw(fcw, (double)one
+                          + fr_cw(fcw, (double)plane[0] * nx2)); /* 0x102da2e5-0x102da2f2: 1 - 2nx^2 */
+    m->m01 = (float)fr_cw(fcw, ny2 * (double)plane[0]); /* 0x102da2f4-0x102da2f9 */
+    m->m02 = (float)fr_cw(fcw, nz2 * (double)plane[0]); /* 0x102da2fc-0x102da301 */
     m->m03 = 0.0f;                                  /* 0x102da304-0x102da306: fldz */
 
-    m->m10 = (float)((double)plane[1] * nx2);       /* 0x102da309-0x102da30e */
-    m->m11 = (float)(one + (double)plane[1] * ny2); /* 0x102da311-0x102da318: 1 - 2ny^2 */
-    m->m12 = (float)(nz2 * (double)plane[1]);       /* 0x102da31b-0x102da320 */
+    m->m10 = (float)fr_cw(fcw, (double)plane[1] * nx2); /* 0x102da309-0x102da30e */
+    m->m11 = (float)fr_cw(fcw, (double)one
+                          + fr_cw(fcw, (double)plane[1] * ny2)); /* 0x102da311-0x102da318: 1 - 2ny^2 */
+    m->m12 = (float)fr_cw(fcw, nz2 * (double)plane[1]); /* 0x102da31b-0x102da320 */
     m->m13 = 0.0f;                                  /* 0x102da323-0x102da325: fldz */
 
-    m->m20 = (float)((double)plane[2] * nx2);       /* 0x102da328-0x102da32d */
-    m->m21 = (float)((double)plane[2] * ny2);       /* 0x102da330-0x102da335 */
-    m->m22 = (float)(one + (double)plane[2] * nz2); /* 0x102da338-0x102da33f: 1 - 2nz^2 */
+    m->m20 = (float)fr_cw(fcw, (double)plane[2] * nx2); /* 0x102da328-0x102da32d */
+    m->m21 = (float)fr_cw(fcw, (double)plane[2] * ny2); /* 0x102da330-0x102da335 */
+    m->m22 = (float)fr_cw(fcw, (double)one
+                          + fr_cw(fcw, (double)plane[2] * nz2)); /* 0x102da338-0x102da33f: 1 - 2nz^2 */
     m->m23 = 0.0f;                                  /* 0x102da346-0x102da348: fldz */
 
-    m->m30 = (float)((double)plane[3] * nx2);       /* 0x102da34b-0x102da350: -2dn */
-    m->m31 = (float)((double)plane[3] * ny2);       /* 0x102da353-0x102da358 */
-    m->m32 = (float)((double)plane[3] * (double)m->doubled_normal_z); /* 0x102da35f-0x102da365, and the
+    m->m30 = (float)fr_cw(fcw, (double)plane[3] * nx2); /* 0x102da34b-0x102da350: -2dn */
+    m->m31 = (float)fr_cw(fcw, (double)plane[3] * ny2); /* 0x102da353-0x102da358 */
+    m->m32 = (float)fr_cw(fcw, (double)plane[3] * (double)m->doubled_normal_z); /* 0x102da35f-0x102da365, and the
                                                                           factor is the STORED float that
                                                                           0x102da362 reads out of [ebp+0xc] */
     m->m33 = 1.0f;                                  /* 0x102da368-0x102da36a: fld1, an immediate - NOT the
@@ -165,7 +174,7 @@ void cow_adapter_102da2b2(Guest* g)
     plane[3] = rdf32((uint32_t)(plane_at + 0x0cu));    /* 0x102da34b */
 
     CowPlaneReflectionMatrix m;
-    cow_reflection_matrix_from_plane(plane, negative_two, one, &m);
+    cow_reflection_matrix_from_plane(plane, negative_two, one, g->fcw, &m);
 
     wrf32((uint32_t)(g->ebp + 0xcu), m.doubled_normal_z); /* 0x102da2e2: fst [ebp+0xc] - over the
                                                               parameter the routine was already given */
