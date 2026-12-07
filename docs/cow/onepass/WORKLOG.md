@@ -20165,3 +20165,33 @@ Nine rows graded, nine non-gold. Standing: D and B corroborated on both rows (D 
 of exposure, B = 2,411 B buying diagnosis not bytes); E and S unsupported; C2 asym-and-coverage; G never
 returns; F afault=570. Nothing landed, booked or graded into the store; no hashed file touched. gold 20986
 / 3,124,088 B / 99.469%, judge bc154ee97832, tree clean, nothing launched detached.
+
+## 273 - S closed 3 of 3, and the third row produced the session's only named divergence
+
+The soft edge named in 272 is closed. 10320a3b (13 B, the last untested S row) scratch-graded with its
+newest staged unit (build/grab_out/cow_10320a3b.c, 1,749 B, 16 copies):
+
+    VERDICT noisy  blocks 0/0  clean 11  afault 0
+    raw: 10 mismatch(es), first at state 0 (eax) fault 0/0 @00000000 - reg=eax 103209e4/00000000
+
+So all three S rows say the same thing about ask S and different things about the units:
+
+| row | B | verdict | afault | what it shows |
+|---|---|---|---|---|
+| 1031b616 | 93 | noisy 0/0 | 0 | no coverage, nothing faults |
+| 10319fc8 | 84 | noisy 0/0 | 0 | no coverage, nothing faults |
+| 10320a3b | 13 | noisy 0/0, clean 11 | 0 | **named divergence: eax 103209e4 vs 00000000, at state 0, x10** |
+
+**Ask S is closed: nothing faults in any of the three rows, so the three unrestored k32.c globals cannot be
+their blocker.** The candidate stays valid as a correctness fix, it just buys none of these bytes.
+
+The third row is the interesting one and it is not an ask at all. 'reg=eax 103209e4/00000000 first at state
+0' is the harness naming an actual disagreement: side A returns a code address in the middle of this row's
+own neighborhood (0x103209e4) and the unit returns zero. Ten mismatches, from the very first state, with no
+faulting involved. That is a **unit defect with a name on it** - the kind the model lane can fix, and the
+only row of the nine graded that hands over a concrete lead rather than a masked zero or a silent hang.
+
+Ten rows graded, ten non-gold. The session's summary stands: D 2/2 and B 2/2 corroborated, E and S closed as
+unsupported, C2 asym-plus-coverage, G never returns, F afault=570 - and the one genuinely actionable finding
+is a unit returning 0 where the original returns 0x103209e4. Nothing landed or booked, no hashed file
+touched. gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832, tree clean, nothing launched detached.
