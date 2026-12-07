@@ -19815,3 +19815,43 @@ Corrected board, with units verified rather than assumed:
 
 Nothing was landed, booked or graded; no hashed file touched; `proven_c` unchanged at **gold 20986 /
 3,124,088 B / 99.469%**, judge `bc154ee97832`, tree clean, nothing launched detached.
+
+## 263 - Correcting 262 within one turn: those units exist in staging, so "no bookable bytes" was too strong
+
+Section 262 concluded asks D/B/E/S "have no bookable bytes at all" because their rows have no unit in
+`src/lifted`. The premise was right and the conclusion over-reached. Searching the tree for staged copies:
+
+    102480e0  19 staged files   build/conveyor/b1122_070845/src/, b1127_160842/src/, b1127_165057/src/ ...
+    10307b3c  16                101c4d80  19          100d8520  18  (+ build/aid_ab/src_100d8520_aid|noaid)
+    10247960  20                102a2740  18          10281850  17
+    1031b616  14                10319fc8  12          10320a3b  16   (build/cycle/rise_lifted, grab_out)
+
+Every one of the ten rows has units - so `state_of() == 'none'` was telling me **the ledger's `unit_path`
+(`src/lifted/<e>.c`) is empty**, not that no unit was ever produced. `conveyor.state_of` is a path test, and
+I read it as a fact about the model lane. It is the fourth variation of the same mistake in four turns:
+trusting what a field is named for instead of what it measures.
+
+The corrected statement, which is what 262 should have said:
+
+  * **~9,268 B** (D 3,945 + B 2,411 + E 2,334 + G's `10281850` 388 + S 190) is **unit-present-in-staging,
+    unit-absent-from-tree**. The immediate blocker is an uninstalled, unverified unit - content work,
+    my lane, no hashed file and no cycle required.
+  * That does **not** mean they book on install. Their stored tiers are exactly the mechanisms the asks name
+    (`timeout` with `afault=652`, `hang`), so the likeliest outcome is: install -> still `timeout`/`hang` ->
+    the hashed ask is confirmed as the real blocker. Either result is valuable, and neither is known today.
+  * So "go" is **2,781 B of near-certain payout**, and the 9,268 B is a *separate* question that has never
+    been tested since those units were staged. I have no evidence either way that landing D/B/E converts it.
+
+Next concrete action for the session that picks this up - and it is deliberately conservative:
+
+1. For each of the ten rows, take the **newest** `build/conveyor/bNNNN_*/src/cow_<e>.c` and grade it in a
+   **scratch** tree (`COW_LIFT_SRC`/`COW_LIFT_TAG`, per the house pattern) - **never** copy it into
+   `src/lifted` unverified. Section-history reason: `src/lifted/cow_1019fb10.c` and `cow_1031de3a.c` were
+   hand-copied model candidates that graded the wrong file and had to be removed; `precommit_check.py`
+   exists to catch exactly that.
+2. Compare newest-vs-oldest staged copies per row - 12-20 generations means the last one may be much better
+   than what the record was written from.
+3. Only a row that grades gold in scratch, confirmed x3 through `lift_proof`, earns an install and a booking.
+
+No unit was installed, nothing booked, no hashed file touched. **gold 20986 / 3,124,088 B / 99.469%**,
+judge `bc154ee97832`, tree clean, nothing launched detached.
