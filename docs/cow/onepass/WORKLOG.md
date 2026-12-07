@@ -20230,3 +20230,39 @@ produced after ten graded rows and fifteen corrected claims.
 
 Nothing landed or booked; no hashed file touched. gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832,
 tree clean, nothing launched detached.
+
+## 275 - The COW_RET orphan is a class, not a one-off: 352 of 21,425 units have a statement after COW_RET
+
+Following the lead named in 274, every unit in src/lifted was scanned (21,425 files, read-only) for a
+statement following a COW_RET within the same function:
+
+    units scanned: 21425   units with a statement after COW_RET: 352
+      cow_10008ab0.c:193  t1 = cow_stdcall(..., COW_IMG(0x1034fb48u), 0u, 1, ...)
+      cow_1000aea0.c:192  t2 = cow_call_regs(g, COW_IMG(0x10311c6cu), in_eax, g->ecx, g->edx, 1, 0);
+      cow_1000b7c0.c:223  t5 = cow_stdcall(g, COW_IMG(0x10312cd0u), 0);
+      cow_1000dad0.c:255  t1 = cow_stdcall(..., 1, ebx);   /* kernel32!... */
+      cow_1000de80.c:75   t1 = cow_stdcall(..., 1, eax);   /* kernel32!... */
+      ... (347 more)
+
+Read the number honestly. It is an **upper bound with a known false-positive mode**: the scan stops at the
+first COW_RET, so a function with a legitimate early return on one path and real work after it on another
+also counts. Confirmed instances of the pathological shape so far: **one** - 10320a3b (section 274), where
+COW_RET sits at line 29 and the whole body, including the SetUnhandledExceptionFilter call, is unreachable,
+producing reg=eax 103209e4/00000000 on every state with afault=0.
+
+Why it still deserves the next session's time rather than being filed as noise:
+
+  * the fingerprint is checkable per row and cheap - a row is a candidate when it is noisy or fail with
+    **afault=0** and **blocks 0/0**, i.e. states ran, nothing faulted, nothing was ticked. 10320a3b's two
+    S siblings (1031b616, 10319fc8) match that fingerprint exactly and are in the 352 or adjacent to it;
+  * the fix is in tools/cow/rise/rise.py, which is **outside JUDGE_FILES** - no judge-id move, no re-grade of
+    21,408 records, no user decision. Only the LIFTER STAMP, so relift per-entry and validate (never the
+    unattended station);
+  * 352 rows is two orders of magnitude more than anything else this session produced.
+
+Concrete first step: intersect the 352 with the not-gold rows and confirm shape by hand on the handful that
+are noisy/afault=0/blocks 0/0 - do not trust the scan alone, and do not ship a rise change until several
+INSTALLED GOLD rows re-judge byte-identical, because COW_RET placement is on the path of every unit.
+
+Nothing landed, booked or graded into the store; no hashed file touched. gold 20986 / 3,124,088 B / 99.469%,
+judge bc154ee97832, tree clean, nothing launched detached.
