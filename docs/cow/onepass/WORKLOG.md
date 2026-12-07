@@ -22058,3 +22058,66 @@ and may be costing bytes on rows that grade gold today by luck.
 20986 / 3,124,088 B / 99.469%, bytes moved 0. Still three gates: **"land"** ask S (190 B, demonstrated x3), an
 **ask H** ruling (202 B, measured x3), and this lifter fix (306 B, cause still not localised - 310's claimed
 localisation is withdrawn).
+## 311 - The cause, localised by program counter: the argument list is harvested from the pushes and never re-read after the store that overwrites one of them
+
+Three probes, two wrong answers, one that counts. The first two watched `store()` for the strings `0x34`/`52` and
+then `0x1c`/`28`, both came back empty, and I *published* the second empty as a retraction of the first idea.
+Both were worthless: `address()` **folds** the displacement through rise's esp model, so the store at `10321c80`
+arrives as `('bin','-',('v','sp0','u'),('c',4))` - `sp0-4` - which contains none of the strings either wrapper
+was looking for. A negative from an instrument that cannot see the value is not a finding, and I had made one
+into a conclusion.
+
+`build/rise_trace4_10321bf1.py` drops string matching entirely: `do()` records the instruction being executed,
+and `store()`/`slot_write()` print whenever the current PC is the target's address.
+
+    DO    10321c80  mov dword ptr [esp + 0x34], eax
+    STORE pc=10321c80 addr=('bin','-',('v','sp0','u'),('c',4)) bits=32 kind=u stack_off=-4 val=('v','t13','u')
+    SLOT  pc=10321c80 off=-4 size=4 kind=u val=('v','t13','u')
+    DO    10321c84  call edi
+    ...repeated on every pass through the loop (4 observations, identical)
+
+    store() calls for the target PC : 4
+    slot_write() calls for it       : 4
+
+### What that settles
+
+1. **The store reaches `store()`.** Worklog 310's retraction is withdrawn: the mechanism it retracted - "reaches
+   `store()`, is taken as a model-only slot write, and never materialised" - was **right**, and I overthrew it on
+   the authority of a wrapper that was blind by construction.
+2. **The store is *modelled*, and correctly.** It lands in slot `-4` holding `t13` - the same value the guest
+   puts in `eax` at that point. rise knows about the write.
+3. **The argument list does not know about it.** The eight pushes at `10321c77..10321c7f` are emitted as
+   `cow_stdcall(g, t14, 8, 0u, 0u, esi, t13, 0u, 0u, 0u, 0u)`, and the word the store overwrites is one of the
+   `0u`s. The store's `slot_write` happens *after* those pushes, so the model holds the truth and the harvest
+   holds the push-time values. The callee - executed by both sides, reading the words it is handed - gets `0`.
+
+So the defect is not a missing write, and not the pre-call drain's immediate-target guard. It is an **ordering
+bug in the argument harvest**: the list is built from the pushes and never re-read from the model at the moment
+of the call, so a store into an argument word made after the push that established it is silently ignored.
+
+### The fix this points at, and its bar
+
+Narrow, and principled rather than ad hoc: at the call, each harvested argument word must be **re-read from the
+model slot at that offset**, so a later overwrite wins - which is what the machine does. If a slot cannot be
+re-read for some reason, the lift must **refuse**, not harvest a stale value: a silently-stale argument is the
+same class of failure as a silently-dropped store, and `10321bf1` is its proof case at 306 B.
+
+`rise.py` is outside `JUDGE_FILES` (judge stays `bc154ee97832`) but any change moves the **LIFTER STAMP**:
+CRLF line-script patch with asserted-unique anchors, `py_compile`, `rise --selftest`, then re-judge several
+**installed gold** rows byte-identical to the store *before* relifting anything - because this touches how every
+call in the tree gets its arguments, and a harvest change is exactly the kind of edit that turns gold rows into
+failures quietly. Then one row per `lift_proof` call, and book only what is gold x3. Not started; `rise.py` is
+unmodified and 0-dirty.
+
+### The method lesson, which cost two sections to learn
+
+String-matching a wrapper's output is not a detector. `sp0-4`, `0x1c`, `0x34` and `52` are four spellings of facts
+about the same store, and I checked three of them across two probes while concluding each empty was evidence.
+Attribute by program counter, or by object identity - never by a rendering you guessed in advance. Both bad
+sections (309's "upstream of `store()`", 310's retraction) are now corrected in place, and the record keeps the
+wrong turns rather than editing them away.
+
+Standing: nothing graded, built or launched; no hashed file touched; `rise.py` unmodified. Gold 20986 / 3,124,088 B
+/ 99.469%, bytes moved 0. Gates: **"land"** ask S (190 B, demonstrated x3), **ask H** (202 B, measured x3), and
+now a **named, sized fix** for `10321bf1`'s 306 B - the first time this session the lifter lead has an address to
+patch rather than a suspicion.
