@@ -16748,3 +16748,38 @@ The unit stays reverted at HEAD (no unverified model, and I did not grade it at 
 reports `gold clean=100` - the early stop that convicted it in 212). Board unchanged at **20,986 / 3,124,088 B
 / 99.469%**, 0 bytes moved. `102da1d8` 218 B is now correctly priced as a hashed-instrument row rather than
 than a puzzle I keep re-reading.
+## 223 - `102da1d8`: the rounding fix finally tested properly, and it genuinely is not the cause
+
+Section 218 said of this row: *"same family, same patch, still `fail: memory`."* **That was never a test.**
+`build/fcw_family.py` works by shadowing `layout/x87.h`'s helper names - and this unit calls **zero** of them.
+Its arithmetic is plain C in two file-scope functions (`cow_vector4_dot_product`, `cow_outer_diff_field`), so
+the eight macros matched nothing and the byte-identical verdict was a tautology, not an experiment. I reported
+a no-op as a result. Recorded here because "I tried the fix" and "the fix was applicable" are different
+claims, and I published the first on the strength of the second.
+
+So this turn it was actually applied - `build/patch_fcw_102da1d8.py` wraps the ten operations this file
+really contains (four `fld`/`fmul` terms, three `faddp st(1)` folds, the field's product, the diagonal's add),
+and the run was checked to grade the bytes it claims to: record `src` **matches** the file sha, 10 `fr_cw(`
+present. Result: **identical** verdict - state 569, `@00cc396c 7fd3c415/ffd3c415`, `clean=602`.
+
+The rounding hypothesis is therefore falsified for this row **properly this time**, and the falsification is
+worth the two claims that had to die to get it.
+
+What the stack count settled (read from `generated/all/funcs_*.c`, every push/pop from the four `fld`/`fchs`
+negations to the failing store, including the two bare `fstp st(0)` pops at 0x102da286/0x102da296): the stack
+at 0x102da2a7 is `[stored_-q3*e3, dot]`, so `st(1)` **is** the dot. Combined with the statement-for-statement
+match of the field and the now-verified rounding of every fold, the arithmetic the unit performs is the
+arithmetic the machine performs.
+
+Which leaves the honest residue: `7fd3c415` vs `ffd3c415` is a cancelling sum, so the disagreement is in a
+value the dot was built *from* - the four `rdf32` loads out of the table routine's buffer and the caller's
+object, and the two frame words the entry stores and reads back. Side A computes them under its own register
+discipline; I have no visibility into the intermediate registers of a `memory` mismatch beyond what the FAIL
+line prints (`@addr`, both values, both store counts - and `st_last` is a **value**, not a site). Getting
+per-operation register history means logging inside the x87 helpers, i.e. `cowdiff.c` / `runtime/guest.h`:
+**hashed, the user's call.**
+
+Unit reverted to HEAD (no unverified model in the tree), not graded at booking depth - at that depth it
+reports `gold clean=100`, which is the artifact this row was retracted for in 212. Board unchanged:
+**20,986 / 3,124,088 B / 99.469%**, 0 bytes moved. `102da1d8` 218 B is now, for the first time, a claim backed
+by an experiment that actually tested it.
