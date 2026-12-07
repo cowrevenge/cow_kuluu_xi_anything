@@ -23446,3 +23446,50 @@ named file beside the proven one is unverified. That is a reporting gap in `conv
 - worth one flag in the scoreboard, not a change to what `state_of` resolves. Nothing was edited, gold is
 unchanged, and the plan for these three rows is now recorded as *fix the units*, which is model work, not a
 mechanical change I can make for them.
+## 335 - the x87 status gate fails its gold control: 711 of 716 rows that read the status word are gold, so the class label I have been repeating all session was wrong
+
+Three things this turn, each one a hypothesis I had been carrying and each one checked rather than trusted.
+
+**The ebp idea is dead.** Last turn I said the cheap win on `100575a0` (1,423 B, the largest not-gold row in the
+repo) was to pin `ebp` in its seed, on the theory that blocks fault because no state establishes a frame base.
+`cow/seeds/100575a0.json` says otherwise on inspection: **all 117 states already pin all seven GPRs including
+`"ebp": "frame+0xffc"`**, and carry mem pins. And the function does not use ebp as a frame base at all - it is
+`push ebx / push ebp / push esi / mov esi, ecx / push edi`, with no `mov ebp, esp`; ebp is just being saved as
+callee-saved. So the 62 `c0000005` and 42 `e000000e` faults are not an ebp problem, and there is nothing to add.
+
+**The gap I then found is real, and it is not hashed.** An entry state is built in
+`tools/cow/rise/rise.py:entry_support` from `EntryState`, which carries exactly four things
+(rise.py:1514-1518): `self.r` the registers, `self.f` the flags, `self.s` the frame slots, `self.x` the x87
+data stack. `locs` is built from those four and nothing else, so **no fix case can ever write `g->fcw`,
+`g->top` or the status bits `g->c0..c3`**. `tools/cow/cowdiff.c:2667` agrees from the harness side:
+`--pin-reg` accepts `{ eax, ecx, edx, ebx, esi, edi, ebp }` and nothing else. `rise.py:1427` states the reason
+outright: *"The status word is not carried."*
+
+Asserting it would be sound, not cheating - the fix case runs before **both** sides (`cowdiff.c`,
+`--pin-entry`), so side A and side B start from the same asserted status word and still have to agree on
+everything computed from it, exactly as they already do for registers.
+
+**Then I priced it, and the class label collapsed.** `build/x87_status_class_335.py`, tripwired to refuse
+unless it sees `100575a0` itself:
+
+    TRIPWIRE  100575a0 detected: YES -> ['fnstsw ax' x6]
+    rows touching the x87 status/control world: 716   gold: 711   not-gold: 5
+    not-gold: 100575a0 1,423 weak / 1031de3a 305 none / 1031b269 163 silver / 1031ae50 47 / 1031b22b 42  = 1,980 B
+    GOLD rows doing the same thing: 711  (528,572 B)
+
+So "the x87 status pin is a hashed gate" was, as a *class* claim, simply false. **711 rows that read
+`fnstsw`/`fldcw`/`fxam` are gold today - 528,572 bytes of it.** Reading the status word is not a bar. The whole
+honest ceiling of an "assert fcw/top/c0-c3 at block entry" feature is **1,980 B across five rows**, and even
+that assumes the specific sub-case is what holds them - a block whose status word was set by a *predecessor*,
+which is the only shape rise says it cannot carry.
+
+Which means `100575a0`'s real blocker is **still unidentified**, and I have been repeating "x87 status gate" on
+that row since earlier in the session without ever measuring the control. That is the sixth time this session a
+gold control has beaten an attractive class claim (the ebp rebase shape, the 13,492 B cycle figure, Ask V, the
+`unit_path` fix, and now the x87 class), and the first time it caught one I had already written into the
+do-not-re-litigate list rather than a fresh conclusion.
+
+What is actually left, stated without decoration: `100575a0` needs its faults diagnosed one state at a time
+against the trace, which is model work with a grade per iteration; the five-row x87 lever is a `rise.py` change
+that moves the lifter stamp and re-lifts every non-gold function; and the rest is the hashed asks S/T/U/V/W or
+the cycle. Nothing edited, gold unchanged at 20987, tree clean.
