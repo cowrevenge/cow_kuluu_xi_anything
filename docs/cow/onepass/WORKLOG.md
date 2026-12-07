@@ -16486,3 +16486,49 @@ Also corrected in the instrument, because a sample that silently changes definit
 already cached under the old one: `CONTROL` is the **proof document's** gold and `HAND` is the **board's**
 gold-and-hand. They answer different questions - is `--deep` a fair test of a proven unit, versus is the
 hand-rule crediting an artifact - and the comment in the script now says not to unify them.
+## 216 - I tried to fix the three retracted rows; the fix attempt falsified the reason I gave for them
+
+Last turn I called `102da2b2`, `102da1d8` and `102d8161` "the FP-width door" and priced ask R on that. Two of
+those labels were inference. This turn I tried to close them, and the experiment says the inference was wrong
+for at least one - so the ask gets corrected before anyone spends a decision on it.
+
+**First, is the instrument even honest?** Three runs of `--deep` on `102da2b2` - the original unit, one with a
+single-rounding model of the diagonal fields, one with a 64-bit-significand model - produced byte-identical
+verdicts: `clean=736 afault=1261`, `3 mismatch(es), first at state 1249 ... @00a89794 3e9cbc92/3e9cbc91`. An
+identical result from different files is the classic signature of a cached chunk, and I have been burned by a
+ghost exe before. So I built the control before believing it: `build/chunk_freshness_control.py` grades a unit,
+sabotages one field (`m33 = 2.0f`, unmissable on every state that reaches it), grades again, and restores the
+file in a `finally`:
+
+```
+as on disk          src=e72f7376250c tier=fail clean=736 afault=1261  3 mismatch(es), first at state 1249 ...
+sabotaged m33=2.0f  src=126dc67f575f tier=fail clean=0   afault=54    10 mismatch(es), first at state 4 ...
+CONTROL PASSED: sabotaging one field changed the verdict, so --deep grades the bytes on disk.
+```
+
+`--deep` really does read the file. Which means the identical verdicts were a **result**, not an artifact - and
+my rounding models were no-ops on the failing state.
+
+**So `102da2b2` is not the width door.** It is still a numeric disagreement (two words, region `other`, the
+matrix the first argument names, one ULP apart, with `store=value` on both sides so it is not the
+`store=missing` class of `1000de80`), but "extended-precision vs double" is now a hypothesis that was tested
+against the field that fails and did nothing to it. The alternatives I have NOT eliminated: the expression I
+believe produces `[eax+0x14]` may not be the one the original produces, or the doubled components live in
+x87 registers across the intervening stores in a way my hoisting does not reproduce. Diagnosing it needs
+both sides' intermediate VALUES for that one state, which `COWDIFF_TRACE_STATE` does not print - it gives
+site strings and `btrace` addresses, not numbers. That is the actual gap, and it is smaller and different
+from the one I put on the sheet.
+
+I reverted both experiments rather than commit them: a documented, plausible-sounding FP model that measures
+as a no-op is worse than nothing, because the next reader will trust it.
+
+**What that does to ask R.** Its 1,323 B was five rows under one label. After the measurement the label is
+supported by `102da1d8` (a sign-bit-only flip on the field that adds the dot - consistent with a cancelling
+sum whose residue depends on the working width) and by section ~1368's earlier `lifts; judge: memory`
+write-up, and NOT supported by `102da2b2`. I have corrected the row on the sheet to say so, and to name the
+missing instrument (per-state numeric value trace) as the thing that would actually settle these three. Ask R
+stays open because the family is still FP and the two never-booked siblings are still there; it is no longer
+allowed to be quoted as "1,323 B, cause known".
+
+Board unchanged this turn: **20,982 / 3,122,983 B / 99.434%** - 0 bytes moved. The three rows stay retracted
+with their units on disk, and I would rather report an unexplained row than a story about it.
