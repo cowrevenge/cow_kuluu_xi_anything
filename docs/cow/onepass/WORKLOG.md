@@ -18234,3 +18234,101 @@ session - and it needs the row's own site-level comparison before anyone calls t
 
 Nothing booked, no hashed file touched (all 15 `JUDGE_FILES` + `layout/x87.h` + `layout/cow_rise.h` clean vs
 HEAD), no candidate unit left in `src/`, nothing launched detached, board re-verified.
+## 240 - What `no clean state` actually says: a synthesized mismatch, and one row that never faulted
+
+Board unchanged: **gold 20,986 / 3,124,088 B / 99.469%**, gap **16,678 B**. This turn resolved the thread
+239 left open and, in doing so, corrected a claim 236/239 and I had been carrying about seventeen parked
+rows.
+
+### 1. The mismatch nobody observed
+
+All seventeen rows print the *identical* line:
+
+    1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 -
+    store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 ... clean=0 afault=2000
+
+Identical down to the zeros, which should have bothered me: a real divergence at a real state has a PC and two
+values. It is identical because **it is not an observation.** `tools/cow/cowdiff.c:4196-4205`:
+
+    /* FAIL-SAFE. Under the contract grade a row in which no state completed cleanly has verified nothing:
+       every state was one the original did not finish. That must never print PASS, because a consumer that
+       reads only PASS/FAIL would book it. */
+    else if (g_grade_contract && !r.mismatches && r.clean == 0u)
+    {   r.mismatches = 1; r.first_state = 0; r.why = "no clean state";   }
+
+The harness *invents* a mismatch so the row cannot be booked. So `no clean state` does not mean "side A
+disagrees"; it means "side A never completed a state, so nothing was compared". That is a good design - a
+proof you cannot count is not a proof - but it means the string carries no diagnostic content, and my section
+236 sentence "the original itself faults on every one of the 2,000 states" was reading meaning into a
+placeholder.
+
+### 2. The two paths, separated by measurement, per row
+
+`++r.afault` has exactly two sources:
+
+    cowdiff.c:3920  if (oa.faulted)                                                     -> afault   (crashed)
+    cowdiff.c:3935  else if (g_ret_pop1 && oa.esp != g_sp0 + 4u + (g_ret_pop1 - 1u))    -> afault + aframe
+                    /* THE ORIGINAL BROKE ITS OWN FRAME (judge 15), decided from side A alone */
+
+and `TRACESTATE`'s A label reads **only** `oa.faulted` (`:3905`), printed immediately above the two branches.
+So the trace distinguishes them. `build/why_afault.py` runs the row's own chunk exe with the judge's own flags
+and `COWDIFF_TRACE_STATE`, same invocation, trace and summary together:
+
+| row | B | state 0 A label | call |
+|---|---|---|---|
+| `10128507` | 285 | **clean** (esp=00cc37d8, eax identical to B) | **judge 15 - it never faulted** |
+| `101c2ef9` | 209 | fault | genuine side-A fault |
+| `102bc97e` | 140 | fault | genuine side-A fault |
+| `102bcb20` | 124 | fault | genuine side-A fault |
+
+For `10128507` the image settles it. `build/ret_form.py` disassembles the entry and finds its only two
+returns:
+
+    10128623  c3   ret
+    101286e7  c3   ret
+
+**Bare `ret` - a 0-byte purge.** The declared pop comes from `judge2.callee_purge(index, entry)`
+(`lift_proof.py:302`), which reads those very sites, so the expectation `esp = sp0 + 4` is right and the
+original came back at **sp0 + 8**. Something the harness *answered* consumed 4 bytes it should not have: the
+trace shows the loop calling `0x1011da80` and `0x1011d940` once per character, each preceded by `push esi`,
+followed by `add esp, 8`. So this row is not "the original faults on every state" and it is not X in the sense
+the sheet means: it is a **frame drift introduced by a harness answer**, and every one of its 2,000 states is
+therefore sentenced by judge 15 before anything is compared.
+
+That makes 239's summary too strong. Its 8x-budget test could not separate fault from frame-rule (neither is a
+timeout), so it correctly showed "not starved" but I wrote it as "WALL" for all five. Four of the five are
+genuine faults; one is a mechanism, and 285 B of what I called proved-unreachable is not.
+
+### 3. Two instrument faults, both mine, caught before publishing
+
+1. **`why_afault.py` drew its conclusion from a field that does not exist on that path.** It prints "side A
+   really did fault" when `brokeframe=` is absent from the output - but `brokeframe=%u` is emitted only on the
+   **PASS** printf (`cowdiff.c:4789`), never on the FAIL one (`:4861`). Every failing row would look
+   "fault-like" to that logic, including the one row that in fact did not fault. The trace's A label is the
+   real discriminator, and it is the only reason the error was visible: the script said "side A really did
+   fault" about `10128507` while printing `A clean` six lines above it.
+2. **239's word "WALL" carried more certainty than the experiment supported.** The 8x test rules out
+   starvation; it does not identify the cause. Naming is a claim, and this time the claim was wrong for 1 of 5.
+
+### 4. One more thing measured, so nobody re-discover it as a booking opportunity
+
+`102bc97e` at 60 states prints `COWDIFF PASS ... clean=0 afault=60 asym=0 grade=contract judge=2
+samecrash=60 noret=1` - the judge-20 noret door, which lets a row that never returns be proven by *agreeing
+about how it stops*. At the judge's 2,000-state depth the same row fails. Its verdict depends on state count,
+which is exactly why it has no record in any ledger; it is not an unbooked gold.
+
+### 5. The thread I am leaving open, with its falsifiable prediction
+
+Where does `10128507`'s extra 4 bytes come from? Two candidates, one of them in my lane:
+
+* a **seed stub** (`stubs:[{target,pop,...}]` in `cow/seeds/10128507.json`, non-hashed) - but
+  `lift_proof._ok()` only accepts a stub whose target is in `judge2.pin_stub_list`, in the FAKE range, or an
+  import slot whose pop equals `judge2.import_pops()`, and `0x1011da80` is a `.text` address;
+* the **answer the harness gives a `.text` callee** in the FAKE range, whose pop is derived through
+  `judge2.callee_purge` (hashed).
+
+Prediction to test next: if the drift is the harness's answer, then answering those two callees with the pop
+their own code uses makes `afault` collapse and the row's 285 B becomes gradeable for the first time. If a
+seed can carry that answer, the bytes are mine to earn without asking for a judge-id move. Nothing was booked,
+no hashed file was touched (all 15 `JUDGE_FILES` + `layout/x87.h` + `layout/cow_rise.h` clean vs HEAD), no
+probe copy survived, nothing launched detached, board re-verified.
