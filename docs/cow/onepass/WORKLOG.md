@@ -20798,3 +20798,44 @@ failed - or worse, 'passed' by someone who mistook noise for a match.
 State: gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832, **rise.py restored and 0-dirty, git clean**,
 HEAD 49970257b, no hashed file touched, nothing launched detached. Thirty-two corrections now - the last
 three found only because I ran the thing instead of describing it.
+
+## 290 - The corrected gate ran, and it FAILS my own fix: a currently-gold row depends on call-site COW_RETs
+
+289's corrected gate (relift the same entries unmodified vs patched, diff that pair) was run on
+101ab7d0 - a control row that grades **gold, blocks 15/15, clean=100** (288):
+
+    A = relift, rise.py UNMODIFIED   COW_RET count: 3
+    B = relift, candidate APPLIED    COW_RET count: 0
+    A-vs-B diff: 3 lines, and they are exactly
+
+        COW_RET(0x101ab7dfu);
+        COW_RET(0x101ab7eeu);
+        COW_RET(0x101ab7fdu);
+
+So the change is not a no-op on a row that is gold today: it removes three terminators from a unit whose
+verdict depends on complete block coverage. That is the gate doing its job, and it means what I wrote in 286
+is at best incomplete:
+
+  * 286 concluded 'a CALL is never a block terminator' from three rows' disassembly. This row shows a gold
+    unit carrying call-site COW_RETs, so either they are genuinely required terminators (286 wrong), or they
+    are redundant but removing them still breaks coverage (286 right about cause, wrong that removal is safe).
+  * What is actually verified is narrower than what I claimed: in the three S/ask-rows the COW_RET target is
+    a call's address+size landing on a fall-through, and the body after it is unreachable. That is evidence
+    those three rows are broken. It is **not** evidence that every call-site COW_RET is spurious, and I let a
+    three-row pattern become a general rule - the same over-reach 275 made with its 352.
+
+Therefore the candidate must not be applied. Before it can be reconsidered:
+
+  1. grade the B tree (build/probe_judge.py --src build/rise_B ...) and record whether 101ab7d0 stops being
+     gold. If it does, the fix as written is wrong, full stop - the three S rows need a different repair.
+  2. if it stays gold, then the terminators are redundant on that row and the question becomes why the S
+     rows' terminators strand their bodies - which points at how the block's instruction list is built, not
+     at the COW_RET emitter line at all.
+  3. either way, the three S rows should be re-examined for the simpler possibility: the block genuinely ends
+     at the call in rise's model, so the body was never in the block. That is a block-formation defect, not an
+     emission-order defect, and 285's framing may have sent the diagnosis down the wrong branch.
+
+Tree state after the experiment: rise.py **restored**, all 18 tracked files (fifteen JUDGE_FILES + x87.h,
+cow_rise.h, rise.py) 0-dirty, git status empty. gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832, no
+hashed file touched, nothing launched detached. Thirty-three corrections - including the one that mattered
+most, the fix I was about to hand over as ready.
