@@ -17536,3 +17536,83 @@ No hashed file touched (all fifteen `JUDGE_FILES` clean against `HEAD`), no ledg
 candidate applied - `decision_is_reversible.py` and `check_ledger_writers.py` only read and print source. `git status`
 empty at commit, 0 orphan processes, nothing launched in the background. Board re-verified with parity at
 20,986 / 3,124,088 B / 99.469%.
+## 232. The closest row in the gap is barred by three sites I can now *prove* unreachable
+
+**Board: 20,986 gold / 3,124,088 B / 99.469% of 3,140,766 B, judge `bc154ee97832`. Bytes moved this section: 0.**
+
+`100dbf20` (175 B, `cow_net_clock_advance_ms`, dead-zone hand unit in `src/net/`) is the nearest row to gold in the
+whole gap: **silver, `blocks=61/64`, `clean=1299`** against a bar of 100, zero mismatches. Three sites short. It is
+also the one row whose remaining distance was described by an *assertion* rather than an experiment - the unit's own
+header:
+
+> The three that are never reached are dead, **not untested**: `0x100dbf71` (`mov ecx,esi`), its `jmp` at
+> `0x100dbf73` and `0x100dbf83` (`mov ecx,eax`) sit below the `0x100dbf57 jle` that admits only gaps above
+> `COW_NET_CLOCK_DRIFT_MAX`, and both values they can load are capped at that limit in absolute value.
+
+"not untested" is the phrase this session has punished twice (`error/no_row_output` was a real silver; a `gold`
+record was a `fail`). So I checked it, and the check found the claim **right and its evidence absent**:
+
+- `cow/seeds/100dbf20.json` has 8 states. Their drifts are **50, −50, 30, 0** and their gaps are **1024, 2500, 2000,
+  and exactly 20**. So there is **no state with gap > 20 and 0 < |drift| ≤ 20** - the one combination the uncapped
+  arms would answer. The arm was never asked for; the header's "not untested" was hoping nobody would notice.
+- Which meant the only honest test was the instruction stream. `build/dbf20_clamp.py` disassembles the block out of
+  the real image via `vtable_model`:
+
+```
+100dbf4d  mov  edx, [edi+0x14]      ; drift            100dbf75  cmp  ecx, 0x14
+100dbf50  test edx, edx / je out                       100dbf78  jle  0x100dbf7f
+100dbf54  cmp  eax, 0x14            ; gap vs 20        100dbf7a  mov  ecx, 0x14     ; clamp +20
+100dbf57  jle  0x100dbf92                              100dbf7f  cmp  ecx, eax
+100dbf59  mov  ecx, edx                                  100dbf81  jle  0x100dbf85
+100dbf5b  test ecx, ecx / jge 0x100dbf75                 100dbf83  mov  ecx, eax    *** claimed dead
+100dbf5f  cmp  ecx, -0x14                              100dbf85  sub edx,ecx / add eax,ecx / [edi+0x14]=edx
+100dbf62  jge  0x100dbf69
+100dbf64  mov  ecx, -0x14           ; floor -20
+100dbf69  mov  esi, eax / neg esi   ; esi = -gap
+100dbf6d  cmp  ecx, esi
+100dbf6f  jge  0x100dbf85
+100dbf71  mov  ecx, esi             *** claimed dead
+100dbf73  jmp  0x100dbf85           *** claimed dead
+```
+
+Now each arm's condition is readable, and both are **unsatisfiable** - for a better reason than the header gave:
+
+* `0x100dbf71` needs `ecx < esi`, i.e. `ecx < -gap`. But `ecx = max(-20, drift)` so `ecx ≥ -20`, and the gate at
+  `0x100dbf57` already required `gap > 20`, so `-gap < -20 ≤ ecx`. Reaching it needs `gap ≤ 20` **and** `gap > 20`.
+* `0x100dbf83` needs `ecx > eax`, i.e. `drift_clamped > gap`. On the only path that reaches it (positive drift via
+  the `jge` at `0x100dbf5d`), `ecx = min(drift, 20) ≤ 20 < gap`. Same contradiction. The negative path cannot reach
+  it at all: `0x100dbf6f` and `0x100dbf73` both jump to `0x100dbf85`, skipping the test.
+* `0x100dbf73` is in the dead block behind `0x100dbf71`.
+
+So the header's conclusion stands, but its stated reason ("both values they can load are capped at 20") was only
+half of it - what kills the arms is the **conjunction** of the clamp bound (`|ecx| ≤ 20`) with the gate
+(`gap > 20`), which makes both comparisons unsatisfiable. Proving it needed the disassembly, not the prose, and
+proving it matters: it converts 175 B from "the model says so" to "no state can exist that reaches it", which is
+the difference between a row I should keep poking at and a row that is finally, verifiably somebody else's door.
+
+That door is **ask N** - `judge2.py`'s `dead_sites` is a control-flow computation and cannot exclude a site that is
+control-flow reachable but *runtime* unreachable, so `tier()` demands `cov[0] == cov[1]` of three instructions that
+provably never execute. `judge2.py` is hashed (and now known to be one of fifteen hashed files, 229/231), so this
+is not mine to close. 100dbf20 stays in ask N's 260 B, but on proof rather than on argument - and the row also
+still needs the dead-zone `git mv` to be gradeable at all.
+
+### What this section changed in my own claims, and what it did not
+
+Nothing moved on the board, and I am not going to dress that up. What changed is the quality of three statements:
+
+* `100dbf20`'s three sites: **asserted dead → proven unsatisfiable** (and its "not untested" is corrected: the
+  states that exist never contained the case, and never could).
+* ask N's population now has a row that is demonstrated, not sampled.
+* the "closest row to gold" question has an answer: at 61/64 and clean=1299 the *only* thing between 175 B and
+  gold is a `judge2.py` ruling - so the grind's last claim, "no row is closable by authoring a state", now has a
+  worked example rather than an enumeration.
+
+The board is unchanged and verified: 20,986 / 3,124,088 B / 99.469%, judge `bc154ee97832`, parity with
+`conveyor.scoreboard()` asserted. No state was authored for `100dbf20` this section *because* the disassembly said
+in advance that none could work - which is the trade the user asked for months ago: read it, know it, don't burn
+cycles finding out.
+
+Instruments added: `build/dbf20_clamp.py`.
+
+No hashed file touched (all fifteen `JUDGE_FILES` clean against `HEAD`), no ledger written, no seed modified, no
+record changed. `git status` empty at commit, 0 orphan processes, nothing launched in the background.
