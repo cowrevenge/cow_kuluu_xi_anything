@@ -20653,3 +20653,37 @@ Twenty-six corrections, ten rows graded, zero gold, and the session ends where i
 label, but a named line, a mechanism read from the source, and the gate that has to be passed before it is
 touched. gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832, tree clean, no hashed file touched, nothing
 launched detached.
+
+## 286 - 285's open question is settled from data already in hand: a call is never the terminator
+
+285 left one thing unexamined - whether a COW_RET belongs at the call site at all, or the block simply
+continues. No new read was needed; it falls out of the disassembly already recorded in 274/285:
+
+    10320a3b  push [0x109b28c8]
+    10320a41  call [0x103292cc]      ins.size = 6   ->  address + size = 0x10320a47
+    10320a47  ret                    <- the real terminator, and it is the *next instruction in this function*
+
+Line 3959 emits COW_RET(0x10320a47) at the call. But 0x10320a47 is this function's own next instruction - the
+**fall-through** address, not a caller's return address. A COW_RET that returns to your own next instruction
+means nothing as a terminator; it is exactly what 3951 legitimately needed as the callee's ret_site (the word
+pushed for the callee to return to), reused by 3959 as if it terminated this unit's block.
+
+So the semantic question resolves against 3959:
+
+  * a CALL is never a block terminator - control falls through to whatever follows it in the same block;
+  * the block's actual terminator is the following ret, which has its own correct handling elsewhere;
+  * the two paths of the one if/else already disagreed (the n > 16 bridge path at 3954 emits no COW_RET),
+    which is the tell that 3959 is the odd one out, not the convention.
+
+That upgrades the fix spec from 'move the append' (285, possibly wrong) to '**do not emit a COW_RET at a call
+site at all**' - which also covers both case-B rows from 282, whose targets were likewise a call's
+address+size landing on a non-ret (test, another call). All three rows now have one explanation.
+
+Still gated and still not claimed as verified-to-fix: COW_RET placement is on every unit's path, so it ships
+only after several INSTALLED GOLD rows re-judge byte-identical, then relift the three entries per-entry and
+re-grade. Expected direct payout 190 B. And this is an inference from three rows' disassembly, not a proof
+about the emitter's contract - whoever implements should confirm no unit *relies* on a call-site COW_RET
+before deleting it.
+
+Twenty-eight corrections, ten rows graded, zero gold. gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832,
+tree clean, no hashed file touched, nothing launched detached.
