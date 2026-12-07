@@ -24089,3 +24089,48 @@ dead-site analysis - or leave the 175 B, which is what its size has always argue
 an exemption that names three addresses from `cow/unreached/100dbf20.txt` and call it a derivation.
 
 Nothing hashed was touched, nothing booked, no store write. Gold unchanged at 20,987 / 3,124,306 B / 99.476%.
+## 350 - Ask T refuted by measurement: declaring 0, 1 and 2 parent words changes nothing, so its 31 B belongs to ask P
+
+Third hashed ask put through the 347 method (in-memory wrap, no hashed file touched, scratch records only).
+`lift_proof.py:370` takes `bias = judge2.frame_bias(index, entry)` in Python and renders it as the
+second-to-last field of the row's `g_rows[]` entry, so `build/askT_pypath/sitecustomize.py` can declare it and
+the harness compiles with the declared value.
+
+    ARM t349a  bias=shipped  tier=fail  blocks=0/0  clean=0  states=0  asym=0  afault=2000  why=no clean state
+    ARM t349b  bias=1        tier=fail  blocks=0/0  clean=0  states=0  asym=0  afault=2000  why=no clean state
+    ARM t349c  bias=2        tier=fail  blocks=0/0  clean=0  states=0  asym=0  afault=2000  why=no clean state
+
+Identical - which after 339 is a result I refuse to accept without proof the input changed. So I checked the
+**compiled artifact**, not the log. The row's table entry ends in `..., bias, noret`:
+
+    t349a  ... 0, 0u, 0u }      t349b  ... 0, 1u, 0u }      t349c  ... 0, 2u, 0u }
+
+The declared parent words demonstrably reached the harness, and **nothing moved**. `afault=2000` with `states=0`
+says every state faults before completing, so no frame rule, judge-15 branch or coverage rollback is what is
+sentencing this row - it never gets to a state that could be credited.
+
+**So Ask T buys 0 B on its own.** Its only bookable row is not a fragment declaration, and the sheet already
+carried the rival explanation: `10317730` is the SEH epilogue fragment that does `mov eax,[esp+0xc]` - which *is*
+`sp0` - then `push eax; ret`, i.e. it **returns to the word in the return-address slot**, which `guest_fill` pins
+to 0 (cowdiff.c:2870). Returning to address 0 faults every state. That is **ask P's** mechanism, and this run
+supports P over T for these 31 B. The remaining 536 B of T is three rows with no unit at all, which is ask A
+territory whatever the frame rule says - so T as a standalone decision purchases nothing.
+
+The sheet's own honesty deserves credit here: it had already said *"demonstrated? the mechanism, yes ... Gold,
+**no**: the payoff is what the mechanism implies, not what has been measured."* Measurement has now settled what
+was implied, and the implication was wrong.
+
+**Running tally on the hashed asks, all measured without touching a hashed file:**
+
+| ask | claim | measured result |
+|---|---|---|
+| **W** | 44 B, one bound | **CONFIRMED** - 8/12 weak → 8/8 gold (347) |
+| **U** | 175 B, dead-site exemption | **not measurable** - needs a guard-aware analysis; the narrow rule derives nothing (348) |
+| **T** | 31 B, frame declaration | **REFUTED** - bias 0/1/2 all identical; belongs to P (350) |
+
+Method note worth keeping: after 339 (twelve identical rows from a carried exe) and 348 (a "clean" gold-control
+zero from a rule that never fires), the rule I applied here is *prove the input changed in the artifact* before
+believing a null. Reading `0u / 1u / 2u` out of the generated `g_rows[]` is what makes this a refutation rather
+than another silence.
+
+Nothing hashed touched, nothing booked, store untouched. Gold unchanged at 20,987 / 3,124,306 B / 99.476%.
