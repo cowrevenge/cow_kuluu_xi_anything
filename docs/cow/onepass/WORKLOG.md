@@ -22807,3 +22807,67 @@ Standing: all fifteen hashed files 0-dirty; `rise.py` unmodified; nothing instal
 artefacts in `build/` only. Gold 20987 / 3,124,306 B / 99.476%, gap 16,460 B, bytes moved 0 this section. Gates
 unchanged: **land ask S** (190 B, gold x3), start the cycle/aim (13,050 B, releases 1,756 parks), and the hashed
 x87/CPUID asks.
+## 323 - One unlintable unit could overwrite 400 verdicts, gold included: `LinkError` no longer condemns the chunk
+
+322 fixed *what* got linked. This fixes what a **link failure books**, which was the more dangerous half of the
+same design.
+
+`lift_proof` builds up to `--chunk` rows into one executable, and the default is **400** (`--chunk 400`;
+`regrade_stale.py` uses 250). The handler for a failed link was:
+
+    except LinkError as exc:
+        for e in chunk:
+            results[e] = {"pass": False, "why": "link_error", "detail": exc.log}
+
+Two things make that far worse than it looks. It is a **hard assignment**, not a `setdefault` - so it overwrites
+whatever verdict a row already had, gold included. And the link log only ever names the *objects that failed*
+(`cow_100dbe30.obj : error LNK2019: ...`); it never says anything about the other rows sharing the exe. So the
+code published a claim the evidence did not support, at a blast radius of up to 400 rows per incident. Paired with
+`--out` defaulting to the real ledger and `--retry-why` containing `link_error`, that is a mechanism for quietly
+replacing proven gold with `error` during a re-grade - and it is the same family as 320 and 322: **one row's
+private build problem, recorded as a population's verdict.**
+
+The file already knew better in another context. Its hang path says *"don't blame 400 entries to a single bad
+one"* and bisects (lift_proof.py:1535), and its `CompileError` path at least separates blamed rows from
+`compile_blocked` neighbours. `LinkError` was simply the one that never got that treatment.
+
+### The fix
+
+`LinkError` now mirrors the hang bisect: if the chunk has more than one row, **requeue the rows one per chunk**
+and build again; a row is booked `link_error` only when *its own* single-row exe fails to link. Bounded by
+construction - a one-row chunk cannot requeue itself, so there is no loop.
+
+### Proof, not assertion
+
+`--selftest` **7 passed, 0 failed**; `py_compile` clean. Then the test that actually matters - six rows in **one
+chunk** (the default), three of them the helper-calling golds from 322 forced to fail to link via
+`COW_LIFT_EXTRA_SRCS=""`:
+
+    chunk split1c000: LINK FAIL
+       -> not blaming 6 rows for one link; requeueing them singly
+    TIERS  gold 3  error 3        LIFT PROOF  3/6 pass
+
+| row | calls a `calls.c` helper | result |
+| --- | --- | --- |
+| `10001000`, `10001070`, `100010a0` | no | **`tier=gold pass=True`** |
+| `100dbe30`, `100dbe50`, `100dc150` | yes | `tier=error why=link_error` |
+
+Before the fix all six were `link_error`. After it, the three innocent rows keep their gold and only the three
+genuinely unlintable rows are booked - which is exactly what the compiler's own log claimed. (My first read of
+this output flagged three "MISMATCH"es; that was my assertion comparing `tier` against `why`. Checked properly,
+`tier=error why=link_error`, as intended - the mistake was mine and is recorded rather than edited away.)
+
+Run against a scratch `--out`; `git status` shows only `tools/cow/ghidra/lift_proof.py`, and the ledger was never
+at risk in the test.
+
+### Why I keep pulling this thread instead of grinding states
+
+The measurable fact of the last eight sections is that every byte gained came from a tool being blind to what it
+judged (319's link set, 320's unit paths, 322's default), while every state campaign against a row the judge
+cannot complete returned 0 - and those rows need hashed files or the cycle. Fixing the grader's failure modes is
+also the only work that protects the run you have not started yet: with the cycle's fan-out at `--chunk 250`, a
+single bad unit was one `LinkError` away from downgrading 250 rows of proven gold.
+
+Standing: all fifteen hashed files 0-dirty; `rise.py` unmodified; nothing installed, booked or launched; probes
+in `build/`. Gold 20987 / 3,124,306 B / 99.476%, gap 16,460 B, bytes moved 0 this section. Gates unchanged:
+**land ask S** (190 B, gold x3), start the cycle/aim (13,050 B, releases 1,756 parks), hashed x87/CPUID asks.

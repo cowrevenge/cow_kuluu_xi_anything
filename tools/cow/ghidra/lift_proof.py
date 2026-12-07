@@ -1463,6 +1463,22 @@ def main():
         except LinkError as exc:
             print("chunk %s: LINK FAIL -> %s" % (name, exc.log))
             print("   " + "\n   ".join(exc.stdout.splitlines()[:12]))
+            # NEVER book the chunk. This used to be `for e in chunk: results[e] = link_error` - a HARD
+            # assignment over every row that shared the exe, which at the default --chunk 400 (250 under
+            # regrade_stale) let ONE unlintable unit overwrite up to 400 verdicts, gold included. The log
+            # only ever names the objects that failed, so it never supported condemning the rest: this is
+            # the same error the hang bisect below already refuses to make ("don't blame 400 entries to a
+            # single bad one"), and the same family as the calls.c default - one row's build problem
+            # published as a whole population's verdict.
+            #
+            # So split it: requeue the rows one per chunk. A row is booked `link_error` only when its OWN
+            # single-row exe fails to link, which is the only claim the log actually supports. Bounded by
+            # construction: a one-row chunk that fails cannot requeue itself.
+            if len(chunk) > 1:
+                print("   -> not blaming %d rows for one link; requeueing them singly" % len(chunk))
+                for e in chunk:
+                    chunks.append((ci, [e], attempt + 1, None))
+                continue
             for e in chunk:
                 results[e] = {"pass": False, "why": "link_error", "detail": exc.log}
             continue
