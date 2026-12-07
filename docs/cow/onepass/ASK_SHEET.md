@@ -631,6 +631,15 @@ blindness in a file I have not fixed, and it is why those two rows have never be
 
 ## 4. Also true, so nobody re-does it
 
+- **No row on the board is "one clean state away from gold" - so stop pricing anything as needing only more clean
+  states.** `build/clean_short_353.py`, powered by a positive control of 21,409 full-coverage rows (all gold): not-gold
+  rows with `blocks == n/n` and `clean < 100` number **zero**. Every remaining byte therefore needs sites that have
+  never been reached - states, worlds, units, or a hashed pin. One consequence worth carrying: the `fcw` defect in
+  the next bullet is real and worth fixing for **fidelity** (most game code runs 24-bit), but **no row is waiting
+  behind it**, so it must not be argued as a coverage win. Also reconciled here: 21,409 full-coverage gold
+  *records* vs `proven_c`'s 20,987 gold *rows* - the 422 difference is the known set of valid records for rows
+  outside the scored universe, not staleness. worklog **353**.
+
 - **A hand-written floating-point state does not control the x87 precision mode - check this before calling an FP
   row unreachable.** `cowdiff.c:2911`, under `if (g_stategen >= 2)` (the judge always passes `--stategen 4`), does
   `g->fcw = (fuzz_word() & 1u) ? 0x007Fu : 0x027Fu;` - **including for pinned states**. The `if (!pin)` guard two

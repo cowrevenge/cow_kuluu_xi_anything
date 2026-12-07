@@ -24253,3 +24253,49 @@ precision mode its states were actually run in. That check costs a read of the r
 
 Nothing edited, nothing booked, no grade spent, store and seeds untouched. Gold unchanged at
 20,987 / 3,124,306 B / 99.476%.
+## 353 - no row on the board is "one clean state away from gold": every not-gold row is coverage-short, so the fcw lever is a correctness argument only
+
+352 implied a question I had never asked of the store: are there not-gold rows whose **coverage is already
+complete** and which sit only under `GOLD_CLEAN = 100`? Those would be qualitatively different from everything
+else on the board - no new state, no new world, no hashed pin, just more clean states - and 352 says a coin flip
+on `fcw` is costing FP rows about half of theirs. If any existed, asserting `fcw` would be the cheapest real win
+available.
+
+`build/clean_short_353.py` found **zero**. Which, six times bitten by silent zeros this session, I refused to
+report until I proved the instrument could fire:
+
+```
+records under current judge : 21,443
+blocks parseable as n/d     : 21,430     <- the instrument has data
+coverage complete (n==d>0)  : 21,409
+   of which GOLD            : 21,409     <- detector FIRES: it finds every real full-coverage row
+   of which not-gold        : 0          <- the population 353 was hunting
+VERDICT: INSTRUMENT HAS POWER ... and the not-gold set is genuinely empty.
+```
+
+That is as clean a result as this session has produced, because the detector's positive case is 21,409 rows, not
+one hand-picked control. So the empty not-gold set is a fact about the board, not about my code.
+
+**What it settles:**
+
+1. **Not one remaining row needs only more clean states.** Every not-gold row is coverage-short, has no record, or
+   has no unit. The route to every last byte is *reaching sites that have never been reached* - which is states,
+   worlds, units, or a hashed pin. "Just get it over the clean bar" is not a strategy available anywhere on this
+   board, and it is now known rather than assumed.
+
+2. **The `fcw` lever from 352 cannot be sold on bytes.** It is a real defect - a hand-written FP state cannot
+   choose its precision mode - and it is worth fixing for fidelity, because the comment itself says most game code
+   runs in 24-bit. But there is no row waiting behind it that would flip to gold tomorrow. Price it as
+   correctness, not as coverage.
+
+3. A quiet cross-check worth having on the record: `21,409` full-coverage gold **records** against
+   `proven_c`'s **20,987** gold *rows*. The 422 difference is the known population of valid records for rows
+   outside the scored universe (the same 422 `build/s_blast.py` reported in the Ask S work), not staleness and not
+   inflation. Two independent counts, reconciled by a number we already had.
+
+So the map is now fully drawn and every arrow points the same way: the remaining 16,460 B is gated on reaching
+unreached sites, which means **the model lane (the cycle)** for the unitless and state-starved rows, and a small
+handful of **hashed** changes for the rest - of which only **Ask W (44 B)** is measured.
+
+Nothing edited, nothing booked, no grade or build spent - a store read and a capstone pass. Gold unchanged at
+20,987 / 3,124,306 B / 99.476%.
