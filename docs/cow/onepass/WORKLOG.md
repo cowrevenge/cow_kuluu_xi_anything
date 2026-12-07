@@ -19902,3 +19902,40 @@ that).
 
 Nothing landed, booked or graded into the store. **gold 20986 / 3,124,088 B / 99.469%**, judge
 `bc154ee97832`, tree clean, no hashed file touched, nothing launched detached.
+
+## 266 - Amending 265: ask D is corroborated on both rows, so "D buys 0 B" in the previous section is withdrawn
+
+Section 265 graded five rows and concluded, among other things, that asks B, D and S come off the landing
+list. Two further scratch grades since then - one row per invocation, unique tag, store and `src/lifted`
+untouched, `git status` clean after each - reverse the half of that concerning **D**:
+
+| row | B | staged unit | scratch verdict | stored verdict |
+|---|---|---|---|---|
+| `101c4d80` | 2,689 | `build/rise_park/cow_101c4d80.c`, 190,343 B, 19 copies | **hang** (grade 560 s; `build/probe_records_stgc4d80.json`) | hang |
+| `100d8520` | 1,256 | `build/grab_out/cow_100d8520.c`, 104,634 B, 18 copies | **timeout** `blocks 0/0 clean 0 afault=97` (`build/probe_records_stgd8520.json`) | timeout `afault=97` - the same number |
+
+Both of D's rows therefore have a **real, current unit** and both fail by exactly the mechanism ask D names
+(an unknown handle answered `K_WAIT_FAILED`, so the game spins until the row's budget expires). So section
+265's "D buys 0 B because its rows have no unit" was wrong in the same way `state_of()=='none'` misled me:
+the units exist in staging, and the failure is the wait, not a missing side B.
+
+Corrected standing of the asks, with **seven** rows graded (7 of 7 non-gold, each failing by its own named
+mechanism):
+
+| ask | standing | basis |
+|---|---|---|
+| **E** 2,334 B | **best first experiment** - both rows verified `hang`, and blast radius **0** gold rows (proven: a gold row cannot contain a site whose `rt_fatal` ended its own row) | `10247960`, `102a2740` |
+| **D** 3,945 B | **live, biggest prize**, but costs **78 gold rows (0.372%)** that may return not-gold | `101c4d80`, `100d8520` |
+| C2 1,423 B, G 854 B | env-gated (`COW_C2_MIRROR`, `COW_G_SAFEPOINT`) - land and measure without moving a verdict | units in tree |
+| F 504 B | unproven; row has `afault=570`, exposure 8 cpuid + 2 pushfd/popfd | `1000d400` |
+| **S 190 B** | **unsupported** - 2 of 3 rows `noisy` with `blocks 0/0` **and `afault 0`**; nothing faults, so the three unrestored `k32.c` globals cannot be the blocker | `1031b616`, `10319fc8` |
+| **B 2,411 B** | a **trace** - a door, not a payout; its rows reproduce (`102480e0 timeout afault=652`) | `102480e0` |
+| J 468 B | held - 658 gold rows exposed | prior measurement |
+
+Unchanged and still the session's core lesson: every one of my eight errors this session came from
+trusting a field's name (`state_of`), a bucket label (X), or a prior section's prose, instead of running
+the instrument. Seven rows, zero gold - but the landing list is now built on grades rather than
+attributions, and **E is free to try**.
+
+Nothing landed, booked or graded into the store; no hashed file touched. **gold 20986 / 3,124,088 B /
+99.469%**, judge `bc154ee97832`, tree clean, nothing launched detached.
