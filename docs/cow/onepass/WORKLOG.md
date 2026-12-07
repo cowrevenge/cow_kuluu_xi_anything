@@ -23795,3 +23795,62 @@ is the same lesson as 339's carried exe, in a different instrument.
 Nothing here books bytes. What it does is stop you spending a hashed-file decision, and a re-grade of 21,408
 verdicts, on the assumption that D, E, B or S are payouts. Gold unchanged at 20,987 / 3,124,306 B / 99.476%;
 tree clean; store untouched.
+## 343 - making the Ask S package survive a `build/` clean: the units are lifter output, the seeds are not, so the seeds go in the record
+
+342 warned that Ask S's measured 190 B lives only in gitignored `build/`. Having looked at the artifacts, that
+warning was too broad, and the narrow version is the one worth keeping.
+
+**The three units are not at risk.** `build/rise_D/cow_10319fc8.c`, `cow_1031b616.c` and `cow_10320a3b.c` all
+carry `COW_OWNER: conveyor   station: rise` and *"Lifted from the instructions by tools/cow/rise/rise.py"* -
+they are pure lifter output. If `build/` is wiped, the cost is a `rise` run over committed metadata, not lost
+authorship. They should never be hand-copied into `src/lifted` anyway: the supervised path regenerates and
+grades them.
+
+**The two seeds are, and they are the only hand-written bytes in the package.** They name block starts chosen by
+reading the functions - `0x1031a018`; and for `1031b616` the HeapCreate-failure tail plus the five heads of its
+success chain at `0x1031b645/4f/57/5c/60/6c` - which nothing regenerates. They are 430 B and 762 B of JSON. Their
+own `note` fields already carry the discipline: *copy to `cow/seeds/<entry>.json` only after the shim fix lands*.
+So they do not go into `cow/seeds/` now (that would put unproven states in front of the conveyor, and without the
+`k32.c` shim they cannot book anything). They go here, verbatim, where they survive any amount of scratch
+cleanup:
+
+```json
+// build/askS_seeds/10319fc8.json  - transient-proved gold x3 under the shim candidate
+{ "note": "ask S (worklog 305): the failure-return block of 10319fc8. Entry-only - the unit's cow_entry_fix
+   case rebases both sides onto the same frame, so pop esi and ret read the words side B reads.",
+  "states": [
+    {"note": "block start at 0x1031a018 (xor eax,eax / pop esi / ret)",
+     "entry": "0x1031a018", "args": ["0","0","0","0"]} ] }
+
+// build/askS_seeds/1031b616.json
+{ "note": "ask S (worklog 305): the HeapCreate failure tail plus the five block heads of its success chain.
+   Entry-only, no mem/reg pins, no stubs.",
+  "states": [
+    {"note": "HeapCreate-failed tail", "entry": "0x1031b66c", "args": ["0","0","0","0"]},
+    {"note": "success chain head",     "entry": "0x1031b645", "args": ["0","0","0","0"]},
+    {"note": "after call 0x1031b7ed",  "entry": "0x1031b64f", "args": ["0","0","0","0"]},
+    {"note": "after call 0x1031c756",  "entry": "0x1031b657", "args": ["0","0","0","0"]},
+    {"note": "test eax,eax",           "entry": "0x1031b65c", "args": ["0","0","0","0"]},
+    {"note": "push [0x109f8404]",      "entry": "0x1031b660", "args": ["0","0","0","0"]} ] }
+```
+
+(The `//` comment lines are annotations, not JSON; the on-disk files have the same text in their `note` fields.)
+
+**The landing recipe for Ask S, complete and in order**, so the decision is not gated on files that can be
+deleted by accident:
+
+1. `python build/patch_ask_S_worldreset.py --apply` - `runtime/portable/k32.c` + `runtime/portable/k32_io.c`
+   (both hashed; `k32.h` is not). Judge id moves; every stored verdict orphans.
+2. Compile-check.
+3. Regenerate the three units with the lifter - **do not copy from `build/rise_D`** - and place the two seeds
+   above in `cow/seeds/`:
+
+   ```
+   python tools/cow/rise/rise.py --entries 0x10319fc8,0x1031b616,0x10320a3b --out build/rise_S
+   ```
+4. Grade all three through the supervised `lift_proof` path with `--judge 2 --rerun`, gold only on what the judge
+   proves on the bytes it can see.
+5. Only then does **the user** run the full re-grade.
+
+Payout is still **190 B measured under the candidate** - and 342's correction stands: the patch alone books
+nothing, because none of the three rows currently has an installed unit.
