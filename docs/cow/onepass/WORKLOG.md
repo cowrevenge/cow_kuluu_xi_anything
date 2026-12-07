@@ -22871,3 +22871,73 @@ single bad unit was one `LinkError` away from downgrading 250 rows of proven gol
 Standing: all fifteen hashed files 0-dirty; `rise.py` unmodified; nothing installed, booked or launched; probes
 in `build/`. Gold 20987 / 3,124,306 B / 99.476%, gap 16,460 B, bytes moved 0 this section. Gates unchanged:
 **land ask S** (190 B, gold x3), start the cycle/aim (13,050 B, releases 1,756 parks), hashed x87/CPUID asks.
+## 324 - Two more drift bugs: `no_adapter` rows were stranded forever as "already graded", and hand rows were stamped with an empty `src`
+
+Same family again - a truth written twice, drifting apart - and this one quietly **froze rows out of the
+population**.
+
+### Bug 1: `--retry-why` and `NO_ANSWER` disagreed by three entries
+
+`NO_ANSWER` (lift_proof.py:1093) is the module's own list of reasons that mean *"the machinery did not answer"*,
+and the tier rule at the bottom of the file uses it:
+
+    NO_ANSWER = ("link_error", "compile_blocked", "build_exception", "no_row_output", "harness_timeout",
+                 "no_adapter", "no_generated_body", "awaiting_solo")            # eight
+
+The `--retry-why` default was a **hand-copied list of five**, missing `no_adapter`, `no_generated_body` and
+`awaiting_solo`. And `already()` - the function that decides whether a row needs grading at all - asks only the
+five-item list:
+
+    return not (retry and r.get("why") in retry)
+
+So a row whose recorded `why` was one of the three missing values was **"already graded"**, skipped on every
+future run, while the same file still classified it as *no answer*. That is precisely the failure the option's
+own help text warns about - *"skipping them forever would quietly shrink the population"* - made real by the
+duplication. And it bites hardest exactly where it should bite least: the three stranded reasons are all ones
+**the prover books when it cannot see something** (`no_adapter` = no unit found, which is what 320's hardcoded
+path produced for every hand row; `awaiting_solo` = never started). A tooling limitation was being recorded as a
+row's final verdict and then honoured forever.
+
+Fix: the default is now derived, `default=",".join(NO_ANSWER)`, so the two cannot drift again.
+
+### Bug 2: a seventh re-derived unit path, this one in the verdict stamp
+
+1711 stamped every record that never reached the harness:
+
+    src = os.path.join(LIFTED_DIR, "cow_%s.c" % e)
+    r.setdefault("src", judge2.file_sha(src) if os.path.isfile(src) else "")
+
+For a hand row the rebuilt path does not exist, so it got `src: ""` - and a record with an empty `src` can never
+satisfy `judge2.is_valid`, so those rows were re-graded on every run and never counted as verdicts. Now
+`unit_src_for(e)`, like the six sites before it. **The `_strays` guard at 1361 is deliberately left alone**: it
+asks "does this entry have a file under `src/lifted`", which is the whole point of that guard, not a path to
+unify.
+
+### Proof
+
+Controlled experiment on a real-shaped record (properly stamped with `judge` + a `src` that `is_valid` confirms,
+because my first attempt fabricated a bare record, `is_valid` short-circuited, and the test proved nothing -
+recorded here so nobody re-runs that invalid version):
+
+    seeded no_adapter record; src stamp matches the unit: 34eb5d124f09  valid=True
+
+    OLD list -> "skipping 1 already-graded entries"
+             -> "everything in the list is already graded"        # stranded forever
+    NEW      -> re-graded, TIERS gold 1                            # 10001000, correctly
+
+Gates before shipping: `py_compile` clean, `--selftest` **7 passed / 0 failed**, and the seven-row installed-gold
+regression through the patched prover (`10001000 45/45`, `10001070 22/22`, `100010a0 25/25`, `100dbe30 10/10`,
+`100dbe50 24/24`, `100dc150 24/24`, `102da1d8 86/86`, all `clean=100`) - **`gold 7`, 0 disagreements**, every
+record `is_valid`. Tests wrote to `build/`, never the ledger.
+
+### Why this is worth doing when it books nothing
+
+It has a live consequence for the run you have not started. The cycle walks the population through this tool;
+with the five-item default, every row previously touched by 320's blindness - every hand row the prover used to
+call `no_adapter`, and every row parked as `awaiting_solo` - would be **silently skipped** as "already graded",
+so a many-hour pass would report a smaller population than exists and never notice. That is how a population
+shrinks to a number that looks clean.
+
+Standing: all fifteen hashed files 0-dirty; `rise.py` unmodified; nothing installed, booked or launched; probes
+in `build/`. Gold 20987 / 3,124,306 B / 99.476%, gap 16,460 B, bytes moved 0 this section. Gates unchanged:
+**land ask S** (190 B, gold x3), start the cycle/aim (13,050 B, releases 1,756 parks), hashed x87/CPUID asks.

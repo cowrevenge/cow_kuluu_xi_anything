@@ -1272,10 +1272,19 @@ def main():
     ap.add_argument("--only-chunk", type=int, default=-1)
     ap.add_argument("--rerun", action="store_true",
                     help="re-prove entries that already have a verdict in --out (default: skip them)")
+    # The default used to be a hardcoded list of FIVE reasons that duplicated NO_ANSWER (EIGHT) by hand, and the
+    # two drifted: `no_adapter`, `no_generated_body` and `awaiting_solo` were missing. `already()` treats any
+    # recorded verdict as done unless its `why` is in this list, so those rows were skipped FOREVER while the
+    # module itself called them "no answer" (see the tier rule at the bottom of this file, which uses NO_ANSWER)
+    # - exactly the quiet population-shrink this option's own help text warns about. The three that drifted out
+    # are precisely the ones the prover books when IT cannot see something (no_adapter = no unit found;
+    # awaiting_solo = never started), so a tooling limitation was being recorded as a row's final verdict and
+    # then honoured. One source of truth: derive the default from NO_ANSWER so they cannot disagree again.
     ap.add_argument("--retry-why",
-                    default="harness_timeout,compile_blocked,build_exception,link_error,no_row_output",
+                    default=",".join(NO_ANSWER),
                     help="comma-separated reasons that do NOT count as graded (they are 'no answer', "
-                         "not 'failed', and skipping them forever would quietly shrink the population)")
+                         "not 'failed', and skipping them forever would quietly shrink the population). "
+                         "Defaults to NO_ANSWER: %s" % ",".join(NO_ANSWER))
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--selftest", action="store_true",
                     help="check the chunk runner against a stand-in child (no build, no image) and exit")
@@ -1392,8 +1401,14 @@ def main():
             if JUDGE >= 2:
                 # a verdict made by another judge, or about another version of the file, is not a verdict
                 # about this one - so a judge change re-proves the population without anyone asking
-                src = os.path.join(LIFTED_DIR, "cow_%s.c" % e)
-                if not judge2.is_valid(r, judge2.file_sha(src) if os.path.isfile(src) else "", JUDGE_ID):
+                # unit_src_for, not a rebuilt path: this is the SIXTH site that re-derived the unit location
+                # (320 fixed five). For a hand row whose unit is the ledger's src/<area>/... file, the rebuilt
+                # path did not exist, so file_sha("") made `is_valid` false, `already()` answered False, and the
+                # row was re-graded on EVERY run - which both wastes the cycle's time and makes the "skipping N
+                # already-graded" count wrong. A gate that re-derives a path disagrees with the code that
+                # compiles it; that is the lesson of 320 written again, one line further down the file.
+                src = unit_src_for(e)
+                if not judge2.is_valid(r, judge2.file_sha(src) if src else "", JUDGE_ID):
                     return False
             # a verdict we asked to retry is not a verdict: harness_timeout and the blocked buckets are
             # "we never got an answer", and skipping them forever would quietly shrink the population
@@ -1693,9 +1708,14 @@ def main():
             r = results.get(e)
             if r is None:
                 continue
-            src = os.path.join(LIFTED_DIR, "cow_%s.c" % e)
+            # unit_src_for again (SEVENTH site): rows that never reached the harness - compile errors, hangs,
+            # no_adapter - are stamped here rather than in _v2_record, so a HAND row got `src: ""` and its
+            # record could never satisfy judge2.is_valid, which means it was re-graded forever and never
+            # counted as a verdict. The `_strays` guard above is deliberately NOT changed: it asks "does this
+            # entry have a file under src/lifted", which is the whole point of that guard.
+            src = unit_src_for(e)
             r.setdefault("judge", JUDGE_ID)
-            r.setdefault("src", judge2.file_sha(src) if os.path.isfile(src) else "")
+            r.setdefault("src", judge2.file_sha(src) if src else "")
             w = str(r.get("why", ""))
             r.setdefault("tier", "nocompile" if w.startswith("compile") else "hang" if w == "hang"
                          else "error" if w in NO_ANSWER else "fail")
