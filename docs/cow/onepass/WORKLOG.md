@@ -20916,3 +20916,36 @@ anything was *declared*. That is the whole session in one field.
 Thirty-six corrections, eleven measurements, zero gold, zero regressions. Tree clean, rise.py unmodified, all
 eighteen tracked files 0-dirty, judge bc154ee97832, gold 20986 / 3,124,088 B / 99.469%, nothing launched
 detached.
+
+## 293 - 292's question answered from data already printed: blocks=0/0 means ZERO DECLARED, not zero reached
+
+Last turn I said answering this needed a grade cycle with site tracking. It did not - the answer was in a
+field I had already printed twice and read without looking at. The record stores blocks as the string
+"a/b", where **b is the declared block total**:
+
+    10320a3b   blocks=0/0     10319fc8  blocks=0/0     1031b616  blocks=0/0
+    controls:  100575a0 blocks=280/429   1000d400 blocks=29/170   (non-zero denominators)
+
+So the denominator is **0**: the harness never declared a single block for these entries. That is a different
+failure from 'declared 93 sites, reached none', and it is the answer 292 said needed an experiment. It also
+retroactively explains why COW_RET removal, seeds, and states all changed nothing - 292's fix was a no-op
+because the code path it repaired is never consulted when there are no blocks to tick.
+
+Reframing that follows, all of it still read-only:
+
+  * the defect is upstream of the unit entirely - in how blocks are declared for an entry. The unit is
+    compiled, the states run, nothing faults, and coverage machinery has an empty set to work on.
+  * that connects directly to 283, which I filed as a side observation and should have treated as the lead:
+    both rows' metadata ranges **end inside the following entry** (30 B and 168 B orphaned). An entry whose
+    byte range is mis-owned plausibly yields **no blocks of its own** - which is exactly this signature.
+    The unexamined 198 B and these three rows may be one defect, not two.
+  * the check that would confirm it, cheaper than anything tried so far: take a row whose blocks denominator is
+    non-zero and a row whose is zero, and diff what the harness was told about each - the metadata range and
+    its ownership, not the emitted C.
+
+Correction count matters less than the pattern: this is the second time in three turns I declared a check
+unavailable when the answer was already in text on screen. The lesson is not 'run more', it is **read what was
+already printed before deciding more is needed**.
+
+No state change: gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832, rise.py unmodified, all eighteen
+tracked files 0-dirty, git clean, nothing launched detached.
