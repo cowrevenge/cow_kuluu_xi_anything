@@ -23630,3 +23630,48 @@ a per-state census of 116 states - measurable, and cheap enough to be worth doin
 adding hopes to the seed.
 
 Seed restored byte-identical, `git: clean`, store never written, gold unchanged at 20,987 / 99.476%.
+## 339 - withdrawn: my seed census measured a cached exe, and two of my own orphaned harness runs had been competing through all of it
+
+338 said the route to the largest row is "keep the block pins that complete, drop the ones that only fault". I
+went to find them. The census is **invalid**, and chasing why turned up two things worth more than the census.
+
+**The census printed twelve identical rows for twelve different inputs.** `build/pin_census_339.py` graded the
+116 block-start pins in twelve groups, and every group - ten pins, ten pins, six pins - reported exactly
+`blocks=280/429 clean=33 states=199`. Different inputs, identical outputs: that is not a measurement, it is a
+cache. The mechanism is in the source, and it is the kind of thing I should have looked for *before* designing
+the experiment: **pinned states are compiled into the row exe** (`lift_proof.py:347`,
+`for _note, cmd in cowdiff.load_seeds(entry)[:1536]` - cowdiff.c `PIN_STATES_MAX`, judge 17), and
+`lift_proof.py:1463` will **carry an existing exe** rather than relink it. None of my twelve seed files ever
+reached a link.
+
+**Then I over-read the fix, and refused my own verdict line.** `build/seed_live_339b.py` purged the exes and ran
+the two extremes. It printed "The seed IS live once the exe is rebuilt (0 vs 280 blocks)". That is wrong, and I
+am not filing it: the no-pins arm returned `blocks=0/0 ... tier=timeout` - `0/0` is what judge2.py:1202 renders
+when `cov` is None, a placeholder, not a zero. The contrast it measured is *timed out* versus *completed*, which
+says nothing about whether the seed is live. Second time in two turns my script has printed a conclusion its own
+table does not support; the check that catches it has to be mine, before the commit, not after.
+
+**So 338's trade-off table is withdrawn as a measurement.** The claim - seed gives 280 blocks/33 clean, no seed
+gives 102 blocks/114 clean - came from arms whose exe provenance I cannot currently establish. It may well be
+true; it is not established, and the route I drew from it ("keep the clean-completing pins") is a hypothesis to
+re-test with the exe deleted per arm, not a plan.
+
+**What the purge found is the more important half.** `os.remove` failed on two exes with *Access is denied*, and
+they were not files - they were **processes I had orphaned**:
+
+    19924  lift_rpPc000.exe   started 18:16   build/lift_rpP  --table --states 2000 --seed 12345 ...
+    24152  lift_rpQc002.exe   started 18:41   build/lift_rpQ  --table --states 2000 --seed 12345 ...
+
+Two harness runs of mine, still spinning 2,000 states with no in-process budget - the store-free-loop class,
+exactly - alive for hours, holding their exes and competing for cores **while I was running 337, 338b and 339**.
+That is a live confound on every timeout I saw in those arms: "the no-pins run exceeded its idle budget" is a
+much weaker statement when two runaway harness processes were eating the machine. Both killed; `0` harness
+processes remain, and the two pre-existing Strata image servers (18616, 30848) were left alone as always.
+
+**What still stands, and it is little but it is solid:** the store record for this row, `tier=weak
+blocks=280/429 clean=32 asym=1 states=195`, and a freshly built full-seed exe reproducing it (280/429, clean 33).
+Everything else about pins on this row needs re-measuring with forced relinks and a clean process table - which
+is now, finally, a well-defined experiment instead of one I trusted too early.
+
+Seed restored byte-identical, `git: clean` on it, store never written, gold unchanged at 20,987 / 99.476%.
+Roughly 110 regenerable scratch exes under `build/` were deleted; they rebuild on demand.
