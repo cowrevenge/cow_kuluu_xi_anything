@@ -18739,3 +18739,82 @@ trace of the state you are crediting, and check that the site you designed it fo
 
 Nothing booked. No hashed file touched (all 15 `JUDGE_FILES` + `layout/x87.h` + `layout/cow_rise.h` verified
 clean vs HEAD). No probe copy left in `src/`. Nothing launched detached. Board re-verified.
+## 246 - A seed cannot bootstrap a buffer into an untouched page: three regions, same silence
+
+Board unchanged: **gold 20,986 / 3,124,088 B / 99.469%**, gap **16,678 B**. 245's task was to make one pinned
+state reach the site it was built for. It did not get there, but it found out why, and the answer is not about
+this row.
+
+### First, two conclusions of mine that were void
+
+The probe sets every argument to the buffer address, rewrites the state's `--pin-mem`, rebuilds, and traces.
+My first three runs pointed the buffer at the **heap**, the **arena**, the **TEB** and the **frame** in turn -
+and every variant produced a byte-identical trace. Identical output across four different seeds is not a
+finding, it is a build that did not happen: `lift_proof` keeps an existing chunk, so the exe still carried the
+first build's compiled-in `cow_pins_10128507`. The probe now deletes `lift_target_c000.c`, `lift_c000.exe`,
+`lift_c000.rsp` and `obj_c000/` before building, and the run is verified against the chunk text afterwards
+(this time: 25 `arena+0x2000` occurrences and 21 `--pin-mem` entries compiled in). **The heap/arena/TEB/frame
+comparison before that fix proved nothing, and I had already written "(A)" as a conclusion from it.**
+
+### What survives the fix
+
+With a genuinely rebuilt chunk, **all six arguments pointing at `@arena+0x2000`, and `--pin-mem` laying
+`7f 31 41 42 43 44 00 00` there**, the original still runs the plain-character path:
+
+    COWDIFF TRACESTATE 6 A clean esp=00cc37d8 eax=00000005 / B clean esp=00cc37d8 eax=00000005
+      ...1012852f: cmp al, 0x7f   → 10128531: jne → 10128585: cmp al, 0x1e → ... → 101285b7: push esi
+    reached the 0x7f escape body: no      reached a jump-table case: no
+
+The bytes are five non-zero values that are not mine, and no argument index can explain it, because every one
+of them holds the pointer.
+
+What was eliminated by reading, on the way to that:
+
+* **argument-slot arithmetic** - `guest_fill` lays
+  `wr32(sp + 4 + 4*i, (pin && i < pin->nargs) ? pin->arg[i] : fuzz_word())` (cowdiff.c:2873). Pinning *all*
+  args removes any dependence on which slot the `mov esi,[esp+0x14]` at 10128521 reads. Same result.
+* **pin ordering** - `world_fill(...) /* before the pins: a hand-written state still wins */` then
+  `globals_plant` then `pin_apply(wpin)` then `guest_fill` (`:3625-3631`, mirrored for side B at
+  `:3751-3754`). Nothing fuzzes after the pins.
+* **the mem syntax** - `parse_pin_write` accepts `@<region>+<hex>=<hex pairs>` up to 32 bytes (`:2429-2495`).
+  My strings are exactly that, and `--pin-mem` entries are demonstrably in the compiled pins.
+* **state rejection** - all ten states still print `PINSTATE 0..9`; a bad pin string drops the state at
+  `:2696`, so they parsed.
+
+What is left is the one silent drop on that path, and it is worth reading in full because it is not a bug in
+the naive sense, it is a policy with a consequence nobody has written down:
+
+    /* cowdiff.c:2513  pin_apply */
+    if (!gwin_is_committed(a) || !gwin_is_committed(a + n - 1u))
+        continue;      /* a write to a page nobody committed is no part of any world: it is skipped */
+
+and `gwin.c:413` defines it as **"committed when `gwin_cow_save()` ran"**. So a pinned write to a page that
+nothing has touched yet is discarded - and the only thing that would have touched it is the pin itself. A seed
+therefore **cannot introduce a new buffer**: `--pin-mem` can pre-fill memory the world already committed, and
+silently cannot create memory the state needs. The comment's reason is legitimate (an uncommitted target was
+"no part of any world", and an early version of this ended whole chunks by writing into a page the host had not
+mapped), but the effect is that a hand-written state can only ever decorate an existing world, never supply a
+missing one.
+
+### Why this matters past 285 B
+
+Seeds are how rows are given objects: the arena comment says it is "room for whole objects", and
+`tools/cow/rise/seek.py` synthesizes states that give "each pointer of a path its own 16 KB". Any state whose
+plan is *create a buffer and point at it* is in the same position as mine. That is a claim about the whole seed
+corpus, not about `10128507` - and it is testable cheaply and generally: for each row that has a seed and is
+still not gold, check whether the addresses its `--pin-mem` targets are inside regions that a run commits.
+
+Not an ask yet, because I have not named the exact skip for this case (a probe that pins into a certainly
+committed region - `.data` by absolute address - is the discriminator, and it is next). Not a fix attempted,
+because `pin_apply` is in `cowdiff.c`, one of the fifteen hashed files.
+
+### Artifacts
+
+`cow/seeds/10128507.json` is now on the `arena` token (52 swaps by `build/seed_heap_to_arena.py`; equivalent to
+`heap` in outcome, and the arena is the documented region for state data). `build/probe_all_args_pointer.py`
+exists with the forced rebuild and the post-build verification baked in; `build/pins_and_unreached.py` now
+refuses to conclude from the unreached list alone and requires `--trace` to say anything about a state.
+
+Nothing booked. No hashed file touched (all 15 `JUDGE_FILES` + `layout/x87.h` + `layout/cow_rise.h` verified
+clean vs HEAD). No probe copy left in `src/`, every probe restored the seed. Nothing launched detached. Board
+re-verified at 20,986 / 3,124,088 B / 99.469%.
