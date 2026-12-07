@@ -263,10 +263,14 @@ The arithmetic closes it, quoted unedited from the stored verdicts: `@103d0900 0
 earlier (`push 0x103209e4 / call [0x103292cc] / mov [0x109b28c8], eax`).
 
 Blast radius re-measured against this HEAD by `build/s_blast.py`, which derives gold two independent ways and
-refuses unless they agree (20,986 both): **four rows in the entire tree reference any of the three imports** -
-the three not-gold ones above, plus `10320a2a` (17 B, gold, `blocks=5/5 clean=100`), whose agreement survives
-the fix because both sides then see the state's baseline. 190 B booked for 17 B of gold exposure, 0.0005%,
-where ask J is 3.1% and ask D is 0.372%. This is the only ask on the sheet with a *proven* mechanism rather
+refuses unless they agree (20,986 both). **Four rows in the entire tree reference any of the three imports**
+- the three not-gold ones above, plus `10320a2a` (17 B, gold, `blocks=5/5 clean=100`), whose agreement
+survives the fix because both sides then see the state's baseline. That is the DIRECT exposure, and it is not
+the whole of it: a gold row that *calls* one of the four inherits the changed shim answer without ever naming
+the import, so the probe also walks the call graph - `10316696` (217 B, gold) calls both `10319fc8` and
+`1031b616`. **Total measured exposure: 2 gold rows / 234 B of 3,124,088 B proven = 0.0075%**, against 190 B
+booked. Compare ask J at 3.1% (658 rows) and ask D at 0.372% (78 rows): this is roughly 50x cheaper than the
+next cheapest, and it is the only ask here with a mechanism proven three ways rather than attributed. This is the only ask on the sheet with a *proven* mechanism rather
 than an attribution, and it is the one to land first.
 
 Compare that with ask J: 468 B for 658 gold rows. Ask S is **190 B for at most 1-2**, and it is a
@@ -290,9 +294,17 @@ nothing else of this class left to find.
 
 Two things follow. The change itself is small and unoriginal in the best way - three more names in a pattern
 the tree already uses three times, in the file that already owns two of them. And whoever lands it must
-restore `g_next_heap` **in step with** `gwin_cow_restore()`: the bump pointer and the page tracker have to
-agree, or a reset heap pointer will hand out pages the allocator believes are still live. That interaction
-is the only real risk in the whole ask, and it is visible in the diff.
+restore the three names inside `k32_cow_save` / `k32_cow_restore`, so all of k32's world returns in one
+step with the `gwin`, `kobj` and `g_named` restores that already run in `snap_save`/`snap_restore`.
+**Worklog 297 deleted the risk this paragraph used to carry.** It said `g_next_heap` had to agree with the
+page tracker or a reset heap pointer would hand out pages the allocator believed were still live. It does
+not: `k32.c:201` - *handles are small unmapped addresses* - and no handler dereferences one. `sh_HeapAlloc`
+takes its size from `ARG(2)` and ignores the handle in `ARG(0)`; the allocation is `gheap_alloc`, which is
+gwin, and gwin is snapshotted already. `git grep 'g_next_heap\|g_tls_used\|g_top_filter' -- runtime/`
+returns nine lines, and every one is a definition or the handler that owns it, so each global has exactly
+one guest-visible observable: the value its shim returns. Restoring them cannot change anything except
+whether the two sides see the same world. There is no interaction left to watch for in the diff - which is
+why this ask, at 190 B booked against 17 B of gold exposure, is the cheapest yes on the sheet.
 
 ### Ask T - declare the fragment rows' parent words (`frame_bias`): **31 B bookable**, not 567 B - 3 of the 4 rows also need a unit
 

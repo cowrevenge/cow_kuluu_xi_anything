@@ -21109,3 +21109,90 @@ The 422 are not stale - they are valid gold records for entries `load_functions(
 oversized), which is why the ledger holds 21,442 records, 21,408 say pass, and the panel scores 20,986 gold.
 Worth knowing before anyone reconciles the two files by hand: a naive `pass`-count cross-check is 2% wrong
 by construction.
+## 297 - Ask S has no interaction risk: the three globals each have exactly one reader, and it is their own handler
+
+Section 296 reinstated ask S and called it the ask to land first. The sheet had one paragraph standing
+against that, and it was the only reason the ask was ever described as carrying risk:
+
+    ASK_SHEET.md (ask S):  And whoever lands it must restore `g_next_heap` **in step with**
+                           `gwin_cow_restore()`: the bump pointer and the page tracker have to agree, or a
+                           reset heap pointer will hand out pages the allocator believes are still live.
+                           That interaction is the only real risk in the whole ask, and it is visible in
+                           the diff.
+
+It is not true, and reading the runtime disproves it in four lines. `runtime/portable/k32.c:200-201`:
+
+    /* --- heaps and pages ---
+     * One allocator (gwin.h) behind every heap handle. Handles are small unmapped addresses. */
+
+The pages are gwin's business and gwin is already snapshotted (`gwin_cow_save` / `gwin_cow_restore`,
+`gwin.c:335` / `:449`, which copy `g_res`, `g_used`, `g_committed`, `g_hint`, `g_pages`, `g_pages_peak`,
+`g_top`, `g_free`, `g_bump`, `g_bump_end` - and never mention `g_next_heap`). What `g_next_heap` produces is
+the *handle*, and a handle is a name token that nothing dereferences:
+
+    k32.c:208  static void sh_HeapCreate(Guest* g) { uint32_t h = g_next_heap; g_next_heap += 0x1000u; RET(h, 3); }
+    k32.c:210  static void sh_HeapAlloc (Guest* g) { RET(gheap_alloc(ARG(2), (ARG(1) & HEAP_ZERO_MEMORY) != 0), 3); }
+    k32.c:211  static void sh_HeapFree  (Guest* g) { gheap_free(ARG(2)); RET(1, 3); }
+    k32.c:212  static void sh_HeapSize  (Guest* g) { RET(gheap_size(ARG(2)), 3); }
+
+Read `HeapAlloc` carefully: the handle is `ARG(0)` and **the handler never looks at it** - the size comes
+from `ARG(2)` and the allocation comes from `gheap_alloc`, which is gwin. So a handle can be reset to any
+value without touching a page, and the failure mode the paragraph warned about (a reset pointer handing out
+live pages) has no path to happen.
+
+That is the general shape, and it holds for all three. `git grep 'g_next_heap\|g_tls_used\|g_top_filter' --
+runtime/` returns nine lines total, and every one is either the definition or inside the handler that owns
+it:
+
+| global | written by | read by | only guest-visible effect |
+| --- | --- | --- | --- |
+| `g_next_heap` | `sh_HeapCreate` | `sh_HeapCreate` | the handle `HeapCreate` returns |
+| `g_tls_used` | `sh_TlsAlloc`, `sh_TlsFree` | `sh_TlsAlloc` | the index `TlsAlloc` returns |
+| `g_top_filter` | `sh_SetUnhandledExceptionFilter` | `sh_SetUnhandledExceptionFilter` | the previous filter it returns |
+
+Each has exactly one observable, and in all three cases it is the value the shim hands back. Restoring them
+therefore cannot change anything except whether side A and side B see the same world - which is the contract
+`snap_restore()` is already supposed to enforce between the sides (`cowdiff.c:3743`). Note the second row's
+neighbour: `gt_self()->tls` (the TLS *slots* `TlsGetValue`/`TlsSetValue` read and write) **is** restored by
+`snap_save`, and the bitmap that decides which slot `TlsAlloc` hands out is not. So today a run gets empty
+slots it was never given and indices no one allocated. Restoring the bitmap does not create a new
+consistency requirement; it satisfies one the file already has.
+
+And the same is true of the third one, which is the one that actually matters for *why* these rows are
+`noisy`: `g_tls_used` is the bitmap `sh_TlsAlloc` scans for a free bit (`k32.c:271`) and `sh_TlsFree` clears
+(`:279`), while the slots themselves - `gt_self()->tls` - **are** restored by `snap_save` (`cowdiff.c:2061`,
+`:2074`). So today a run gets a slot it was never allocated an index for, or an index whose slot was already
+handed back: the allocator and its storage are snapshotted at different depths. Restoring the bitmap is not a
+new coupling to manage, it is the removal of an existing inconsistency, and `k32.c` is the only file in the
+runtime with a global of this shape.
+
+Practical consequence: the change is three snapshot pairs, placed wherever `k32_cow_save`/`k32_cow_restore`
+are called, and the one instruction to whoever lands it is to keep them in the same call as the existing
+`g_named` memcpy so all of k32's world returns together. `build/patch_ask_S_worldreset.py` already does
+exactly that.
+
+**The exposure number, corrected the same hour it was published.** Section 296 reported ask S's exposure as
+1 gold row / 17 B (0.0005%) and the sheet said the same. That scan only read each row's *own* body, so it
+could not see a gold row that **calls** one of the four - whose shim answers change just the same. Extended
+(`build/s_blast.py` now walks callers of the four leaves as well):
+
+    direct    10320a2a   17 B  gold   calls SetUnhandledExceptionFilter itself
+    indirect  10316696  217 B  gold   calls both 10319fc8 (TlsAlloc) and 1031b616 (HeapCreate)
+    ------------------------------------------------------------------
+    total               234 B of 3,124,088 B proven = 0.0075%,  against 190 B booked
+
+So the honest figure is **2 gold rows / 234 B**, thirteen times what I wrote an hour ago, and still roughly
+50x cheaper than the next-cheapest ask (D, 0.372%, 78 rows) and 400x cheaper than J (3.1%, 658 rows). It is
+also now an *actionable* list instead of a percentage: after the landing, two named rows are the ones to
+watch, and `10316696` is the interesting one - it is gold today while calling two rows whose counters are
+broken. Two ways that is possible: the values it observes never diverge between its sides, or the callee is
+**stubbed out of the comparison** (`judge2.stub_list` decides which callees the harness answers, and a stubbed
+callee never reaches the shim). The probe cannot tell those apart from text, and neither can this section -
+so the correct statement is *watch these two rows after the landing*, not *they are safe*. The fix changes the
+three globals symmetrically on both sides, so agreement should hold; if it does not, `10316696` is where it
+will show. And it is 217 B of gold against 190 B of booking, a trade the user should make with both numbers in
+front of him rather than the flattering 0.0005% I first put on the sheet.
+
+Nothing was graded, built or launched. No hashed file touched: `git diff --stat HEAD` over the fifteen
+`JUDGE_FILES` plus `layout/x87.h`, `layout/cow_rise.h` and `tools/cow/rise/rise.py` is empty, and
+`git status --porcelain` was clean before this section and holds only this file and the sheet after it.
