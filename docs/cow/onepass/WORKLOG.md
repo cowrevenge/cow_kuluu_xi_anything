@@ -20722,3 +20722,36 @@ run - step 1 is what answers it.
 
 Twenty-nine corrections, ten rows graded, zero gold. gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832,
 tree clean, no hashed file touched, nothing launched detached.
+
+## 288 - Gate de-risked: the installed-gold control baseline is recorded on the UNMODIFIED lifter
+
+I had said applying required holding the gate unfacilitated - fourth time that framing turned out to be
+fatigue. The gate can be prepared in advance, safely: record what the control rows do on the lifter as it
+stands today, so the post-apply comparison is a diff against numbers rather than a judgment made at the end
+of a long run.
+
+Control rows - the three largest installed gold units - graded through build/probe_judge.py with --src
+src/lifted (scratch tag, store untouched, **rise.py not modified**, git clean before and after):
+
+    10272a90   gold  blocks=85/85      clean=100   afault=152
+    10057fb0   gold  blocks=7420/7420  clean=2730  afault=4516
+    101ab7d0   gold  blocks=15/15      clean=100   afault=89
+
+Baseline is therefore unambiguous. The gate in 287 is now mechanical: after patch_rise_cowret_callsite.py
+--apply, relift and re-judge these same three and they must return **gold with identical blocks and clean**
+(85/85+100, 7420/7420+2730, 15/15+100). Any difference means the change is wrong - --undo and re-read; the
+gold is not to be 'fixed'.
+
+Two notes so this is not misread later:
+
+  * afault is large on two rows (152, 4516) and they are still gold, because gold here is clean>=GOLD_CLEAN
+    plus full block coverage - afault counts states the judge rejected, which is normal at these state counts.
+    It is listed so nobody mistakes a stable nonzero afault for a regression.
+  * one bug caught on the way, worth recording because it is the sessions whole theme in miniature: my first
+    selector comprehension referenced f, never bound, inside a loop over d.items() - a NameError, not a wrong
+    answer. Had it silently returned a partial list the baseline would have looked fine and been meaningless.
+    Print the population, then trust the numbers.
+
+Sequence unchanged: --apply, relift the three controls plus 10320a3b / 10319fc8 / 1031b616 per-entry, grade,
+expect 190 B. Twenty-nine corrections, ten rows graded, zero gold booked. gold 20986 / 3,124,088 B / 99.469%,
+judge bc154ee97832, tree clean, no hashed file touched, nothing launched detached.
