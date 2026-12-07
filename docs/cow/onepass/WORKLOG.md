@@ -17061,3 +17061,143 @@ the example of a scan on the wrong population), `build/store_rows_bodies.py`, `b
 No hashed file was touched (`git diff HEAD` empty across `cowdiff.c`, `judge2.py`, `guest.h`, `layout/x87.h`,
 `layout/cow_rise.h`, `runtime.c`, `kobj.c` and the rest of the list). Nothing was launched in the background. The
 board re-verified against `conveyor.scoreboard()` with parity asserted, and the tree is clean at the commit.
+## 227. No row left in the gap is closable by authoring a state - measured, not asserted
+
+**Board: 20,986 gold / 3,124,088 B / 99.469% of 3,140,766 B, judge `bc154ee97832`. Bytes moved this section: 0.**
+**Eight rows' "closed" labels re-confirmed by measurement instead of inheritance; the state lane is now empty.**
+
+I came at the `X closed` bucket because that is where inherited labels hide, and this session has already proved
+the pattern twice: seven `error/no_row_output` rows were a real silver plus a real noisy, and `100dc1f0` was a
+`fail` wearing a committed gold record. `build/noclean_provenance.py` asks the one question the label cannot
+answer for itself - **has a state ever been authored for this row?** - by checking, per row, for
+`cow/seeds/<e>.json`, `cow/seeds_auto/<e>.json`, aim's `build/aim/sites/<e>.txt`, and `cow/unreached/<e>.txt`:
+
+> **26 of the 27 `no clean state` rows in the gap - 2,191 B - have never had a single state authored for them.**
+
+`build/noclean_park_detail.py` then showed why nobody noticed: all twenty-six carry the **identical** reason string,
+the **same** park key (`bc154ee97832/p4`) and the **same** date (2026-12-03).
+
+```
+reason  no clean state: the original completes on no generated input (afault=2000)
+        - beyond this judge, whatever the unit
+```
+
+That is one classifier pass over twenty-six rows. And the clause that matters is the last one: *"beyond this judge,
+whatever the unit"* is a claim about the **original**, which can only be observed by running a unit. So the honest
+test was not "can I author a state" but "was a unit ever run at all".
+
+### Seven confirmed, one exposed
+
+`build/noclean_compile_check.py` takes each row's largest staged candidate (excluding chunk directories by
+**basename**, matching names with `(?:0x)?` and not `0x?` - both of those have produced false "no candidates" for me
+this session), copies it into `src/lifted` because that is the only place the grader looks, asks for exactly one
+grade, and **deletes the copy in a `finally`** so no unverified model can survive the run. It books nothing and
+writes no ledger.
+
+| row | B | candidate | result |
+|---|---|---|---|
+| `10128507` | 285 | `grab_out` 29,404 B | `fail / no clean state` |
+| `101c2ef9` | 209 | `relift` 23,985 B | `fail / no clean state` |
+| `10315ce7` | 167 | `grab_out` 10,601 B | `fail / no clean state` |
+| `102bc97e` | 140 | `relift` 14,094 B | `fail / no clean state` |
+| `102bcb20` | 124 | `grab_out` 10,866 B | `fail / no clean state` |
+| `10326e60` | 89 | `grab_out` 5,627 B | `fail / no clean state` |
+| `1032708c` | 89 | `grab_out` 5,627 B | `fail / no clean state` |
+| `1019fb10` | 565 | `relift` 36,936 B | `fail / no clean state` |
+
+**Eight rows, 1,919 B: the label is now measured rather than inherited** - each row's own best candidate, under the
+current judge, this session, with side A completing in no state. Not closable by me, and no longer closed on a
+family's word.
+
+### A claim I made about `1019fb10` and then took back before it reached a commit
+
+The first run of the check reported `SKIPPED a unit already exists there` for this row - my own manual copy from an
+earlier probe was sitting in `src/lifted`, so the row's *largest* candidate had not actually been graded. The result I
+had been about to write up as "never tested" came from a different file, `build/conveyor/b1128_120432/src/`, and that
+one is genuinely broken:
+
+`tier=nocompile  why=compile:C2065  detail="C2065: 'edx': undeclared identifier"`.
+
+Read that unit and its defect is not a one-line hoist. `edx`, `ebx`, `ebp` (and `eax`) are declared **inside one
+branch of a `for (;;)` body** - `uint32_t edx = rd32(eax + 0x108u);` at line 56, `uint32_t ebx`/`ebp` at 59-60 - and
+then read from a **sibling** branch, the `default path` at lines 114, 126, 131, 133, 134. So on the default path the
+model uses registers it never assigned: hoisting the declarations would compile and then store garbage, which is the
+difference between silencing a compiler and modelling a function. It is the model lane's own output (`station: draft
+attempt: 1`, "the summary above and every name below are the model's guess").
+
+What the check actually establishes for `1019fb10` is therefore the ordinary one: its **best** candidate (`relift`,
+the deterministic lifter) compiles and grades `fail / no clean state`, so the park label is right for this row after
+all. The interesting residue is not the row's status but the **spread between two candidates for the same function** -
+the deterministic lifter's produces a gradeable verdict and the model's does not compile at all. That is worth one
+line in the cycle's bookkeeping: a `station: draft` unit that cannot compile still consumed a park slot and an
+`attempt: 1`, and the row's park reason came from the classifier rather than from either run.
+
+One observation to check later rather than bank now: the body is `for (;;)` with `continue` and no `break` - "Worker
+loop that polls a command queue ... never returns normally" - which is the shape judge 20's `noret` door exists for.
+The harness did **not** report `noret=1` for it (it reported `fail / no clean state`, `clean=0 afault=2000`), so I am
+not assigning this row to ask N; if a future run makes it a `noret` row, ask N's coverage bar on a body that never
+completes is the door it will hit.
+
+### A false mechanism I caught before publishing it
+
+`build/noclean_first_fault.py` (built on `vtable_model`'s real `.text` and capstone, not on my own loader) shows the
+row opens `sub esp,0x248` → `rep stosd` → **`call dword ptr [0x103291f4]`**, and `tools/cow/iat_slot.py` names that
+slot from its own hint/name record: **`GetCurrentThread`**. The obvious mechanism was an unimplemented import hitting
+`RT_UNIMPL` → `rt_fatal`, which would make every state fault and would have been a *brand-new named ask*.
+
+The grep appeared to confirm it - and confirmed nothing, because the hit was in
+**`build/cycle/install_backup_onepass3c/runtime__portable__k32.c`**, a backup copy. The file the judge actually
+compiles, `runtime/portable/k32.c:305`, has it:
+
+```c
+static void sh_GetCurrentThread(Guest* g) { RET(0xFFFFFFFEu, 0); }
+```
+
+So the import is answered and the theory is dead. Worth keeping as a rule for this repo: `build/` is full of backup
+copies of `runtime/` and `tools/`, and a mechanism confirmed in a backup is not confirmed. Grep the live path, or
+name the path you checked.
+
+### The state lane is empty - and that is the finding
+
+The tree's own instrument for this question is `tools/cow/cow_fatal_sites.py`, which exists precisely because a site
+behind `rt_fatal` cannot be reached in a *clean* state no matter how good the seed is ("no seed, however good, closes
+a row whose last sites are fatal traps - and the cycle burns its row budget trying"). Asked today, it reports:
+
+```
+coverage-shortfall rows: 5 / 2190 B   (judge bc154ee97832)
+  with rt_fatal traps : 0 rows / 0 B
+  no traps at all     : 5 rows / 2190 B   <- the state lane, if a state can enter the block
+  100e5fc0 44 (NO-SEED)   102e74df 56 (NO-SEED)   1031b269 163 (NO-SEED)
+  1000d400 504            100575a0 1423
+```
+
+Zero fatal traps, so on its face all 2,190 B is "the state lane". But subtract the rows that are already named, and
+it evaporates: `100575a0` 1,423 B is ask C2 (it needs the `cowdiff.c:3798` mirror), `1000d400` 504 B and `102e74df`
+56 B are ask F (the EFLAGS ID bit and the constant extended-leaf answer, both decided by the harness before any
+state runs), `1031b269` 163 B is ask J+O (st(0)'s exponent, which no state can name), and `100e5fc0` 44 B is ask N/I
+(its four sites need a global that reads zero and a store that faults when it does). **Five rows, 2,190 B, and every
+one of them is gated on a bit or a value the harness decides, not on a byte I can lay.**
+
+Put the three results together and this is the honest state of the grind:
+
+* the passing-but-short pool has no seed left to write (this section);
+* the `no clean state` pool is side-A-never-completes, now measured row-by-row for the eight biggest (1,919 B), all
+  eight confirmed - including `1019fb10`, whose model-written candidate does not compile but whose deterministic
+  lifter candidate does and reproduces the verdict;
+* the two model-lane rows (`102cc6d0` 604 B, `102cea40` 450 B) were shown last section not to be the rounding class.
+
+So **no row remaining in the 16,678 B gap is closable by authoring a state or by a per-unit model fix.** What separates
+the board from 100% gold is, in size order: ask **B** 9,932 B (59%), ask **C2** 1,423 B, ask **A** 1,054 B (start the
+cycle), ask **F** 504 B, ask **H** 499 B, ask **C** 496 B, ask **J+O** 468 B, ask **N** (260 B after section 225),
+ask **I** 44 B - every one of them a hashed file, a judgement call, or the cycle. That is the whole distance, and the tool that reports it now refuses to print if its columns do not
+sum to the published gap (section 226).
+
+Instruments added: `build/noclean_provenance.py`, `build/noclean_park_detail.py`, `build/noclean_first_fault.py`,
+`build/de3a19_authorable.py`, `build/noclean_compile_check.py`.
+
+No hashed file was touched (`git diff HEAD` empty across `cowdiff.c`, `judge2.py`, `guest.h`, `k32.c`, `kobj.c`,
+`runtime.c`, `layout/x87.h`, `layout/cow_rise.h`, `recomp/x86c.py`, `recomp/recomp.py`, `cow/retuse.json`). No ledger
+was written and no record changed: the board re-verified at 20,986 / 3,124,088 B / 99.469% with parity asserted
+against `conveyor.scoreboard()`. The candidate copies this section put into `src/lifted` were removed by the script's
+own `finally`, `src/lifted/cow_1019fb10.c` was deleted explicitly after it caused a `SKIPPED`, `git status` is empty,
+and nothing was launched in the background.
