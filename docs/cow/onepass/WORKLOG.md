@@ -23854,3 +23854,53 @@ deleted by accident:
 
 Payout is still **190 B measured under the candidate** - and 342's correction stands: the patch alone books
 nothing, because none of the three rows currently has an installed unit.
+## 344 - ask K is priced backwards: deleting the "duplicate machine copies" would un-book five gold rows; the safe fix deletes the *named* file's entry shim
+
+Continuing to audit the big cells rather than accept them. Ask K is listed as *"remove the 5 duplicate machine
+copies"* (455 B, 0 booked). It is the one item on the sheet that describes a real, live build defect - and its
+stated direction destroys gold.
+
+`build/ask_k_344.py` printed the external definition sets of both sides for all five pairs. In **every** case the
+only shared symbol is the entry shim, and the verdict belongs to the machine file:
+
+| entry | named file also defines | machine file also defines | `record.src` matches |
+|---|---|---|---|
+| `100dbfe0` | `cow_net_clock_record_sample` | `cow_fn_100dbfe0`, `cow_entry_fix_` | **machine** |
+| `100dc1b0` | `cow_net_clock_set_drift` | `cow_fn_100dc1b0` | **machine** |
+| `1015ee40` | `cow_ui_open_main_menu` | `cow_fn_1015ee40`, `cow_entry_fix_` | **machine** |
+| `102d9502` | `cow_plane_from_three_points`, `_offset_from_apex`, `_stored_edge` | `cow_fn_102d9502`, `cow_entry_fix_` | **machine** |
+
+`judge2.is_valid` validates a record against the bytes named in its own `src` column. So deleting the
+`src/lifted` copy un-books a row the judge proved, however tidy the tree becomes afterwards. The actual defect is
+that the human reading *also* defines `cow_adapter_<entry>`: `tools/cow/cow_build.py:26` compiles all of `src/**`
+with **no exclusion** for `src/net`, `src/ui`, `src/geom`, so a whole-image link gets `LNK2005` - which is exactly
+why `cow_adapter_dupes.py` grandfathers these five today rather than failing the build.
+
+**The fix is the mirror image:** strip the `/* COW_ADAPTER BEGIN */ ... /* COW_ADAPTER END */` block from the
+**named** file. The judged bytes are never touched, so no verdict orphans and no re-grade is needed; the reading,
+its prose and its own functions stay put; and the guard's allowlist can then be emptied. The adapter has to live
+in the machine file because it is the piece the judge exercised - if a named reading wants to serve the entry, it
+goes through the supervised path and earns a contract, which is ask H's work, not a deletion shortcut.
+
+`build/patch_ask_K_strip_named_adapter.py` (dry run verified on all five, tree clean, nothing written) defaults to
+dry and refuses unless every premise still holds: the machine copy must define the adapter, `record.src` must
+match the machine copy, the named file must have a recognizable block - and a guard I added after almost shooting
+myself in the foot:
+
+> The first version looked fine until `102d9502`'s block measured **7,220 B of a 20,795 B file**. If the human
+> functions sat *inside* the BEGIN/END span, stripping the span would silently delete the reading the file exists
+> to preserve - and the bigger the block, the more there is to lose. So the script now diffs the definition sets
+> before and after and refuses if anything other than `cow_adapter_<entry>` would disappear. Verified: all five
+> strips remove only the adapter.
+
+**Note on durability, because I made this mistake in the last section and am refusing to repeat it silently:**
+that script lives in `build/`, which is gitignored, along with every other candidate patch including
+`build/patch_ask_S_worldreset.py`. A reviewable patch that exists only in a scratch directory is one `git clean`
+away from being a paragraph in a worklog. So the algorithm is recorded above - locate `COW_ADAPTER BEGIN`, take
+through the end of the `COW_ADAPTER END` line, verify the record matches the machine copy, verify nothing but the
+adapter is lost, write.
+
+**Ask K re-priced:** it is not 455 B and it is not "remove machine copies". It is a **whole-image link fix, 0 B
+booked, no judge id move, no re-grade**, five files, gold-preserving - and it is the first item on the sheet whose
+fix is cheap enough that declining it has a real cost. Say the word and I'll land it; it touches your curated
+files, so I will not do it unilaterally.
