@@ -16440,3 +16440,49 @@ x87 models, and it is priced in this repo at these three rows (737 B), their two
 `102d8019` 328 B and `102d7c47` 258 B, and the `lifts; judge: memory` class of section ~1368 (8,171 B / 20
 units at the time it was written). It is a reference-implementation decision about where such a model lives,
 so it goes to the user rather than being improvised inside three unit files.
+## 215 - the hand-rule population passes `--deep` too (16/16), and `1000de80`'s failure has a different signature from mine
+
+Two things this turn's instrument settled that I could not have settled by argument.
+
+**1. The hand-credit path is not producing artifacts.** `conveyor.scoreboard()` has a deliberate
+fallthrough - *"Who wrote the C does not change what the judge proved"* - so a unit I wrote is counted as
+proven C on the judge's word alone, and no station ever re-judges it. That is exactly the population where
+`--clean 100` flatterers should hide. A deterministic random sample (seed 99) of **16 of the 953 hand-rule
+gold rows**, none touched this session, run with every state:
+
+| group | rows | deep pass | deep fail |
+| --- | ---: | ---: | ---: |
+| CONTROL (random 40, proof-gold) | 40 | 40 | 0 |
+| HAND (random 16 of 953, credited by the hand rule) | 16 | **16** | 0 |
+| MINE-SEED (the 350 B IME rows) | 4 | 4 | 0 |
+| MINE-UNIT (what survives of the 1,737 B) | 13 | 13 | 0 |
+| RECHECK (`1000de80`, run a second time) | 1 | 0 | **1** |
+
+So the four rows I retracted last turn were not "the hand bucket being the hand bucket" - they were four
+units, and the bucket around them is sound. 56 of 57 sampled gold rows survive a test that is strictly
+stricter than the judge's own contract.
+
+**2. `1000de80` reproduced, and its failure does NOT have my rows' signature - which is why it stays booked.**
+Identical record on the second run (deterministic, as expected: `cowdiff.c:3548` derives the seed from
+`--seed` and the entry): `clean=700`, one mismatch at state 389, `@005c04bc 00003f3f/0000cc3f`, region
+`other`. Compare the two shapes:
+
+```
+mine (102d8161):  store=value   A:1/29000000      B:1/28937307     <- both sides STORED, and disagree
+1000de80:         store=missing A:0/00000000      B:0/00000000     <- NEITHER side logged a store
+```
+
+`store=value` is a verdict about the unit: it wrote a word and the original wrote a different word, and that
+is what retraction is for. `store=missing` on **both** sides is the harness saying *the bytes ended up
+different and my store log cannot account for how either side got there* - which is a question about the
+comparison, not a demonstrated defect in the C. Retracting a possibly-correct unit for a harness blind spot
+would be punishing the wrong party, so `1000de80` keeps its record, and the honest action is to name it:
+**the repo-wide `--deep` sweep has to classify by this signature, not just count failures** - retract the
+`store=value` ones, and route the `store=missing` ones to whatever writes reach guest memory off the log.
+`build/deep_audit_mine.py` caches per entry and resumes, and `build/raw_detail.py` prints the unmasked line
+per row, so the classification is a schedule rather than an investigation.
+
+Also corrected in the instrument, because a sample that silently changes definition invalidates everything
+already cached under the old one: `CONTROL` is the **proof document's** gold and `HAND` is the **board's**
+gold-and-hand. They answer different questions - is `--deep` a fair test of a proven unit, versus is the
+hand-rule crediting an artifact - and the comment in the script now says not to unify them.
