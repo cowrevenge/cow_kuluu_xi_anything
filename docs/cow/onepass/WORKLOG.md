@@ -19855,3 +19855,50 @@ Next concrete action for the session that picks this up - and it is deliberately
 
 No unit was installed, nothing booked, no hashed file touched. **gold 20986 / 3,124,088 B / 99.469%**,
 judge `bc154ee97832`, tree clean, nothing launched detached.
+
+## 265 - Five scratch grades, five non-gold verdicts: the landing list is now empty of proven payouts
+
+Six turns of "verify the claim before you price it" produced direct evidence on five rows, all graded in a
+scratch tree (`build/probe_judge.py --src build/stage_<e> --tag <unique>`, store and `src/lifted` untouched
+every time, `git status` clean after each run):
+
+| row | ask | priced | staged unit | scratch verdict | stored verdict |
+|---|---|---|---|---|---|
+| `102480e0` | B | 2,110 B | `build/conveyor/*/src`, 123,761 B | **timeout** `afault=652` | timeout `afault=652` (identical) |
+| `10247960` | E | 1,920 B | `build/rise_park`, 114,931 B | **hang** | hang |
+| `102a2740` | E | 414 B | `build/rise_park`, 25,379 B | **hang** | hang |
+| `1031b616` | S | 93 B | `build/grab_out`, 6,468 B | **noisy** `blocks 0/0 clean 0 afault 0` | *none - never graded* |
+| `10319fc8` | S | 84 B | `build/grab_out`, 8,725 B | **noisy** `blocks 0/0 clean 0 afault 0` | *none - never graded* |
+
+**0 of 5 graded gold.** Three findings fall out, and each one removes an ask from the landing list:
+
+1. **The staged units are genuine.** B's and E's rows reproduce their recorded verdicts to the number
+   (`afault=652`, `hang`), so `state_of()=='none'` really was only a missing `src/lifted` path, and the
+   model lane did produce these units. Good news for the cycle's value; no gold from it.
+2. **Ask S is unsupported.** 2 of its 3 rows grade `noisy` with `blocks 0/0`, `clean 0` **and `afault 0`** -
+   nothing faulted, so nothing can be blamed on the three `k32.c` globals (`g_next_heap`, `g_tls_used`,
+   `g_top_filter`) that ask S resets. Its real problem is zero coverage with no disagreement, which
+   `patch_ask_S_worldreset.py` does not touch. The 190 B stays an attribution; the candidate may be
+   perfectly correct and still buy nothing here.
+3. **Therefore no ask on this sheet is proven to book anything.** For B, D and S the rows either lack a
+   unit in the tree or fail with a mechanism the ask doesn't address. For E, C2 and F the units are
+   present and the verdicts reproduce - but *reproducing a failure is not evidence that the fix converts
+   it*, and I have again been sliding from "mechanism named" toward "payout expected" in my own summaries.
+
+The defensible framing for what's left, stated as experiments rather than prices:
+
+| run it to learn | why it's the right experiment |
+|---|---|
+| **E** (`patch_guest_faults.py`) | 2,334 B of rows whose units exist and hang on `rt_fatal` ending the row; **blast radius 0 gold rows** (proven: a gold row cannot contain a site that ended its own row). Cheapest possible test of a real hypothesis. |
+| **C2** (`patch_ask_C2_mirror.py`) | env-gated (`COW_C2_MIRROR`), so it can land and be measured without moving a verdict |
+| **G** (`patch_ask_G_yield.py`) | env-gated (`COW_G_SAFEPOINT`); 854 B of its 1,242 B has units |
+| **not** B, D, S | B is a trace (a door, not a payout); D and S have direct evidence their rows don't book |
+
+If a future session wants to keep harvesting this way without me: the graded five are the easy ones, and
+the remaining staged rows worth a scratch grade each are `101c4d80` (2,689 B), `100d8520` (1,256 B),
+`10307b3c` (301 B) and `10320a3b` (13 B) - one row per invocation, unique `--tag`, and never copy a staged
+unit into `src/lifted` before it grades gold x3 (`precommit_check.py` exists because I once did exactly
+that).
+
+Nothing landed, booked or graded into the store. **gold 20986 / 3,124,088 B / 99.469%**, judge
+`bc154ee97832`, tree clean, no hashed file touched, nothing launched detached.
