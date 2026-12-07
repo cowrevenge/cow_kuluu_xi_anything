@@ -20105,3 +20105,36 @@ whether execution reaches one of those 14 sites. If it does not, E joins S on th
 
 Nothing landed, booked or graded into the store; no hashed file touched. **gold 20986 / 3,124,088 B /
 99.469%**, judge `bc154ee97832`, tree clean, nothing launched detached.
+
+## 271 - E is unsupported after all: the harness says these hangs are silence in a loop, not a trap
+
+Section 270 restored E on the strength of 14 emitted RT_DIVIDE traps in 10247960's side-A translation.
+Reading the harness's own detail line for every hang row settles it the other way:
+
+    build/probe_records_stg79601.json  10247960  hang
+    build/probe_records_stg2740.json   102a2740  hang
+    build/probe_records_stgc4d80.json  101c4d80  hang
+      raw: run alone; silent for 135s (parked in a host call or a register-only loop -
+           no in-process budget can reach it)
+
+An RT_DIVIDE trap is raised as an exception and would surface as a fault or a fatal, not as a process gone
+silent. 'Parked in a host call or a register-only loop' is a spin, and 'no in-process budget can reach it'
+says the row's own CPU/wall budget cannot break it - which is also why grinding these rows produces nothing.
+So trap presence was, as 270 warned, a precondition and never an attribution: **E's fix changes the handling
+of a path these rows do not take.** E comes off the list alongside S, and the 414 B removed in 270 was only
+half the correction.
+
+Also visible in those records, and worth stating plainly: the timeout rows' detail lines are entirely
+masked/zero - 'fault 0/0 @00000000 ... reg=- 00000000/00000000 ... call=0:00000000' for 102480e0 (afault=652)
+and 100d8520 (afault=97). The harness named nothing, so D's wait-spin story is consistent with them but not
+demonstrated by them either.
+
+**Final honest state of the grind after eight rows graded and twelve of my own claims corrected: no ask on
+this sheet has a mechanism proven to be the blocker for the bytes it is priced on.** E: rows spin, not trap.
+S: nothing faults. C2: asym and 149 blocks. B: a door. D: plausible, detail masked. F: afault=570. J: held.
+What that means is not 'land something' - it is that the pricing needs re-deriving per row with a mechanism
+test that can actually distinguish causes, and the row-level instruments for that (probe_judge,
+cow_fatal_sites, cow_bead... the trace path) exist now where they did not before.
+
+Nothing landed, booked or graded into the store; no hashed file touched. gold 20986 / 3,124,088 B / 99.469%,
+judge bc154ee97832, tree clean, nothing launched detached.
