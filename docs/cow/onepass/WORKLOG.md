@@ -23245,3 +23245,56 @@ direction. The seed was deleted; nothing of mine is in the tree and `git status`
 Net this turn: **0 B**. What it bought is that the hang rows are now partitioned by owner - guest-unbounded,
 callee, or lift defect - rather than sitting as one bucket I could plausibly re-probe next week, and two
 levers that looked like pending work are closed with a measurement instead of a hunch.
+## 330 - the CPUID/EFLAGS class: 504 B named to two lines of a hashed file, and 393 B of booked gold sitting on the same answer
+
+`build/verdicts_330.py` listed every not-gold row that actually has a unit on disk (13 rows) with the store's
+own numbers, to separate defects from gates. The three `fail / no clean state` rows are gates. What is
+interesting are the coverage-short rows, because their units are already **proven correct** - `102e74df` sits
+at 2000 clean states, `afault=0`, `asym=0`, and simply never enters six sites.
+
+`102e74df` (56 B) is `mov eax,0x80000000 / cpuid / cmp eax,0x80000001 / jb end`, and its six unreached sites
+are exactly the leaf-supported arm. `runtime/runtime.c:213` answers CPUID from the host only under
+`#if defined(_M_IX86)`; every other host - x64 and arm64, which is what the judge and the product build on -
+takes the portable branch, and for leaf `0x80000000` it sets `g->eax = 0x80000000`, comment: *no extended
+leaves*. So the `jb` fires in every state that can ever exist. No seed is involved; I checked whether a seed
+could answer cpuid before concluding that, and the census `tools/cow/cow_cpuid_class.py` agrees: 560 B across
+two rows.
+
+`1000d400` (504 B) is the bigger one, and it has a mechanism I can point at. It opens with the canonical
+CPUID-availability probe - `pushfd / pop eax / xor eax,0x200000 / push eax / popfd / pushfd / pop eax /
+cmp eax,ebx` - which asks whether **EFLAGS bit 21 (the ID flag)** is writable. `recomp/x86c.py:461-466`
+translates `pushfd` as a word built from `cf|pf|af|zf|sf|df|of` and `popfd` restores exactly those seven.
+Bit 21 does not exist in the model, so the read-back always equals the original, the `je` always fires, every
+state takes the tail at `0x1000d5f1`, and 141 of 170 sites never run. A real Pentium III has a writable ID
+flag, so the fixed CPU is understating the machine it claims to be.
+
+**The gold control, because the first two scans both lied.** My first exposure probe keyed on a regex
+`0x80000{5,6}[0-9a-f]{1,2}` that needs nine or ten zeros after the 8 and therefore *cannot match*
+`0x80000001`; it printed a clean zero from a deaf predicate. My second keyed on
+`trivial_audit.body_index()`, and reported zero pushfd lines in `1000d400` - a function that provably starts
+with three of them - because that index is not the instruction stream the recompiler consumes. Both numbers
+were worthless, and the tripwires in the scripts are what caught them. The measurement that means anything
+disassembles the real `.text` with capstone over all 21,038 functions and refuses to tally unless `1000d400`
+itself is seen:
+
+    tripwire on 1000d400: pushfd/popfd=3  id_xor=['xor eax, 0x200000']
+    GOLD units executing pushfd/popfd      : 3   (1006cce0, 100d9920, 102f5979)
+    GOLD units with the ID-probe signature : 2   (1006cce0, 102f5979)
+    not-gold executing pushfd/popfd        : 1   (1000d400)
+
+So this is **not** a free ask. `1006cce0` (343 B) and `102f5979` (50 B) are gold *today* while the probe
+answers "CPUID not supported"; honour bit 21 and they take the other arm, which they have never been graded
+on. The honest ledger for the change is up to **+560 B against 393 B of booked gold at risk**, and it should
+be evaluated as a re-grade of those rows, not as a patch to keep.
+
+One more thing the reading settled, so nobody wastes a cycle on it: `1000d400`'s unit cannot be rescued by the
+hashed change alone. Its own header says *There is no helper available in this unit to re-enter the guest
+CPUID model*, and it calls `rt_cpuid` zero times - it fakes the result. But `rt_cpuid` **is** callable from a
+unit (`runtime/guest.h:171`; `102e74df` calls it twice), so that sentence is a draft-station mistake, not a
+missing API. The 504 B therefore needs two things: the ID flag modelled, **and** a rewritten unit that actually
+calls `rt_cpuid`. Anyone landing the hashed half without the model half will see the row move and not gold.
+
+New on the sheet as **Ask V - model EFLAGS bit 21 and the real extended-leaf answer**: prize up to 560 B,
+exposure 393 B of gold, files `recomp/x86c.py` and `runtime/runtime.c` (both hashed), gate is re-judging
+installed gold byte-identical plus the mutation suite. Nothing was edited this section; `git status` is empty
+and gold is unchanged.

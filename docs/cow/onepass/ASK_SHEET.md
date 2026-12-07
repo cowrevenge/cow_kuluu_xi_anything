@@ -459,9 +459,47 @@ evidence is already written, and a required `# reason:` plus mutation records ma
 
 **Price, stated honestly: 175 B, one row.** `build/dead_price_326.py` scanned the whole not-gold population:
 `cow/unreached/` holds three records and only this one belongs to a not-gold row. So this ask does **not** gate
-100% gold and must not be presented as if it did - the other 16,285 B of the gap is the cycle's work (13,492 B
-reachable today, worklog 325) and the other hashed asks. I am logging it because it is the only thing standing
+100% gold and must not be presented as if it did - the other 16,285 B of the gap is the cycle's work and the
+other hashed asks. (The figure here used to read 13,492 B reachable today from worklog 325; that was wrong and
+worklog 327 replaced it - calling the real picker, `aim.candidates`, selects **2,275 B**, because `park_holds`
+only says whether a park blocks a row, never whether the model line is built to ask for it.) I am logging it
+because it is the only thing standing
 between `100dbf20` and gold, not because it is large.
+
+### Ask V - model EFLAGS bit 21 (the ID flag) and the real extended-leaf answer (**up to 560 B, but 393 B of booked gold rides on the current answer** - worklog 330)
+
+Two rows are kept from gold by what the guest model *claims about its own CPU*, not by anything a state can
+supply:
+
+- `1000d400` (**504 B**) opens with the canonical CPUID-availability probe - `pushfd / pop eax /
+  xor eax,0x200000 / push eax / popfd / pushfd / pop eax / cmp eax,ebx`. `recomp/x86c.py:461-466` translates
+  `pushfd` from `cf|pf|af|zf|sf|df|of` and `popfd` restores exactly those seven, so **bit 21 does not exist**.
+  The read-back always equals the original, the `je` always fires, every state takes the tail at `0x1000d5f1`,
+  and 141 of 170 sites never run. A Pentium III has a writable ID flag.
+- `102e74df` (**56 B**) is `cpuid leaf 0x80000000 / cmp eax,0x80000001 / jb`. On every host but `_M_IX86`
+  - x64 and arm64, what the judge and product build on - `runtime/runtime.c:213` answers leaf `0x80000000`
+  with `g->eax = 0x80000000`, comment *no extended leaves*, so the `jb` fires in every state. Its six
+  unreached sites are exactly the leaf-supported arm. The repo's own census, `tools/cow/cow_cpuid_class.py`,
+  says 560 B across 2 rows.
+
+**The cost, because this is not a free ask.** Measured from real guest instructions (capstone over
+`generated/FFXiMain.unpacked.dll`, all 21,038 functions, and the scan refuses to tally unless it sees
+`1000d400`'s own `pushfd` and `xor eax,0x200000`):
+
+    GOLD units executing pushfd/popfd      : 3   (1006cce0, 100d9920, 102f5979)
+    GOLD units with the ID-probe signature : 2   (1006cce0 343 B, 102f5979 50 B)
+
+Those two are gold *today* while the probe answers "CPUID is not supported". Honour bit 21 and they take the
+arm they have never been graded on. So the ledger is **up to +560 B against 393 B of gold at risk**, and this
+must be decided as a re-grade of those rows, not as a patch to keep.
+
+**Half the fix is not hashed, and landing only the hashed half will mislead you.** `1000d400`'s unit header
+says *There is no helper available in this unit to re-enter the guest CPUID model* and it calls `rt_cpuid`
+zero times - it fakes the result. `rt_cpuid` **is** callable (`runtime/guest.h:171`; `102e74df` calls it
+twice), so that is a draft-station mistake. The 504 B needs the ID flag modelled **and** a rewritten unit.
+
+Files: `recomp/x86c.py`, `runtime/runtime.c` (both hashed - judge id moves, all stored verdicts orphan). Gate:
+re-judge installed gold byte-identical, then the mutation suite.
 
 ## 2. Declined on stated risk (say the word and I'll do it)
 
