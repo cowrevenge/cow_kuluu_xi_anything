@@ -17990,3 +17990,82 @@ the fifteen hashed files, and the fix is the user's call. No probe copy was left
 removed its copy in `finally`, and `git status` confirmed it). `iat_slot.py --dump` remains broken (names 0
 of 1,582 slots); I did not touch it - it is not in any verdict path, but it is why slot naming must go
 through single-slot mode or, as here, through the annotations the tree already carries.
+## 237 - Ask S priced properly, and the tool that was lying about the import table
+
+Board unchanged: **gold 20,986 / 3,124,088 B / 99.469%**, gap **16,678 B**. This turn went into one
+tool repair and one number, because ask S (section 236) was recommended to the user on a measurement that
+had a hole in it.
+
+### `tools/cow/iat_slot.py --dump` was fixed
+
+`--dump` walked **only** the PE import directory (`directory()`), and on `generated/FFXiMain.unpacked.dll`
+every name RVA there reads as junk, so it printed 1,582 lines of `?!?`. Two tools had already been bitten
+(`build/blast_radius.py` documents it, `build/attribute_timeout_family.py` was refuted by it), and the
+damage was that an **empty dump reads as 'this image imports nothing'**. Single-slot mode worked because it
+reads the slot's own hint/name record - so the fix was to make `--dump` do the same thing:
+
+- `slot_content_name()` - read the DWORD in the slot, treat it as the RVA of a hint/name record, and accept
+  it only if the string matches `API_NAME` (`^[A-Za-z_?][\w$?@\-]{2,}$`). Without that filter, any data slot
+  that happens to point into the image would be printed as if it named an API;
+- `full_dump()` - the directory's slots **plus** a swept range (`--pages`, default the IAT page
+  `0x10329000-0x1032a000`), directory names trusted as-is (they include ordinal forms like `#12`), slot
+  contents used to fill the gaps;
+- a **population line on stderr** (`dump: considered 1665 slots, named 904 (641 from the import directory,
+  263 from slot contents)`) and a nonzero refusal when it names nothing, so absence and brokenness can never
+  be confused again. `stderr` specifically, because every consumer pipes `--dump` into `Select-String`.
+
+Result: 904 slots named, where the old dump named 0. Single-slot mode and `--json` are untouched (verified
+on `0x103292cc` and `0x103291c8`).
+
+### Ask S, priced from the image: **190 B of payout for 1 gold row of exposure**
+
+`build/ask_s_exposure.py` streams 167.3 MB of side A (21,891 function bodies), keys them by entry, maps API
+names to IAT slots **from the image** rather than from the `/* dll!Name */` comments the rise lane happens to
+write (an absent annotation is not an absent import - that is how section 236 ended up saying
+`TlsFree: UNPROVEN`). Its control reproduces `build/blast_radius.py`'s **78** gold wait-slot rows exactly,
+which is what makes its zeros worth anything.
+
+Counting by call site: **7 gold rows / 1,102 B at risk**. That number is wrong, and reading the handlers
+says why - a row is only at risk if its **answer** depends on one of the three globals:
+
+| API | slot | gold rows | does the answer read an unrest global? |
+|---|---|---|---|
+| `HeapCreate` | 0x103290bc | 0 | yes - returns `g_next_heap`, then bumps it |
+| `TlsAlloc` | 0x103290cc | 0 | yes - returns the first free bit of `g_tls_used` |
+| `SetUnhandledExceptionFilter` | 0x103292cc | **1** | yes - returns the previous `g_top_filter` |
+| `TlsFree` | 0x103290c8 | 1 (30 B) | no - `RET(1,1)`; it only *writes* the global, and since **0** gold rows call `TlsAlloc`, that write can never return as a changed answer |
+| `HeapDestroy` | 0x10329178 | 2 (634 B) | no - `RET(1,1)`, touches nothing |
+| `TlsGetValue` / `TlsSetValue` | 0x10329278 / 0x1032927c | 3 (421 B) | no - `gt_self()->tls[i]`, a different store entirely |
+
+**Exposure: 1 gold row / 17 B. Payout: 190 B** - `1031b616` 93 B (via `HeapCreate`), `10319fc8` 84 B (via
+`TlsAlloc`), `10320a3b` 13 B (via `SetUnhandledExceptionFilter`). Against ask J's 468 B for 658 gold rows,
+ask S is now comfortably the cheapest hashed move on the sheet, and the sheet carries it that way
+(`build/patch_ask_sheet_237.py`).
+
+The lesson is the same failure in the opposite direction from the one in 236: there I under-counted and
+nearly stalled a good ask; here I over-counted by 6 rows and 1,085 B by trusting a **call site** instead of
+reading what the handler **returns**. Both directions are decision-corrupting. Count call sites to get the
+candidate set, then read the handler before calling any of it exposure.
+
+### One honest negative, and one open question
+
+**`conveyor.imports()` (conveyor.py:591) is still empty even after the dump was fixed.** Its parser wants
+`dll!name`, and every DLL name in this image's import directory is junk too, so `--dump` can only supply
+bare API names. Consequence: the model-lane prompt at `conveyor.py:665` still says *"is a one-instruction
+thunk to an IMPORTED function"* with no name in the parentheses. Checked before moving on: the only two
+consumers are prompt strings (`conveyor.py:664`, `conveyor.py:1197`) - nothing in a verdict path reads it -
+and `build/proven_c.py` was re-run **after** the `iat_slot.py` edit and still reports 20,986 / 3,124,088 B /
+99.469%. Recovering the DLL names would mean trusting the import-descriptor `Name` RVAs, which the unpacker
+destroyed; it is a model-lane nicety, not a gate, so it stays a note.
+
+**Open question, deliberately NOT an ask yet:** `sh_TlsGetValue` / `sh_TlsSetValue` use
+`gt_self()->tls[64]` (`runtime/portable/gthread.h:21`). If the guest-thread struct is not reset between the
+2,000 states, that is the *same* history-leak class one level down, and it is the best candidate explanation
+for `10315ce7` (167 B, X-class, and one of the rows that calls those two APIs). It stays unlabeled until it
+is measured, because "looks like the same shape" is exactly how the refuted regex classifier of section 235
+was built.
+
+**Not done, deliberately.** No hashed file edited (all fifteen `JUDGE_FILES` plus `layout/x87.h` and
+`layout/cow_rise.h` verified clean vs HEAD). Nothing booked - no row reached gold. Nothing launched
+detached. `iat_slot.py` is not hashed and is not in any verdict path, so its repair cannot orphan a verdict;
+the board was re-verified after the edit rather than assumed.

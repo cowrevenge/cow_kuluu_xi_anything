@@ -188,12 +188,30 @@ today, and it explains why they were labelled at all:
 | `10319fc8` | 84 | `noisy / memory` - **A:00000001 vs B:00000002**, the same shape |
 | `10320a3b` | 13 | `noisy / eax` - `clean=11`, then **A:103209e4 vs B:00000000** - `g_top_filter` returning what the other side just stored |
 
-**Exposure, measured** (`build/shim_blast_slots.py`, which counts by IAT slot and refuses its own zeros
-unless a control reproduces - it reproduces the 43 / 5 / 38 gold wait-slot rows that
-`build/blast_radius.py` numbered independently): `HeapCreate` 0x103290bc **0 gold rows**, `TlsAlloc`
-0x103290cc **0 gold rows**, `SetUnhandledExceptionFilter` 0x103292cc **1 gold row (17 B)**. `TlsFree` is
-**UNPROVEN** - no annotated call for it exists anywhere in the tree, so I cannot claim a zero for it, and
-the ask's honest cost is '1 gold row plus whatever `TlsFree` hides'.
+**Exposure, priced from the image** (`build/ask_s_exposure.py`: streams 167.3 MB of side A, 21,891 function
+bodies, and refuses its own numbers unless a control reproduces the 78 gold wait-slot rows
+`build/blast_radius.py` measured - it reproduces 78 exactly). The slot map comes from
+`tools/cow/iat_slot.py --dump`, which had to be **fixed** to get it: the dump walked only the PE import
+directory, whose name RVAs are junk on this unpacked image, so it printed 1,582 lines of `?!?` and could be
+read as 'this image imports nothing'. It now reads each slot's own hint/name record too and prints its
+population (904 slots named: 641 from the directory, 263 from slot contents).
+
+Counting by **call site** gives 7 gold rows / 1,102 B, but a row is only at risk if its **answer** depends
+on one of the three globals, and reading the handlers retires most of that:
+
+| API | slot | gold rows | does its answer read an unrest global? |
+|---|---|---|---|
+| `HeapCreate` | 0x103290bc | 0 | yes - returns `g_next_heap` and bumps it |
+| `TlsAlloc` | 0x103290cc | 0 | yes - returns the first free bit of `g_tls_used` |
+| `SetUnhandledExceptionFilter` | 0x103292cc | 1 | yes - returns the previous `g_top_filter` |
+| `TlsFree` | 0x103290c8 | 1 (30 B) | no - `RET(1,1)`, it only writes the global (and no gold row calls `TlsAlloc`, so the write can never come back to change an answer) |
+| `HeapDestroy` | 0x10329178 | 2 (634 B) | no - `RET(1,1)`, touches nothing |
+| `TlsGetValue` / `TlsSetValue` | 0x10329278 / 0x1032927c | 3 (421 B) | no - `gt_self()->tls[i]`, a different store (see the open question below) |
+
+**So ask S costs 1 gold row / 17 B and books 190 B** (`1031b616` 93 B via `HeapCreate`, `10319fc8` 84 B via
+`TlsAlloc`, `10320a3b` 13 B via `SetUnhandledExceptionFilter`). The over-count and the under-count are the
+same failure in opposite directions - both come from counting call sites instead of reading what the handler
+actually returns.
 
 Compare that with ask J: 468 B for 658 gold rows. Ask S is **190 B for at most 1-2**, and it is a
 correctness fix to the harness rather than a new answer to the game - a fuzzed call should not be able to

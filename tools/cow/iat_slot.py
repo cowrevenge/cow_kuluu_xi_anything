@@ -17,10 +17,16 @@ form the slot is in:
 import argparse
 import json
 import os
+import re
 import struct
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+# What an import name may look like. Loose enough for decorated C++ imports (`?GetVersion@4`) and
+# ordinal placeholders, strict enough that a data slot which happens to point into the image cannot
+# be printed as if it named an API.
+API_NAME = re.compile(r'^[A-Za-z_?][\w$?@\-]{2,}$')
 
 
 def sections(data):
@@ -114,11 +120,61 @@ def slot_value_name(data, image_base, secs, addr):
     return cstr((val & 0x7FFFFFFF) + 2), val
 
 
+def slot_content_name(data, image_base, secs, va):
+    """Name a slot from what it HOLDS: an unbound IAT entry is the RVA of a hint/name record.
+
+    This is the naming that works on the unpacked image. `directory()` reads the name out of the
+    import directory itself, and on FFXiMain.unpacked.dll those name RVAs point at junk, so a
+    directory-only dump prints 1,582 lines of `?!?` and reads as 'nothing is imported here'. It is
+    a tool defect, not a fact about the image - and it has already misled a probe that trusted an
+    empty dump. Require a plausible API name, because the same read on a data slot that happens to
+    point into the image would otherwise print garbage as if it were an import.
+    """
+    _rva_to_off, cstr, read32 = make_reader(data, secs)
+    val = read32(va - image_base)
+    if val is None or val & 0x80000000:
+        return None
+    nm = cstr((val & 0x7FFFFFFF) + 2, limit=96)
+    if not nm or len(nm) < 3 or not API_NAME.match(nm):
+        return None
+    return nm
+
+
+def full_dump(data, image_base, secs, entries, extra_ranges):
+    """Every slot the image can be made to speak for: the directory's slots plus any extra range,
+    named from the directory where it is trustworthy and from the slot's own contents otherwise.
+    Returns [(va, name, source)] and the population counts the caller must print - a dump that
+    named nothing has to be distinguishable from a dump of an image with no imports."""
+    by_va = {}
+    for va, dll, nm in entries:
+        good = bool(nm) and nm != '?'      # the directory's own names are trusted as-is (they
+        if good:                           # include ordinal forms like '#12' that API_NAME rejects)
+            by_va[va] = ('%s!%s' % (dll, nm) if dll and dll != '?' else nm, 'directory')
+    slots = sorted(by_va)
+    for lo, hi in extra_ranges:
+        for va in range(lo, hi, 4):
+            if va not in by_va:
+                slots.append(va)
+    out, from_content = [], 0
+    for va in sorted(set(slots)):
+        if va in by_va:
+            out.append((va, by_va[va][0], by_va[va][1]))
+            continue
+        nm = slot_content_name(data, image_base, secs, va)
+        if nm:
+            out.append((va, nm, 'slot'))
+            from_content += 1
+    return out, len(slots), from_content
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('slot', nargs='?', help='the address the thunk jumps through, e.g. 0x10329400')
     ap.add_argument('--image', default=os.path.join(ROOT, 'generated', 'FFXiMain.unpacked.dll'))
     ap.add_argument('--dump', action='store_true')
+    ap.add_argument('--pages', default='0x10329000-0x1032a000',
+                    help='comma-separated va-lo-va-hi ranges to sweep for slots the import '
+                         'directory does not index (the IAT page of this image lives at 0x10329000)')
     ap.add_argument('--json', action='store_true')
     a = ap.parse_args()
 
@@ -127,8 +183,25 @@ def main():
     entries, image_base, secs = directory(data)
 
     if a.dump:
-        for va, dll, nm in entries:
-            print('0x%08x  %s!%s' % (va, dll, nm))
+        ranges = []
+        for part in (a.pages or '').split(','):
+            part = part.strip()
+            if not part:
+                continue
+            lo, hi = part.split('-')
+            ranges.append((int(lo, 16), int(hi, 16)))
+        rows, considered, from_content = full_dump(data, image_base, secs, entries, ranges)
+        for va, nm, _src in rows:
+            print('0x%08x  %s' % (va, nm))
+        # Population report on STDERR so `--dump | Select-String` is unaffected, and so a caller
+        # can tell 'this image has no imports' apart from 'this dump is broken'.
+        print('dump: considered %d slots, named %d (%d from the import directory, %d from slot '
+              'contents)' % (considered, len(rows), len(rows) - from_content, from_content),
+              file=sys.stderr)
+        if not rows:
+            print('dump: REFUSED - named nothing. Widen --pages; do not read this as an absence of '
+                  'imports.', file=sys.stderr)
+            return 2
         return 0
     if not a.slot:
         raise SystemExit('give a slot, or --dump')
