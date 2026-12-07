@@ -22393,3 +22393,60 @@ sections on the unit instead.
 Standing: nothing graded, installed or launched; all fifteen hashed files 0-dirty; `rise.py` unmodified; probes
 in `build/` only. Gold 20986 / 3,124,088 B / 99.469%, bytes moved 0. Gates unchanged: **land ask S** (190 B,
 gold x3), **ask H** (202 B, measured x3), start the cycle/aim (13,050 B no-unit bucket, releases 1,756 parks).
+## 316 - Correcting 315 in the same session: it is the CRT *lock* family, not the allocator - and the `58/58` coverage did not come from my entry states
+
+315 said the 714 B class "ends in `call 0x10314d95`, which is the string-dup/allocator family". I had read that
+function's five callees' *names off the call sites*, not their bodies. Reading the bodies says something
+different, and it matters because it changes what the fix would be.
+
+### It is a critical section
+
+`build/dis_full.py` on the five callees:
+
+    103171ad  mov eax,[esp+4] / mov ecx,0x103d03a0 / cmp eax,ecx / jb .. / cmp eax,0x103d0600 / ja ..
+              sub eax,ecx / sar eax,5 / add eax,0x1c          ; index the CRT LOCK TABLE, 0x20-byte entries
+    1031f039  mov esi,[esp+8] / push dword ptr [esi+0x10] / call 0x10323bce / test eax,eax
+              cmp esi,0x103d03c0 .. cmp esi,0x103d03e0        ; ACQUIRE, on two named lock slots
+    1031f0c6  cmp dword ptr [esp+4],0 / test byte ptr [esi+0xd],0x10 / call 0x10318845
+              and byte ptr [esi+0xd],0xee                     ; RELEASE, clearing the locked bit
+    103171ff  (same shape as 103171ad)                        ; the unlock-side index helper
+
+And the caller hands one of those slots in directly - `102bcb62 push 0x103c7bc4 / 102bcb67 push 0x103d03e0`.
+`0x10314d95` is therefore a CRT string routine wrapped in `_lock`/`_unlock` over the lock table at
+`0x103d03a0..0x103d0600`, and `0x10323bce` is the real acquire. Not malloc.
+
+Two consequences. First, the "shim allocator can't complete" story I implied is unsupported, and I am not going
+to let it stand in the record. Second, the natural fear - that a state faulting mid-critical-section leaves the
+lock word stuck set and poisons the next state - is answered by the harness itself: cowdiff.c:14 says the harness
+"restores the baseline memory (the mapped image, a pseudo-random arena, the fuzzed stack)", and the lock table
+lives in `.data`, i.e. inside the image. So the lock cannot leak across states, and I checked that before
+publishing it rather than after.
+
+That leaves the acquire itself, `0x10323bce`, as the one named suspect: it is handed `[lockslot+0x10]` from a
+restored `.data` word, and whether it can complete in the harness is a question with an answer in it.
+
+### And the coverage came from block starts, not from my entry states
+
+315's headline was `blocks=58/58`. True, and worth keeping - but the run that produced it mixed 6 entry states
+with 16 block-start states, and I attributed the result to the seed as a whole. Tracing pinned **state 0**, which
+is an entry state:
+
+    COWDIFF TRACESTATE 0 A fault esp=00cc37d0 eax=00000000 last=ffffffff / B fault esp=00cc37d0 eax=00000000 last=ffffffff
+    trace lines: 0
+
+`last=ffffffff` and no `trace:` lines at all means `g_ntrace == 0`: side A faulted **before reaching a single
+tracked site**. My entry states never get into the function. So the reachability evidence is the 16 block-start
+states, and "the sites are all reachable" is a statement about block starts - which is a different (and much
+more ordinary) claim than "this function can be entered and complete". I had to switch to the single-entry path
+to see this at all, because TABLE mode hardcodes `quiet=1` (cowdiff.c:4727) and per-state traces never print
+through it - a trap this repo has documented before and that still cost me a run.
+
+So 315 stands on what it proved (coverage is reachable via block starts; gold is gated on `GOLD_CLEAN = 100`
+completed states, judge2.py:54/:1219, with judge 20 at :1223 the only `clean == 0` path) and is corrected on
+what it guessed (allocator family; entry states contributing).
+
+Standing: nothing graded, installed or launched; the transient seed is gone and `git status` is clean; all
+fifteen hashed files 0-dirty; `rise.py` unmodified; probes in `build/` only. Gold 20986 / 3,124,088 B / 99.469%,
+bytes moved 0. Gates unchanged: **land ask S** (190 B, gold x3), **ask H** (202 B, measured x3), start the
+cycle/aim (13,050 B, releases 1,756 parks). Next named probe, one run: side A into `0x10323bce` under
+`COWDIFF_TRACE_STATE` on a block-start state, to see whether the CRT acquire can complete.
