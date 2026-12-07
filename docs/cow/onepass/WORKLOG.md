@@ -21405,3 +21405,72 @@ nothing. No hashed file touched (`git diff --stat HEAD` over the fifteen `JUDGE_
 `layout/cow_rise.h`, `tools/cow/rise/rise.py` empty). `build/proven_c.py`: gold 20986 / 3,124,088 B /
 99.469%, bytes moved 0. Ask S stays the recommended first landing at 190 B booked against 2 gold rows /
 234 B of measured exposure - and it stays the user's call, with only the user allowed to start the re-grade.
+## 301 - No metadata boundary class exists; and landing ask S releases all 1,756 parks, which 268 got half-wrong
+
+**1. `10326e60` is a model-lane row wearing a judge-lane label.** It has no unit (`src/lifted/cow_10326e60.c`
+absent, `state_of='none'`), and it is parked under
+
+    reason: no clean state: the original completes on no generated input (afault=2000) - beyond this judge, whatever the unit
+    key:    bc154ee97832/p4
+
+Its `COW_EX_NO_TRANSLATION` at `0x10326eb9` is not a missing translation: that byte is not an opcode. Decoded
+from the aligned `0x10326eb8` it is the middle of
+
+    10326eb8  ff 5e b8   call ptr [esi - 0x48]      ; 3 bytes - covers 0x10326eb9 and 0x10326eba
+
+So a fuzzed state took an indirect transfer to a non-instruction byte inside `.text`. Nothing to lift; the
+route to those 89 B is a state in which the original *returns*, plus a unit.
+
+**2. The boundary class I went to price does not exist - and my first instrument swore it covered everything.**
+`build/badrange.py` v1 asked whether each declared range end is an instruction start, and reported:
+
+    rows whose OWN declaration ends off an instruction boundary: 21038 / 3140766 B
+       gold despite it: 20986 (3124088 B)      <- 100% of the universe, including all the gold
+
+A class covering the whole population and none of the gap is a broken predicate, and the tell was in its own
+output: every sample printed `short by 0 B`, i.e. the decode had landed exactly on the end. Ranges are
+`[lo, hi)`, so `hi` is *never* an instruction start - testing for it flags every row by construction. The
+rewrite asks the right question (does the instruction that first reaches `hi` land **on** it, **past** it, or
+does decoding **stall** before it) and adds a sanity assertion that its own gold-byte total matches the
+panel's. Result:
+
+    population: 21761 meta functions with ranges, 21038 scored, judge bc154ee97832
+    sanity: gold bytes in this walk = 3124088 (compare 3,124,088 from build/proven_c.py)   <- exact
+
+      class                                  rows      bytes     gold     gold B
+        straddle                                0          0        0          0
+        stall                                   0          0        0          0
+
+      10326e60 (the trigger, 89 B, state=none): NOT IN THE CLASS
+
+No metadata range straddles an instruction and none stalls. The trigger row's own declaration is clean; only
+the *fault address* is misaligned, which is the fuzz's doing, not the metadata's. Closed at 0 B, and the
+instrument is kept in `build/` with the failure documented in its docstring so nobody re-runs the v1 logic.
+
+**3. The correction that matters more than the 89 B - what a judge change actually buys.** Worklog 268
+recorded that the park key is `judge/prompt` only, and concluded that rows parked under `p4` are already
+retry-eligible under the current `p5`. That is true for most reasons and **false for exactly the ones that
+matter here**:
+
+    tools/cow/conveyor.py:488   PROMPT_INDEPENDENT = ("no clean state", "noisy")
+
+A park whose reason is in that list keeps holding while the judge is unchanged, no matter what the prompt
+does - measured when `p2 -> p3` re-opened 1,587 parks and 1,267 of them were `no clean state`, each one
+costing a reply to be told the same sentence by the same judge. So:
+
+- the three ask-S rows (`noisy`) were **never** going to be retried by a prompt bump, and my earlier "no need
+  to un-park first" was right for the wrong reason; and
+- `park_holds` releases a park when **the judge** changes. Ask S is a hashed edit, so landing it moves
+  `judge_id`, which releases **all 1,756 parked rows** - including the `parked (no unit)` bucket of
+  **38 functions / 13,050 B**, 78% of the remaining 16,678 B gap - and the model gets another attempt at all
+  of them.
+
+That is the real second-order value of the ask S decision, and it belongs in front of the user rather than in
+a footnote: **190 B of directly-proven booking, plus the release of the largest bucket in the gap, against 2
+gold rows / 234 B of measured exposure.** The price is the one he already knows - all 21,408 stored gold
+records are orphaned and only he may run the re-grade (`tools/cow/regrade_stale.py --run --yes`), which
+`--as-if-judge` simulation has verified selects every proven gold row.
+
+**Standing.** Nothing graded, built or launched; the probes read the PE, the metadata and the ledger. No
+hashed file touched (fifteen `JUDGE_FILES` plus `layout/x87.h`, `layout/cow_rise.h`, `tools/cow/rise/rise.py`
+0-dirty). `build/proven_c.py`: gold 20986 / 3,124,088 B / 99.469%, bytes moved 0.
