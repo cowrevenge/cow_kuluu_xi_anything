@@ -23401,3 +23401,48 @@ Two instrument notes so nobody re-shoots themselves: my first version of the sca
 operands, and **this capstone binding raises AttributeError on `insn.detail`** - inside a broad `except` that
 silently became a deaf zero until the tripwire refused to run. Match instruction text, the way judge2 itself
 does. No hashed file was edited and gold is unchanged.
+## 334 - `src/net` is not the judged file: the curated hand readings are unjudged work, and my announced plan was built on the wrong premise
+
+Last turn I announced the next job: fix `conveyor.unit_path` so `state_of` can see hand units under `src/net`
+and `src/util`, then grade `100dc1f0` and `103162e8` and book anything gold - 106 B without touching a hashed
+file. Two probes say that plan was wrong, and the reason is worth more than the 106 B.
+
+**First refutation (`build/named_units_334.py`).** If `state_of` only resolved `src/lifted`, then renaming a
+proven unit into `src/net` would silently un-book it. It does not: of the six units under `src/net`/`src/util`,
+**zero rows are gold in the ledger and invisible to `state_of`**. No booked bytes are hiding.
+
+**Second refutation (`build/named_vs_lifted_334.py`), and this is the finding.** For the three rows that *are*
+gold, the two files are **not the same C**:
+
+    100dbeb0  71 B  state_of=gold   named src/net/cow_100dbeb0_net_clock_pump_frame.c
+                    lifted src/lifted/cow_100dbeb0.c   DIFFERENT from named
+                    record matches NAMED: False   matches LIFTED: True
+                    valid against named: False     against lifted: True
+    100dbfe0  84 B  ...same shape...
+    100dc1b0  53 B  ...same shape...
+
+So the gold was earned by the file in `src/lifted`, and the descriptive hand reading next to it - the one with
+the citations, the import evidence and the named struct fields - has **never been judged**. `state_of` is not
+out of date with where units live; it is pointing at the only file the judge is allowed to have looked at.
+"Which wrote the C does not change what the judge proved" is true, but it presupposes the judge proved *that*
+C, and here it did not.
+
+Which means `conveyor.unit_path` is not a bug to fix. Making it fall back to `src/net` would have put a
+different file in front of `is_valid` than the one the record's `src` column names - it would have un-booked
+`100dbeb0`, `100dbfe0` and `100dc1b0` (208 B of proven gold) and dressed it up as a fix. The two probes are the
+only reason that did not happen, and it is the same lesson as the gold controls that killed the ebp class, the
+13,492 B cycle figure and Ask V: the instrument has to be checked before the conclusion is published.
+
+The three rows still in `hand` with no verdict (`100dbf20` 175 B, `100dc1f0` 27 B, `103162e8` 79 B) have no
+`src/lifted` file at all, so nothing has ever been judged for them - and 320 already graded them honestly
+through the fixed prover: `100dbf20` silver at 61/64 (Ask U), `100dc1f0` fail on an out-of-region write at
+`0019443c` with 3 mismatches, `103162e8` fail with no clean state at state 0. They are waiting on better C and
+better seeds, not on bookkeeping. Re-grading them would cost about twenty minutes of foreground build for a
+result I already have.
+
+**The actionable consequence is narrower and more honest than what I announced.** The panel cannot currently
+tell a reader that a curated hand rewrite is unjudged: a row shows `hand` and `gold` and nobody learns that the
+named file beside the proven one is unverified. That is a reporting gap in `conveyor.py` (not hashed, editable)
+- worth one flag in the scoreboard, not a change to what `state_of` resolves. Nothing was edited, gold is
+unchanged, and the plan for these three rows is now recorded as *fix the units*, which is model work, not a
+mechanical change I can make for them.
