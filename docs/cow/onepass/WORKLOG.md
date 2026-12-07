@@ -23549,3 +23549,40 @@ now named and the route is known; the price is real work per case, not a pin.
 The standing rules held: the improvement gate refused the change, the tracked seed was restored **binary** and
 `git status` is empty, the store was never written (`build/scratch_336*.json` only), and gold is unchanged at
 20,987 / 99.476%.
+## 337 - the seed is load-bearing, not a lid: 100575a0 grades *because* of its 117 pinned states, not despite them
+
+336 gave me a mechanism I had never had words for - **pinned states are not free, they displace generated ones
+under the run budget** - and it pointed at an uncomfortable question. `cow/seeds/100575a0.json` has 117 states,
+of which 105 fault, all pinning `eax=0` and the self-similar object, and per 336 they all take the switch's
+default arm. If pinned states cost slots, then 117 near-identical states might be starving the fuzzer that
+actually explores, and the fix would be *pruning* rather than the 132-state authoring job 336 ended on.
+
+Three arms, same exe, each graded through `lift_proof` into a scratch record (the store is never touched), seed
+restored byte-identical in `finally`:
+
+    committed seed: 117 states; entry state note='entry with the self-similar object'
+      full   blocks=280/429   clean=33   afault=165   asym=1    states=199   tier=weak
+      entry  blocks=0/0       clean=201  afault=502   asym=19   states=0     tier=timeout
+      none   blocks=0/0       clean=201  afault=501   asym=19   states=0     tier=timeout
+
+**Answer to the question I asked: no.** Take the seed away and the row does not get better, it stops producing a
+verdict at all. The 117 states are earning their slots, and the pruning idea is retired for this row. That is
+the opposite of what 336's mechanism suggested, and it is the reason to run the cheap experiment instead of
+arguing from the mechanism.
+
+**What I will not over-read.** The `entry`/`none` arms show `asym=19` against `asym=1` with the seed, which
+tempts the conclusion that the seed is *masking* eighteen genuine A/B disagreements - a soundness worry, not a
+coverage one. Those two arms did not finish: `tier=timeout`, and their records are internally inconsistent
+(`states=0` alongside `clean=201`, and `blocks=0/0`, which judge2.py:1202 renders for a FAIL where `cov` is
+None). By this session's own rule that is a hint, not a finding, and I am not filing it as one. It is, however,
+the obvious next measurement: get those two arms to *complete* - a shorter states budget, or the row's own exe
+under `COWDIFF_TRACE_STATE=<the failing index>` - before anyone calls `100575a0` a correct unit with a coverage
+gap. If it holds, then "proven correct, coverage short" was the wrong description of this row, and a seed can
+hide disagreement on paths it never exercises, which would matter for more rows than this one.
+
+So `100575a0` stands where 336 left it, with one branch of the route now closed by measurement: not a pin, not a
+prune. Either the 132 per-case worlds, or first explaining the nineteen asymmetries - and those two candidates
+are now the honest menu for the largest row in the gap.
+
+Nothing left modified: `seed restored byte-identical: True`, `git: clean`, store untouched, gold unchanged at
+20,987 / 3,124,306 B / 99.476%.
