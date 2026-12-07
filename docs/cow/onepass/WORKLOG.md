@@ -24036,3 +24036,56 @@ same `fs:[0]` and `lea` exclusions, verified to exempt exactly those four sites 
 
 Gold unchanged at 20,987 / 3,124,306 B / 99.476% - **this section books nothing**. It makes **Ask W, 44 B** the
 first item on the sheet you can approve on measured evidence rather than my argument.
+## 348 - Ask U cannot be measured the way Ask W was: its three sites need guard propagation, and my "clean" soundness test was vacuous
+
+The plan was to measure Ask U (175 B, the largest remaining hashed payout) the way 347 measured Ask W. The script
+(`build/askU_rule_348.py`) was written so it could **fail honestly** - no exemption hardcodes `0x100dbf71`,
+`0x100dbf73` or `0x100dbf83`, because a rule that names addresses I already know proves nothing except that I can
+type. It implements a narrow always-taken-conditional rule: constants tracked through `mov`/`xor self`/`neg`,
+invalidated on any write, and a `jCC` whose predicate is decided from those literals alone.
+
+**Test 1 - it cannot derive the sites.**
+
+```
+derived: []   wanted: ['100dbf71', '100dbf73', '100dbf83']   exact match: False
+```
+
+And the reason is exactly the thing I refused to fake. The bound on `esi` does not come from a literal; it comes
+from a **dominating guard**:
+
+```
+100dbf54  cmp eax, 0x14 ; jle 0x100dbf85     => eax > 20 on the path below
+100dbf6b  neg esi                             => esi = -eax <= -21   (only because of the guard)
+100dbf6d  cmp ecx, esi ; jge ...              => -20 >= -21, always taken
+```
+
+So Ask U is **not** the one-constant change Ask W was. It needs a value-range analysis **with guard propagation**
+- path conditions flowing from a dominating branch into a later comparison - written inside `judge2.py`, which is
+hashed. Its 175 B is priced like a tweak and costs like new machinery.
+
+**Test 3 - the narrow rule unlocks 0 B.** Not one not-gold row with a unit gains an exemption from it. Sound, and
+worthless.
+
+**Test 2 is the one I will not sell you.** It reported *"gold rows the rule would touch: 0 → clean on this
+population"*, which reads like the gold control that killed Ask V and the x87 class. **It isn't.** The rule never
+fires *anywhere* - Test 3 says so in the same run - so of course it fires in no gold row. That is a zero from a
+predicate that cannot fire, the exact failure this session has now been caught by six times (the `0x80000{5,6}`
+regex, `body_index`, `insn.detail`, `reported=0`, the twelve identical census rows, and now this). A soundness
+test only counts once the rule has demonstrated it can find something, and mine had not. The script prints
+"clean"; this section is where it gets corrected.
+
+**Re-priced Ask U, honestly:**
+
+| | Ask W (347) | Ask U |
+|---|---|---|
+| change | one bound in `_after_null_read` | new value-range analysis + guard propagation |
+| file | `judge2.py` (hashed) | `judge2.py` (hashed) |
+| evidence | **measured**: 8/12 weak → 8/8 gold | **not measurable yet** - the rule doesn't exist |
+| soundness | can only shrink a denominator | untested; a correct rule must be gated on firing in 0 gold rows *after* it demonstrably fires somewhere |
+| price | 44 B, land it | 175 B, and the cost is an analysis project |
+
+**Recommendation: decline Ask U as priced.** Either fund it as what it is - writing and gating a guard-aware
+dead-site analysis - or leave the 175 B, which is what its size has always argued for. What I will not do is land
+an exemption that names three addresses from `cow/unreached/100dbf20.txt` and call it a derivation.
+
+Nothing hashed was touched, nothing booked, no store write. Gold unchanged at 20,987 / 3,124,306 B / 99.476%.
