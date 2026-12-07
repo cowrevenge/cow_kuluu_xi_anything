@@ -20875,3 +20875,44 @@ hold but the rows do not move, 290's alternative reading is right and the defect
 
 Tree state: rise.py unmodified and 0-dirty, all eighteen tracked files clean, git status empty, judge
 bc154ee97832, gold 20986 / 3,124,088 B / 99.469%, nothing launched detached. Thirty-five corrections.
+
+## 292 - The COW_RET hypothesis is dead: the fix is a no-op on its own target rows. 190 B is not emission order
+
+The experiment 291 set up was run. Under the patched tree all three rows relifted with **COW_RET=0** (the
+spurious terminator gone, bodies now reachable in the emitted C), and graded on identical terms:
+
+    10320a3b   noisy  blocks=0/0  clean=11   afault=0     (before: noisy 0/0 clean 11 afault 0)
+    10319fc8   noisy  blocks=0/0  clean=0    afault=0     (before: noisy 0/0 clean 0  afault 0)
+    1031b616   noisy  blocks=0/0  clean=0    afault=0     (before: noisy 0/0 clean 0  afault 0)
+
+**Nothing moved.** Not one block, not one clean state. The fix breaks nothing (291: the gold control is
+identical) and fixes nothing - which is the outcome 291 explicitly named as 'not progress'. So:
+
+  * **withdrawn**: the conclusion of 284-286-291 that the call-site COW_RET at rise.py:3959 is what strands
+    these three rows' bodies. Deleting it removes a line and changes no verdict. The diagnosis stopped at the
+    first mechanism that *looked* like the symptom - an unreachable body after a return - and three sections
+    of confident refinement never tested the thing that mattered, whether removing it would move a block.
+  * **290's alternative reading survives as the live hypothesis**: the body was never in the block. Coverage is
+    counted by ticked sites, and locks 0/0 with fault=0 means states ran, nothing faulted, and **no site
+    in this row was ever attributed** - which is about how the row's blocks are declared and entered, not about
+    what the emitted C contains.
+  * **do not --apply.** The candidate stays in build/ as an inert artifact; there is no evidence for it, and it
+    is now positively counter-indicated as a fix for these rows.
+
+What would actually answer it, for whoever picks this up - note all of it is read-only against the harness,
+not more lifter edits:
+
+  1. is the row's site list even non-empty? cow_row_state.py unreached 10320a3b after grading, and the
+     COWDIFF_UNREACHED population. locks 0/0 is suspicious: 0 declared blocks is a different failure from
+     0 reached blocks, and I have been reading it as the latter throughout.
+  2. do these entries exist in the metadata as startable, given 283 showed their ranges end *inside* the
+     following entry (30 B and 168 B orphaned)? An entry whose range is mis-owned may have no tickable blocks
+     at all, which would produce exactly this signature and connect to the unexamined 198 B.
+  3. compare against a row that does grade - the difference in how their blocks get declared is the answer.
+
+locks=0/0 was in front of me from 265 and I read it as 'nothing reached' without ever checking whether
+anything was *declared*. That is the whole session in one field.
+
+Thirty-six corrections, eleven measurements, zero gold, zero regressions. Tree clean, rise.py unmodified, all
+eighteen tracked files 0-dirty, judge bc154ee97832, gold 20986 / 3,124,088 B / 99.469%, nothing launched
+detached.
