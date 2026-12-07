@@ -18069,3 +18069,86 @@ was built.
 `layout/cow_rise.h` verified clean vs HEAD). Nothing booked - no row reached gold. Nothing launched
 detached. `iat_slot.py` is not hashed and is not in any verdict path, so its repair cannot orphan a verdict;
 the board was re-verified after the edit rather than assumed.
+## 238 - The world-save already exists; ask S is the only hole left in it
+
+Board unchanged: **gold 20,986 / 3,124,088 B / 99.469%**, gap **16,678 B**. This turn closed the question I
+deliberately left unlabeled last turn, and in doing so turned ask S from "one ask among many" into a
+statement about the harness.
+
+### The open question is answered: TLS is not a leak
+
+Section 237 asked whether `gt_self()->tls[64]` is put back between states, and refused to mint an ask from
+"looks like the same shape". Reading took one pass and killed it - `tools/cow/cowdiff.c`:
+
+    2054  static uint32_t g_tls_snap[GT_TLS_SLOTS]; /* the thread's TLS slots are host-side state a run can change */
+    2061      memcpy(g_tls_snap, gt_self()->tls, sizeof g_tls_snap);       /* snap_save     */
+    2074      memcpy(gt_self()->tls, g_tls_snap, sizeof g_tls_snap);       /* snap_restore  */
+
+So TLS is saved and restored like the rest of the world. Consequence: `10315ce7` (167 B, which calls
+`TlsGetValue`/`TlsSetValue`) is **not** explained by TLS, keeps its X-class label, and no ask T exists. That
+is the discipline paying for itself: had I minted the ask from shape, someone would have been asked to spend
+a judge-id move on 167 B that was never in play.
+
+### The mechanism, and what is missing from it
+
+`snap_save()` / `snap_restore()` sit under a comment at `cowdiff.c:2043` headed **"THE WORLD FIX
+(2026-11-12)"**, which records the same bug class in the harness's own history: only the image, arena, stack
+and TEB used to be restored, so the guest heap and allocator bookkeeping carried over from side A into side B
+and "136 units that only register a destructor with atexit failed on exactly one state out of 2000". The fix
+made every committed page a tracked region and added three save hooks:
+
+| hook | file | what it puts back |
+|---|---|---|
+| `gwin_cow_save` / `_restore` | runtime/portable/gwin.c | the allocator's bookkeeping |
+| `k_cow_save` / `_restore` | runtime/portable/kobj.c | the kernel-object handle table |
+| `k32_cow_save` / `_restore` | runtime/portable/k32_io.c | the named-object table (`g_named`) |
+| `memcpy` (inline) | cowdiff.c:2061/2074 | `gt_self()->tls[64]` |
+
+`guest_fill()` does `memset(g, 0, sizeof(*g))` (`:2864`) so the Guest itself is per-state, and `#define g
+(gt_self()->g)` (`:4443`) with its comment "A/B only mean the same experiment when both sides share that
+Guest" confirms both sides run in one process against one thread struct. **Which means: a shim layer's state
+is only as clean as its `*_cow_save`, and k32.c has none.**
+
+### The audit, done against the real compile set this time
+
+My section-236 audit walked a hand-written file list. That was wrong twice: it missed files and it flagged
+`user32.c` (16 mutable statics) as a possible class - which is meaningless, because **`user32.c` is not in
+the judge's link line at all**. `build/world_save_audit.py` therefore reads the chunk exe's own link line,
+`build/lift/lift_c000.rsp` (80 objects → **19** `runtime/portable` sources that can affect a verdict:
+gamecore*, geometry_guest/simd, gthread, gwin, k32, k32_io, k32_misc, kobj, ole, pe, plat_win, reg, thunk,
+vfs, watermark), and asks the only question that matters per global: *can a fuzzed call change it, and does
+anything put it back?*
+
+Result: **11** run-mutable candidates across all 19 files. Ten are harness init state - `gamecore_register`,
+`gamecore_init`, `ole_register_class`, `vfs_mount`, `gamecore_set_session`, `gamecore_set_lobby`,
+`k32.c`'s missing-import counter. The remaining three are **exactly ask S**: `g_next_heap`, `g_tls_used`,
+`g_top_filter`. **There is no second hole to find.** Ask S is not a row-level patch, it is the last gap in a
+mechanism the harness already treats as mandatory - and it is four lines in a pattern the tree uses three
+times, in the one file that has none.
+
+### Three corrections to my own instruments, before any of them becomes someone's decision
+
+1. **`user32.c` was never a lead.** 16 mutable statics, and not a single one reachable in a grade, because
+   the judge does not link it. Rule recorded: audit the compile set, not a list of files I remembered.
+2. **k32.c's `n` is real, but not fuzz-reachable** - `static unsigned n;` at `k32.c:124`, used at `:129` by
+   the once-per-name missing-import reporter. My audit credited its writers as
+   `sh_GetModuleFileNameA` / `sh_LeaveCriticalSection`, which is wrong: those handlers declare **locals named
+   `n`** (`:176`, `:368`, `:417`) and my brace-matching attributed them. So the per-name writer lists in that
+   tool are indicative, not authoritative, whenever a name doubles as a common local - check the definition
+   line before quoting one.
+3. **`gamecore_set_session` / `gamecore_set_lobby` are host-side setters**, not guest-reachable: the comment
+   at `gamecore_slots.c:10` says "here the host supplies it", and neither has a shim-table entry. They were
+   flagged only because my reachability filter whitelisted the whole `gamecore` prefix.
+
+### What the sheet now says
+
+`build/patch_ask_sheet_238.py` states ask S as the whole remaining world-save gap, replaces the TLS row's
+deferred "open question" with the checked answer, and records the one genuine implementation risk for whoever
+lands it: **`g_next_heap` has to be restored in step with `gwin_cow_restore()`** or the reset bump pointer
+hands out pages the allocator still believes are live. That interaction is the entire difficulty of the ask,
+and it is visible in a diff.
+
+Ask S as it now stands: **190 B for 1 gold row / 17 B**, mechanism-level cause, no sibling cases left, fix
+follows an existing pattern in the same file family. Ask J remains 468 B for 658 rows. Nothing was booked,
+no hashed file was touched (all 15 `JUDGE_FILES` + `layout/x87.h` + `layout/cow_rise.h` verified clean vs
+HEAD), nothing launched detached, and the board was re-verified after every edit.

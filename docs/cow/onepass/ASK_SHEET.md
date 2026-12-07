@@ -206,7 +206,7 @@ on one of the three globals, and reading the handlers retires most of that:
 | `SetUnhandledExceptionFilter` | 0x103292cc | 1 | yes - returns the previous `g_top_filter` |
 | `TlsFree` | 0x103290c8 | 1 (30 B) | no - `RET(1,1)`, it only writes the global (and no gold row calls `TlsAlloc`, so the write can never come back to change an answer) |
 | `HeapDestroy` | 0x10329178 | 2 (634 B) | no - `RET(1,1)`, touches nothing |
-| `TlsGetValue` / `TlsSetValue` | 0x10329278 / 0x1032927c | 3 (421 B) | no - `gt_self()->tls[i]`, a different store (see the open question below) |
+| `TlsGetValue` / `TlsSetValue` | 0x10329278 / 0x1032927c | 3 (421 B) | no - `gt_self()->tls[i]`, which cowdiff ALREADY saves and restores (`cowdiff.c:2061`, `:2074`) - checked, not assumed: it is not a leak, so `10315ce7` 167 B is not explained by it and stays X-class |
 
 **So ask S costs 1 gold row / 17 B and books 190 B** (`1031b616` 93 B via `HeapCreate`, `10319fc8` 84 B via
 `TlsAlloc`, `10320a3b` 13 B via `SetUnhandledExceptionFilter`). The over-count and the under-count are the
@@ -218,6 +218,25 @@ correctness fix to the harness rather than a new answer to the game - a fuzzed c
 mutate state that outlives the state. If any hashed change earns a place at the front of the batch, it is
 this one. Note that the 190 B is currently billed inside ask X's 2,258 B, so landing S moves bytes between
 columns; the total does not grow.
+
+**Ask S is not one ask among many - it is the entire remaining gap in the harness's own world-save.** That
+is what makes it cheap. `cowdiff.c:2056` already has the mechanism (`snap_save` / `snap_restore`, under the
+comment "THE WORLD FIX (2026-11-12)"): `gwin_cow_save()` for the allocator, `k_cow_save()` for the handle
+table, `k32_cow_save()` for the named-object table, and a `memcpy` of `gt_self()->tls` - all put back between
+side A and side B and between all 2,000 states. Anything a fuzzed call mutates *outside* that list is
+execution history, and two sides can never agree on history. `build/world_save_audit.py` now asks exactly
+that question against the **real judge link line** (`build/lift/lift_c000.rsp` - 80 objects, of which 19 are
+`runtime/portable` sources in a verdict), not a hand-written file list like my first audit used. Of the 11
+run-mutable globals it found across those 19 files, every one is harness init state (`gamecore_register`,
+`ole_register_class`, `vfs_mount`, and the host-side `gamecore_set_session` / `gamecore_set_lobby` setters,
+which have no shim-table entry and so are not guest-reachable) **except the three in k32.c**. There is
+nothing else of this class left to find.
+
+Two things follow. The change itself is small and unoriginal in the best way - three more names in a pattern
+the tree already uses three times, in the file that already owns two of them. And whoever lands it must
+restore `g_next_heap` **in step with** `gwin_cow_restore()`: the bump pointer and the page tracker have to
+agree, or a reset heap pointer will hand out pages the allocator believes are still live. That interaction
+is the only real risk in the whole ask, and it is visible in the diff.
 
 ## 2. Declined on stated risk (say the word and I'll do it)
 
