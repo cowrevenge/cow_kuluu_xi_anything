@@ -21474,3 +21474,68 @@ records are orphaned and only he may run the re-grade (`tools/cow/regrade_stale.
 **Standing.** Nothing graded, built or launched; the probes read the PE, the metadata and the ledger. No
 hashed file touched (fifteen `JUDGE_FILES` plus `layout/x87.h`, `layout/cow_rise.h`, `tools/cow/rise/rise.py`
 0-dirty). `build/proven_c.py`: gold 20986 / 3,124,088 B / 99.469%, bytes moved 0.
+## 302 - Where the counters' missing step went: DllMain, and why that makes ask S a consistency fix rather than a new rule
+
+Worklog 300 left one honest hole in the ask S case. The A/B deltas were exactly one counter step, but the
+*absolute* values sat one step above the documented initial constants, and I said so rather than glossing it:
+
+    g_next_heap  starts at PROCESS_HEAP + 0x1000 = 0x000a1000, yet side A was handed 0x000a2000
+    g_tls_used   starts empty,                    yet side A was handed index 1
+    g_top_filter starts at 0,                     yet side A returned 0x103209e4
+
+Something had already called each of the three shims once, before any graded state. It was the image's
+**`DllMain`**, and the harness says so in three places:
+
+    cowdiff.c:4463   /* one DllMain, so the globals read like a real load; every state then starts from here */
+    cowdiff.c:914    static int g_in_side;  /* run_side() is running a side right now (DllMain is not a state) */
+    cowdiff.c:682    ... only a state's clock is answered (DllMain's is real)
+
+So the sequence is: map image -> run DllMain (the CRT startup, which calls **real** shims) -> snapshot the
+world -> run states. A C runtime startup at load time does exactly the three things whose offsets were
+unexplained: it creates a heap (`HeapCreate` -> one bump of `g_next_heap`), it allocates a TLS index for
+errno/locale (`TlsAlloc` -> sets bit 0), and it installs a top-level filter
+(`SetUnhandledExceptionFilter` -> sets `g_top_filter`).
+
+The third one is the proof that this is not a story I fitted afterwards, because its value is *named*:
+
+    10320a2a (GOLD, 17 B)   push 0x103209e4 / call [0x103292cc] SetUnhandledExceptionFilter
+                            mov [0x109b28c8], eax / ret
+    10320a3b (not gold, 13 B) push [0x109b28c8] / call [0x103292cc] / ret
+
+`0x103209e4` is not a random number that happened to differ - it is **the game's own filter function**, and
+`10320a2a` is the helper that installs it and stashes the previous value in `[0x109b28c8]`. Load-time init ran
+that helper once, so `g_top_filter = 0x103209e4` and `[0x109b28c8] = 0` are both part of the *baseline* world.
+Now re-derive the verdict line, no free parameters left:
+
+    side A: pushes [0x109b28c8] = 0 -> shim returns old = 0x103209e4, sets g_top_filter = 0   => eax = 103209e4
+    snap_restore(): memory goes back (so [0x109b28c8] is 0 again); g_top_filter is NOT in the snapshot, so it stays 0
+    side B: pushes [0x109b28c8] = 0 -> shim returns old = 0                                    => eax = 00000000
+
+Which is, digit for digit, the recorded `reg=eax 103209e4/00000000`. Same for the other two rows: `1` and `2`
+are TlsAlloc indices 1 and 2 because the CRT holds index 0; `0x000a2000` and `0x000a3000` are the second and
+third heap handles because the CRT holds the first.
+
+**Why this strengthens the ask rather than merely decorating it.** The baseline these three should return to is
+not an invention of the fix - it is the same baseline the harness already snapshots for everything else.
+`snap_save()` (`cowdiff.c:2056-2067`) is called at `:4620`, *after* DllMain and after the region tracker is
+built (`:4605-4617`: "the image, the arena, the stack, the TEB ... and the heap **exactly as DllMain left
+it**"), and `k32_cow_save()` is already inside that call. So the ask is literally "these three names, in the
+function that already saves the rest of the world, at the moment the world is already being snapshotted" - the
+CRT's heap, TLS index and filter are kept, per-state history is discarded. It is not a new policy and there is
+no new baseline to argue about, which is the right property for a change to a hashed file.
+
+It also retires the one thing that could have made the fix wrong. If the counters had needed restoring to their
+*compile-time* constants, the CRT's own allocations would vanish from the world and any row that later touches
+`[0x109b28c8]` or a TLS slot would see an image DllMain never produced. They do not: the snapshot is taken
+after DllMain, so restoring is faithful. `build/patch_ask_S_worldreset.py` initialises its snapshot to
+`PROCESS_HEAP + 0x1000u` purely so a restore-before-save is inert; the first `snap_save()` overwrites it with
+the post-DllMain values.
+
+Ask S now has no unexplained number attached to it. 190 B booked, 2 gold rows / 234 B of exposure
+(0.0075%), mechanism proven from the handler code, the IAT names, the between-sides seam, one-state
+reproducibility, equal call sites, and now the absolute values derived rather than matched. The call remains
+the user's, and only the user may start the re-grade a hashed landing forces.
+
+Nothing was graded, built or launched; only the PE, the metadata, the store and the source were read. No hashed
+file touched - the fifteen `JUDGE_FILES` plus `layout/x87.h`, `layout/cow_rise.h` and
+`tools/cow/rise/rise.py` are 0-dirty. `build/proven_c.py`: gold 20986 / 3,124,088 B / 99.469%, bytes moved 0.
