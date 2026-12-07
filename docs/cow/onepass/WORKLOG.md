@@ -18493,3 +18493,95 @@ never asked about that thing is not a measurement.
 Nothing booked; the seed is committed as states, not as a claim about a verdict. No hashed file touched (all 15
 `JUDGE_FILES` + `layout/x87.h` + `layout/cow_rise.h` clean vs HEAD), no candidate unit left in `src/`, nothing
 launched detached, board re-verified.
+## 243 - The arithmetic that settles one row, and a screen I refused to publish
+
+Board unchanged: **gold 20,986 / 3,124,088 B / 99.469%**, gap **16,678 B**. 242 left one question - what esp
+*must* `10128507` return with. It is arithmetic, it is settled, and it indicts the declaration rather than the
+game code. Then I built a census of that condition, got a tempting number out of it, and rejected the number.
+
+### 10128507's ledger, by hand, over its own 285 bytes
+
+From `build/dump_text.py 10128507 120` (the row's extent ends at `0x10128624`, exactly where the jump table
+starts, so nothing outside the row is counted):
+
+    push ebx / push esi / push edi                    -12
+    push esi (101285b7) / push esi (101285bd)          -8
+    add esp, 8 (101285c5)                              +8      -> the two pushes above are clawed back
+    pop edi / pop esi / pop ebx / pop ebp             +16      -> FOUR pops, only THREE prologue pushes
+    ret (10128623, c3)                                 +4      -> bare ret, purges nothing
+                                                        ----
+                                                        sp0 + 8
+
+The harness observed **`esp = sp0 + 8`** on both sides. So the original is doing exactly what its instructions
+say, and the mismatch is in the row's declaration: judge 15 compares against `sp0 + 4 + (ret_pop1 - 1)` with
+`ret_pop1 = 1` (`judge2.callee_purge` = 0, correctly - the returns are bare), which demands `sp0 + 4`.
+
+Four pops against three pushes is the signature of a **fragment**: its parent pushed `ebp` and this address is
+entered mid-frame. That is precisely what judge 19's `frame_bias` exists to declare - its own docstring:
+
+    "The function table split some functions at a jump target ... entered by a jump with words of the first
+     part's frame still on the stack, and its `ret` takes them off first ... judge 15 then calls every state a
+     broken frame and the fragment can never be judged."
+
+`judge2.frame_bias(index, '10128507')` returns **0**, because the same docstring's rule - the parent words must
+be "the same on every path from the entry that reaches a `ret` with esp known" - gives up at
+`jmp dword ptr [edx*4 + 0x10128624]`, the table jump this body dispatches through. Side A was never wrong; the
+row cannot be accepted as declared.
+
+### The census that lied, and why I did not publish it
+
+`build/fragment_ledger.py` was meant to answer "how many rows are in this condition" by counting pushes, pops
+and `add/sub esp` over each row's own extent. It printed **`28 rows / 3,786 B`**. That number is wrong and I
+am not putting it in the decision sheet:
+
+* it counts pushes **inside loops** as if they ran once, so any looped prologue looks like an imbalance;
+* `sub esp, N` for locals and `add esp, N` to release them get summed into the same "implied purge", which is
+  how `101c2ef9` came out asking for a **1,200-byte `ret N`** - a number no `ret` has;
+* rows whose `ret` sits outside their recorded extent (`ret=0`) produce pure noise;
+* and my first version decoded a fixed 1,400-byte window, reported `push=30` for a row that has 3, and missed
+  the table jump entirely because it matched the operand against the **mnemonic**.
+
+A static disassembly count is not a path-sensitive esp simulation. The condition "judge 15 will never accept
+this row" has a real oracle, and the tree already owns it: **the harness's own trace**. If `TRACESTATE` says
+`A clean` while the row reports `clean=0`, the state can only have been taken by the frame rule - that is the
+deduction 240/242 used, and it is a measurement rather than my reading of opcodes.
+
+### The honest screen, run over eight more rows
+
+`build/why_afault.py --build lift --states 20`, one exe invocation per row, candidate copied in and removed in
+`finally`:
+
+| row | B | state-0 A label | classification |
+|---|---|---|---|
+| `10326e60` | 89 | fault | side A faults |
+| `1032708c` | 89 | fault | side A faults |
+| `1032181c` | 72 | fault | side A faults (and A eax=103209e4 vs B 0) |
+| `10321895` | 61 | fault | side A faults (same divergence) |
+| `1031ae50` | 47 | fault | side A faults |
+| `10321379` | 45 | fault | side A faults |
+| `10315ce7` | 167 | fault | side A faults |
+| **`1031b22b`** | **42** | **clean** | **judge 15 - the second instance** |
+
+`1031b22b` prints `A clean esp=00cc37d8 eax=ffff0000 / B clean esp=00cc37d8 eax=ffff0000` - **both sides
+identical**, and the row still gets `clean=0`. Same shape as `10128507`: a bare-`ret` row whose declaration
+demands `sp0+4`.
+
+### Where the 20-row family stands, individually classified
+
+| condition | rows | bytes |
+|---|---|---|
+| side A genuinely faults | 10 | 1,043 |
+| **judge 15, both sides agree** | **2** (`10128507`, `1031b22b`) | **327** |
+| freed by ask S (unrestored shim globals) | 3 | 190 |
+| **not yet traced** | 5 (`102ef234` 29, `102dbb3e` 27, `10317251` 23, `10321868` 21, `103218d6` 21) | 121 |
+
+So the frame-declaration class is **measured at 2 rows / 327 B**, not 3,786 B. It is also not yet an ask:
+declaring `frame_bias` is a change to `judge2.py` (hashed, 21,408 records), and bias alone does not make a row
+gold - coverage still has to be complete, which is unknown for both rows. Tracing the last 5 rows and checking
+whether a bias would let either reach full coverage is the cheap work that decides whether it becomes a
+proposal. What is already settled is the part that matters most: **for these rows the harness is not refusing a
+bad unit - it is refusing the game's own code, on a declaration it computed as 0.**
+
+Nothing booked, no hashed file touched (all 15 `JUDGE_FILES` + `layout/x87.h` + `layout/cow_rise.h` verified
+clean vs HEAD), no probe copy survived (`git status` CLEAN after every run), nothing launched detached, board
+re-verified.
