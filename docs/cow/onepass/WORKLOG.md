@@ -23298,3 +23298,46 @@ New on the sheet as **Ask V - model EFLAGS bit 21 and the real extended-leaf ans
 exposure 393 B of gold, files `recomp/x86c.py` and `runtime/runtime.c` (both hashed), gate is re-judging
 installed gold byte-identical plus the mutation suite. Nothing was edited this section; `git status` is empty
 and gold is unchanged.
+## 331 - Ask V is net-negative as a bare hashed change: two gold units reconstruct the ID-flag read-back algebraically, so they can only lose the arm they never take
+
+330 sized Ask V as up to +560 B against 393 B at risk, and the obvious next move was to measure it with a
+scratch relink the way Ask S was measured. I did not need to: the answer is in the two gold units, and the
+user's standing instruction is to read and KNOW rather than shove CPU cycles at a question.
+
+Both gold ID-probe units model the probe **arithmetically, not by executing it**. `src/lifted/cow_1006cce0.c`
+lines 83-101:
+
+    t1 = PARITY(0u) << 2u | 2u | g->df << 0xau | 0x40u;         /* the pushfd word */
+    wr32(sp0 - 0x2cu, t1 ^ 0x200000u);                           /* the popfd of the flipped word */
+    t2 = t1 ^ 0x200000u;
+    t3 = (t1 & 1u) | 2u | (t1 >> 2u & 1u) << 2u | ... | (t1 >> 0xbu & 1u) << 0xbu;   /* second pushfd */
+    if (t3 == t1) { ... } else { wr8(sp0 - 5u, 1u); }            /* "CPUID is supported" */
+
+`t3` is rebuilt from `t1` through exactly the seven bits `recomp/x86c.py:461-466` round-trips, so **`t3 == t1`
+is an identity in side B**, the else is unreachable by construction, and the unit is correct about a model that
+cannot write bit 21. `src/lifted/cow_102f5979.c:39-56` is the same shape with `t3` reconstructed the same way -
+and there the whole payload, the leaf-1 MMX check with its `rt_cpuid` call, sits *inside* the arm side B can
+never enter.
+
+That settles the exposure without a build. `pushfd`/`popfd` are **side A** translation; side B is this C. Make
+the model honour bit 21 and side A's second `pushfd` read-back stops equalling `t1`, so side A takes the
+supported arm while side B takes the unsupported one: different registers on every state, `asym > 0`, and
+`1006cce0` (343 B) and `102f5979` (50 B) drop out of gold. Not "at risk" - **certain**, from code I read.
+
+So the honest ledger for Ask V replaces 330's estimate:
+
+| as a bare hashed change | B |
+|---|---|
+| `1006cce0` + `102f5979` lost | **-393 certain** |
+| `102e74df` gained, and only if `runtime.c` leaf `0x80000000` is also fixed | +56 |
+| `1000d400` gained, and only if its unit is re-drafted to call `rt_cpuid` | +504 conditional |
+
+**Recommendation: decline Ask V as a standalone.** It is only ever a *package* - ID flag modelled, extended
+leaves answered, and `1006cce0`, `102f5979`, `1000d400` re-drafted against the new machine, all in one supervised
+re-grade. Landing the hashed half alone would trade 393 proven bytes for a row that still cannot gold.
+
+**The part that is bigger than gold.** `1000d400` is not a test fixture, it is the game's own CPU feature
+detector, and under the portable CPU model it is permanently told *this CPU does not support CPUID* - so in the
+recompiled product the game never takes its CPUID-derived feature path at all. A Pentium III supports CPUID.
+That is a fidelity question about what we claim the guest CPU is, independent of any byte of coverage, and it is
+worth deciding on its own merits rather than as a side effect of the grind.

@@ -466,7 +466,7 @@ only says whether a park blocks a row, never whether the model line is built to 
 because it is the only thing standing
 between `100dbf20` and gold, not because it is large.
 
-### Ask V - model EFLAGS bit 21 (the ID flag) and the real extended-leaf answer (**up to 560 B, but 393 B of booked gold rides on the current answer** - worklog 330)
+### Ask V - model EFLAGS bit 21 (the ID flag) and the real extended-leaf answer (**DECLINE as a standalone - net-negative on its own; it is only ever a package** - worklog 330 sized it, worklog 331 settled it by reading the two gold units)
 
 Two rows are kept from gold by what the guest model *claims about its own CPU*, not by anything a state can
 supply:
@@ -500,6 +500,29 @@ twice), so that is a draft-station mistake. The 504 B needs the ID flag modelled
 
 Files: `recomp/x86c.py`, `runtime/runtime.c` (both hashed - judge id moves, all stored verdicts orphan). Gate:
 re-judge installed gold byte-identical, then the mutation suite.
+
+**VERDICT (worklog 331, from reading rather than a build): the 393 B is not "at risk", it is certain.** Both
+gold ID-probe units model the probe *arithmetically*: `cow_1006cce0.c:83-101` and `cow_102f5979.c:39-56` rebuild
+the second `pushfd` word as `t3 = (t1 & 1u) | 2u | (t1 >> 2u & 1u) << 2u | ...` through exactly the seven bits
+`x86c.py:461-466` round-trips, so `t3 == t1` is an **identity in side B** and the "CPUID supported" arm is
+unreachable by construction - in `102f5979` the entire leaf-1 MMX payload sits inside that arm. Since
+`pushfd`/`popfd` are side-A translation only, honouring bit 21 makes side A take an arm side B can never take:
+registers differ on every state and both rows drop out of gold.
+
+| as a bare hashed change | B |
+|---|---|
+| `1006cce0` + `102f5979` lost | **-393 certain** |
+| `102e74df`, only if `runtime.c` leaf `0x80000000` is fixed too | +56 |
+| `1000d400`, only if its unit is re-drafted to call `rt_cpuid` | +504 conditional |
+
+**So: decline it standalone, or take it as a package** - ID flag modelled, extended leaves answered, and
+`1006cce0` + `102f5979` + `1000d400` re-drafted against the new machine in one supervised re-grade. Landing the
+hashed half alone trades 393 proven bytes for a row that still cannot gold.
+
+**And decide one thing on its own merits, because it is bigger than gold:** `1000d400` is the game's own CPU
+feature detector, and the portable CPU model tells it permanently that *this CPU does not support CPUID*, so in
+the recompiled product the game never takes its CPUID-derived feature path. A Pentium III does support CPUID.
+That is a question about what we claim the guest CPU is, independent of coverage.
 
 ## 2. Declined on stated risk (say the word and I'll do it)
 

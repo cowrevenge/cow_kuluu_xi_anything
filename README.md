@@ -5,7 +5,7 @@
 
 **3,124,088 of 3,140,766 code bytes** (20,986 of 21,038 functions) are C that the judge has shown to be equal to the original. Today: **+0.12%**, goal +1.00% a day (not yet). At the goal pace the rest takes 1 days.
 
-**Line: finished its queue.** Judge check: recheck ok, audit ok (2026-12-04). Updated 2026-12-07 19:31 UTC+9; this block is rewritten with every push, about every 30 minutes while the line runs. <!-- now -->
+**Line: finished its queue.** Judge check: recheck ok, audit ok (2026-12-04). Updated 2026-12-07 19:34 UTC+9; this block is rewritten with every push, about every 30 minutes while the line runs. <!-- now -->
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/cow/progress-dark.svg">
@@ -39,7 +39,7 @@
 - **trivial (awaiting a row): 915** more entries the meta calls <=8 bytes, still `todo`: same kind of shape, not yet classified by `tools/cow/mktable.py`. Kept out of the 19,190 so the denominator is only functions with logic; listed here so they stay visible.
 - Our own C: 5,293,273 lines in 21,450 files under `src/` and `layout/`; machine lift: 21,425 units written, 21,409 proven.
 - Names: 625 confirmed, 250 guess, 19 placeholder.
-- This block: commit `69b642cae`, worklog 330 + Ask V: the CPUID/EFLAGS class - 504 B named to recomp/x86c.py pushfd/popfd missing EFLAGS bit 21, 56 B to the portable CPUID no-extended-leaves answer, with 393 B of booked gold riding on that same answer
+- This block: commit `7d835c148`, worklog 331 + Ask V reframed: the EFLAGS bit 21 change is net-negative standalone - both gold ID-probe units reconstruct the read-back algebraically, so -393 B is certain, not at risk
 - [STATUS](docs/cow/STATUS.md) · [MAP](docs/cow/map.svg) · [NAMES_TODO](docs/cow/NAMES_TODO.md) · [LOOP](docs/cow/LOOP.md) · [STYLE](docs/cow/STYLE.md) · [MACHINERY](docs/cow/MACHINERY.md) · [SETUP](docs/cow/SETUP_REPORT.md)
 
 </details>
