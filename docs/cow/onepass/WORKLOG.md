@@ -16152,3 +16152,46 @@ control that refuses to print unless it flags `101b41f0`. Two honest caveats on 
 Next in this lane, by size: the remaining DEAD seeds whose stub targets are **import thunks** (same one-line
 fix), and the still-`fail: memory` geom pair `102d8019` 328 B / `102d7c47` 258 B, whose dead seeds stub
 `0x102d64b1` - an internal callee, so they need the `callee_purge` test to pass, not a slot remap.
+## 210. The stub fix generalised: two more seeds found, one already gold, one still genuinely broken
+
+`build/remappable_seeds.py` (new) splits every seed's stub targets by resolving them from **bytes** -
+`build/rawread.py` on `generated/FFXiMain.unpacked.dll`, since `pefile` cannot fetch raw data from these
+scrambled headers (worklog 198) - and classifying each as `ALREADY-A-SLOT`, `REMAPPABLE` (`FF 25 <slot>` where
+the slot is in `judge2.import_pops`), `UNBOUND-THUNK` (a `jmp [slot]` to one of the ~97 unbound hint/name
+slots, for which the judge has **no** pop), or `INTERNAL` (a real function body, legal only if
+`callee_purge` yields a pop). Control: it refuses to report success unless the four IME rows have stopped
+showing as remappable, so a silently reverted fix cannot masquerade as done.
+
+**Remappable: 2.**
+
+* **`101b3f70`** (75 B) - one thunk `0x102bc888 -> 0x10329098 (ImmGetCompositionStringA, pop 0x10)`. Already
+  **gold** (booked in the dead-zone lane), so there is nothing to win; its seed is partly inert, which is
+  worth fixing for accuracy but changes no byte count.
+* **`103162e8`** (79 B) - `0x100dbe00 -> 0x10329400 (WINMM!timeGetTime, pop 0x0)`, and it was **DEAD**: all 4
+  states dropped on every grade ever run, which is why it read `fail: no clean state, afault=2003`.
+
+**`103162e8` is the instructive one.** I generalised `build/fix_ime_seed_slots.py` from a hardcoded IME table
+to byte-resolved `resolve_to_slot()`, ran it, and the row came back:
+
+```
+rewrote 1 stub target(s) thunk -> IAT slot
+AFTER FIX: tier=fail blocks=0/0 clean=0 states=0 afault=2104 grade=none
+```
+
+`afault` moved **2003 → 2104**, so the pinned states finally ran - the seed is no longer a lie. And the verdict
+is unchanged: **still `fail: no clean state`**. Side A faults on every input, seeded or not. So this row is
+*actually* the SEH/`no clean state` family, now established with a live seed instead of inferred from an inert
+one - and the script reverted both the seed and the unit move, because nothing booked. That is the correct
+outcome, not a failed experiment: the difference between "the seed never ran" and "the seed ran and the
+original still cannot complete" is exactly the difference between an unexplored row and a closed one.
+
+**Unbound-blocked: 6 seeds** (`102d7c47`, `102d7ef1`, `102d8019`, `102d8161`, `102da1d8`, `102da2b2`,
+`102e7f5a`) stub thunks to `0x103cc42c` / `0x103cc464` and similar - slots the judge has **no** cleanup
+number for. A stub there would be answered on one side and run on the other, so `_ok` rejecting them is
+correct. Remapping cannot help; those rows need either a shim that gives the slot a pop, or the
+`fail: memory` investigation on its own merits. Note two of them (`102d8161`, `102d8019`'s siblings) are rows
+**I booked gold this session with those inert seeds** - their gold therefore came from fuzz alone, which the
+judge is entitled to accept and which worklog 209 already recorded rather than buried.
+
+Board unchanged at **20,985 / 3,123,720 B / 99.457%** since the +350 B booking. Tree clean, 0 hashed diffs,
+0 orphans, judge `bc154ee97832`.
