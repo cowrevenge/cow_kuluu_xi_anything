@@ -19303,3 +19303,82 @@ Two rows in this class (`102ef267` 37 B, `1020f210` 17 B) stay in the state lane
 "my pins stopped at a context record" is a description of my work, not a defect in the harness.
 
 Nothing booked. `proven_c` unchanged, tree clean, no hashed file touched, nothing launched detached.
+
+## 253 - The recommended batch was eight asks; measured, five have a patch, and two of my own instruments lied about it
+
+The sheet has been saying, in section 1: "Land **D + E + F + C2 + B + G + C + I** in one judge-id move -
+12,399 B". Nobody had ever asked the two questions that sentence depends on: does a candidate patch
+exist for each of those eight, and do the candidates still apply once they are applied to each other?
+Four of them land in the same file, `tools/cow/cowdiff.c`, and a patch is anchored on text - so ask B's
+insertion can sit inside the block ask C2 replaces, and the second one would fail *after* the user has
+already spent the one judge-id move.
+
+`build/batch_rehearsal.py` answers both without touching a hashed file: candidates are read with `ast`
+(two of them write on sight, so importing is out), their anchors are checked against the pristine files
+with each script's own newline normalisation, and then the applies are simulated **in memory, in every
+order**.
+
+### Two false verdicts from my own instrument, both caught before they left the shop
+
+The first run reported `NONE - no build/patch_*.py edits these files` for all eight asks, and then
+"REHEARSAL OK". The scan was broken: my path-component class was `[\w\-]`, which does not match a dot,
+so `os.path.join(REPO, 'tools', 'cow', 'cowdiff.c')` was invisible. An empty discovery plus an empty
+`chosen` made the rehearsal vacuously pass. Fixed in two places - the regex, and a refusal to rehearse
+an empty candidate set, because *an empty scan is a broken instrument, not a result*.
+
+The second run reported `E FAIL C_BEFORE: 0` and `NO SAFE ORDER among 24 permutations` for cowdiff.c.
+Also mine: ask E patches **two** files, and when rehearsing `guest.h` I tested all of E's pairs against
+`guest.h` - including its cowdiff anchor. The fix is to assign each pair to the file it is actually
+found in, and to warn (rather than fail) when a declared target has none of a script's anchors.
+`NO SAFE ORDER` was my mix-up, not the patches'. Had I published it, the user would have been told the
+batch cannot be landed in one move, which is false.
+
+### What it measures now
+
+    ask   bytes  must edit                              candidate
+    D      3945  runtime/portable/kobj.c                patch_kobj_unknown_handle.py
+    E      2334  guest.h, cowdiff.c                     patch_guest_faults.py
+    F       560  recomp/x86c.py, runtime/runtime.c      patch_ask_F_cpuid.py  PARTIAL
+    C2     1423  tools/cow/cowdiff.c                    patch_ask_C2_mirror.py
+    B      2411  tools/cow/cowdiff.c                    patch_ask_B_trace.py
+    G      1242  tools/cow/cowdiff.c                    patch_ask_G_yield.py
+    C       496  tools/cow/cowdiff.c                    NONE
+    I        44  runtime/portable/k32.c                 NONE
+    ...
+      tools/cow/cowdiff.c  (4 candidate patches land here: E + C2 + B + G)
+        SAFE ORDER: E -> C2 -> B -> G
+
+So a yes today lands **D + E + C2 + B + G = 11,355 B**, in one move, with an apply order that is known
+rather than discovered under pressure. **F, C and I - 1,100 B - were priced and never written**: the
+blind scan found nothing touching `recomp/x86c.py` or `runtime/runtime.c`, nothing implementing C's
+FAIL-path evidence, and the only `k32.c` patch in `build/` is an unrelated foreign-owner fix. The
+readiness table listed six asks and silently omitted those three, which is how a sheet ends up
+recommending something unexecutable.
+
+The subtotal was stale too: ask F was re-priced 504 -> 560 by the sheet's own section 0, so the batch is
+**12,455 B**, not 12,399. `build/patch_ask_sheet_253.py` derives every figure from the per-ask numbers
+and refuses if the old one survives anywhere in the file; its own row-count guard fired first (`expected
+10 ... got 11` - I had mis-counted the separator), which is the guard doing its job.
+
+### Ask F's CPUID lever, written
+
+While I was there I wrote the missing candidate rather than only reporting it. The mechanism is now read
+end to end: the game does `mov eax,0x80000000; cpuid; cmp eax,0x80000001; jb skip`, and grades execute
+the `#else` branch of `rt_cpuid` - "one fixed CPU, the same everywhere: a Pentium III-class
+GenuineIntel ... **and no extended leaves**" - so the answer is always `0x80000000` and the NX probe
+never runs. (That the `#else` branch is the live one is inferred, and inferred from the measurement
+that matters: the host branch passes CPUID through to real hardware, and no CPU made this decade
+answers `0x80000000` to leaf `0x80000000`, which is exactly what the unreached list says is happening.) That is why `102e74df` sits silver at `20/26` blocks with clean=2000 and afault=0: six sites
+unreachable by fuzz, seed, or unit, gated on an identity choice.
+
+`build/patch_ask_F_cpuid.py` adds a cached `cow_ext_leaves()` (env `COW_F_EXT_LEAVES`, read once so a
+verdict cannot depend on a mid-row environment change) and makes leaf `0x80000000` answer
+`0x80000001` and leaf `0x80000001` answer with NX clear - the same x87-only policy as leaf 1, in the
+shape the probe expects. Its dry run verifies both anchors as unique; it refuses unless
+`runtime/runtime.c` is pristine vs HEAD, so a candidate can never be layered on someone else's edit.
+**The hashed file is unchanged** - `git status` after running it shows only the sheet. The EFLAGS half of
+ask F (`pushfd`/`popfd` in `recomp/x86c.py`, the part `1000d400`'s 504 B depends on) is still unwritten,
+and whether the CPUID half moves that row at all has not been shown - it is shown only to unlock
+`102e74df`'s six sites, by the unreached list.
+
+Nothing applied, nothing booked, `proven_c` unchanged, no hashed file touched, nothing launched detached.

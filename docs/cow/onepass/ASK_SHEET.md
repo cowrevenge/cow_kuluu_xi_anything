@@ -95,16 +95,28 @@ gold** from the re-grade. It is not extra cost: the judge-id move re-grades all 
 |---|---|---|---|
 | D | 3,945 | **78 (0.37%)** | slots named, not guessed: `0x103291c8` WaitForSingleObject, `0x103291c0` WaitForMultipleObjects, `0x103290f8` Sleep. `iat_slot --dump` names 0 of 1,582 slots on this image, so single-slot mode was used |
 | E | 2,334 | **0** | proven as well as measured: a row that reached `RT_DIVIDE`/`RT_BADJUMP` had its ROW ended by `rt_fatal`, so it cannot be gold. (275 gold bodies contain a `div`, 2,758 a register-indirect jump - the bound if that argument were wrong) |
-| F | 504 | **8 (cpuid) + 2 (pushfd/popfd)** | 0.04%. The "medium-high" in this sheet's F row is not supported by execution: only 8 gold rows run `cpuid` at all |
+| F | 560 | **8 (cpuid) + 2 (pushfd/popfd)** | 0.04%. The "medium-high" in this sheet's F row is not supported by execution: only 8 gold rows run `cpuid` at all |
 | J | 468 | **658 (3.1%)** | **the worst ratio in the batch** - the largest reachable set for the second-smallest payout. Land the O half (an added `--pin-st` parse, no side-A change) and hold the J half (the `fstsw` PE bit) for its own decision |
 | B, C, C2, G, I | 5,616 | **0** | harness-side only: a trace, an evidence field, an env-gated mirror, an env-gated checkpoint, a world snapshot. No side-A semantics change |
 
 **So the batch has an obvious order.** Land **D + E + F + C2 + B + G + C + I** in one judge-id move -
-12,399 B, with at most 88 gold rows (0.42%) able to come back not-gold, and E/F/G/C2/C/I effectively
+12,455 B, with at most 88 gold rows (0.42%) able to come back not-gold, and E/F/G/C2/C/I effectively
 zero-risk - and keep **J** out until it earns its 658. That is a measured recommendation, not a
 hunch: before this table, the sheet ranked these asks by bytes alone.
 
-**Readiness, verified today by `build/ask_readiness.py` (and no hashed file was touched to check it):**
+**What a yes lands TODAY, measured by `build/batch_rehearsal.py` (read-only: candidates read with
+`ast`, applies simulated in memory, no hashed file touched).** Five of the eight have a written
+candidate - **D + E + C2 + B + G = 11,355 B** - and four of them land in the same file, `cowdiff.c`,
+where they do not collide: a safe apply order exists (**E -> C2 -> B -> G**), which is the thing that
+makes "one judge-id move" true instead of aspirational. The other three - **F, C and I, 1,100 B - have
+no candidate script at all.** Nothing in `build/` touches `recomp/x86c.py` or `runtime/runtime.c`,
+nothing implements C's FAIL-path evidence, and the only `k32.c` patch there is an unrelated
+foreign-owner fix. They are priced, not queued. Say yes to the five and the other three stay on this
+sheet until someone writes them.
+
+**Readiness, verified today by `build/ask_readiness.py` (per-candidate anchors) and
+`build/batch_rehearsal.py` (do the candidates survive being applied to each other - they do, in the
+order E -> C2 -> B -> G), and no hashed file was touched to check either:**
 
 | ask | candidate | readiness |
 |---|---|---|
@@ -114,6 +126,9 @@ hunch: before this table, the sheet ranked these asks by bytes alone.
 | C2 1,423 | `build/patch_ask_C2_mirror.py` | READY - its own dry run passes; env-gated on `COW_C2_MIRROR` |
 | G 1,242 | `build/patch_ask_G_yield.py` | READY - its own dry run passes; env-gated on `COW_G_SAFEPOINT` |
 | J 468 | `build/patch_guest_fstsw_pe.py` | READY - its own dry run passes |
+| F 560 | `build/patch_ask_F_cpuid.py` (written today) | HALF QUEUED - the CPUID lever is written, dry-run verified (two anchors unique), env-gated on `COW_F_EXT_LEAVES` so landing it moves no verdict; the `recomp/x86c.py` EFLAGS ID-bit half is still unwritten |
+| C 496 | **none** | NOT QUEUED - no candidate implements the FAIL-path evidence field |
+| I 44 | **none** | NOT QUEUED - the only `k32.c` patch in `build/` is `patch_k32_foreign_owner.py`, an unrelated fix |
 
 Four of the six gate their behaviour behind an environment variable, so they can be landed **and measured
 without changing a single verdict** until you choose to set the variable. That is the cheapest shape this
