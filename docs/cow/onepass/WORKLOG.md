@@ -23201,3 +23201,47 @@ What survives, scoped honestly:
   **cycle** (2,275 B of genuine picker work), **"land"** ask S (190 B + all parks), **Ask U** (175 B),
   **Ask T** (31 B).
 
+## 329 - Ask U's derived rule withdrawn, and the hang class partitioned by owner instead of left as a bucket I might probe again
+
+Two candidate levers went into this turn looking like the next bytes and both closed as evidence.
+
+**Ask U is not a derived rule.** 328 left a plan to sharpen the 100dbf20 ask into one conjunct read from
+artefacts: exempt a site iff it is unreachable by `judge2._walk` and the unit offers no `cow_entry_fix` case
+for its block. `build/asku_precise.py` calls the real analysis and the conjunct's first half is false. `_walk`
+follows **both** arms of every conditional jump (`_W_CJMP` queues the target and the walk also falls through
+to the next instruction), so it is structural reachability, not predicate-aware reachability: for 100dbf20 it
+reports 63 instruction sites, **0 unreachable**, and `dead_sites` exempts 0. The three sites in the ask are
+not unreachable by the analysis at all. They are unreachable only under a value-range argument - `0x100dbf64`
+loads -20 and `0x100dbf7a` loads +20, and both values the dead instructions could load are capped at
+`COW_NET_CLOCK_DRIFT_MAX` in absolute value, so the comparisons above them can never ask for them - and
+proving *that* is precisely the reasoning `dead_sites` declines to do. So the ask stays what it was: a new
+**hashed** rule that reasons about constants, not a conjunct I can book by pointing at analysis that already
+exists. The argument was also never novel - `cow/unreached/100dbf20.txt` has carried it verbatim, with the
+`cow/seeds/100dbf20.json` states and `cow/mutations/100dbf20.json` M4/M5 that pin each cap, the whole time.
+
+**The 11,302 B never-asked set has nothing to re-grade.** 327 showed aim.candidates will never select these
+13 rows and their parks released when PROMPT_VERSION moved to p5, which made them look like stranded work my
+four prover repairs might reach. `build/reask_329.py` resolves each unit the way 320/324 taught lift_proof to
+- `src/lifted` first, then the ledger's named file - and 11 of the 13 have **no unit anywhere**: they live
+inside the 13,050 B parked-no-unit bucket already measured at zero gold. Nothing to grade, and the repairs
+cannot reach a file that does not exist. Only two rows have a unit, both tier `hang`, and neither has ever had
+a single pinned state.
+
+**10306a9d (824 B) is SIDE A, and that closes it.** `tools/cow/ghidra/lift_callfree_spin_split.py` - the
+purpose-built, self-testing classifier that names *which side* spins - puts it in SIDE A only: the guest has a
+store-free loop at `0x10306cb1..0x10306cbd`, six instructions with no memory write. Our lift is innocent. A
+loop that writes nothing cannot be interrupted, because `cow_tick`, the cpu budget and the memory-write budget
+all sit on the far side of a memory write, so no seed bounds it and no lift change touches it: it argues for a
+budget the harness can see, which is hashed. I did try the intended tool before concluding that -
+`cow_forest.py` wrote its self-similar object and the row still hung alone for 135 s, and the reason is
+instructive: forest pinned `[esi+0xc]` to the object's own address, and this unit uses that word as a **loop
+bound**, converting a count into a roughly thirteen-million iteration spin. That is the count-versus-pointer
+trap forest's own docstring warns about and `cow_pin_repair.py` records from 100575a0, arriving from the other
+direction. The seed was deleted; nothing of mine is in the tree and `git status` is empty.
+
+**10109180 (30 B)** is not in that population: its lift has no loop at all and calls `0x10109100` and
+`0x1010a090`, so the spin is inside a callee. Thirty bytes does not pay for a supervised callee hunt.
+
+Net this turn: **0 B**. What it bought is that the hang rows are now partitioned by owner - guest-unbounded,
+callee, or lift defect - rather than sitting as one bucket I could plausibly re-probe next week, and two
+levers that looked like pending work are closed with a measurement instead of a hunch.
