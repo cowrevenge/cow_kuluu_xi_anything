@@ -20297,3 +20297,41 @@ Corrected standing of the lead:
 
 Nothing landed, booked or graded into the store; no hashed file touched. gold 20986 / 3,124,088 B / 99.469%,
 judge bc154ee97832, tree clean, nothing launched detached.
+
+## 277 - The trap in front of the COW_RET fix: all three rows are parked under judge/prompt only, so a rise fix would retry nothing
+
+276 left the lead as 'fix COW_RET placement for the one confirmed row'. Before anyone spends a day on that:
+the park list says the fix would be invisible. From cow/conveyor/parked.tsv (1,757 lines):
+
+    10320a3b   noisy: the harness disagrees with itself on this function (eax)     2026-12-03  bc154ee97832/p4
+    1031b616   noisy: the harness disagrees with itself on this function (memory)  2026-12-03  bc154ee97832/p4
+    10319fc8   noisy: the harness disagrees with itself on this function (memory)  2026-12-03  bc154ee97832/p4
+
+Two problems in those three lines.
+
+**1. The key has no lifter component.** It is <judge>/<prompt> - here bc154ee97832/p4. tools/cow/rise/rise.py
+is not in JUDGE_FILES, so fixing it moves the LIFTER STAMP and leaves that key untouched, which means the
+conveyor still considers all three rows parked and **never retries them**. A correct rise fix would produce
+no observable change and read as 'the theory was wrong'. This is the structural defect noted in earlier
+sessions (park keyed on judge/prompt, never on the lifter): the moment a lifter fix is the point, the park
+list silently vetoes it. Any lane that harvests rise fixes must either include the lifter stamp in the park
+key or un-park deliberately.
+
+**2. The park reason mislabels the confirmed defect.** 10320a3b is filed as 'the harness disagrees with
+itself on this function (eax)'. 274 established the opposite: the harness is right and the **unit** is wrong
+- rise emitted COW_RET at line 29 and orphaned the body, so SetUnhandledExceptionFilter is never called and
+eax is uninitialized. 'The harness disagrees with itself' is the wording used when a row is STABLE across
+repeated runs; here the disagreement is between a correct side A and a broken side B, which is a unit defect
+with a named register, not an unreliable judge.
+
+So the sequence for whoever picks this up is:
+
+  1. un-park 10320a3b (and the two S rows) - or add the lifter stamp to the park key, which is the more
+     general fix but touches conveyor semantics;
+  2. fix COW_RET placement for the confirmed row in rise.py, gated as always: several INSTALLED GOLD rows
+     re-judge byte-identical first, because COW_RET placement is on every unit's path;
+  3. only then re-grade, and expect one row - 276 established the class is n of 1, so this is a fix, not a
+     harvest.
+
+Nothing landed, booked or graded into the store; no hashed file touched; the park list was read, not edited.
+gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832, tree clean, nothing launched detached.
