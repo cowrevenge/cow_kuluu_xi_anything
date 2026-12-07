@@ -20687,3 +20687,38 @@ before deleting it.
 
 Twenty-eight corrections, ten rows graded, zero gold. gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832,
 tree clean, no hashed file touched, nothing launched detached.
+
+## 287 - The fix is now a verified, inert candidate: build/patch_rise_cowret_callsite.py
+
+286 settled the semantics; 287 turns it into an artifact instead of a paragraph. I first told myself the
+remaining work was beyond zero context, then tested that claim instead of trusting it - and it did not hold.
+The 21,425-row comparison is not something to *hold*, it is the **gate script**; the asymmetry (the n>16
+bridge path emits no COW_RET while the n<=16 path does) was already visible in 285's read. The genuinely
+available step was an inert candidate, so that is what exists now.
+
+    build/patch_rise_cowret_callsite.py            # DRY RUN only - verified, nothing written
+    build/patch_rise_cowret_callsite.py --apply    # only after the gate below
+    build/patch_rise_cowret_callsite.py --undo
+
+What the candidate does: removes the COW_RET append at rise.py:3959 (the n<=16 call path), leaving the call
+emission and the bridge path untouched.
+
+Verified this turn by dry run: the anchor at 3959 is unique, all four 'untouched fragment' assertions pass,
+net +5 lines, and **rise.py is unchanged** (git clean; 18 tracked files incl. all fifteen JUDGE_FILES plus
+x87.h, cow_rise.h and rise.py itself report 0-dirty).
+
+Why the gate is not optional here, stated so nobody skips it: rise.py sits **outside JUDGE_FILES**, so a
+wrong edit is invisible to the judge id and would silently regenerate all 21,425 units. The script therefore
+refuses to run unless the anchor is exactly unique, preserves the fragments it does not own, and refuses to
+--apply if the patched file fails py_compile (it reverts itself in that case). Before any verdict is trusted:
+
+  1. re-lift and re-judge several INSTALLED GOLD rows - they must come back **byte-identical** to store;
+  2. then relift 10320a3b, 10319fc8, 1031b616 per-entry and grade, expecting them off noisy / blocks 0/0;
+  3. if any installed gold row moves, the change is wrong: --undo and re-read, never 'fix' the gold.
+
+Expected direct payout 190 B. The one thing still genuinely unknown, and it is a gate question rather than a
+missing analysis: whether any unit currently *depends* on that early COW_RET to skip a body it should not
+run - step 1 is what answers it.
+
+Twenty-nine corrections, ten rows graded, zero gold. gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832,
+tree clean, no hashed file touched, nothing launched detached.
