@@ -19531,3 +19531,41 @@ row must not be read as "no candidate exists".
 Batch state unchanged by this section (12,399 B priced, 11,859 B + S queued by candidate, 44 B ask I still
 without one). Nothing applied, nothing booked, `proven_c` unchanged, no hashed file touched, nothing
 launched detached.
+
+## 257 - Runbook for the pending decision (written at the end of the session, so "go" is executable by whoever lands it)
+
+Every claim here was verified this session at HEAD `d98e70f51`; the sequence itself has **not** been
+executed - landing a hashed file is the user's call. Judge on disk `bc154ee97832`.
+
+1. `python build/batch_rehearsal.py` - confirms each ask still has a candidate and prints the apply order.
+   Last run: candidates D/E/F/C2/B/G/S, safe order **E -> C2 -> B -> G** in `cowdiff.c`, **E -> F** in
+   `guest.h`.
+2. Land them, one script at a time, each with `--apply`, in that order:
+   `build/patch_guest_faults.py` (E, no dry-run gate - verify its anchors with
+   `build/ask_readiness.py` first), `build/patch_ask_C2_mirror.py`, `build/patch_ask_B_trace.py`,
+   `build/patch_ask_G_yield.py`, `build/patch_ask_F_cpuid.py`, `build/patch_ask_F_eflags.py`,
+   `build/patch_ask_S_worldreset.py`, and `build/patch_kobj_unknown_handle.py` (D, writes on sight).
+   Each refuses if its target is dirty vs HEAD, and each has `--undo`.
+3. **Compile before anything else.** The only candidate nobody has compiled is
+   `build/patch_ask_C_faildetail.py` (ask C) - it is a `printf` change and cannot be verified without a
+   build, so build a chunk first (`python tools/cow/cow_row_state.py grade <any entry>`) before grading
+   the world. If it does not compile, `--undo` it; the other seven do not depend on it.
+4. `python build/precommit_check.py` then `python build/proven_c.py`. Expect gold to **fall** before it
+   rises: a judge-id move orphans all 20,986 stored verdicts, so `proven_c` will read near zero until the
+   re-grade runs. That is the designed behaviour, not data loss - nothing deletes a record
+   (`judge2.is_valid()` is a comparison, and every production ledger write is merge-only).
+5. The re-grade is the step only the user starts: `python tools/cow/regrade_stale.py --run --yes`
+   (needs a clean `git status`). Simulated at this HEAD: the selector chooses 20,997 rows against the
+   20,986 that are gold today, so no proven row can be missed.
+6. Re-run `build/proven_c.py` and report exactly `gold N (+/-M) XX.XXX% bytes moved: B`.
+   Then `python tools/cow/commit.py` (content mode; no double quotes in `--subject`/`--body`).
+
+Priced outcomes: D+E+F+C2+B+G+S = **12,049 B** of the 16,678 B gap is what this sequence can return; C
+adds 496 B once it compiles; ask I (44 B) still has **no** candidate - its row's first store is an
+unmapped absolute (`mov byte ptr [0x2cf48], al`) that the repair pass claims, so a repairable fault is
+excluded from same-crash credit, and a candidate means reading the repair/mapping code, not patching a
+string. Ask J stays held: 658 gold rows exposed for 468 B.
+
+Standing constraints this runbook does not lift: never launch anything detached on this desktop; hashed
+edits are the user's decision; `layout/x87.h` and `layout/cow_rise.h` are shared and off-limits; the
+fifteen `judge2.JUDGE_FILES` are not to be edited to make a number look better.
