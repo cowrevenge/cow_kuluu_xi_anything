@@ -16195,3 +16195,81 @@ judge is entitled to accept and which worklog 209 already recorded rather than b
 
 Board unchanged at **20,985 / 3,123,720 B / 99.457%** since the +350 B booking. Tree clean, 0 hashed diffs,
 0 orphans, judge `bc154ee97832`.
+## 211. Seed health, measured with the real rule: 111 LIVE / 2 PARTIAL / 9 DEAD - and my last audit was inflated
+
+I opened this turn saying I would "take the 28 PARTIAL next", exactly as I had announced. Building the decision
+table first showed that plan would have found nothing, and then showed that **the numbers I reported in
+worklog 209 were wrong**.
+
+### The triage table killed the plan before it cost anything
+
+`build/partial_seed_triage.py` joined "seed has stubs" against the board and found only **4 not-gold rows in
+the whole tree have a seeded stub at all**: `100575a0` (1,423 B), `102d8019` (328 B), `102d7c47` (258 B),
+`103162e8` (79 B). The other ~24 PARTIAL seeds sit on rows that are **already gold**, where dropped states never
+mattered. So "grind the 28 PARTIAL" was an invented to-do, not a queue of bytes. Ten seconds of joining beat an
+afternoon of grading.
+
+### The correction: my `_ok` replica was missing the rule that mattered
+
+`build/audit_inert_seeds.py` reported **63 LIVE / 28 PARTIAL / 30 DEAD**. I quoted those figures - including the
+claim that several rows I had booked had inert seeds - while noting in the script itself that DEAD was "an
+upper bound" because a stub on the row's own rewrite list is legal. That caveat was doing far more work than I
+admitted. `lift_proof._ok()` accepts three things and my replica only knew two:
+
+```python
+if t in listed or 0xC0DE0000 <= t < 0xC0DF0000:      # (a) the row's OWN rewrite list  <- I omitted this
+    return True
+return t in imps and int(v.split(',')[1], 16) == imps[t]   # (b)/(c) FAKE range, import slot + judge pop
+```
+
+The proof it mattered was the first row I checked: **`100575a0` was reported as dropping states, but all 29 of
+its stub targets are exactly its own 29 legal callees - it is LIVE**, 117 states kept.
+
+`build/seed_health.py` recomputes it using the real `judge2.pin_stub_list(index, entry, unit_text)` and
+`judge2.import_pops`, with a control that refuses to report unless `100575a0` comes back LIVE. The true counts:
+
+**LIVE 111 · PARTIAL 2 · DEAD 9** (of 122 seeds).
+
+What survives of last turn's claim, now measured instead of estimated: **7 of the 9 dead seeds are on rows I
+booked gold this session** (`102d8161`, `102d7ef1`, `102da1d8`, `102da2b2`, `100dbe50`, `101b3f70`, and
+`102e7f5a` partial). For those, the seeds I authored genuinely never ran and the gold came from the fuzz states
+alone. The judge verified their bytes under the current judge, which is the only thing that ever counted, so
+nothing is un-proven - but the headers and my commit messages crediting the seeds were inaccurate, and the
+accurate statement is this one.
+
+### The actionable class, tested to closure
+
+Only **2 not-gold rows have a fully dead seed - 586 B**: `102d8019` 328 B and `102d7c47` 258 B, both stubbing
+`0x102d64b1`. Their DEAD verdict was itself suspicious, because the audit reads `unit_text` from
+`conveyor.unit_path()` = `src/lifted/cow_<entry>.c`, and these two are in the **dead zone** - so the audit saw
+an empty unit text and a forced-empty rewrite list. That is the audit inheriting the very path blind spot
+worklog 199 was about.
+
+`build/try_geom_seed_live.py` therefore did the move (which the booking lane performs anyway) and asked the
+question with the real unit text in hand:
+
+    moved src/geom/cow_102d8019_view_matrix_from_eye_at_up.c -> src/lifted/cow_102d8019.c
+    with the REAL unit text: kept=0 dropped=8   legal callees=0
+    Still fully dead with the unit visible - the stub target is not a direct callee with a known purge,
+    so _ok is right and this row closes as designed.
+    reverted the move (dead)
+
+**`pin_stub_list` returns zero legal callees even with the unit visible**, so `_ok` is correct to refuse the
+stub and the row is closed by design, not by an instrument artifact. Its earlier `fail: memory` verdict stands,
+and no seed could have changed it. Same shape for `102d7c47`.
+
+### Where that leaves the seed lane
+
+**Exhausted, and now with trustworthy numbers.** The one big not-gold row whose seed *is* live - `100575a0`,
+1,423 B, `weak 280/429 clean=32`, 117 states kept - is therefore not a seed problem at all, which removes the
+last alternative explanation for it and leaves it where asks **C2** and **O** already put it (the missing
+`cowdiff.c:3798` mirror plus the x87 input that no state can name).
+
+Board unchanged at **20,985 / 3,123,720 B / 99.457%**, judge `bc154ee97832`, no hashed file touched, tree
+clean, 0 orphans. Gap **17,046 B**: parked 13,050 (needs the cycle; `rise` already lifted all of it), weak
+1,971, hand 867, hang 854, silver 219, fail 85.
+
+**Standing rule added:** when I replicate another component's decision in a diagnostic, I replicate the
+*function*, not my memory of it - and if I cannot, the diagnostic must call the original rather than
+approximate it. `build/seed_health.py` calls `judge2.pin_stub_list` and `judge2.import_pops` for exactly that
+reason; `audit_inert_seeds.py` is superseded and kept only so the inflation is traceable.

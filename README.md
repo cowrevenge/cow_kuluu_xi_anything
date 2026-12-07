@@ -5,7 +5,7 @@
 
 **3,120,213 of 3,140,766 code bytes** (20,946 of 21,038 functions) are C that the judge has shown to be equal to the original. Today: **+0.00%**, goal +1.00% a day (not yet). At the goal pace the rest takes 1 days.
 
-**Line: finished its queue.** Judge check: recheck ok, audit ok (2026-12-04). Updated 2026-12-07 09:00 UTC+9; this block is rewritten with every push, about every 30 minutes while the line runs. <!-- now -->
+**Line: finished its queue.** Judge check: recheck ok, audit ok (2026-12-04). Updated 2026-12-07 09:03 UTC+9; this block is rewritten with every push, about every 30 minutes while the line runs. <!-- now -->
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/cow/progress-dark.svg">
@@ -38,7 +38,7 @@
 - **trivial (awaiting a row): 915** more entries the meta calls <=8 bytes, still `todo`: same kind of shape, not yet classified by `tools/cow/mktable.py`. Kept out of the 19,190 so the denominator is only functions with logic; listed here so they stay visible.
 - Our own C: 5,293,167 lines in 21,450 files under `src/` and `layout/`; machine lift: 21,423 units written, 21,407 proven.
 - Names: 625 confirmed, 250 guess, 19 placeholder.
-- This block: commit `579c67b48`, worklog 210: stub fix generalised by byte-resolving thunks; 103162e8 seed made live and still fail, 6 rows unbound-blocked
+- This block: commit `d8e890af0`, worklog 211: seed health measured with the real rule (111 LIVE / 2 PARTIAL / 9 DEAD); my last audit was inflated
 - [STATUS](docs/cow/STATUS.md) · [MAP](docs/cow/map.svg) · [NAMES_TODO](docs/cow/NAMES_TODO.md) · [LOOP](docs/cow/LOOP.md) · [STYLE](docs/cow/STYLE.md) · [MACHINERY](docs/cow/MACHINERY.md) · [SETUP](docs/cow/SETUP_REPORT.md)
 
 </details>
