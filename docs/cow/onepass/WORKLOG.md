@@ -22186,3 +22186,68 @@ wrapped its methods in memory and left the file clean). Gold 20986 / 3,124,088 B
 Gates unchanged and all still user decisions: **"land"** ask S (190 B, demonstrated x3), **ask H** (202 B,
 measured x3), the cycle/aim for the 13,050 B no-unit bucket, and the other hashed asks. `10321bf1`'s 306 B is
 now simply unpurchased again, with four named dead ends instead of one named fix.
+## 313 - 10321bf1 was in the wrong lane all along: it fails against itself, so the harness calls it noise, and ask S does not touch it
+
+312 freed this row from rise but left the failure unexplained. This section gets the first honest verdict the
+row has ever had, and it says the failure is not the lift's either.
+
+**The ledger never held the failure anyone was reasoning about.** `build/b1_read_record.py` and
+`build/b2_all_records.py` read `cow/lift_proof_all.json` for `10321bf1`: one record,
+
+    tier=error  verdict=none  why=no_row_output  pass=false
+    detail="the chunk process returned without ever reporting this row"
+
+not a single field mentions `005c0010`, state 60, or `clean=1999` - the probe printed that explicitly. So
+sections 307-312 all five argued from a remembered verdict that is not in the store. Whatever the row's real
+behaviour was, nobody here had read it back.
+
+**The real verdict** (`build/probe_judge.py 10321bf1 --src build/stage_10321bf1 --tag b313`, a current-lifter
+unit in a scratch tree, production objects, nothing hashed):
+
+    10321bf1  noisy  blocks=0/0  clean=1999  afault=0   judge=2
+    raw: 1 mismatch(es), first at state 60 (memory) @005c0010 00000002/00000000 x2 other
+         store=missing A:1/00000002 B:0/00000000  reg=- 0/0  esp=00cc37d4/00cc37d4
+         in=eax:0,ecx:3,edx:b53b6e59,ebx:99fffc,esi:10c14ff8,edi:ffffffff,ebp:cc3e64,esp:cc37d0
+    self: "memory"
+
+The row's own `probe_judge` line already classified it: "self control: 1 failing row(s) re-run against
+themselves, 1 are harness noise".
+
+**`--self` is the decisive fact, and the harness documents it.** cowdiff.c:161 and the code at :4688/:4821
+(`g_side_b = g_side_a; /* the harness against itself: any FAIL is noise, not the unit */`). Side B is then the
+same code as side A. A lift defect cannot survive that substitution - if our unit were wrong, both sides would
+be equally wrong and agree. This row still mismatches, at the same word, with the same `store=missing A:1 B:0`.
+So the divergence lives in the world the two sides are handed, not in what either of them computes. That also
+retires the one remaining rise theory from 312 without needing to look at rise again.
+
+**Ask S does not fix it either.** `build/askS_10321bf1.py` relinks the chunk with `k32.obj`/`k32_io.obj`
+compiled from the patched copies (patch text imported from `build/patch_ask_S_worldreset.py`, and it refuses if
+that candidate stops snapshotting the globals or if the scratch objects match production - the `.flags` wipe
+hazard), control against the production objects, identical argv, `--states 2005 --seed 12345`:
+
+    control         tier=fail        control --self  tier=fail
+    patched         tier=fail        patched --self  tier=fail
+
+No movement, in either direction, and the tree was clean before and after with no hashed file dirty. So the
+`g_next_heap` / `g_tls_used` / `g_top_filter` leak is real (305 measured three rows gold from it) but is **not**
+what makes this row mismatch.
+
+**Where that leaves the 306 B.** `store=missing A:1 B:0` at `0x005c0010` - a sandbox/allocator address, not the
+image, arena or stack - with the sides otherwise equal (`esp` equal, no register diff, `afault=0`, 1999 of 2005
+states clean), points at the between-sides contract itself: side A's *created* memory is deliberately not
+undone (`oorv_read(0); oorv_undo(0);` with the comment "what side A left in memory it created, before the world
+is put back ... and in memory it did not create, put back now: side B starts where A did", cowdiff.c:3738-3739).
+`oorv_undo` (:1084-1092) restores a word only `if (g_oorv[side][i].had && gwin_is_committed(...))`, and its
+judge-7 comment (:1078-1083) says the point out loud: "Each side's first write to such a word records what it
+held, and the word is put back as soon as the side's values are read: side B starts from the world side A did".
+A word in memory side A *created* is precisely the class that can legitimately be different for side B. That is
+a harness/world question with a named mechanism and a named site - and it is not in any lane I am allowed to
+change unilaterally, since every candidate lives in the hashed `cowdiff.c`.
+
+Practical consequence for the board: this row is **not** a `noisy`-class unit defect to relift, and it is not
+ask S inventory. Graded as it stands it can never reach gold, because the instrument disagrees with itself.
+
+Standing: nothing graded, built into the tree, or launched; `rise.py` unmodified; all fifteen hashed files
+0-dirty; probe units stay in `build/`. Gold 20986 / 3,124,088 B / 99.469%, bytes moved 0. The user gates are
+unchanged: **"land"** ask S (190 B demonstrated x3 - and this section removes 306 B of phantom rise work from
+its shadow), **ask H** (202 B), the cycle/aim for the 13,050 B no-unit bucket, and the remaining hashed asks.
