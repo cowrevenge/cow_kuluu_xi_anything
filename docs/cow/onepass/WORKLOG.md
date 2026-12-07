@@ -19612,3 +19612,44 @@ Verification of the above, in case the line numbers move: `build/` is gitignored
 with `read` on `tools/cow/cowdiff.c` lines 3185-3239 plus a `Select-String` for `PINFIX|REPAIR_LO|
 crash_cov|same_crash`. No file was modified, no hashed file touched, `proven_c` unchanged at **gold
 20986 / 3,124,088 B / 99.469%**, judge `bc154ee97832`.
+
+## 259 - Correcting myself: `102e74df` is mislabeled "declined", and that label was hiding 56 B
+
+For five sections the gap table has carried this line from `build/unlock_map.py`:
+
+    102e74df     56 B  ask X   silver, CPUID extended leaf - declined
+
+and I have repeated "X = closed classes, proved unreachable or declined, no task owed" in every status
+report since. That was me quoting a label instead of checking it. The row's stored record, read now:
+
+    tier=silver  verdict=pass  clean=2000  states=2000  blocks=20/26  afault=0  asym=0
+    unit present: True      seed exists: False
+
+`clean=2000` is twenty times `GOLD_CLEAN`. `afault=0`, `asym=0`. There is no disagreement between the
+sides at all. The **only** thing between this row and gold is `blocks 20/26` - and those 6 sites are
+`102e74f9 mov eax,0x80000001 / 0fa2 cpuid / 33c0 xor eax,eax / f7c200000080 test edx,0x80000000 /
+0f95c0 setne al / 8945fc mov [ebp-4],eax`, gated behind
+
+    102e74eb mov eax, 0x80000000 / 102e74f0 cpuid / 102e74f2 cmp eax, 0x80000001 / 102e74f7 jb skip
+
+which `runtime/runtime.c:255-256` answers forever with `g->eax = 0x80000000u; /* no extended leaves */`.
+
+**That is the exact thing `build/patch_ask_F_cpuid.py` - which I wrote myself in section 253 - changes.**
+So "declined" is a stale verdict from before the candidate existed (worklog 115's era), and I let a tool's
+label outrank my own reading of the row. The honest statement is not "56 B of gold":
+
+  * it is **56 B that is reachable-in-principle and untested**;
+  * landing the CPUID lever takes side A to `26/26`, but gold needs `cov[0]==cov[1]`, and side B's unit
+    was compiled when that branch was dead - so the unit may still cover only 20. Either it becomes gold,
+    or side A gains sites side B lacks and the row goes silver -> fail. Nobody knows until it is landed;
+  * therefore I am **not** re-pricing ask F to 560 B again. Section 254 already caught me double-counting
+    this exact row into F, and the fix for a stale label is not to promote it with the same enthusiasm I
+    used to demote it.
+
+What changed is the *classification*: `102e74df` moves out of "closed, no task owed" and into "candidate
+exists, payout unmeasured", alongside the six already queued. If the user lands the batch, this row is a
+free second experiment on the same judge-id move - it costs nothing to find out, and it is the only
+non-hashed-decision gold left anywhere on the board.
+
+Nothing was landed, booked, or graded. `proven_c` unchanged at **gold 20986 / 3,124,088 B / 99.469%**,
+judge `bc154ee97832`, tree clean, no hashed file touched, nothing launched detached.
