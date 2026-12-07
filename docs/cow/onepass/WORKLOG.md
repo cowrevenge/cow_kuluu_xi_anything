@@ -22325,3 +22325,71 @@ units stay in `build/` (gitignored, the only copy). Gold 20986 / 3,124,088 B / 9
 are unchanged and are the only routes to the remaining 16,678 B: **land ask S** (190 B demonstrated x3), **ask H**
 (202 B measured x3), start the cycle/aim (releases 1,756 parks incl. the no-unit bucket), and the rest of the
 hashed asks. 714 B of it is genuinely mine, and it is now listed row by row instead of hidden inside a bucket.
+## 315 - The 714 B is not eleven per-row jobs, it is one shared dependency: hand states reached `blocks=58/58` and the class dies inside the allocator family
+
+Last section said the eleven unclaimed rows "need bespoke per-row state authoring... a campaign, not a sweep".
+I tried to do that campaign, and the first row answered in a way that contradicts the sentence I wrote.
+
+### Getting the states to count at all
+
+Two grammar bugs, both mine, both of which made a row look dead when it was never being tested:
+
+1. **`--pin-reg` values take no `@`, while `--pin-args` region tokens require it.** cowdiff.c:4338 documents
+   `--pin-reg ecx=heap+0x4000`. I wrote `"regs": {"ebx": "@heap+0x2000"}`, and the harness answered
+   `COWDIFF FAIL 102bc97e its pinned states do not parse` and then **judged the row with no pins at all** -
+   `clean=0`, which is precisely the signature of "this row cannot be made to complete". I had already written
+   that conclusion before printing the raw lines. `build/mk_102bc97e.py` now refuses to report a tier from a run
+   whose output contains `do not parse` or `bad --`, because a dropped pin set is not a failing row.
+2. Pin bytes are **memory order**: my first `le()` emitted `'%08x' % v`, so the flags word `0x000C0000` went in
+   as `000c0000` instead of `00000c00`. Verified by round-trip before running this time, not after.
+
+### What the row does when it is actually tested
+
+22 states, authored from the function's own branch structure (`build/dis_full.py`): `arg0` an object, `arg1` a
+string, `[obj+0x6c]` the flags word that picks the path, `[obj+0x40]` either 0 or a **translated** callback so
+`call eax` cannot raise `e000000d`, plus one state per start-able block. Verdict at 40 fuzz states:
+
+    COWDIFF PASS 102bc97e  states=62  blocks=58/58  clean=0  afault=62  samecrash=62  noret=1  judge=2
+
+**`blocks=58/58` is the first time this row has ever had complete coverage.** It has been filed `no clean state /
+unreachable` for its whole life; the sites are all reachable. What is missing is `clean`, and that is a rule, not
+a mystery: `judge2.py:54` sets `GOLD_CLEAN = 100` and `tier()` at `:1219` requires `clean >= GOLD_CLEAN and
+cov[0] == cov[1]`. The only gold path with `clean == 0` is judge 20 at `:1223`, which additionally needs
+`samecrash >= 100 and samecrash == states` - at 62 states it is short of the floor, and at the full
+`--states 2005` run the harness synthesises the `no clean state` FAIL instead.
+
+So the row is coverage-complete and cannot be gold until some state makes the **original return normally**.
+
+### Why no state of mine does that, and why it is one answer not eleven
+
+Every state faults `c0000005` at `0x00000008`, and PINFIX keeps asking for the same word (`mem=009b2014
+span=c`). Making the object self-similar - every word of its first 0x100 bytes holding its own address, heap base
+`009b0000` taken from the harness's own PINFIX line - did **not** move the fault. Because the fault is not in my
+object. Both rows in this family end in the same instruction:
+
+    102bc9ff  call 0x10314d95
+
+and `0x10314d95` is the string-dup/allocator family - it calls five more functions:
+
+    10314d9d call 0x103171ad      10314da3 call 0x1031f039      10314db4 call 0x10318c9e
+    10314dbd call 0x1031f0c6      10314dc3 call 0x103171ff
+
+For side A to *complete*, all five must complete, down through the shim's allocator. That is the single shared
+dependency behind a class I had just described as needing eleven bespoke jobs. The brief's instruction is to
+close by **reason class**, and the class here has one throat to choke - not per-row state authoring. The cheapest
+next probe is therefore a single one: which of those five callees is the one that faults (trace side A into
+`0x10314d95` once, and read the faulting `last=`), because that answer either releases the whole 714 B or pins
+it to one named shim/harness gap.
+
+What I will not do is book anything from this. The seed is transient and was removed (`git status` clean), the
+units live in `build/`, no gold was recorded, and a `noisy`/`no clean state` tier is not a PASS.
+
+### Also recorded, because the harness's own vocabulary already said it
+
+`conveyor.py`'s meaning table defines `noisy` as **"the harness disagrees with itself here"** - which is exactly
+what 313 concluded for `10321bf1` from a `--self` run. The bucket name carried the diagnosis; I spent five
+sections on the unit instead.
+
+Standing: nothing graded, installed or launched; all fifteen hashed files 0-dirty; `rise.py` unmodified; probes
+in `build/` only. Gold 20986 / 3,124,088 B / 99.469%, bytes moved 0. Gates unchanged: **land ask S** (190 B,
+gold x3), **ask H** (202 B, measured x3), start the cycle/aim (13,050 B no-unit bucket, releases 1,756 parks).
