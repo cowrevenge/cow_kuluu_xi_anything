@@ -21945,3 +21945,65 @@ unit, and a search that now belongs upstream of `store()`.**
 
 Standing: nothing graded, built or launched; no hashed file touched; `rise.py` unmodified and 0-dirty. Gold
 20986 / 3,124,088 B / 99.469%, bytes moved 0.
+## 309 - The drop site, narrowed to three numbered places in rise, and the one experiment that decides between them
+
+308 said the store never reached `store()` and left the search upstream. Reading the call emitter closes most of
+the distance, so the next session starts with candidates instead of a blank.
+
+### A fourth thing the emitter already does - and its guard excludes our case
+
+`rise.py:3912-3917` already flushes modelled stack slots to memory just before a call, for a callee that reads
+further up its caller's frame than the words it was passed:
+
+    if op.type == X.X86_OP_IMM and self.mode == 'emit':
+        ext_ = callee_frame_reads(self.img, op.imm & 0xFFFFFFFF)
+        for off in sorted(self.st.s):
+            sl_ = self.st.s[off]
+            if E0 + 4 * n <= off < ext_ and sl_.size in (1, 2, 4) and sl_.kind == 'u' and off < 0:
+                self.out.append('wr%d(%s, %s);' % (...))
+
+Two conditions there bear on `10321bf1`: it fires only for **immediate** call targets (ours is `call edi`, a
+register), and only for model slots with **`off < 0`** relative to rise's frame base (`frame_addr`, `rise.py:80-85`,
+splices `off` onto `SP`/`SP1`/`SP2`). Whether our store's offset qualifies depends on `E0 = self.esp_off()` at that
+point (`:3674`), which I have **not** established - the emitted `g->esp = sp0 - 0x18u` is suggestive but I could not
+derive `E0` without instrumenting. So the honest statement is: the mechanism that *would* put such a store on disk
+exists, it is gated on both an immediate target and a sign test, and our case is excluded by at least the first.
+Whether the sign test also excludes it is one of the things the experiment below answers.
+
+### The three candidate drop sites, numbered
+
+1. `callee_arg_writes()` **`rise.py:797-828`**, whose walk stops at the first `call`, `ret`, or any jump
+   (`:809-810`). Our store is past two `jne 0x10321c5f` back-edges at `10321c64`/`10321c6b`.
+2. **The caller-side argument harvest feeding `args`/`n` at the call site** (`rise.py` ~`:3860-3922`, emitted at
+   `:3930-3947`): if it recognises only `push`, a non-push write into the argument area is discarded before
+   `store()` is consulted. Our 8 pushes became `0u, 0u, esi, t13, 0u, 0u, 0u, 0u` with the `eax` overwrite
+   missing from slot 6 - which is what that hypothesis predicts.
+3. **`store()`'s own upstream** - the memory-destination dispatcher for `mov`: if a `[esp+disp]` destination is
+   routed to the arg-harvest path by address shape rather than by instruction, the store is consumed there.
+   `store()` itself (`:2042-2069`) is exonerated: both of its branches emit a line, and no line exists.
+
+### The experiment that decides it, and the bar it must clear
+
+One instrumented run, not a fix: make the unmodelled-store case **raise** at each candidate in turn (or print the
+address it is about to discard), then lift the single entry -
+
+    python tools/cow/rise/rise.py --entries 10321bf1 --out build/rise_G
+
+- if candidate 1 or 2 fires, the drop is in the harvest and the fix is to route that store to `store()` (or to
+  relax the `off < 0` / immediate-target guard at `:3912-3917` so an argument-word write reaches memory);
+- if nothing fires, the instruction is dropped even earlier - in the per-instruction executor's idea of what
+  belongs to a call sequence - and that is where to look.
+
+Either way the acceptance bar from 307 stands: **a silently-discarded store must become a loud refusal at lift
+time**, modelled or not, because a row can currently grade gold while quietly missing a write - and `10321bf1`'s
+306 B is the case that proves the failure mode is real, not hypothetical.
+
+`rise.py` is outside `JUDGE_FILES` (judge stays `bc154ee97832`) but any change moves the **LIFTER STAMP**:
+CRLF line-script patch, asserted-unique anchors, `py_compile`, `rise --selftest`, re-judge several **installed
+gold** rows byte-identical to the store *before* relifting anything, then one row per `lift_proof` call and book
+only what is gold x3. Nothing in this section was started; `rise.py` is unmodified and 0-dirty.
+
+Standing: nothing graded, built or launched. No hashed file touched. Gold 20986 / 3,124,088 B / 99.469%, bytes
+moved 0 - which remains true until one of three things happens: **"land"** ask S (190 B, demonstrated x3), an
+**ask H** ruling (202 B, measured x3, hand-owned), or authorising this lifter fix (306 B, cause narrowed to three
+lines today).
