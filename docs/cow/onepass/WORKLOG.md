@@ -22450,3 +22450,89 @@ fifteen hashed files 0-dirty; `rise.py` unmodified; probes in `build/` only. Gol
 bytes moved 0. Gates unchanged: **land ask S** (190 B, gold x3), **ask H** (202 B, measured x3), start the
 cycle/aim (13,050 B, releases 1,756 parks). Next named probe, one run: side A into `0x10323bce` under
 `COWDIFF_TRACE_STATE` on a block-start state, to see whether the CRT acquire can complete.
+## 317 - Withdrawing 316's attribution: my trace path disagrees with the table verdict, so neither can be trusted here
+
+316 claimed the `58/58` coverage "came from block starts, not from my entry states", on the evidence that
+traced pinned state 0 showed `last=ffffffff` with no `trace:` lines. Running the same trace across three more
+pinned states kills that conclusion, because it says the same thing for *all* of them:
+
+    TRACESTATE  6 A fault esp=00cc37d0 eax=b55812ae last=ffffffff / B fault ... last=ffffffff   (0 trace lines)
+    TRACESTATE 12 A fault esp=00cc37d0 eax=6a37b48c last=ffffffff / B fault ... last=ffffffff   (0 trace lines)
+    TRACESTATE 21 A fault esp=00cc37d0 eax=0099ad8c last=ffffffff / B fault ... last=ffffffff   (0 trace lines)
+
+Every pinned state reaches **zero tracked sites** and faults at an identical `esp=00cc37d0`, with the sides in
+perfect agreement (`eax`, `esp` and even the x87 `st0`/`top` identical, `st0=-524288` both sides on state 6).
+That cannot be reconciled with the same exe's table verdict, `states=62 blocks=58/58 samecrash=62`: if no state
+reached a site, coverage could not be 58/58.
+
+So one of the two paths is lying about this row, and I do not know which. The candidates are ordinary: the
+single-entry path may not carry the site-ticking instrumentation the table path uses; or `--args 8` conflicts
+with the `stack_args=2` contract in that mode (this repo has already documented that probes passing the wrong
+arity fault a row's pinned states while `lift_proof` judges it correctly); or `g_trace` simply is not populated
+outside the table path, making `last=ffffffff` mean "no trace collected" rather than "no site reached" - which
+would make my whole read of it a category error.
+
+What that means for the record:
+
+- **Kept from 316:** the CRT-lock finding. It came from disassembling the five callees' bodies
+  (`0x103171ad`/`0x103171ff` index the lock table `0x103d03a0..0x103d0600`, `0x1031f039` acquires through
+  `call 0x10323bce` on `[slot+0x10]`, `0x1031f0c6` releases by clearing the `0x10` bit at `[esi+0+d]`), which is
+  static evidence and independent of any run. 315's "allocator family" stays corrected.
+- **Withdrawn from 316:** "the `58/58` came from block starts, not entry states", and with it 315's own
+  attribution of the coverage to the seed as a whole. The `58/58` table result stands as the harness's own
+  verdict line; *which states produced it* is unestablished.
+- **New rule, learned the hard way twice this session:** a trace run decides nothing in either direction. I
+  already hold "a trace-run PASS is not a PASS"; the mirror is also true - a trace-run FAULT is not a fault.
+  Before using `COWDIFF_TRACE_STATE` as evidence again, it must first be validated on a row whose table verdict
+  is known gold, and shown to report non-zero sites there. That is a five-minute control, and it is exactly the
+  control I skipped.
+
+The named next probe therefore changes. Not "trace into `0x10323bce`" - the instrument can't answer that yet.
+First: run the same single-entry command on an installed gold row and confirm it reports reached sites; if it
+reports `last=ffffffff` there too, the path is blind and the 714 B's remaining questions need the table path with
+`COWDIFF_UNREACHED=1` instead.
+
+Standing: nothing graded, installed or launched; `git status` clean, no unproven unit or seed; all fifteen hashed
+files 0-dirty; `rise.py` unmodified. Gold 20986 / 3,124,088 B / 99.469%, bytes moved 0. Gates unchanged: **land
+ask S** (190 B, gold x3), **ask H** (202 B, measured x3), start the cycle/aim (13,050 B, releases 1,756 parks).
+## 318 - The control settles it: the single-entry trace path is blind, and it even calls installed gold rows failures
+
+317 withdrew an attribution on suspicion. `build/trace_control.py` ran the control it promised, against three
+rows that are installed and revalidated gold this second (`judge2.is_valid` + `file_sha`, judge `bc154ee97832`):
+`10001000`, `10001070`, `100010a0`. On the single-entry path every one of them reports:
+
+    TRACESTATE 0 A fault esp=00cc37d0 eax=... last=ffffffff / B fault ... last=ffffffff
+    trace lines=0  btrace lines=0
+    COWDIFF FAIL ... 1 mismatch(es), first at state 0 (no clean state)
+
+That is **byte-for-byte the output I read as "this state never reaches a site" on `102bc97e`**, and it is the
+output for rows the judge has already proven gold. So the single-entry path is not measuring reachability at all:
+`last=ffffffff` means "this path does not collect traces", and its `COWDIFF FAIL` line is not a verdict either -
+it calls known-gold rows failures, and the "row" is even named `lift-h1c000` (the chunk's own tag) rather than an
+entry, which is the tell I should have noticed on the first read.
+
+Consequences, stated as they now stand:
+
+- **316's attribution stays withdrawn**, and it was wrong to publish it: I read a fault out of an instrument that
+  reports the same fault for proven-gold rows. That is the same class of error as worklog 310, which retracted a
+  correct mechanism on a wrapper that could not see the value - this time in the opposite direction, asserting a
+  fault from a path that cannot see anything.
+- **315's headline survives**, because it never came from this path: `COWDIFF PASS 102bc97e states=62
+  blocks=58/58 samecrash=62 clean=0 noret=1` is the **table** verdict line, printed by the same code
+  `lift_proof` uses to grade. Coverage is reachable; the `GOLD_CLEAN = 100` rule at judge2.py:54/:1219 is what
+  blocks gold. That is the state of the 714 B.
+- **316's CRT-lock finding survives untouched** - it is static disassembly of the five callees, independent of any
+  run.
+
+The rule, now earned a third time and written where the next reader will hit it: **`COWDIFF_TRACE_STATE` and the
+`--entry` path are diagnostics only. They decide nothing in either direction - not a PASS, not a FAIL, not a
+fault, not an absence of one.** Evidence about a row comes from the table path (`lift_proof`/`probe_judge`), and
+coverage questions go through `COWDIFF_UNREACHED=1` on that path, which is the one that has a validated meaning.
+The generic form: before trusting an instrument with a question, run it on a case whose answer you already know.
+This session has now paid for that lesson three times, in three different instruments (a string-matching wrapper,
+a hand-rolled esp walk, and a trace path) - so it belongs in the tool, not in my memory of it.
+
+Standing: nothing graded, installed or launched; `git status` clean; no unproven unit or seed in `src/` or
+`cow/seeds`; all fifteen hashed files 0-dirty; `rise.py` unmodified. Gold 20986 / 3,124,088 B / 99.469%, bytes
+moved 0. Gates unchanged and still the only route to the remaining 16,678 B: **land ask S** (190 B, gold x3),
+**ask H** (202 B, measured x3), start the cycle/aim (13,050 B no-unit bucket, releases 1,756 parks).
