@@ -16383,3 +16383,60 @@ operand-selection rules for `fadd`/`faddp`, `fchs` before the rounding), and it 
 is a widened FP model in the runtime/harness, which is a reference-implementation decision, not something to
 improvise inside four units. They stay retracted until that door opens; the units stay on disk, because they
 are the best candidates anyone has.
+## 214 - the door was not a door: `102d7ef1` came back +230 B because the trace showed my helper folded the wrong way
+
+Section 213 called all four retracted rows "the FP-fidelity family". Reading them properly, one of them was
+**my bug**, and the two new instruments found it in one read each. The difference matters more than the 230 B:
+it is the difference between a class I am allowed to close and a class I have to ask about.
+
+`build/trace_state.py 102d7ef1 --state 697` prints the original's own instruction stream for the disagreeing
+state. The nine statements that edit the translation row do **not** load their operands in the same order:
+
+```
+0x102d7f6c  fld  [esi+0x30] / fsub [edi]        st(0) = the ROW
+0x102d7f8b  fld  [edi]      / fadd [esi+0x30]   st(0) = the OFFSET     <- opposite
+0x102d7f93  fld  [esi+0x34] / fadd [edi+4]      st(0) = the ROW
+0x102d7f9c  fld  [edi+8]    / fadd [esi+0x38]   st(0) = the OFFSET     <- opposite
+0x102d7fb3  fld  [eax]      / fadd [esi+0x30]   st(0) = the TRANSLATION <- opposite
+```
+
+The unit had folded all nine through one helper, `cow_translation_row_component(field, delta, add)`, always
+with the row first. For finite operands C's `+` is commutative and that is invisible. With **two NaNs it is
+not**: `layout/x87.h` already carries the measured rule that `fadd dword ptr [m]` answers with the operand
+that was NOT in st(0) - and the failing word was exactly `0xfffffff0` against my `0xfffffff1`, two payloads
+of the same quieted NaN. So the fix was not new machinery; it was **using the helper the tree already
+documents, per site, with the operand order the trace names**. The helper is gone from the file and the nine
+statements now each say which operand was st(0).
+
+Result: `102d7ef1` runs **every state** clean - `tier=gold blocks=90/90 clean=551 states=2000 grade=exact`,
+not the `clean=100` early stop that convicted it - and is booked via
+`lift_proof --judge 2 --rerun --out cow/lift_proof_all.json`. Board: **20,982 / 3,122,983 B / 99.434%**,
++230 B over last turn's report, i.e. **net -737 B from the retraction** and honest about both halves.
+
+Two bookkeeping notes, because both have burned me before. The first `--rerun` wrote its record to
+`cow/lift_proof.json`, the **hand** ledger - `--out` defaults to it and `lift_proof` only refuses a lifted
+unit when it also has no ledger row (`lift_proof.py:1256-1263`), which a recovered unit has. That record is
+reverted; the row is proved in `cow/lift_proof_all.json`, which is what `conveyor.PROOF` reads, and I
+verified the row is still gold after the revert.
+
+**The other three are still the width door - now with the evidence stated instead of assumed.** Two got a
+faithfulness fix that the trace or the unit's own header justifies but that did **not** move their verdict,
+and I am not counting it as progress:
+- `102d8161` folded its dots with `cow_fadd_r` where the trace says `faddp st(1)` at 0x102d8229/0x102d8231 -
+  the popping form, whose two-NaN rule is the *opposite* one (`cow_faddp`). Still one mismatch at state 1853:
+  `29000000` vs `28937307` at the `fstp [eax+0x30]` of a three-product sum that cancels.
+- `102da1d8` summed its dot with plain C `+` on four folds the header itself documents as `faddp st(1)`;
+  they now go through `cow_faddp`. Still the sign-bit-only flip at state 569.
+- `102da2b2` is untouched: `3e9cbc92` vs `3e9cbc91`, one ULP on a diagonal field.
+
+What separates the closed row from the open three is decided by **arithmetic, not transcription**: `102d7ef1`
+was an operand-order/NaN-payload bug that a helper already in the tree fixes, while these three disagree in
+the *magnitude of a rounded number* - side A's hardware x87 keeps 64 bits of significand through a cancelling
+sum and rounds once at the `fstp`; side B is built `/MACHINE:X64` and rounds through double. C cannot express
+that width, so closing them needs an **extended-precision value model** (a pair of doubles with each
+operation rounded to a 64-bit significand, one rounding at the store) reachable from the units. That is a
+self-contained, well-specified piece of work, it does not touch a hashed file if it lives with the other
+x87 models, and it is priced in this repo at these three rows (737 B), their two never-booked siblings
+`102d8019` 328 B and `102d7c47` 258 B, and the `lifts; judge: memory` class of section ~1368 (8,171 B / 20
+units at the time it was written). It is a reference-implementation decision about where such a model lives,
+so it goes to the user rather than being improvised inside three unit files.

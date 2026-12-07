@@ -1,4 +1,4 @@
-# What is left between 99.391% and 100% - a decision sheet
+# What is left between 99.434% and 100% - a decision sheet
 
 > Headline corrected in worklog 199: the board is **20,963 gold functions / 3,121,633 B / 99.391%** of
 > 3,140,766 B under judge `bc154ee97832`, gap **19,133 B**. Every percentage this sheet quoted before that
@@ -6,12 +6,12 @@
 > `conveyor.scoreboard()` counts as judge-verified gold. The figures below are against the corrected board,
 > and ask L - the largest "free" item on it - turned out to be a phantom created by that same bug.
 
-`gold 19998 functions / 3,117,969 B / 99.274% of 3,140,766 B` (judge `bc154ee97832`, counted by
+`gold 20982 functions / 3,122,983 B / 99.434% of 3,140,766 B` (judge `bc154ee97832`, counted by
 `build/proven_c.py`, re-verified in both directions this session: `build/gold_sample_audit.py` re-grades booked
 gold and it reproduces; `build/recency_sweep.py` re-graded 24 non-gold records and none of them was a stale win;
 `build/gold_stress.py` re-runs booked gold over the full corpus - 19 rows / 175,813 B, 19/19 hold).
 
-**The gap is 22,797 B and none of it is un-investigated.** Every row below has been lifted, seeded, graded or
+**The gap is 17,783 B and none of it is un-investigated.** Every row below has been lifted, seeded, graded or
 read, and has a named reason. What separates the remaining bytes from gold is a small number of decisions, not
 effort. Each one lists the exact change, what it books, the evidence, and the risk.
 
@@ -39,6 +39,7 @@ selection from it.
 | **K** | 455 | 5 | remove the 5 duplicate machine copies | **0 B booked** - it fixes the *next* whole-image link (prospective and certain, worklog 166). |
 | **J** | 515 | 3 | hashed: `fstsw` PE bit (`guest.h`), **and ask O together with it** | `1031de3a` 305 + `1031b269` 163 + `1031ae50` 47 (`pop eax; ftst; fnstsw [ebp-0xa0]; test byte [ebp-0x9f],1` - the sign of st(0)). Both are gated on a branch that reads a bit the harness never sets, so no seed can reach it (worklog 161). **CORRECTED after worklog 186: the status-word bit is only ONE of two gates on these same two rows.** The trace of 1031de3a shows the `mov [ebp-0x8e],8` pair behind `fnstsw ax / and ax,0x20` (this ask) AND 15 sites behind `and ax,0x7ff0` - the exponent of st(0), which no state can name (ask O). J alone will not move these 468 B; it has to be taken with O. |
 | **I** | **1,023** | **8** | hashed: snapshot k32.c process globals | **measured today (worklog 176)** - the four `noisy` parks (all STABLE across 3 runs, so they do not disagree with themselves) plus the 44 B row already here. Mechanism named: side A writes a `k32.c` static, side B reads it back. **Instance now CAUSE-NAMEABLE (worklog 195): `10321bf1` (306 B) agrees on 1999 of 2000 states and differs in ONE word - `@005c0010 00000002/00000000 ... store=missing A:1/00000002 B:0/00000000`, reproduced at the same state 60 in three runs. The trace of that state shows why: the row allocates with the CRT (`10321cf4: call 0x10312fd6` -> `10312fe8: cmp [esp+4],-0x20; ja` - the `_int_malloc` size guard, pushing the heap global `[0x109b27a8]`), fills the block (`10321d07: call 0x103169e0` - where the 2 lands), frees it through an import (`10321d10: call [0x103292d8]`) and RETURNS, both sides, with identical esp and registers. The only difference is the address each side was handed. That is this ask, at instruction level: an allocator whose cursor is not rolled back between the sides. Not a lift to repair, not a state to author. The only store of the literal `2` in its body is `10321c30: mov [0x109b29d4], 2`, so side A took the `decided: 2` initialisation path and side B did not - and that path is chosen by two IAT calls, `call ebp` with `ebp = [0x103292e4]` and `call dword ptr [0x103292e0]`. NOT proved: the import names behind those slots are not in any table I can read (`--boot-log` prints them but needs `g_boot_digest`, which `cow_row_state._run` does not pass), and there is no run-side-B-first test. But 306 B of the parked bucket moves or stays on this one question - and the row's `blocks=0/0` means its coverage cannot be read either, which is ask C. **GROWN BY TWO (worklog 202): +177 B, 6 rows -> 8 rows / 1,023 B.** `1031b616` 93 and `10319fc8` 84 were parked with no record at all; grading their existing rise candidates under the current judge gives `noisy` with **`afault=0`** - side A never faults, the row runs, and the two sides disagree on one **image** word (`x1 image store=value A:1/# B:1/#`, contract `u32`) - and `build/confirm.py --times 3` returns **STABLE noisy every time**, so like the four before them they do not disagree with themselves. Same signature, same ask. |
+| **R** | **1,323** | **5** | **the side-B float model is double, the original is 64-bit-significand x87** - hashed: `layout/x87.h` (+ the runtime FP helpers) | **door to a class, priced row by row.** `102da2b2` is one ULP (`3e9cbc92` vs `3e9cbc91`); `102da1d8` differs only in the SIGN bit (`7fd3c415`/`ffd3c415`) on the field that adds the dot; `102d8161` is `29000000`/`28937307` at the `fstp [eax+0x30]` of a three-product sum that cancels; `102d8019`/`102d7c47` never booked at all. The control that says this is WIDTH and not authoring: `102d7ef1` 230 B in the same family CLOSED with no new machinery, because it was an operand-order bug `layout/x87.h` already had the measured rule for (worklog 214). Section ~1368 priced the wider `lifts; judge: memory` class at 8,171 B / 20 units. |
 
 **Read it this way.** The two figures worth acting on are **B** (44% of the gap is one bucket nobody can
 currently diagnose, because the harness goes silent exactly where it matters) and **L** (2,804 B that is already

@@ -122,14 +122,15 @@ void cow_scale_orient_matrix_clear(CowScaleOrientMatrix* m, float scale)
     m->m30 = zero;  m->m31 = zero;  m->m32 = zero;  m->m33 = 1.0f; /* 0x102d7f4a: fld1 */
 }
 
-/* One component of the translation row, moved by one component of a caller vector. Each is `fld` the
-   field, one `fsub` or `fadd` of a float read out of the vector, and one `fstp` - so the field is exactly
-   one rounding of the sum of two floats held as doubles, and the write-back is unconditional: a field
-   whose delta is zero is still stored. */
-float cow_translation_row_component(float field, float delta, int add)
-{
-    return (float)(add ? ((double)field + (double)delta) : ((double)field - (double)delta));
-}
+/* There is deliberately NO translation-row helper here. The first version of this file had
+   cow_translation_row_component(field, delta, add) doing `(double)field +/- (double)delta` for all nine
+   statements, which is one rounding of two floats held as doubles and is right whenever at most one
+   operand is a NaN. It is wrong when both are: `fadd dword ptr [m]` answers with the operand that was NOT
+   in st(0) (layout/x87.h, cow_fadd_m), and the nine statements at 0x102d7f6c-0x102d7fca do not agree among
+   themselves about which operand was loaded first - four of them put the CALLER vector in st(0), the rest
+   put the ROW there. So each site now names its own operands through cow_fsub_m / cow_fadd_m at the point
+   of the store, in the order the two-sided state trace of the original shows (build/trace_state.py, state
+   697 of --seed 12345), and the folding that lost a NaN payload on that state is gone. */
 
 /* COW_ADAPTER BEGIN - stdcall, five arguments, `ret 0x14`. The pushes, the aligned frame, the scratch
    slot and every store are the entry's own effects in the entry's own order: the twelve zero stores are
@@ -224,23 +225,36 @@ void cow_adapter_102d7ef1(Guest* g)
 
         if (g->edi != 0u) { /* 0x102d7f6a: je 0x102d7fa7 - this one really does skip only the sandwich */
         /* Subtract the offset out of the translation row. Read the three floats HERE, per component, in
-           the order the fsubs read them - the row is about to be rewritten by the call below. */
-        wrf32((uint32_t)(g->esi + 0x30u), cow_translation_row_component(
-                 rdf32((uint32_t)(g->esi + 0x30u)), rdf32(g->edi), 0)); /* 0x102d7f6c-0x102d7f71 */
-        wrf32((uint32_t)(g->esi + 0x34u), cow_translation_row_component(
-                 rdf32((uint32_t)(g->esi + 0x34u)), rdf32((uint32_t)(g->edi + 4u)), 0)); /* 0x102d7f74- */
-        wrf32((uint32_t)(g->esi + 0x38u), cow_translation_row_component(
-                 rdf32((uint32_t)(g->esi + 0x38u)), rdf32((uint32_t)(g->edi + 8u)), 0)); /* 0x102d7f7d- */
+           the order the fsubs read them - the row is about to be rewritten by the call below. All three
+           are `fld [esi+k] / fsub [edi+k]`, so the ROW is st(0) and the offset is the memory operand. */
+        wrf32((uint32_t)(g->esi + 0x30u),
+              (float)cow_fsub_m((double)rdf32((uint32_t)(g->esi + 0x30u)), g->edi)); /* 0x102d7f6c-0x102d7f71 */
+        wrf32((uint32_t)(g->esi + 0x34u),
+              (float)cow_fsub_m((double)rdf32((uint32_t)(g->esi + 0x34u)),
+                                (uint32_t)(g->edi + 4u))); /* 0x102d7f74-0x102d7f7a */
+        wrf32((uint32_t)(g->esi + 0x38u),
+              (float)cow_fsub_m((double)rdf32((uint32_t)(g->esi + 0x38u)),
+                                (uint32_t)(g->edi + 8u))); /* 0x102d7f7d-0x102d7f83 */
 
         cow_call_orient_from_table(COW_ADDR_ORIENT_THUNK_RETURN_A); /* 0x102d7f86 */
 
-        /* And add it back - against the row the routine LEFT, not the row that went in. */
-        wrf32((uint32_t)(g->esi + 0x30u), cow_translation_row_component(
-                 rdf32((uint32_t)(g->esi + 0x30u)), rdf32(g->edi), 1)); /* 0x102d7f8b-0x102d7f90 */
-        wrf32((uint32_t)(g->esi + 0x34u), cow_translation_row_component(
-                 rdf32((uint32_t)(g->esi + 0x34u)), rdf32((uint32_t)(g->edi + 4u)), 1)); /* 0x102d7f93- */
-        wrf32((uint32_t)(g->esi + 0x38u), cow_translation_row_component(
-                 rdf32((uint32_t)(g->esi + 0x38u)), rdf32((uint32_t)(g->edi + 8u)), 1)); /* 0x102d7f9c- */
+        /* And add it back - against the row the routine LEFT, not the row that went in. The three adds do
+           NOT share an operand order, and it is observable: with two NaNs `fadd dword ptr [m]` answers with
+           the operand that was NOT in st(0) (layout/x87.h, cow_fadd_m), so st(0) has to be the operand the
+           original loaded first, site by site. Measured, from the state trace of the original:
+             0x102d7f8b `fld dword [edi]      / fadd dword [esi+0x30]`  st(0) = the OFFSET
+             0x102d7f93 `fld dword [esi+0x34] / fadd dword [edi+4]`     st(0) = the ROW
+             0x102d7f9c `fld dword [edi+8]    / fadd dword [esi+0x38]`  st(0) = the OFFSET
+           One helper for all three, with the row always first, is what this file used to do; it agrees
+           whenever at most one operand is a NaN, and disagrees on state 697 of the judge's run. */
+        wrf32((uint32_t)(g->esi + 0x30u),
+              (float)cow_fadd_m((double)rdf32(g->edi), (uint32_t)(g->esi + 0x30u))); /* 0x102d7f8b-0x102d7f90 */
+        wrf32((uint32_t)(g->esi + 0x34u),
+              (float)cow_fadd_m((double)rdf32((uint32_t)(g->esi + 0x34u)),
+                                (uint32_t)(g->edi + 4u))); /* 0x102d7f93-0x102d7f99 */
+        wrf32((uint32_t)(g->esi + 0x38u),
+              (float)cow_fadd_m((double)rdf32((uint32_t)(g->edi + 8u)),
+                                (uint32_t)(g->esi + 0x38u))); /* 0x102d7f9c-0x102d7fa2 */
         } else {
             cow_call_orient_from_table(COW_ADDR_ORIENT_THUNK_RETURN_B); /* 0x102d7fa7 - same routine, the
                                                                            other site, so a different word
@@ -250,12 +264,17 @@ void cow_adapter_102d7ef1(Guest* g)
 
     g->eax = rd32((uint32_t)(g->ebp + 0x18u)); /* 0x102d7fac: mov eax, [ebp+0x18] - the translation */
     if (g->eax != 0u) { /* 0x102d7fb1: je 0x102d7fcd */
-        wrf32((uint32_t)(g->esi + 0x30u), cow_translation_row_component(
-                 rdf32((uint32_t)(g->esi + 0x30u)), rdf32(g->eax), 1)); /* 0x102d7fb3-0x102d7fb8 */
-        wrf32((uint32_t)(g->esi + 0x34u), cow_translation_row_component(
-                 rdf32((uint32_t)(g->esi + 0x34u)), rdf32((uint32_t)(g->eax + 4u)), 1)); /* 0x102d7fbb- */
-        wrf32((uint32_t)(g->esi + 0x38u), cow_translation_row_component(
-                 rdf32((uint32_t)(g->esi + 0x38u)), rdf32((uint32_t)(g->eax + 8u)), 1)); /* 0x102d7fc4- */
+        /* All three of these are `fld dword [eax+k] / fadd dword [esi+k]` (0x102d7fb3, 0x102d7fbb,
+           0x102d7fc4): the TRANSLATION is st(0) and the row is the memory operand, the opposite assignment
+           to the middle add above. Same reason, same helper. */
+        wrf32((uint32_t)(g->esi + 0x30u),
+              (float)cow_fadd_m((double)rdf32(g->eax), (uint32_t)(g->esi + 0x30u))); /* 0x102d7fb3-0x102d7fb8 */
+        wrf32((uint32_t)(g->esi + 0x34u),
+              (float)cow_fadd_m((double)rdf32((uint32_t)(g->eax + 4u)),
+                                (uint32_t)(g->esi + 0x34u))); /* 0x102d7fbb-0x102d7fc1 */
+        wrf32((uint32_t)(g->esi + 0x38u),
+              (float)cow_fadd_m((double)rdf32((uint32_t)(g->eax + 8u)),
+                                (uint32_t)(g->esi + 0x38u))); /* 0x102d7fc4-0x102d7fca */
     }
 
     g->edi = rd32(g->esp); g->esp += 4u; /* 0x102d7fcd: pop edi */
