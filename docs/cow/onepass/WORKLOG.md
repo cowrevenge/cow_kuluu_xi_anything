@@ -19985,3 +19985,47 @@ Corrected reading of the whole landing list, so no entry in this sheet can be mi
 No byte figure changed, because no new measurement was taken; what changed is that a description which read
 as "ready" now carries the numbers behind it. **gold 20986 / 3,124,088 B / 99.469%**, judge `bc154ee97832`,
 tree clean, no hashed file touched, nothing launched detached.
+
+## 268 - The finding, recorded where it will actually be read: re-derive a row's blocker before buying an ask
+
+Seven rows scratch-graded this section (265-267), **zero booked to gold**, and the failures were mostly
+*not* the mechanism each row is priced under:
+
+| row | bought under | what actually blocked it |
+|---|---|---|
+| `1031b616`, `10319fc8` | **S** - three unrestored `k32.c` globals | `noisy`, `blocks 0/0`, **`afault 0`** - nothing faults, so unrestored state cannot be the cause |
+| `100575a0` | **C2** - the missing `cowdiff.c:3798` mirror | `clean=32` (gate is 100), `asym=1`, 149 blocks unreached - a mirror fixes none of those |
+| `102480e0` | **B** - side-B timeout trace | reproduces `timeout afault=652`; B is explicitly *"a door, not a payout"* |
+| `10247960`, `102a2740` | **E** - `rt_fatal` ending the row | `hang`, consistent with E - the best-corroborated ask found |
+| `101c4d80`, `100d8520` | **D** - unknown handle -> `K_WAIT_FAILED` spin | `hang` / `timeout afault=97`, consistent with D |
+
+That is not seven coincidences. The gap's reason classes were built by **attribution** - a row's failure
+string was matched to a mechanism - and where a row was actually graded instead of classified, the named
+mechanism was frequently the wrong one. So the operating instruction "close not-gold functions by reason
+class, biggest bytes first" is only safe **after** the class is confirmed for that row, and most of it
+predates any such confirmation.
+
+**The rule to carry forward, learned the expensive way (nine of my own claims fell to it in one session):**
+
+> Before spending a judge-id move on an ask, scratch-grade **that row** and check its verdict is the one
+> the ask addresses. Never buy a bucket.
+
+    # one row per invocation, unique tag, store and src/lifted untouched
+    copy newest build/**/cow_<e>.c  ->  build/stage_<e>/cow_<e>.c
+    + build/cycle/rise_tree/{lifted_bridges.c,lifted_bridges.h,lifted_addresses.h}
+    python build/probe_judge.py <e> --src build/stage_<e> --tag <unique> --times 1
+
+Nine corollaries this session established, each by being wrong first: a bucket label is not a finding;
+`state_of()=='none'` is a **path** test, not a verdict about the model lane; an `unlock_map` byte total is
+an attribution, not a payout; `TRACESTATE`/`PINSTATE` "clean" means only `!faulted`; the trace is a
+64-entry ring buffer, so absence proves nothing; `'no clean state'` is a synthesized fail-safe;
+`afault` conflates crash with the judge-15 frame rule (`aframe` is the discriminator); an anchor verifies
+the BEFORE of a splice and **nothing** verifies the AFTER; and a number I type without counting it - like
+"nine rows graded" when seven had been - is as unreliable as any stale label.
+
+Practical consequence for the queue: **E is corroborated and costs nothing to test** (blast radius 0). D is
+corroborated but risks 78 gold rows. **C2, G, S and B should not be assumed to buy their listed bytes** -
+their rows' own verdicts point elsewhere, and G's rows never return a verdict at all.
+
+Nothing landed, booked or graded into the store; no hashed file touched. **gold 20986 / 3,124,088 B /
+99.469%**, judge `bc154ee97832`, tree clean, nothing launched detached.
