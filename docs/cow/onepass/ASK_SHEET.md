@@ -160,6 +160,47 @@ candidates always knew better (ask D's own docstring says `kobj.c` is in `JUDGE_
 | **K** | **The tree carries FIVE duplicate `cow_adapter_<hex>` definitions and a real `link.exe` rejects them.** Entries `100dbeb0`, `100dbfe0`, `100dc1b0`, `1015ee40`, `102d9502` define their adapter twice: in the human unit the ledger and `runtime/cow/cow_wraps.c` name (`src/net`, `src/ui`, `src/geom`), **and** in a machine copy relift commit `278a7d059` wrote into `src/lifted` on 2026-12-04. I linked the two objects for real: `cow_102d9502_plane_from_three_points.obj : error LNK2005: cow_adapter_102d9502 already defined in cow_102d9502.obj`. `cow_build.sources_for()` compiles every `.c` under `src/` and its only collision guard is on identical BASENAMES, so it cannot see this; and the whole-image response files still on disk (`build/cowdiff/cowdiff_100d8520.rsp`, `cowdiff_10321740.rsp`) list **both** halves - neither has an `.exe`. **State it exactly: this is prospective, not present.** The whole-image outputs on disk predate the clash (`boot64.exe` 44.7 MB at 2026-12-04 07:16, `difftest.exe` and `boot.exe` with it; the copies were written at 19:11 and their objects entered `build/all64` at 2026-12-05 14:40), and the per-row grade path is unaffected - `build/grade_only.py 10003700` still returns `gold blocks=5/5 clean=100`, and re-touching `src/lifted/cow_102d9502.c` did not bring its object back, because the single-row path links a chunk while it is `cow_build._c_files()` (`USER_DIRS = ('src','layout')`) that pulls all of `src/` into the whole-image link. So the tree builds today and **the next whole-image build cannot** - which is why this is worth doing before the rebuild, not after. **Say which side to delete and I do it** - the machine copy, or the human unit plus its ledger row. Nothing else about them is worth arguing: deleting the machine copies books **0 B** (all five are `hand`, so proven_c never counted them), and I re-checked that grading does not need them (the chunk path re-grades 100dbeb0 `gold 20/20 clean=100` and 102d9502 `gold 70/70 clean=100` either way). | unblocks any whole-image build; 455 B of dead duplicate C | worklog 163, `build/dup_adapter_census.py` (21,429 .c scanned, exactly 5 clashes), `build/relift_overwrote_hand.py` (that commit flipped all five records `fail`->`gold` **on the machine copy's sha**), `build/remove_dup_adapters.py` (dry run, refuses without `--apply`, asserts the human file owns the symbol before touching anything) | low - but it deletes a tracked file, and one candidate side is your own unit, so it is your call. **Recurrence no longer needs you (worklog 178, commit ee61162e7): `lift.py --apply` now refuses to mint a second adapter for an entry somebody else owns - the door relift 278a7d059 actually came through, verified by lifting all 32 foreign-owned entries and creating zero duplicates - and `build_check.ps1` fails a boot64 build if one appears anyway (ask M). What is left of K is the five stale copies themselves: a cleanup that books 0 B (their rows are `hand`, so `proven_c` excludes them either way) whose only measured effect is that the next whole-image link succeeds. Delete the MACHINE copies - the ledger `file` column and `runtime/cow/cow_wraps.c` name the human files, and three of them (100dbeb0, 100dbfe0, 100dc1b0) are now proved gold on their own bytes (worklog 173).** |
 | **L** | **Ask H is three decisions, and the sheet has been quoting it wrong.** `build/ask_H_split.py` on judge `bc154ee97832`: of the 970 hand rows that hold a `tier=gold` record, **952 rows / 3,428 B** have a machine unit on disk whose sha the record matches - and they are **943 rows / 2,804 B of `src/tables/cow_trivial_rows.def` shapes** (`status.py:813-823` is the repo's own ruling: `a <=8-byte entry is a compiler shape, not a function somebody wrote`, kept out of `done` because `counting those as converted claimed 948 functions when 5 had been read`), + the 5 duplicate adapters above (455 B, ask K) + the 4 proved no-owner rows (169 B). The other **18 rows are named human units and NOT ONE of them has a verdict for the file on disk** - `build/verify_ask_H.py` says `gold+sha=True` for **0 of 32**, so the hand bucket is stale bookkeeping, not free gold, and re-grading it is CPU you have not authorized. | taking the tabled shapes out of the **denominator** moves 99.2742% -> **99.3629%** (+0.0887 pp) for zero new proof; counting them as gold instead gives 99.3634% | worklog 163, `build/ask_H_split.py`, `build/hand_split.py`, `build/hand_lists.py` (the 9 rows / 947 B with no record at all are listed by name with their ledger notes) | none to run; but it changes what the percentage *means*, so I will not move the denominator or re-grade the hand lane without you |
 
+### Ask S - reset the shim's per-state globals (190 B; exposure measured at 1 gold row)
+
+This one is new, and it is the best ratio on the sheet. Reading a single 13 B parked row
+(`10320a3b`, `push [0x109b28c8] / call [SetUnhandledExceptionFilter] / ret`) to find out why it disagreed on
+`eax` led to this:
+
+    runtime/portable/k32.c:615  static uint32_t g_top_filter;
+    runtime/portable/k32.c:616  static void sh_SetUnhandledExceptionFilter(Guest* g)
+                                    { uint32_t old = g_top_filter; g_top_filter = ARG(0); RET(old, 1); }
+
+`build/shim_state_audit.py` grepped every mutable static in the shim layer and found three that a fuzzed
+call writes and **nothing ever resets**:
+
+| global | written by | why a row can never agree |
+|---|---|---|
+| `g_next_heap` | `sh_HeapCreate` | a bump pointer - the address handed back depends on how many `HeapCreate`s ran earlier, so side A and side B get different values for the same state |
+| `g_tls_used` | `sh_TlsFree` | a bitmask that accumulates across all 2,000 states |
+| `g_top_filter` | `sh_SetUnhandledExceptionFilter` | returns the PREVIOUS value, so the answer is a function of execution history, not of the state |
+
+This is not a theory fitted to one row. It is the exact signature of the three rows the parked lane refused
+today, and it explains why they were labelled at all:
+
+| row | B | what the judge printed |
+|---|---|---|
+| `1031b616` | 93 | `noisy / memory` - image store **A:000a2000 vs B:000a3000** - the two sides differ by an allocator step, which is `g_next_heap` moving between them |
+| `10319fc8` | 84 | `noisy / memory` - **A:00000001 vs B:00000002**, the same shape |
+| `10320a3b` | 13 | `noisy / eax` - `clean=11`, then **A:103209e4 vs B:00000000** - `g_top_filter` returning what the other side just stored |
+
+**Exposure, measured** (`build/shim_blast_slots.py`, which counts by IAT slot and refuses its own zeros
+unless a control reproduces - it reproduces the 43 / 5 / 38 gold wait-slot rows that
+`build/blast_radius.py` numbered independently): `HeapCreate` 0x103290bc **0 gold rows**, `TlsAlloc`
+0x103290cc **0 gold rows**, `SetUnhandledExceptionFilter` 0x103292cc **1 gold row (17 B)**. `TlsFree` is
+**UNPROVEN** - no annotated call for it exists anywhere in the tree, so I cannot claim a zero for it, and
+the ask's honest cost is '1 gold row plus whatever `TlsFree` hides'.
+
+Compare that with ask J: 468 B for 658 gold rows. Ask S is **190 B for at most 1-2**, and it is a
+correctness fix to the harness rather than a new answer to the game - a fuzzed call should not be able to
+mutate state that outlives the state. If any hashed change earns a place at the front of the batch, it is
+this one. Note that the 190 B is currently billed inside ask X's 2,258 B, so landing S moves bytes between
+columns; the total does not grow.
+
 ## 2. Declined on stated risk (say the word and I'll do it)
 
 - **The x87 NaN/depth class, ~1.4 KB** (102cc6d0 604 B, 102cea40 450 B, 1031de3a 305 B, 1031b269 163 B). The

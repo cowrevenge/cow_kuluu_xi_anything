@@ -17898,3 +17898,95 @@ re-derives it from the per-ask bytes and refuses to write unless its own arithme
 disagrees with the file - the same reason `build/unlock_map.py` refuses to publish a
 table whose columns do not sum (section 226). The batch total was recomputed
 independently and stands.
+## 236 - Graded the 20 never-judged rows for the first time, and found a harness defect nobody had seen
+
+The board did not move: **gold 20,986 / 3,124,088 B / 99.469%**, gap **16,678 B**. What moved is that a
+class the board literally cannot represent turned out to be hiding in the parked bucket.
+
+**The lane.** `build/parked_census.py` reported 20 parked rows / **1,681 B** with `NO RECORD IN ANY LEDGER` -
+never judged once, each with 10-22 staged candidates sitting in `build/` unexamined. `build/parked_candidate_lane.py`
+grades them honestly (byte-exact copy into `src/lifted`, `--deep` first, book only on full-state gold, copy
+removed otherwise). I ran all 20. **Nothing booked.** But the 20 split into two very different groups, and
+only one of them was the wall I was told to expect.
+
+**17 rows are the X class - and now it is measured, not inherited.** Each returns
+`tier=fail blocks=0/0 clean=0 states=0 why=no clean state` with **`afault=2000`**: side A - *the original
+game code* - faults on all 2,000 states, so no clean state can exist and gold is unreachable by definition
+(gold needs `clean >= 100` and full coverage, `judge2.py:1219`). Same 150-character line for all seventeen,
+down to `store=missing A:0/00000000 B:0/00000000`. Worklog 149 asserted this class; today each row earned it.
+
+**3 rows disagree on values, and they are not unit bugs.** Different signature entirely:
+
+| row | B | verdict | the divergence |
+|---|---|---|---|
+| `1031b616` | 93 | noisy / memory | image store **A:000a2000 vs B:000a3000** |
+| `10319fc8` | 84 | noisy / memory | image store **A:00000001 vs B:00000002** |
+| `10320a3b` | 13 | noisy / eax | `clean=11`, then **A:103209e4 vs B:00000000** |
+
+Two sides disagreeing by an **allocator step** (0x2000 vs 0x3000) is not what a wrong unit looks like. So I
+read `10320a3b` properly with `build/why_not_gold.py` (original instructions + side-A body + candidate + the
+judge's full raw line, in one pass). The function is a 13-byte thunk:
+
+    10320a3b  push dword ptr [0x109b28c8]
+    10320a41  call dword ptr [0x103292cc]   ; kernel32.dll!SetUnhandledExceptionFilter
+    10320a47  ret
+
+and the unit is correct. The cause is in the shim (runtime/portable/k32.c:615):
+
+    static uint32_t g_top_filter;
+    static void sh_SetUnhandledExceptionFilter(Guest* g)
+        { uint32_t old = g_top_filter; g_top_filter = ARG(0); RET(old, 1); }
+
+`g_top_filter` returns the **previous** value and is written by the shim and - `build/shim_state_audit.py`
+grepped all five shim files for every mutable `static`, 29 found, 15 function-written - **reset nowhere**.
+Same for `g_next_heap` (written by `sh_HeapCreate`, a bump pointer) and `g_tls_used` (written by
+`sh_TlsFree`). cowdiff runs side A then side B for the same state and 2,000 states in sequence, so those
+three globals carry execution **history** across both boundaries. Two sides cannot agree on a
+history-dependent answer, and no unit can fix it. The rows are barred by the harness.
+
+**Why nobody had noticed: the ledgers contain ZERO rows labelled `noisy`.** The audit cross-referenced both
+ledgers and got 0. `noisy` exists only in ad-hoc `--deep` grades of never-judged rows, so this class has no
+representation in the board at all - the census could not see it, and 20 rows had never been asked. That is
+the value of grading an unjudged row instead of re-reading a parked label.
+
+**Ask S, with its exposure measured.** Resetting those three globals per state is a change to
+`runtime/portable/k32.c` - a **hashed** file, so it is the user's call, and `build/shim_blast_slots.py`
+priced it first. It counts by IAT slot and refuses to publish zeros unless a control reproduces a number
+measured independently last turn: it reproduces the wait family (**43 / 5 / 38** gold rows on
+`WaitForSingleObject` / `WaitForMultipleObjects` / `Sleep` - the same three slots
+`build/blast_radius.py` numbered). Against that control: `HeapCreate` `0x103290bc` **0 gold rows**,
+`TlsAlloc` `0x103290cc` **0 gold rows**, `SetUnhandledExceptionFilter` `0x103292cc` **1 gold row (17 B)**,
+and `TlsFree` **UNPROVEN** (no annotated call anywhere - I will not call a zero what I could not see).
+
+**Ask S is 190 B for at most 1-2 gold rows.** Ask J is 468 B for 658. If any hashed change belongs at the
+front of a batch, it is this one, and it is on the sheet now (`build/patch_ask_sheet_236.py`) - its 190 B
+currently sits inside ask X's 2,258 B, so landing it moves bytes between columns and the total does not grow.
+
+**Six defects, all in instruments I wrote this turn.** Recorded because every one of them was capable of
+becoming a confident wrong answer:
+
+1. `build/probe_zero_states.py` passed the board **dict** to `conveyor.unit_path()` / `state_of()`, which
+   take an **entry string** (`conveyor.py:425,437`) - it printed `cow_{'entry': '10128507', ...}.c` and a
+   false `state_of=none`. The production lane always called them correctly; only my new probe was wrong.
+2. `shim_blast_slots.py` v1 used `0x(10[0-9a-f]{6})\b`: literals are written `0x103292ccu`, and `u` is a
+   word character, so `\b` after the sixth digit **never matches**. It read 1,110 annotated lines and
+   resolved **0 slots** - and its own control refused to publish, which is the only reason I did not
+   report a clean "0 rows" from a scan that saw nothing.
+3. v2 built the name→slot map from `src/` only, so it came back UNPROVEN for all four APIs: the rows that
+   call them are the parked ones, whose units exist **only in staging**. Widened the map to `build/`.
+4. v3 took **every** hex on an annotated line and picked up the *data* address `0x109b28c8` alongside the
+   import slot, over-counting `SetUnhandledExceptionFilter` at 2 gold rows / 87 B. Restricted to the IAT
+   page and to lines containing a call form → 1 row / 17 B. An over-count here stalls a decision just as
+   badly as an under-count.
+5. `shim_state_audit.py` reported a global `n` (`unsigned`, refs=64) written by three handlers. That is a
+   **local** mis-parsed as a file-scope static by my `DECL` regex; discounted, and left in the printout
+   rather than quietly filtered, so the count stays honest.
+6. `patch_ask_sheet_236.py`'s own table guard refused its own correct insert - it counted table rows with
+   `ADD.count('\n| ')`, which skips separator rows starting `|---`, so 8 expected vs 10 real. Replaced with
+   a structural run parser (header + separator + ≥1 data row, uniform cell count per run).
+
+**Not done, deliberately.** Nothing was booked (no row reached gold). `k32.c` was not edited - it is one of
+the fifteen hashed files, and the fix is the user's call. No probe copy was left in `src/` (every grade
+removed its copy in `finally`, and `git status` confirmed it). `iat_slot.py --dump` remains broken (names 0
+of 1,582 slots); I did not touch it - it is not in any verdict path, but it is why slot naming must go
+through single-slot mode or, as here, through the annotations the tree already carries.
