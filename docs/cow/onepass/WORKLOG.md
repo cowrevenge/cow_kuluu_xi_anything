@@ -20566,3 +20566,44 @@ Standing after this:
 Twenty-four corrections, ten rows graded, zero gold. Nothing landed, booked or graded into the store; no
 hashed file touched. gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832, tree clean, nothing launched
 detached.
+
+## 284 - The emitter is a single line, and it fires after a CALL - 281/282's case A/B axis was the wrong one
+
+Locating the emitter was a grep, not a code read, and it collapsed the diagnosis:
+
+    tools/cow/rise/rise.py:3959
+        self.out.append('COW_RET(0x%xu);' % ((ins.address + ins.size) & 0xFFFFFFFF))
+
+The COW_RET target is **the current instruction's address plus its size** - the byte immediately after
+whatever instruction is being emitted. Checking that against the three targets this session already decoded:
+
+| row | emitted COW_RET | the CALL in that row | call addr + size | match |
+|---|---|---|---|---|
+| 10320a3b | 0x10320a47 | call [0x103292cc] at 0x10320a41 | 0x10320a41 + 6 | **yes** |
+| 10319fc8 | 0x10319fce | call 0x1031cf81 at 0x10319fc9 | 0x10319fc9 + 5 | **yes** |
+| 1031b616 | 0x1031b62d | call [0x103290bc] at 0x1031b627 | 0x1031b627 + 6 | **yes** |
+
+Three for three, the COW_RET target is the byte after a **call**, not after a ret. So rise is emitting a
+return-to-fall-through at a call site, which is why every instruction after the row's call is unreachable -
+and it explains all three rows with one mechanism, which 281's 'two sub-defects' did not.
+
+**Withdrawn:** 281 and 282 classified the rows as case A (hoisted terminus) vs case B (false boundary) on
+whether the *target* decoded as a ret. That was the wrong axis - the target being a ret was a coincidence of
+where the call happened to sit, and the question that matters is what instruction the emitter was processing,
+which is a call in all three cases. Both sections' fix specs are therefore superseded by this one.
+
+What is verified vs still open, stated plainly because this session's whole lesson is not to blur them:
+
+  * **verified**: one emitter line; the three target/size equalities above; the resulting orphaned bodies
+    (274, 279, 282 read them).
+  * **open**: which code path reaches rise.py:3959 - it sits near a cow_ret_word comment at 3950, so it is
+    plausibly inside a return-handling branch that is being entered for calls, but **the enclosing function
+    has not been read** and no claim is made about it. That read is the first task, not a guess from this
+    line number.
+  * unchanged: gate any rise change on several INSTALLED GOLD rows re-judging byte-identical; then relift the
+    three entries per-entry; expected direct payout 190 B.
+
+Twenty-six corrections, ten rows graded, zero gold. Chain: 274 defect -> 276 false n=1 -> 279 n=3 -> 280
+ordering -> 281 two sub-defects -> 282 classification -> **284 one emitter, firing after a call**. Nothing
+landed, booked or graded into the store; no hashed file touched. gold 20986 / 3,124,088 B / 99.469%, judge
+bc154ee97832, tree clean, nothing launched detached.
