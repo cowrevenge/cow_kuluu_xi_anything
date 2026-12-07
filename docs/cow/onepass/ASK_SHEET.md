@@ -559,7 +559,7 @@ feature detector, and the portable CPU model tells it permanently that *this CPU
 the recompiled product the game never takes its CPUID-derived feature path. A Pentium III does support CPUID.
 That is a question about what we claim the guest CPU is, independent of coverage.
 
-### Ask W - raise `_after_null_read`'s first-page threshold to the harness's own `LOW_RESERVED` (**44 B, one row - `100e5fc0`; one constant in one hashed function** - worklog 333)
+### Ask W - raise `_after_null_read`'s first-page threshold to the harness's own `LOW_RESERVED` (**44 B - MEASURED gold in memory, no hashed file touched: `8/12 weak` → `8/8 gold`, worklog 347**; one constant in one hashed function - opened in worklog 333)
 
 `100e5fc0` (44 B, weak, `blocks 8/12`, `clean=1329`, `asym=0`, **no seed**) is proven right about everything it
 can run. Its four missing sites sit behind:

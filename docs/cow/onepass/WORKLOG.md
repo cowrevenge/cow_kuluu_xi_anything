@@ -23985,3 +23985,54 @@ the wrong two routes), **D/E/B** (8,690 B with no side B at all), plus the stale
 
 Gold unchanged at 20,987 / 3,124,306 B / 99.476%; `check_sheet.py` passes; tree clean; store untouched; nothing
 launched.
+## 347 - Ask W measured, not argued: the exemption turns `100e5fc0` gold (8/12 weak → 8/8 gold) - and my verdict line got it wrong a third time
+
+Ask S became a decision you could make because I *measured* it instead of defending it. Ask W had only ever been
+prose, so I gave it the same treatment - **without touching a hashed file**.
+
+`build/askW_pypath/sitecustomize.py` wraps `judge2._after_null_read` **in the running interpreter**, activated only
+when `COW_ASKW=1` *and* the scratch dir is on `PYTHONPATH`. Nothing on disk changes, so `judge2.judge_id()` (which
+hashes the files) is untouched and no stored verdict is disturbed. Two arms, **different `--tag`s each**, because
+339 was invalidated by exactly that: the site list is compiled into the row exe and `lift_proof.py:1463` carries an
+existing one.
+
+    === ARM A: shipped judge (no patch), tag w347a ===
+       tier=weak  blocks=8/12  clean=1329  states=2000  asym=0  afault=671
+
+    === ARM B: _after_null_read wrapped in memory, tag w347b ===
+       [COW_ASKW] extra sites exempted on 100e5fc0: 100e5fd1, 100e5fd7, 100e5fdd, 100e5fe3 (4)
+       tier=gold  blocks=8/8   clean=100   states=152   asym=0  afault=52
+
+**Ask W is confirmed.** The wrap exempted **exactly the four sites 333 predicted** - the run behind
+`mov byte ptr [0x2cf48], al`, an absolute store into the region `gwin.c:14` promises is never handed out. The
+denominator drops 12 → 8, coverage becomes complete, `clean` meets `GOLD_CLEAN`, and the row goes `weak → gold`.
+A 44 B payout, now measured rather than asserted - the strongest form an ask can take, and the first byte-progress
+of this leg.
+
+**My script's verdict line said the opposite, and it was wrong.** It printed *"UNCHANGED at 8/8/8 blocks - Ask W
+does NOT move this row"*, because I compared `n(r,'blocks')` - the **numerator** of `"8/12"` and `"8/8"`, both 8 -
+while the `tier` field it had just printed said `weak` then `gold`. Third time in this leg my own script has
+printed a conclusion its output contradicts (338's "the seed IS hiding disagreement", 339b's "the seed IS live",
+now this), and all three times the fix was the same: compare the thing you claimed to compare, and read the
+headline field before trusting a derived sentence. Had I committed that verdict, Ask W would have been withdrawn on
+a string-splitting bug.
+
+**Three things to carry into the landing, stated honestly:**
+
+1. **This is a patched-judge verdict and is not bookable.** `probe_judge` wrote `build/probe_records_w347*.json`
+   only; `cow/lift_proof_all.json` was never touched. The shipped judge must re-prove the row after a real edit.
+2. **`clean=100` exactly is the early-stop** at `CLEAN_TARGET` (worklog 212), not a depth result - `states` fell
+   2000 → 152 and `afault` 671 → 52 for the same reason. A landing should be confirmed at `--clean 0` over the
+   full corpus, the way `gold_stress.py` demands, or the 44 B means "agreed on the first 100 clean states".
+3. **The soundness risk is unchanged from 333**: the change only removes sites from a denominator, so it cannot
+   turn a proven row non-gold - the danger is exempting something genuinely reachable and letting a wrong unit
+   pass. That is why the threshold must be `gwin.c`'s own `LOW_RESERVED`, not a number I picked, and why the gate
+   is re-judging installed gold byte-identical plus the mutation suite.
+
+**The edit, precisely** (`tools/cow/judge2.py`, hashed - judge id moves, every stored verdict orphans): inside
+`_after_null_read`, the fixed-address clause currently skips anything `>= 0x1000`. The landing raises that bound
+to the harness's `LOW_RESERVED` (`0x100000`) and nothing else - the same clause, the same walk-to-next-label, the
+same `fs:[0]` and `lea` exclusions, verified to exempt exactly those four sites here.
+
+Gold unchanged at 20,987 / 3,124,306 B / 99.476% - **this section books nothing**. It makes **Ask W, 44 B** the
+first item on the sheet you can approve on measured evidence rather than my argument.
