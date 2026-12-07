@@ -23341,3 +23341,63 @@ detector, and under the portable CPU model it is permanently told *this CPU does
 recompiled product the game never takes its CPUID-derived feature path at all. A Pentium III supports CPUID.
 That is a fidelity question about what we claim the guest CPU is, independent of any byte of coverage, and it is
 worth deciding on its own merits rather than as a side effect of the grind.
+## 333 - Ask W: `_after_null_read` exempts the first page, but the harness guarantees a whole megabyte
+
+Chasing the three small rows whose verdicts named something specific rather than a wall, one of them opened a
+clean new ask.
+
+**`100dc1f0` (27 B) and `103162e8` (79 B) have no verdict at all.** `state_of` is `none` and the store holds
+nothing for them, even though both are committed hand units with a full reading and 4 seeded states each. This
+is the 320/324 blindness again, in a file I did not fix: `conveyor.unit_path` resolves only `src/lifted`, so a
+hand unit named under `src/net` or `src/util` is invisible to `state_of`, `load_proof` validation and anything
+keyed off them. Their headers cite the bytes, the import (`iat_slot.py` → `timeGetTime`, `RtlUnwind`), the
+caller walk and a cowdiff PASS; what they do not have is a booked verdict.
+
+**`100e5fc0` (44 B) is a guaranteed-fault arm the judge still asks for.** The machine:
+
+    100e5fc0  mov  ecx, [0x104dfd98]
+    100e5fc6  xor  eax, eax
+    100e5fc8  cmp  ecx, eax
+    100e5fca  jne  0x100e5fe9          ; the taken arm when the global is non-null
+    100e5fcc  mov  byte ptr [0x2cf48], al      <-- absolute write, address 184,136
+    100e5fd1  mov  ecx, [0x104dfd98]           ;   ... and three more, plus two through the
+    100e5fd7  mov  byte ptr [ecx + 0x2cf49], al    ;   just-proved-null ecx, up to 100e5fe9
+    ...
+
+`runtime/portable/gwin.c:14` is `#define LOW_RESERVED 0x00100000u /* never handed out: null pointer region */`
+and gwin.c:50 reserves every granule below it at startup. So `0x2cf48` cannot be mapped: the write faults in
+**every state that ever existed**, and the judge credits a site only in a clean state. The row sits at 8/12 with
+`clean=1329`, `asym=0` - the unit is right about everything it can run, and four sites behind a certain crash
+are what keep it out of gold.
+
+`judge2._after_null_read` already has the right idea - *"an access to a fixed address in the first page (judge
+19): `mov dword ptr [4], 0; ret` is how 0x10089ee0 stops on purpose"* - but its test is `int(disp) >= 0x1000 ->
+skip`, and `0x2cf48` is above that. **So the rule's threshold is a page while the guarantee behind it is a
+megabyte.**
+
+Priced with the discipline every "one rule for N KB" claim here has needed (`build/lowabs_class_333.py`,
+tripwired to refuse unless it sees `100e5fc0` itself):
+
+    TRIPWIRE  100e5fc0 detected: [(269377484, 'mov byte ptr [0x2cf48], al', 184136)]
+    control - absolute access < 0x1000 : 0 functions
+    absolute access in [0x1000, LOW_RESERVED): 3 functions - 2 gold, 1 not-gold (44 B)
+
+Two things in that output are worth more than the 44 B. The **control is zero**: judge 19's first-page rule
+catches *nothing* in this image - the compiler does not put statics in page zero, it puts them at low data
+addresses like `0x2cf48`, so the rule as written is dead weight and the shape it was built for is the one it
+misses. And the class contains **two gold units with the identical access**, `100e61a0` and `100f0070` (19 B
+each), which disassemble to the same probe ending `mov byte ptr [0x2cf53], 0 / ret` - the faulting write is the
+*last* instruction, so nothing follows it and no coverage is asked. `100e5fc0` is that same shape with four
+instructions after the fault. Same signature, proven rows, gold today: the exemption is describing something
+real, not something I want to be true.
+
+**Ask W**, then, is one constant: raise `_after_null_read`'s first-page threshold from `0x1000` to gwin's
+`LOW_RESERVED`. It can only remove sites from a denominator, so it cannot turn a proven row non-gold; the risk
+is the mirror one - exempting something genuinely reachable and letting a wrong unit pass - which is why the
+number must be the harness's own promised constant and not one I picked. Priced: **44 B, one row.** Small, and
+the first not-gold row in weeks whose obstacle is a single literal in a hashed file.
+
+Two instrument notes so nobody re-shoots themselves: my first version of the scan keyed on `insn.detail`
+operands, and **this capstone binding raises AttributeError on `insn.detail`** - inside a broad `except` that
+silently became a deaf zero until the tripwire refused to run. Match instruction text, the way judge2 itself
+does. No hashed file was edited and gold is unchanged.

@@ -524,6 +524,46 @@ feature detector, and the portable CPU model tells it permanently that *this CPU
 the recompiled product the game never takes its CPUID-derived feature path. A Pentium III does support CPUID.
 That is a question about what we claim the guest CPU is, independent of coverage.
 
+### Ask W - raise `_after_null_read`'s first-page threshold to the harness's own `LOW_RESERVED` (**44 B, one row - `100e5fc0`; one constant in one hashed function** - worklog 333)
+
+`100e5fc0` (44 B, weak, `blocks 8/12`, `clean=1329`, `asym=0`, **no seed**) is proven right about everything it
+can run. Its four missing sites sit behind:
+
+    100e5fc0  mov ecx, [0x104dfd98] / xor eax, eax / cmp ecx, eax / jne 0x100e5fe9
+    100e5fcc  mov byte ptr [0x2cf48], al     <-- absolute write to 184,136
+    100e5fd1..100e5fe3  three more, two of them through the just-proved-null ecx
+
+`runtime/portable/gwin.c:14` is `#define LOW_RESERVED 0x00100000u /* never handed out: null pointer region */`
+and gwin.c:50 reserves every granule below it at startup, so that write **faults in every state that ever
+existed** - and the judge credits a site only in a clean state.
+
+`judge2._after_null_read` already exempts exactly this shape (*"an access to a fixed address in the first page
+(judge 19)... it faults on every path"*), but its test is `int(disp) >= 0x1000 -> skip`. The rule's threshold is
+a page; the guarantee behind it is a megabyte.
+
+Priced by `build/lowabs_class_333.py`, which refuses to tally unless it detects `100e5fc0` itself:
+
+    control - absolute access < 0x1000            : 0 functions   <- the current rule catches NOTHING here
+    absolute access in [0x1000, LOW_RESERVED)     : 3 functions   2 gold, 1 not-gold (44 B)
+
+The **control being zero** is the interesting half: this compiler does not put statics in page zero, it puts
+them at low data addresses like `0x2cf48`, so judge 19's rule is dead weight as written and misses the shape it
+was built for. And the class contains two **gold** units with the identical access - `100e61a0`, `100f0070`
+(19 B each), same probe ending `mov byte ptr [0x2cf53], 0 / ret`, where the faulting write is the last
+instruction so nothing follows it and no coverage is asked. `100e5fc0` is that same shape with four
+instructions after the fault. Same signature, proven rows, gold today.
+
+The change can only ever **remove** sites from a denominator, so it cannot turn a proven row non-gold. The risk
+is the mirror one - exempting something genuinely reachable and letting a wrong unit pass - which is why the
+threshold must be gwin's own `LOW_RESERVED`, a region the harness promises never to hand out, and not a number
+I chose. File: `tools/cow/judge2.py` (hashed - judge id moves, all stored verdicts orphan). Gate: re-judge
+installed gold byte-identical, then the mutation suite.
+
+**Also open from the same reading, not an ask:** `100dc1f0` (27 B) and `103162e8` (79 B) are committed hand
+units with full readings and 4 seeded states each, and **no verdict in the store at all** - `conveyor.unit_path`
+resolves only `src/lifted`, so `state_of` cannot see a `src/net` or `src/util` unit. That is the 320/324
+blindness in a file I have not fixed, and it is why those two rows have never been booked.
+
 ## 2. Declined on stated risk (say the word and I'll do it)
 
 - **The x87 NaN/depth class, ~1.4 KB** (102cc6d0 604 B, 102cea40 450 B, 1031de3a 305 B, 1031b269 163 B). The
