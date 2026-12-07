@@ -19755,3 +19755,63 @@ check the unit exists.** A row's byte size and a proven mechanism are not a payo
 
 Nothing landed, booked or graded. **gold 20986 / 3,124,088 B / 99.469%**, judge `bc154ee97832`, tree clean,
 no hashed file touched, nothing launched detached.
+
+## 262 - The batch price I quoted for fifteen turns was wrong by 4x: 12,049 B is really ~2,781 B
+
+`build/batch_unit_check.py` read stored ledger fields for every row the six queued hashed candidates are
+priced on, and asserted its own population (21,425 units found, or it refuses). Result:
+
+    ask  priced  row        B     unit    state  tier     blocks  clean  afault
+    D    3945   101c4d80   2689  False   none   hang
+                100d8520   1256  False   none   timeout  0/0     0      97
+    B    2411   102480e0   2110  False   none   timeout  0/0     0      652
+                10307b3c    301  False   none   timeout  0/0     0      46
+    E    2334   10247960   1920  False   none   hang
+                102a2740    414  False   none   hang
+    S     190   1031b616     93  False   none   (no record)
+                10319fc8     84  False   none   (no record)
+                10320a3b     13  False   none   (no record)
+    G    1242   10306a9d    824  True    hang   hang
+                10281850    388  False   none   hang
+                10109180     30  True    hang   hang
+    C2   1423   100575a0   1423  True    weak   weak     280/429 32
+    F     504   1000d400    504  True    weak   weak     29/170  1430
+
+**Asks D, B, E and S have no bookable bytes at all** - 8,880 B of the batch sits on rows with no unit in
+`src/lifted`, and gold is a comparison (`clean >= 100` and `cov[0]==cov[1]`), so no judge change can book
+them. Landing `kobj.c`, `cowdiff.c`'s trace, `guest.h`'s fault macros or the three `k32.c` globals buys
+nothing on those rows. The honest price of the six-candidate landing is **C2 1,423 + F 504 + G 854 =
+2,781 B** - about 17% of the gap, not the "74%" I have been printing since section 253.
+
+I have been quoting `unlock_map.py`'s per-ask byte totals as if they were payouts. They are *attributions*
+- "this row's blocker is mechanism X" - and I never asked the prior question, **does this row have a unit to
+compare against**. Section 259 (a row called closed that was reachable), 260 (a bucket that was one inherited
+string), 261 (ask T over-priced 18x) and this one are the same error, each time one level closer to the
+number the user decides on: **I priced mechanisms without checking the row was bookable.**
+
+What this changes about the ask, decisively:
+
+  * **The model lane is the dominant blocker, not the hashed files.** ~8,880 B needs a unit produced
+    (cycle/aim, or a lifter/rise fix), which is ask A and is the user's to start. My "say go for 74% of the
+    gap" was wrong; **go is ~2,781 B, and starting the cycle is the bigger lever.**
+  * **A new, concrete, non-hashed lead falls out.** D's and B's rows carry records (`timeout`, `afault=652`,
+    `blocks 0/0`) - they were graded once, which means a unit existed and is **not in `src/lifted` today**.
+    Units for these rows may still be sitting in staging (`build/aim/cand`, `build/rise_probe3`,
+    `build/install_backup`, `build/lift_out` - `build/parked_candidate_lane.py` once read 47,017 `.c` files
+    across those trees). Recovering and *verifying* one is content work in my lane, not a hashed decision,
+    and it is the first place a future session should look: `102480e0` alone is 2,110 B.
+  * Ask C's 496 B and the four `noisy` parks deserve the same unit check before anyone is told to land them.
+
+Corrected board, with units verified rather than assumed:
+
+| needs | bytes |
+|---|---|
+| **start the cycle (ask A)** - produces units; also unlocks the unitless majority of D/B/E/S | the dominant lever |
+| recover/verify staged units for `102480e0`, `101c4d80`, `100d8520`, `10307b3c`, `10247960`, `102a2740` | up to ~8,880 B, my lane if the units exist |
+| land the six candidates | **2,781 B** (was quoted as 12,049 B) |
+| ask H ruling | 499 B |
+| ask J | held |
+| ask I / ask T remainder | 44 B / 31 B |
+
+Nothing was landed, booked or graded; no hashed file touched; `proven_c` unchanged at **gold 20986 /
+3,124,088 B / 99.469%**, judge `bc154ee97832`, tree clean, nothing launched detached.

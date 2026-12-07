@@ -31,14 +31,14 @@
 <text x="44" y="158.4" text-anchor="end">100%</text>
 <line x1="52.0" y1="138" x2="52.0" y2="300" stroke="#d0d7de" stroke-width="1" stroke-dasharray="2 3"/>
 <text x="134.1" y="318" text-anchor="middle">Dec 3</text>
-<line x1="216.2" y1="138" x2="216.2" y2="300" stroke="#d0d7de" stroke-width="1" stroke-dasharray="2 3"/>
-<text x="298.3" y="318" text-anchor="middle">Dec 4</text>
-<line x1="380.4" y1="138" x2="380.4" y2="300" stroke="#d0d7de" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="216.1" y1="138" x2="216.1" y2="300" stroke="#d0d7de" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="298.2" y="318" text-anchor="middle">Dec 4</text>
+<line x1="380.3" y1="138" x2="380.3" y2="300" stroke="#d0d7de" stroke-width="1" stroke-dasharray="2 3"/>
 <text x="462.4" y="318" text-anchor="middle">Dec 5</text>
-<line x1="544.5" y1="138" x2="544.5" y2="300" stroke="#d0d7de" stroke-width="1" stroke-dasharray="2 3"/>
-<text x="626.6" y="318" text-anchor="middle">Dec 6</text>
-<line x1="708.7" y1="138" x2="708.7" y2="300" stroke="#d0d7de" stroke-width="1" stroke-dasharray="2 3"/>
-<text x="790.8" y="318" text-anchor="middle">Dec 7</text>
+<line x1="544.4" y1="138" x2="544.4" y2="300" stroke="#d0d7de" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="626.5" y="318" text-anchor="middle">Dec 6</text>
+<line x1="708.6" y1="138" x2="708.6" y2="300" stroke="#d0d7de" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="790.7" y="318" text-anchor="middle">Dec 7</text>
 <line x1="52.0" y1="300.0" x2="810.0" y2="293.3" stroke="#cf222e" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="816.0" y="297.3" style="fill:#cf222e">goal</text>
 <path d="M52.0 300.0 H66.0 V159.7 H75.7 V157.6 H79.8 V157.6 H128.6 V157.5 H147.8 V157.5 H153.4 V157.3 H155.2 V157.1 H172.2 V157.0 H180.6 V156.7 H193.5 V156.7 H195.1 V156.8 H196.7 V156.8 H205.9 V156.8 H288.1 V156.7 H334.5 V156.6 H810.0 V155.4 V300.0 H52.0 Z" fill="#2da44e" fill-opacity="0.16"/>
