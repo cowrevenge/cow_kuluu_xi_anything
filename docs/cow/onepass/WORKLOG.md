@@ -21739,3 +21739,82 @@ Ask S is no longer the best-evidenced ask on the sheet. It is the first one in t
 Standing: gold 20986 / 3,124,088 B / 99.469%, bytes moved 0 - nothing is booked by scratch verdicts. Tree clean;
 the fifteen `JUDGE_FILES` plus `layout/x87.h`, `layout/cow_rise.h` and `tools/cow/rise/rise.py` 0-dirty;
 `rise.py` unmodified throughout (the units under test came from it as committed).
+## 306 - The entry-only recipe aimed at the unblocked lanes: two golds x3 that are not mine to book, one row my states made worse, and a newline bug in my own probe
+
+Ask S is parked on the user, so this pass pointed the recipe that closed its last 177 B at rows that need **no
+hashed change**: rows with no unit, outside the classes already priced as dead (`no clean state`, `hang`,
+`timeout`). `build/nounit_now.py` gives the shape of that lane, and it is not what "13,050 B unbooked" suggests:
+
+    rows with no unit at all: 41 / 13331 B
+       23  no-clean-state (the ORIGINAL completes on no input - states cannot help)
+        4  hang    4  noisy    3  timeout    3  not in the park list
+        1  badreply (no adapter in the reply)   1  fail: memory
+        1  fail: callee-saved register          1  fail: crash
+
+Thirty of the 41 are in measured-dead classes. Eight remain outside those and outside ask S; I relifted all eight
+with `rise.py` at HEAD, unmodified (`lifted 8 of 8`, tree clean) and graded them in one chunk against the
+**production shim objects** - nothing patched, so a result is attributable to units and states alone:
+
+    102cc6d0  604 B  fail   clean=21          100dbf20  175 B  silver 61/64 clean=1299
+    102cea40  450 B  fail   clean=18          103162e8   79 B  fail   clean=0
+    10321bf1  306 B  noisy  clean=1999        100dc1f0   27 B  GOLD   7/7 clean=100
+    1031de3a  305 B  silver 80/95 clean=996   10315136   11 B  fail   afault=2000
+
+### Two golds, confirmed x3 - and neither is mine to book
+
+`100dc1f0` (27 B) is gold on the relift alone: `7/7 clean=100 afault=69`, **identical on all three runs**.
+`100dbf20` (175 B) reaches **gold `64/64 clean=100`, stable x3**, with eighteen entry-only block-start states -
+the same trick, no memory pins, no register pins, no stubs, no hashed change anywhere in the run.
+
+Both then hit the same wall: they are `hand=True done=True` rows whose units live under `cow/<entry>/`, not
+`src/lifted/`. `build/proven_c.py` counts hand rows in the hand bucket **whatever `state_of` says**, so installing
+a rise unit moves the scoreboard by nothing. Converting them is the ask H ruling, and flipping a ledger status for
+a number is the thing this project has already refused once, deliberately. So the honest report is: **202 B the
+judge accepts today, gated on the user's bookkeeping call rather than on work** - which is a new, concrete thing
+to put next to ask H.
+
+### One row my own states made worse
+
+`1031de3a` (305 B) was `silver 80/95 clean=996` on the plain relift. Adding eight entry-only states - the
+mechanism that had just worked twice - took it to **`fail`, clean=60, with all eight pinned states faulting**
+(`clean_of_pinned=0`). The standing rule did its job rather than being recited: a seed that lowers a tier is
+rejected, the row stays where the relift left it, and its blocker is the x87 input class
+(`in_ST0`/`in_FPUStatusWord`), which is not a state problem.
+
+### Two bugs my own probe caught in itself
+
+**A committed seed, refused then merged.** The first run refused outright - correctly - because `cow/seeds/100dbf20.json`
+already exists with one hand-authored state. Refusing was right but useless; the probe now **merges**: it reads
+the existing states, adds only the blocks the seed does not name, and the graded number is read as the
+*committed* seed plus the new entry states, not as the probe's states alone. `100dbf20`'s 64/64 came from a seed
+that already had one state in it, and pretending otherwise would have mis-credited the recipe.
+
+**A restore that modified the file it was restoring.** After a run the post-check printed
+`git status=[M cow/seeds/100dbf20.json]`. The script had read the committed seed in **text mode** - universal
+newlines turn CRLF into LF - so writing the "verbatim" original back silently rewrote a tracked file's line
+endings. A probe whose whole safety story is "I put the file back" has to put it back *byte-for-byte*: it now
+reads and restores in binary, and the repair used `git checkout --` with the tree verified clean. Third time this
+session a self-check printed an accusation instead of an all-clear, and each time the accusation was correct.
+
+### What is actually left, ranked by today's measurement rather than by hope
+
+1. **Ask S - 190 B, demonstrated gold x3, needs the word "land".** Still the only change that moves bytes
+   without a bookkeeping decision.
+2. **Ask H now has numbers:** `100dc1f0` 27 B and `100dbf20` 175 B are judge-accepted gold from current-lifter
+   output (x3 each). A ruling there converts 202 B that grinding cannot reach.
+3. **`10321bf1` 306 B** - `noisy` at `clean=1999`, with a named suspect in memory: `rise` dropping
+   `mov [esp+0x34],eax`, so side B's callee writes through a pointer it never received. Non-hashed, but it moves
+   the lifter stamp and re-lifts every non-gold function: a supervised run with the full gate, not a tail-of-session
+   start.
+4. The 30 no-unit rows in measured-dead classes, and the four `weak`/`silver` rows with units that all sit on
+   hashed asks (C2 `100575a0` 1,423 B; F `1000d400` 504 B and `102e74df` 56 B; I `100e5fc0` 44 B) - where today's
+   entry-only census found **zero** rows within six sites that also have enough start-able blocks to close them.
+   That negative is worth keeping: it says the remaining coverage gap is not state-shaped.
+
+New instruments (all in `build/`): `nounit_now.py`, `nounit_pick.py`, `entryonly_targets.py`,
+`entryonly_run.py` (merging, binary restore, `--repeat`, pin census in a separate diagnostic run),
+`entry_states_save.py`, plus the `build/entry_states/` handoff files.
+
+Nothing was booked and nothing in the tree was left modified: `git status --porcelain` empty; the fifteen
+`JUDGE_FILES` plus `layout/x87.h`, `layout/cow_rise.h` and `tools/cow/rise/rise.py` 0-dirty; `rise.py` used
+unmodified. Gold 20986 / 3,124,088 B / 99.469%, bytes moved 0.
