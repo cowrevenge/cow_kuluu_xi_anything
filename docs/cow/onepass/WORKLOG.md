@@ -21539,3 +21539,74 @@ the user's, and only the user may start the re-grade a hashed landing forces.
 Nothing was graded, built or launched; only the PE, the metadata, the store and the source were read. No hashed
 file touched - the fifteen `JUDGE_FILES` plus `layout/x87.h`, `layout/cow_rise.h` and
 `tools/cow/rise/rise.py` are 0-dirty. `build/proven_c.py`: gold 20986 / 3,124,088 B / 99.469%, bytes moved 0.
+## 303 - Ask S tested before landing: fail -> gold/silver/weak, and neither exposed gold row moves
+
+For the whole of 296-302 ask S was an argument from code, verdict lines and arithmetic. This is the
+experiment: build the fix into a **scratch** exe by relinking against recompiled shim objects, and see what the
+judge says. No hashed file is touched; both scripts re-check `git status` and all fifteen `JUDGE_FILES` before
+and after (clean, both runs).
+
+The patch text is **imported from `build/patch_ask_S_worldreset.py`** - the script that would land it - so the
+measured thing and the offered thing cannot drift. Each chunk is built twice from identical entries and run
+with identical argv, states and seed: control against `build/lift/img`, patched against a scratch object dir
+holding `k32.obj`/`k32_io.obj` rebuilt from copies in `build/askS/portable`. Tiers come from
+`judge2.parse_line` + `judge2.tier`, the judge's own words.
+
+### My first version of this test was contaminated, and the diff caught it
+
+`build/askS_test.py` booked all three rows - but the chunk linked its units from `build/rise_C`, the tree
+relifted under the **withdrawn** COW_RET patch (292: "a no-op on its own target rows", *observed once*). A
+booking that depends on an unshipped lifter change is not a booking. `build/askS_test2.py` therefore relifts
+from `tools/cow/rise/rise.py` at HEAD, unmodified, into `build/rise_D`, and refuses if any unit is
+byte-identical to the rise_C one (they are not: 328 vs 322, 270 vs 265, 70 vs 69 lines). It also asserts
+`LP.LIFTED_DIR` really points at the scratch tree - because `LIFTED_DIR` is read at *import* time, and a late
+assignment would have quietly proved `src/lifted`, which has **no unit at all** for these rows.
+
+### The uncontaminated result
+
+    row         units        control   patched   blocks    clean     judge2.tier
+    10320a3b    build/rise_D fail      GOLD      4/4       100       booked
+    10319fc8    build/rise_D fail      silver    30/33     2005      promoted, coverage-short
+    1031b616    build/rise_D fail      weak      20/31     2005      promoted, coverage-short
+
+`10320a3b` is gold on the spot - `clean=100` with `cov[0]==cov[1]`, exactly what `tier` demands. The other two
+stop disagreeing on *every* state (`clean=2005`, `afault=0`) and are left short only on coverage, which is the
+state lane: December's own log already had `10319fc8` reaching 32/35 with a seeded pass, so those 3 and 11
+sites are seedable, not structurally unreachable.
+
+### And no regression, measured rather than promised
+
+    row         control                            patched
+    10320a2a    PASS blocks=5/5   clean=100        PASS blocks=5/5   clean=100
+    10316696    PASS blocks=58/58 clean=285        PASS blocks=58/58 clean=285
+
+Identical including the coverage denominators, on the committed `src/lifted` units. Those two rows *were* the
+entire exposure list from 297, so the list is now closed by measurement instead of by argument.
+
+### The trap that would have produced a false success
+
+`_cached_image_objs` deletes every `.obj` in the directory it is handed when its `.flags` stamp disagrees, then
+recompiles from the repo. Had that fired on the scratch dir, the "patched" side would have silently linked the
+**unpatched** shim - and on the regression test that produces exactly the reassuring answer I wanted. Both
+patched objects are therefore sha1'd before the builds and re-sha'd after (`75024e14b12e`, `7edca0603984`),
+asserted different from production's, and the control build is sequenced first so a wipe is caught rather than
+admired.
+
+### What this still does not prove
+
+Nothing is **booked**. These are scratch verdicts on scratch units; booking needs a record written under the
+real judge id. And the three rows have no unit in `src/lifted` today - after a landing they have to come
+through the normal path (relift, grade, `lift_proof --out cow/lift_proof_all.json`, install only what is gold
+three times). I have copied no unit anywhere, and will not from a scratch tree.
+
+### The decision, priced
+
+Ask S is now: **1 row gold immediately (13 B), 2 rows promoted out of `noisy`/`fail` into silver/weak with
+every state clean (~177 B of state-lane work unblocked), 0 regressions measured on both exposed gold rows**,
+for 37 lines across `k32.c`/`k32_io.c` (plus `k32.h`, unhashed). It also lifts the three rows out of the
+parked-no-unit bucket once units are installed. The cost is the known one: two hashed files, so `judge_id`
+moves and the stored records need a supervised re-grade - which, per 301, is also what releases all 1,756 parks
+including the 13,050 B no-unit bucket. Landing, re-grading and starting the cycle all remain the user's call.
+
+Standing: gold 20986 / 3,124,088 B / 99.469%, bytes moved 0. Nothing in the repo was written; `build/` is
+gitignored and `build/askS/portable` holds copies, not edits.
