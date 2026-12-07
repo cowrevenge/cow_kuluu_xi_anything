@@ -16927,3 +16927,137 @@ No hashed file was edited (`git diff HEAD` empty across `cowdiff.c`, `cowdiff_ba
 `simd.h`, `k32*.c`, `kobj.c`, `runtime.c`, `cowdiff.py`, `judge_import_pops.h`, `recomp/x86c.py`, `recomp/recomp.py`,
 `retuse.json`, `layout/x87.h`, `layout/cow_rise.h`). Nothing was launched in the background. The tree holds no unit
 I could not prove.
+## 226. The decision table was built by a tool with the worklog-199 bug in it
+
+**Board: 20,986 gold / 3,124,088 B / 99.469% of 3,140,766 B, judge `bc154ee97832`. Bytes moved this section: 0.
+One tool defect fixed that had been inflating two of the asks the user is being asked to decide on.**
+
+### The gold gate itself is sound - checked before trusting the number again
+
+`conveyor.state_of()` (`conveyor.py:437`) is
+
+```python
+p = unit_path(entry)
+if not os.path.isfile(p):
+    return "none"
+rec = proof.get(entry)
+if not rec or not judge2.is_valid(rec, judge2.file_sha(p), jid):
+    return "stale"
+```
+
+so a record whose `src` is not the current file, or whose judge is not the one on disk, cannot credit gold. That is
+why `100dc1f0`'s false gold (section 225) was inert rather than counted, and it is also why it was still dangerous:
+it went inert only because the unit sat in the dead zone, and ask H's *other* option - teaching `unit_path` to
+honour the ledger `file` column, which is not hashed - would have made `is_valid` fire on a file the record never
+described. The gate is right; the visibility is the trap.
+
+### The two model-lane rows are confirmed not-reachable by my rounding lane
+
+`102cc6d0` (604 B) and `102cea40` (450 B) are the largest bytes left that need neither a hashed file nor the cycle,
+and the sheet carries them as ask A on a paraphrase. Their own records say what they are:
+
+```
+102cc6d0  why=memory  clean=21 afault=48  @009949f8 ffc00000/fffffff8 x56 arena store=value A:1 B:1  first state 5
+102cea40  why=memory  clean=18 afault=22  @10170acc 95fff5cd/8cfff5cd x152 image store=value A:3 B:3  first state 8
+```
+
+`store=value` at the same address in the same order means both sides stored and the NUMBER differs - a model defect,
+and after this session's `memory`-class win the first question is whether it is the fuzzed control word again. It is
+not, and this time that is measured rather than asserted: side A is chained (`102cc7a2 fmul [esi+eax]` →
+`x87_s0 = fr_cw(x87_cw, x87_s0 * rdf32(A))`, `102cc7a5 faddp st(1)` → `x87_s1 = fr_cw(x87_cw, x87_s1 + x87_s0)`,
+`102cc7aa fst [edx+eax]` → `wrf32(A, (float)x87_s0)`), and the staged candidates already round **every** operation -
+48 FP ops with 48 `fr_cw`-bearing expressions for `102cc6d0`, 40 with 40 for `102cea40`. `build/fcw_family.py` has
+nothing left to give these rows. Ask A's 1,054 B is a store defect and only the model lane can take a run at it.
+
+One honest note on the instrument: my first attempt to read side A's body delimited the function with a regex that
+never matched, so it "read" the whole 62,548-line `funcs_048.c` and printed stores from neighbouring functions. The
+second version (`build/store_rows_bodies.py`) locates `f_<entry>(Guest* g)` and the next such line, prints the span
+it used, and *refuses* if the span does not open with the entry's own first instruction. That check is the only
+reason the numbers above describe `102cc6d0` rather than its neighbours.
+
+### Ask D and ask E's 4,679 B attributed by reading, and a belief of mine died
+
+`build/audit_ask_DE.py` prints what the two asks actually say in source (`kobj.c:341-345` answers an unknown handle
+with `K_WAIT_FAILED`; `guest.h:184-185` routes `RT_BADJUMP`/`RT_DIVIDE` through `rt_fatal`) and then checks each
+row's body for the mechanism. Ask E's rows hold it: `10247960` contains `div` **and** `idiv`, plus indirect branches
+through `ecx + 0x2c/0x30/0x34/0x4c` and `edx + 0x10` - registers the fuzzer owns - so `rt_fatal` ending the row is
+the mechanism, exactly as ask E says.
+
+And the read killed something I had been carrying all session: **`cowdiff.c:3030-3036` accepts six exception codes,
+not two** - `ACCESS_VIOLATION`, `ILLEGAL_INSTRUCTION`, `INT_DIVIDE_BY_ZERO`, `STACK_OVERFLOW`, `NO_TRANSLATION`,
+`STATE_BUDGET` - and the handler at `:3039` even puts the stack guard page back so the *next* overflow in the
+process is catchable too. My note said the filter took only access-violation and illegal-instruction, which is what
+made "an uncaught stack overflow could be killing the `hang` rows" look like a live theory. It is not a theory and it
+was never a risk: a caught stack overflow is the designed path. That agrees with the measurement from section 224
+(`10306a9d` and `10109180` alive past a 900 s budget, exit code 0x00000001, no `rows=1` line) - those rows really do
+not return, and the reason is ask G's missing checkpoint, not an exception the harness forgot to catch.
+
+### THE FIND: `build/unlock_map.py` asked `hand` before `gold` - the worklog-199 bug, in a second tool
+
+`build/unlock_map.py` is what generates the sheet's section 0, the table the sheet itself calls "the whole remaining
+distance, not a selection from it". Its loop began:
+
+```python
+for e, f in sorted(by_e.items(), ...):
+    if f.get('hand'):                      # <-- asked hand FIRST, no gold exception
+        ...
+        assign['H'].append(...)            # or 'L', or 'X'
+        continue
+    st = C.state_of(e, proof, jid)
+    if st == 'gold':
+        continue                           # never reached for a hand row
+```
+
+That is **the same bug `build/proven_c.py` was caught making in worklog 199** - `conveyor.scoreboard()` is explicit
+that `if f["hand"] and st != "gold"` is the rule, because who wrote the C does not change what the judge proved - and
+here it ran the other way, inflating rather than shrinking:
+
+| cell | what the table said | what the board says | why |
+|---|---|---|---|
+| **H** | 2,954 B / 27 rows | **499 B / 4 rows** | 23 of those rows are judge-proven GOLD |
+| **L** | 2,804 B / 943 rows, still being generated | **withdrawn in worklog 199** | the phantom lived on inside the tool that was supposed to have replaced it |
+| **X** | 2,663 B / 45 rows | **2,258 B / 28 rows** | same gold rows leaking in |
+| the parity claim | "sums to proven_c's gap exactly **(22,797 B)**" | gap is **16,678 B** | `print('... (proven_c gap is 22,797 B)')` - a hardcoded literal, never computed |
+
+Three fixes, in the tool, with the reason written at the site: the gold check now comes before `hand` (with a
+comment naming worklog 199 so nobody "simplifies" it back); the individually-pinned rows skip any entry the board
+already credits, so a pin cannot re-add gold bytes; and the gap is *computed* from `scoreboard(write=False)` -
+falling back to an independent walk over `load_functions()` - with the script printing that it REFUSES to be
+decision-grade when the columns do not sum. Ask K's 455 B is still shown but excluded from the parity check, with
+its reason: those five rows are already gold, the duplicate machine copies break the next whole-image **link**, not a
+tier - which is what the sheet has always said ("0 B booked").
+
+It now reports, and I checked the arithmetic against the board's buckets:
+
+```
+gap asks total: 16678 B   all asks total: 17133 B   real gap: 16678 B
+   (excluded as not-gap bytes: K 455 B)
+   parity OK: the gap asks sum to the published gap exactly.
+
+B 9932/9   X 2258/28   C2 1423/1   A 1054/2   F 504/1   H 499/4   C 496/4   J 468/2   I 44/1
+```
+
+`docs/cow/onepass/ASK_SHEET.md` was corrected to match by `build/patch_ask_sheet_226.py` (H 499/4, X 2,258/28, the
+parity sentence rewritten to the computed 16,678 B and the bug explained) and `build/patch_ask_sheet_226b.py`, which
+fixed the paragraph below the table that **still told the user to act on ask L** - two years of struck-out text
+surviving because the broken prose and the broken tool agreed with each other. Agreement between two artifacts built
+on the same bug is not corroboration, and that is the lesson worth keeping: when a number appears in a table *and* in
+the sentence under it, check whether they have one source. Both patches assert their anchor matched exactly once,
+refuse inserted text carrying a stray pipe, and re-check the table's row count; `build/check_sheet.py` still reports
+3 blocks at widths 6/6/4.
+
+### Where the gap actually stands now, measured rather than quoted
+
+16,678 B, and every row of it is named by the fixed tool: **9,932 B (59%) is ask B** - nine `timeout`/`hang` rows the
+harness cannot finish or explain; 2,258 B closed class; 1,423 B ask C2; 1,054 B ask A (just re-confirmed as a store
+defect, not the rounding class); 504 B ask F; 499 B ask H; 496 B ask C; 468 B ask J+O; 44 B ask I. Nothing in that
+list is reachable by grinding a model: it needs a hashed file, or the cycle started, or a ruling on what `hand` means.
+
+Instruments added: `build/parked_census.py` (per-row census of the parked bucket with its staged-scan population
+control reporting 49,969 files / 16,816 entries), `build/read_store_rows.py`, `build/store_rows_diff.py` (kept as
+the example of a scan on the wrong population), `build/store_rows_bodies.py`, `build/store_rows_fpcheck.py`,
+`build/audit_ask_DE.py`, `build/patch_ask_sheet_226.py`, `build/patch_ask_sheet_226b.py`.
+
+No hashed file was touched (`git diff HEAD` empty across `cowdiff.c`, `judge2.py`, `guest.h`, `layout/x87.h`,
+`layout/cow_rise.h`, `runtime.c`, `kobj.c` and the rest of the list). Nothing was launched in the background. The
+board re-verified against `conveyor.scoreboard()` with parity asserted, and the tree is clean at the commit.
