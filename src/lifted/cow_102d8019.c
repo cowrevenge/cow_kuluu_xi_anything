@@ -108,6 +108,26 @@
    survive in the image.
 */
 #include "cow.h"
+/* Every modelled x87 operation must round the way the GUEST says, not the way C says. The harness
+   FUZZES the control word (cowdiff.c:2911 draws 0x007F or 0x027F), and at PC=00 the machine rounds
+   the result of every single x87 operation to float32 - which is what side A applies per statement
+   (`x87_s0 = fr_cw(x87_cw, x87_s0 * rdf32(A))` in generated/all/funcs_*.c). layout/x87.h models the
+   instructions and their NaN payload rules but not that rounding, and the shared header is not
+   mine to change underneath units that are already gold - so THIS file shadows the same helpers with
+   the machine's own fr_cw. A macro is not re-expanded inside its own replacement list, so the inner
+   call is the real inline: one fr_cw per operation, and no call site changes. */
+static unsigned cow_102d8019_fcw;
+RT_INLINE unsigned cow_102d8019_fcw_of(void) { return cow_102d8019_fcw; }
+#define cow_fmul_m(...)  fr_cw(cow_102d8019_fcw_of(), cow_fmul_m(__VA_ARGS__))
+#define cow_fmul_r(...)  fr_cw(cow_102d8019_fcw_of(), cow_fmul_r(__VA_ARGS__))
+#define cow_fadd_m(...)  fr_cw(cow_102d8019_fcw_of(), cow_fadd_m(__VA_ARGS__))
+#define cow_fadd_r(...)  fr_cw(cow_102d8019_fcw_of(), cow_fadd_r(__VA_ARGS__))
+#define cow_faddp(...)  fr_cw(cow_102d8019_fcw_of(), cow_faddp(__VA_ARGS__))
+#define cow_fsub_m(...)  fr_cw(cow_102d8019_fcw_of(), cow_fsub_m(__VA_ARGS__))
+#define cow_fsub_r(...)  fr_cw(cow_102d8019_fcw_of(), cow_fsub_r(__VA_ARGS__))
+#define cow_fsqrt(...)  fr_cw(cow_102d8019_fcw_of(), cow_fsqrt(__VA_ARGS__))
+
+
 
 /* One component of a cross product. The entry computes both products first (`fld`/`fmul` each) and then
    one `fsubp st(1)`, which leaves the FIRST product in the destination - so the minuend is the product of
@@ -154,6 +174,7 @@ double cow_vector3_dot_product_regs(const double axis[3], uint32_t vector_at)
    and in order. The readability gate skips this block. */
 void cow_adapter_102d8019(Guest* g)
 {
+    cow_102d8019_fcw = g->fcw; /* the guest's FUZZED control word, before anything else */
     g->esp -= 4u; /* 0x102d8019: push ebp */
     wr32(g->esp, g->ebp);
     g->ebp = g->esp; /* 0x102d801a: mov ebp, esp */
