@@ -24134,3 +24134,70 @@ believing a null. Reading `0u / 1u / 2u` out of the generated `g_rows[]` is what
 than another silence.
 
 Nothing hashed touched, nothing booked, store untouched. Gold unchanged at 20,987 / 3,124,306 B / 99.476%.
+## 351 - Ask P verified gated by reading the harness, not by spending a grade: the slot is zeroed after every pin, the parent words are fuzzed, and `entry_arm` needs a fix case these units don't have
+
+After 350 reassigned `10317730`'s 31 B from T to P, the responsible question was whether P is *actually* gated or
+whether I had simply never tried the right seed. That is a code question, and the standing instruction is to read
+and KNOW rather than burn a grade finding out. So I read the harness. Three findings, each of which closes a door:
+
+**1. The return-address slot is zeroed after every pin.** The per-state order is:
+
+```c
+if (wpin) pin_apply(wpin);
+guest_fill(gg, nargs, wpin);          /* ... */
+    ...
+    g->esp = sp;
+    wr32(sp, 0u);   /* the return address slot: the translations pop it and return to us */
+    for (i...) wr32(sp + 4u + 4u*i, (pin && i < pin->nargs) ? pin->arg[i] : fuzz_word());
+```
+
+`pin_apply` runs **before** `guest_fill`, and `wr32(sp, 0u)` is unconditional. Args survive because they are
+written *inside* `guest_fill` from `pin->arg`; the slot has no such path. So **no seed can name the word these
+fragments return into** - which is exactly what `10317730` (`mov eax,[esp+0xc]` = `sp0`, then `push eax; ret`)
+and `1031b22b` (`mov ax,[esp]`) need.
+
+**2. The parent words are fuzzed, not pin-fed** - which is the missing explanation for 350's null result:
+
+```c
+if (g_ret_bias) {
+    g->esp = sp - g_ret_bias;
+    for (o = 0; o < g_ret_bias; o += 4u)
+        wr32(sp - g_ret_bias + o, fuzz_word());
+}
+```
+
+So declaring a `frame_bias` moves `esp` into a page of *random* words. A `ret` through a random word faults as
+reliably as one through 0. That is why bias 0, 1 and 2 gave byte-identical verdicts in 350: the mechanism was
+never esp-relative luck, it was never going to land.
+
+**3. The post-fill escape hatch exists, and these rows can't use it.** `entry_arm(gg, wpin)` does run *after*
+`guest_fill` and *can* rebase `esp` - but it begins:
+
+```c
+if (!wpin || !wpin->entry || !g_entry_fix) return;
+```
+
+It needs **both** a seed state with an `entry` block **and** a unit that defines `cow_entry_fix`. Checked against
+P's population:
+
+| row | B | unit | `cow_entry_fix` |
+|---|---|---|---|
+| `10317730` | 31 | yes (`src/lifted`) | **none** |
+| `1031b22b` | 42 | **no unit** | - |
+| `10315da2` | 11 | **no unit** | - |
+
+**So Ask P is gated twice over**: a hashed `cowdiff.c` change (let a state name the slot it returns through), or a
+unit that ships a `cow_entry_fix` case able to rebase `esp` past the zeroed slot - which is model/lifter work, and
+the same machinery that 336 found setting `g->esp` but not `g->ebp` on `100575a0`. Neither is mine to do.
+
+This is the outcome I wanted from the turn: it retires the last "maybe it's not really gated" hope on the sheet
+**at the cost of four reads**, instead of three more grades and a scratch build. Everything asserted here is quoted
+from `cowdiff.c:2859-2890`, `:3618-3632` and `:3150-3162`, not inferred.
+
+One thing I noticed and am *not* claiming: `guest_fill` sets `g->fcw = 0x027F` directly, while the R/x87 discussion
+in this sheet says the harness fuzzes the control word (PC=single) in half the states around `cowdiff.c:2911`. Those
+two statements need reconciling before anyone re-prices the x87 class a seventh time; I have not done that, so it
+is a flag, not a finding.
+
+Nothing hashed touched, nothing booked, store and seeds untouched, no processes left behind. Gold unchanged at
+20,987 / 3,124,306 B / 99.476%.
