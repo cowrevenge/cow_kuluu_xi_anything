@@ -16822,3 +16822,108 @@ now judged and none is gold, and the recorded causes are `hang` 6,265 B, `timeou
 is asks B/G/E/C, not grind. `102dc580` (11 B) is the one row whose staged unit is my own hand variant rather
 than a rise product. Board unchanged at **20,986 / 3,124,088 B / 99.469%**, 0 bytes moved. No hashed file
 touched, judge `bc154ee97832`, tree clean, no orphan processes.
+## 225. Reading stopped me authoring a seed for a row that cannot be gold - and found a false gold record on the way
+
+**Board: 20,986 gold / 3,124,088 B / 99.469% of 3,140,766 B, judge `bc154ee97832`. Bytes moved this section: 0.
+Rows retracted: 1 (a gold record that was never true).**
+
+I came into this section to write `cow/seeds/1031de3a.json`. Last section's `--deep` re-grade had shown the row
+was not the `error/no_row_output` the board claims but a real **silver at blocks=80/95, clean=996 over 2,000
+states**, with 15 sites never reached, and `build/de3a_*` had located the gates. The row has no seed file at all,
+so the AGENT_BRIEF line *every site is reachable: build the state that reaches it* looked like the assignment.
+
+I did not write it, because reading the gate first - which is what the user asks for instead of CPU - says no seed
+can ever reach those sites, and the ASK sheet had been saying so about this very row since ask O. Four facts, each
+read out of the tree rather than theorised:
+
+1. **Gold needs every site.** `judge2.py:1219`: `if clean >= GOLD_CLEAN and cov[0] == cov[1]: return "gold"`, and
+   the harness gates the same way with `cov_complete()` over `g_cov[]` (`cowdiff.c:3237`). Coverage short is not a
+   softer gold; it is a different tier.
+2. **The status word the `0x1031de83` gate reads cannot have the bit set.** Both sides synthesise it identically -
+   `fstsw_top()` in `runtime/guest.h:222` and `cow_fsw_g()` in `layout/cow_rise.h:92` return
+   `(c3<<14) | ((top&7)<<11) | (c2<<10) | (c1<<9) | (c0<<8)`. `Guest` has `double st[8]; uint32_t top; uint16_t
+   fcw; uint8_t c0,c1,c2,c3;` and **no PE field at all**, so bit `0x20` is not hard to reach, it is not *reachable*:
+   the flag does not exist in the model. `mov dword ptr [ebp-0x8e],8` and its `jmp` are barred by construction.
+3. **The other half needs an x87 input the harness cannot produce.** `0x1031deaf`'s fscale run hangs off the
+   EXPONENT of the double stored from `ST(0)` (`& 0x7ff0 == 0`, i.e. zero or subnormal; the sibling run needs
+   `0x7ff0`, i.e. Inf/NaN). The draw is `g->st[i] = (double)(int32_t)fuzz_word() / 4096.0` (`cowdiff.c:2893`) -
+   always finite, always normal, and zero with probability 2^-32 - and `--pin-reg` assigns **exactly the seven
+   GPRs** (`uint32_t* const regs[7] = { &g->eax, &g->ecx, &g->edx, &g->ebx, &g->esi, &g->edi, &g->ebp }` at
+   `cowdiff.c:2918`). There is no `--pin-st`, so an FP input cannot be authored either.
+4. **Judge 14 is shut too, and not by an oversight.** `--pin-entry` starts a state only at a block the *unit*
+   declares in its `COW_BLOCK_ENTRY` switch, and `build/de3a_judge14.py` prints each row's declared list: neither
+   `0x1031de83`/`0x1031deaf` (1031de3a) nor `0x1031b29d`/`0x1031b2ba` (1031b269) is on it. The lifter decided those
+   blocks are not ones the unit can start at, so the second door was closed before I got to it.
+
+The cost of not reading first would have been exactly one `write` and a grade I would have misread as my own
+failure. **The procedural rule this section leaves behind: before authoring a state for a coverage-barred row, read
+the gate AND the ask sheet.** Ask J+O already prices these two rows at 468 B and already says they are one
+decision, not two, and I had that sheet in context.
+
+`src/lifted/cow_1031de3a.c` - the unverified candidate copy I had staged last section - is removed, the ledger
+untouched, and the board re-verified at 20,986 / 3,124,088 B / 99.469%.
+
+### The dead-zone hand units: ask H's prescription, executed, and it turned up a false gold record
+
+`build/read_hand_fail_seven.py` walked the gap by bucket instead of by reason string, with the staged-scan
+population control the class has already needed twice (it read **49,969 `.c` files / 16,816 distinct entries** and
+would have aborted on a smaller count). Four `hand` rows and three `fail` rows. Three of the hand rows had their
+unit only under `src/net` or `src/util` - invisible to `conveyor.unit_path()`, which is hardcoded to
+`src/lifted/cow_<entry>.c`, so they are compiled into the image but can be neither graded nor counted. Ask H says
+what to do with those: put the unit where the toolchain looks, then a fresh grade, crediting only what the judge
+proves. `build/deadzone_recover.py` does exactly that and nothing more - assert the move is a move, `git mv`
+(never copy), duplicate-adapter check, **`--deep` first**, book only on full-state gold, and **move the file back
+on any other outcome**, so a row that cannot be proved ends the run exactly where it started.
+
+| row | bytes | deep verdict | where it goes |
+|---|---|---|---|
+| `100dbf20` | 175 | `silver blocks=61/64 clean=1299 states=2008 afault=709` | **ask N**, newly: the 3 unreached sites are runtime-dead |
+| `103162e8` | 79 | `fail why=no clean state afault=2003` | side A completes in no state (asks E/C territory) |
+| `100dc1f0` | 27 | `fail why=out-of-region write`, 3 mismatches, first at state 71, `@0019443c store=missing` | **retracted**: it had a committed gold record |
+
+`100dbf20` is the one that changes a price on the sheet. Its three unreached sites are `100dbf71 mov ecx,esi`, its
+`jmp` at `100dbf73` and `100dbf83 mov ecx,eax`, and the unit's own header already argues they are unreachable at
+runtime: they sit below the `100dbf57 jle` that admits only gaps above `COW_NET_CLOCK_DRIFT_MAX`, and both values
+they can load are capped at that limit in absolute value. `cow_row_state.py unreached 100dbf20` names exactly those
+three, independently. That is ask N's second door verbatim - control-flow reachable, runtime unreachable,
+`dead_sites` unable to say so - and it is the **first instance found in the `hand` bucket**, which is why ask N
+carried 85 B and should carry 260 B. Patched into the sheet by `build/patch_ask_sheet_225.py`, which refuses to
+write unless its anchor matched exactly once, refuses inserted text containing a pipe, and re-checks that the table
+still parses (41 rows before and after; `build/check_sheet.py`: 3 blocks, widths 6/6/4).
+
+`100dc1f0` is the more dangerous of the three. The committed ledger holds
+
+```
+cow/lift_proof_all.json  100dc1f0  tier=gold  judge=bc154ee97832  src=74162d97cb77
+                                   blocks=7/7  clean=100  states=169  carried_from=82bce0956856
+```
+
+but the file on disk hashes to `93becd0040d0` - the verdict was made about bytes that no longer exist - and it was
+recorded at `clean=100` **exactly**, which is the early-stop signature retracted in worklog 212. Re-graded over
+every state it is a `fail`. It is not counted today only because the unit is in the dead zone, so the moment ask
+H's *other* option lands (teach `unit_path` and the grader to honour the ledger `file` column - neither is hashed,
+so no judge id moves) that stale record would credit 27 B of disproved gold by itself. `build/retract_one.py` now
+removes it **only** after re-running `--deep` itself and seeing a non-gold verdict - it refuses to retract on my
+transcription, refuses a row that passes, moves the unit back whatever happens, and checks `state_of != gold`
+afterwards. Both records are kept in `cow/deep_retractions.json`.
+
+### Instruments added, and the one that earned its keep
+
+`build/read_hand_fail_seven.py` (bucket-driven view of the gap with a staged-scan population control),
+`build/x87_coverage_wall.py` (classifies non-gold rows by coverage; it printed its population - **21,038 rows,
+20,986 gold** - and split the coverage-short rows into WALL-X87 2/1,586 B and GAP-COV 3/604 B),
+`build/deadzone_recover.py`, `build/retract_one.py`, `build/de3a_sidea.py`, `build/de3a_pe.py`,
+`build/de3a_can_pin_st.py`, `build/de3a_reachable.py`, `build/de3a_judge14.py`, `build/seed_grammar.py`,
+`build/seed_spot.py`, `build/patch_ask_sheet_225.py`.
+
+Two things worth keeping about how those were used. `x87_coverage_wall.py`'s regex split was a *hint*, and I read
+all five rows it named before repeating any of it: that is what moved `1000d400` (504 B) out of a coverage class
+and onto ask F (its unit hard-codes the CPUID answer and says so in a comment), and what moved `100dbf20` onto ask
+N. A classifier that is never read becomes the answer. And the five reads that settled the x87 wall - the pin
+table, the `Guest` struct, `fstsw_top`, `cow_fsw_g`, and the side-A translation - cost a handful of file reads and
+no grading at all, which is the trade the user has been asking for all session.
+
+No hashed file was edited (`git diff HEAD` empty across `cowdiff.c`, `cowdiff_batch.h`, `judge2.py`, `guest.h`,
+`simd.h`, `k32*.c`, `kobj.c`, `runtime.c`, `cowdiff.py`, `judge_import_pops.h`, `recomp/x86c.py`, `recomp/recomp.py`,
+`retuse.json`, `layout/x87.h`, `layout/cow_rise.h`). Nothing was launched in the background. The tree holds no unit
+I could not prove.
