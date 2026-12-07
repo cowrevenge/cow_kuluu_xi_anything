@@ -239,6 +239,36 @@ on one of the three globals, and reading the handlers retires most of that:
 same failure in opposite directions - both come from counting call sites instead of reading what the handler
 actually returns.
 
+**Reinstated 2026-12-04 (worklog 296) after a downgrade of mine that was wrong.** A later section read the
+three rows' `afault=0` and concluded that unrestored state could not be the blocker, because nothing faults.
+That was a non sequitur: a leaked counter produces the wrong *value*, not a fault, and all three verdicts
+read `fault 0/0` with a `store=value` / `reg=eax` disagreement. `afault=0` is not evidence against this ask,
+it is what this bug looks like. Three confirmations, all by reading (worklog 296):
+
+- the slot names, off the image with `tools/cow/iat_slot.py`: `0x103290cc -> TlsAlloc`,
+  `0x103290bc -> HeapCreate`, `0x103292cc -> SetUnhandledExceptionFilter`. Not one is indexed by the PE
+  import directory - which is why an earlier pass called them unknown and priced them as if unexplained.
+- `git grep 'g_next_heap\|g_tls_used\|g_top_filter' -- runtime/` hits **only** their definitions and their
+  own handlers. No save, no restore, anywhere in the runtime - while `snap_save`/`snap_restore` does put back
+  `gwin`, `kobj`, `g_named` and the TLS *slots*. The slots are restored and the bitmap that hands them out is
+  not: an oversight, not a decision.
+- the harness states its own contract at `cowdiff.c:3743-3746`: `snap_restore()` runs **between** side A and
+  side B, under "the same starting world, not the next one". These three globals are the only thing that
+  breaks it - so `noisy`, *the harness disagrees with itself*, is not a mystery about these rows, it is this
+  bug's name. The park list blamed the harness, and the park list was right.
+
+The arithmetic closes it, quoted unedited from the stored verdicts: `@103d0900 00000001/00000002` is one
+`TlsAlloc` step; `@109f8404 000a2000/000a3000` is exactly the `g_next_heap += 0x1000u` of `k32.c:208`; and
+`reg=eax 103209e4/00000000` returns the filter that the **adjacent gold row** `10320a2a` installs two bytes
+earlier (`push 0x103209e4 / call [0x103292cc] / mov [0x109b28c8], eax`).
+
+Blast radius re-measured against this HEAD by `build/s_blast.py`, which derives gold two independent ways and
+refuses unless they agree (20,986 both): **four rows in the entire tree reference any of the three imports** -
+the three not-gold ones above, plus `10320a2a` (17 B, gold, `blocks=5/5 clean=100`), whose agreement survives
+the fix because both sides then see the state's baseline. 190 B booked for 17 B of gold exposure, 0.0005%,
+where ask J is 3.1% and ask D is 0.372%. This is the only ask on the sheet with a *proven* mechanism rather
+than an attribution, and it is the one to land first.
+
 Compare that with ask J: 468 B for 658 gold rows. Ask S is **190 B for at most 1-2**, and it is a
 correctness fix to the harness rather than a new answer to the game - a fuzzed call should not be able to
 mutate state that outlives the state. If any hashed change earns a place at the front of the batch, it is

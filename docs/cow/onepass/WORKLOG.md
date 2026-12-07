@@ -21023,3 +21023,89 @@ because the story was neat.
 
 gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832, rise.py unmodified, all eighteen tracked files
 0-dirty, git clean, nothing launched detached. Scratch artifacts preserved in build/ for whoever repeats it.
+## 296 - What `blocks=0/0` actually means; ask S reinstated; and 422 gold records that are not scored
+
+All three answers came from reading code and old logs. Nothing was graded, built or launched.
+
+**1. `blocks=0/0` on a non-gold row carries NO information.** Worklog 292 left "zero blocks DECLARED or
+zero REACHED?" open. It is neither, and the question was malformed. Read the chain:
+
+    tools/cow/judge2.py:1202       parse_line, FAIL branch:   "cov": None,
+    tools/cow/judge2.py:1308-1311  make_record:               cov = res.get("cov") or (0, 0)
+                                                               "blocks": "%d/%d" % (cov[0], cov[1])
+
+Every FAIL therefore stores the literal string `0/0`, whatever the unit declared and whatever it reached.
+The harness is not hiding it either - `reached` and `cov_count` are both in scope at the FAIL printfs
+(`cowdiff.c:4759-4775` table, `:4859-4873` single-entry) and neither prints them; only the two PASS printfs
+(`:4782`, `:4876`) carry `blocks=%u/%u`. And a declared count can never be zero: `cowdiff.py:115` seeds
+`sites` with the entry site before the first instruction is counted.
+
+So 293's withdrawn "zero declared" was wrong twice over, and anything built on a `0/0` from a FAIL row was
+built on a placeholder. The only coverage view for a FAIL row is the UNREACHED line -
+`COWDIFF_UNREACHED=1`, `cowdiff.c:4798-4805`, table path only. December's logs already have it, and it
+settles the real question for `10319fc8` for free:
+
+    build/lift_par/haa_1203_130429_w00/run_p00c000.log   declares 35 sites, lists 35 unreached, clean=0
+    build/lift_par/haa_1203_133313_w00/run_p00c000.log   declares 35 sites, lists  3 unreached, clean=70
+
+29 minutes apart, same worker, same chunk. The row declares 35 blocks and the second run reached 32 of them
+- because that pass had 60 pinned states from a seed. Coverage is not what blocks these rows; the FAIL is.
+
+Consequence for the batch: **ask C's candidate should add `blocks=%u/%u` to the FAIL line**, not only
+crash/states/aframe. Same printf, same hashed file, same judge-id move - and its absence is the reason this
+question needed a grep through old logs instead of one ledger column.
+
+**2. Ask S is reinstated.** After 292 I downgraded it with: all three rows have `afault=0`, nothing faults,
+so unrestored state cannot be the blocker. That was a non sequitur. A leaked counter produces the wrong
+*value*, not a fault; all three verdicts read `fault 0/0` with a `store=value` / `reg=eax` disagreement.
+`afault=0` is not evidence against ask S, it is what this bug looks like. Three confirmations, all by reading:
+
+- the slot names, off the image with `tools/cow/iat_slot.py`: `0x103290cc -> TlsAlloc`,
+  `0x103290bc -> HeapCreate`, `0x103292cc -> SetUnhandledExceptionFilter`. None is indexed by the PE import
+  directory, which is why an earlier pass called them unknown.
+- `git grep 'g_next_heap\|g_tls_used\|g_top_filter' -- runtime/` hits **only** their definitions and their
+  own handlers (`k32.c:205,208,266,271,273,279,615,616`). No save, no restore anywhere in the runtime -
+  while `snap_save`/`snap_restore` (`cowdiff.c:2056-2073`) does put back `gwin`, `kobj`, `g_named` and the
+  TLS *slots*. The slots are restored and the bitmap that hands them out is not: an oversight, not a choice.
+- the harness states its own contract at `cowdiff.c:3743-3746`: `snap_restore()` runs **between** side A and
+  side B under "the same starting world, not the next one". These three globals are the only thing that
+  breaks it. `noisy` - *the harness disagrees with itself* - is not a mystery about these rows, it is this
+  bug's name, and the park list was blaming the harness correctly all along.
+
+The arithmetic matches the stored verdict lines unedited: `@103d0900 00000001/00000002` is one `TlsAlloc`
+step; `@109f8404 000a2000/000a3000` is exactly the `g_next_heap += 0x1000u` of `k32.c:208`; and
+`reg=eax 103209e4/00000000` returns `0x103209e4`, the filter the **adjacent gold row** `10320a2a` installs
+two bytes earlier (`push 0x103209e4 / call [0x103292cc] / mov [0x109b28c8], eax`).
+
+**3. Blast radius, re-measured against this HEAD** - `build/s_blast.py` (read-only, no grade):
+
+    entry       import                       size  gold   unit   stored
+    10319fc8    TlsAlloc                        84  no     NO     (no record)
+    1031b616    HeapCreate                      93  no     NO     (no record)
+    10320a2a    SetUnhandledExceptionFilter     17  GOLD   yes    blocks=5/5 clean=100
+    10320a3b    SetUnhandledExceptionFilter     13  no     NO     (no record)
+
+    GOLD exposure: 1 row / 17 B of 3,124,088 B proven  (0.0005%)
+    NOT-GOLD rows this fix speaks to: 3 / 190 B
+
+**Four rows in the entire tree call any of the three imports.** The one gold row is exposed safely: once
+`g_top_filter` is restored per state both sides see the state's baseline, which is the agreement it is
+already getting by accident. Compare ask J at 658 gold rows / 3.1% and ask D at 78 / 0.372%. Ask S books
+190 B for 17 B of exposure. It is the only ask on the sheet whose mechanism is *proven* rather than
+attributed, and it is the one to land first: `build/patch_ask_S_worldreset.py` (dry-run verified; restores
+the three globals in step with `gwin_cow_restore()`, as the sheet demands). Still the user's call, and only
+the user may start the re-grade it forces.
+
+**4. A number that nearly lied, and the fact behind it.** The first version of that probe took gold from the
+ledger's `pass` field and reported **21,408** against the trusted 20,986. Had I pasted it, the blast radius
+would have been measured against a set 422 rows too wide, and "1 gold row exposed" would have been an
+unchecked claim. The corrected probe derives gold two independent ways and refuses unless they agree:
+
+    gold by panel predicate (conveyor.state_of):        20986
+    gold by independent validation (judge2.is_valid):   20986   disagreement: 0
+    gold records outside the scored universe:             422
+
+The 422 are not stale - they are valid gold records for entries `load_functions()` excludes (thunks and
+oversized), which is why the ledger holds 21,442 records, 21,408 say pass, and the panel scores 20,986 gold.
+Worth knowing before anyone reconciles the two files by hand: a naive `pass`-count cross-check is 2% wrong
+by construction.
