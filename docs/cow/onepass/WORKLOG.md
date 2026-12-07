@@ -20445,3 +20445,47 @@ correct. The disassembly was cheap; the wrong spec was not.
 
 Nothing landed, booked or graded into the store; no hashed file touched. gold 20986 / 3,124,088 B / 99.469%,
 judge bc154ee97832, tree clean, nothing launched detached.
+
+## 281 - 280's spec covers only one of the three: there are TWO sub-defects, not one ordering bug
+
+280 concluded the defect was a hoisted block-terminus - emit COW_RET after the lower-address instructions in
+the block. That is right for 10320a3b and wrong for 10319fc8, and the difference is visible in the data
+already gathered this session, so it is worth pinning down before anyone writes the fix.
+
+**Case A - real terminus, emitted too early (10320a3b):**
+
+    10320a3b push [0x109b28c8] / 10320a41 call [0x103292cc] / 10320a47 ret
+    unit:  COW_AT(10320a3b); COW_RET(0x10320a47); <the call>
+
+0x10320a47 really is a ret, so the terminus is legitimate and merely ordered wrong. 280's spec applies.
+
+**Case B - no terminus at all; a false block boundary (10319fc8):**
+
+    10319fc8 push esi / 10319fc9 call 0x1031cf81 / 10319fce call [0x103290cc] / 10319fd4 cmp eax,-1
+    unit:  COW_AT(10319fc8); COW_RET(0x10319fce); <the call at 0x10319fc9>
+
+0x10319fce is **not a ret** - it is the next straight-line instruction, another call. rise split the block
+there anyway and compiled the split as a *return to that address*, which both ends the function early and
+inverts the two calls' order. Reordering the terminus cannot fix this: there is no terminus to order. The
+fix is to not treat 0x10319fce as a block boundary at all - it is a fall-through target, and a COW_RET to a
+fall-through address is never a control transfer.
+
+1031b616 (COW_RET(0x1031b62d) ahead of its HeapCreate call) needs the same two-way classification before it
+is assigned to A or B; check whether 0x1031b62d decodes as a ret or as another instruction.
+
+Corrected work order:
+
+  1. classify all three rows as A or B by decoding their COW_RET target address (build/dump_text.py or
+     build/ret_form.py - both already exist);
+  2. fix A as 280 says (order by address); fix B by refusing to emit COW_RET where the target is a
+     fall-through successor rather than a terminator - **that** is where 279's original instinct was right;
+  3. gate: several INSTALLED GOLD rows re-judge byte-identical before either change ships, then relift the
+     three entries per-entry and re-grade. Expected direct payout still 190 B.
+
+Note the arc: 279 said suppress the COW_RET, 280 said no - it is ordering, only for 281 to find that both
+are needed because two distinct defects were averaged into one. Ten rows graded, zero gold, twenty-two of my
+own claims corrected - and the last eight turns are worth more as this chain of narrowing diagnoses than as
+any number on the scoreboard.
+
+Nothing landed, booked or graded into the store; no hashed file touched. gold 20986 / 3,124,088 B / 99.469%,
+judge bc154ee97832, tree clean, nothing launched detached.
