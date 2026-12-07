@@ -20371,3 +20371,41 @@ detached.
 
 Nothing landed, booked or graded into the store; no hashed file touched; the park list was read, not edited.
 gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832, tree clean, nothing launched detached.
+
+## 279 - The COW_RET orphan is n=3, and all three cases ARE ask S's rows: the defect, not the globals
+
+276 reduced the class to 'n of 1' using a scan of src/lifted - and 276's own text explained why that scan
+could not see these rows: none of the three is installed. So that demotion was invalid, the same error as
+scanning a tree and drawing a conclusion about rows outside it. The staged units were read directly instead:
+
+    1031b616  L53  COW_RET(0x1031b62d);
+                    t1 = cow_stdcall(g, rd32(COW_IMG(0x103290bcu)), 3, arg1 == 0u, 0x1000u, 0u);  /* HeapCreate */
+                    t2 = g->ecx; t3 = g->edx; eax = t1;
+
+    10319fc8  L56  COW_RET(0x10319fce);
+                    t1 = cow_fastcall(g, COW_IMG(0x1031cf81u), self, in_edx, 0);
+                    t2 = g->ecx; t3 = g->edx; eax = t1;
+
+Together with 10320a3b (274), that is **three confirmed cases of one defect**: rise emits COW_RET at the end
+of the first block and orphans the rest of the body, so the row's only call never happens and eax is
+returned uninitialized. It explains every symptom these rows show - afault=0 (nothing executes), blocks 0/0
+(the sites after the early return are never ticked), noisy, and a named register disagreement at state 0.
+
+The pointed detail: **1031b616's orphaned call is HeapCreate** (0x103290bc), and 10320a3b's is
+SetUnhandledExceptionFilter (0x103292cc) - two of the three kernel32 APIs ask S exists to make reproducible.
+So ask S was priced on rows whose real failure is that rise deleted their call to those APIs. That closes
+the loop 273 opened: S is not merely 'unsupported', it was priced on the wrong cause, and the cause is a
+lifter defect in non-hashed code.
+
+Corrected standing:
+
+  * class size: **3 confirmed**, all in the staged units of the rows ask S is priced on. The 352 installed
+    units from 275 remain an uninformative syntactic count - not evidence for the class, and now not
+    evidence against it either.
+  * the fix is one rise change (do not emit COW_RET when the block's own fall-through continues the body),
+    gated as ever: several INSTALLED GOLD rows re-judge byte-identical first.
+  * expected direct payout: 190 B (S's three rows), not 352 rows. Everything else in the gap still needs
+    its own verified blocker.
+
+Nothing landed, booked or graded into the store; no hashed file touched. gold 20986 / 3,124,088 B / 99.469%,
+judge bc154ee97832, tree clean, nothing launched detached.
