@@ -22007,3 +22007,54 @@ Standing: nothing graded, built or launched. No hashed file touched. Gold 20986 
 moved 0 - which remains true until one of three things happens: **"land"** ask S (190 B, demonstrated x3), an
 **ask H** ruling (202 B, measured x3, hand-owned), or authorising this lifter fix (306 B, cause narrowed to three
 lines today).
+## 310 - I wrote the answer, named the one link I had not tested, ran the test, and it refuted me
+
+An hour ago this section said the dropped store at `0x10321c80` "reaches `store()`, takes the model-only slot
+path (`rise.py:2044-2047`), and is then never drained" - because the only pre-call drain of model slots
+(`:3912-3917`) requires an immediate target and a negative offset, and ours is `call edi` with an argument word.
+That is a coherent story, it is consistent with the source I had read, and it was **wrong**.
+
+Before publishing it I wrote down the one link I had not tested - "whether this particular instruction actually
+took the slot branch rather than being skipped earlier" - and said the experiment had to run first. It ran.
+
+### The experiment, with no edit to rise.py
+
+`build/rise_trace_10321bf1.py` imports the lifter and wraps `Lifter.store` and `Lifter.slot_write` **in memory**,
+printing any store whose address expression carries `0x34`/`52` and any slot write in the argument range, then
+lifts the single entry into `build/rise_H`. `rise.py` itself is never written (`git status` empty afterwards).
+
+    store() hits mentioning 0x34/52 : 0
+    stack_off() resolved (sample)   : 12        (sp0-0x4, sp0-0x8 - real resolutions, so the wrapper works)
+    slot_write at arg-range offsets : 32        (save slots at -0x1c, so the wrapper sees slot traffic too)
+    emitted unit: writes to 0x34 / 0x1c : 0 / 37
+      t15 = cow_stdcall(g, t14, 8, 0u, 0u, esi, t13, 0u, 0u, 0u, 0u);  /* kernel32.dll!WideCharToMultiByte */
+
+The wrapper demonstrably fires for other stores and other slots, and it never once sees this one. So the
+instruction is **not** reaching `store()`, the slot path is irrelevant to it, and the "never drained" part - the
+interesting part of my story, the one that made it look like a subtle model bug - is moot.
+
+**309 was right and 310 was wrong**: the drop is upstream of `store()`.
+
+### What is actually established now
+
+* The store produces no line in the unit, under any spelling of the address (`0x34`, `0x1c`-as-the-target, `28`),
+  and the callee is handed `0u` for the word the guest overwrites with `eax`. Verified three ways.
+* `wr()` (`:2485-2496`) does not filter memory destinations, and `store()` is never reached for this instruction.
+  So the drop happens **before** `wr`/`store` - in whatever decides what belongs to a call's setup, which is the
+  same region that turns the 8 pushes into the harvested argument list.
+* The negative result is only as strong as the wrapper's ability to see a positive one; that is why the two
+  "the wrapper does fire, elsewhere" lines are part of the record rather than incidental output.
+
+### Where that leaves the fix
+
+The search is now in one place: the per-instruction path that consumes a call's setup sequence, upstream of
+`wr()`. The next probe is the same trick one level up - wrap the dispatcher that `do()` (`:2515`) uses for the
+instructions between the first push and the call, and see whether `mov [esp+0x34], eax` is offered to it at all.
+The acceptance bar has not changed since 307: whatever the answer, a store that cannot be modelled must **refuse
+loudly at lift time** instead of vanishing, because a silently-missing write is what costs `10321bf1` its 306 B
+and may be costing bytes on rows that grade gold today by luck.
+
+`rise.py` unmodified and 0-dirty throughout; nothing graded, built or launched; no hashed file touched. Gold
+20986 / 3,124,088 B / 99.469%, bytes moved 0. Still three gates: **"land"** ask S (190 B, demonstrated x3), an
+**ask H** ruling (202 B, measured x3), and this lifter fix (306 B, cause still not localised - 310's claimed
+localisation is withdrawn).
