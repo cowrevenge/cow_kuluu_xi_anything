@@ -20266,3 +20266,34 @@ INSTALLED GOLD rows re-judge byte-identical, because COW_RET placement is on the
 
 Nothing landed, booked or graded into the store; no hashed file touched. gold 20986 / 3,124,088 B / 99.469%,
 judge bc154ee97832, tree clean, nothing launched detached.
+
+## 276 - Amending 275: the COW_RET class is an n of 1, not 352 - the scan matched zero not-gold rows
+
+Section 275 announced 'the COW_RET orphan is a class' on the strength of 352 of 21,425 units containing a
+statement after COW_RET, and predicted that S's two siblings sat in that set. Both halves were overstated.
+The follow-up scan - same orphan-shape detection, intersected with the not-gold ledger rows, printing its
+population so an empty result could not pass as a finding - returned:
+
+    units scanned 21425   orphanned-shape units 352   ledger rows 21442   population ok
+    MATCHING FINGERPRINT (orphan shape + afault 0 + blocks 0/0): 0 rows  0 B
+
+**Zero.** No not-gold row in src/lifted carries the orphan shape together with afault=0 and blocks 0/0.
+
+The reason my prediction was wrong is worth keeping, because it is the recurring shape of this session's
+errors: the three rows that motivated the theory - 10320a3b, 1031b616, 10319fc8 - are **not installed
+units**. They were graded from build/stage_* copies, so they were never inside the 21,425 files being
+scanned. 'S's siblings are in the 352 or adjacent to it' was a guess about a population I had not checked
+those rows belonged to. A pattern found in a tree says nothing about rows that are not in that tree.
+
+Corrected standing of the lead:
+
+  * the COW_RET-orphan defect is **real and confirmed with an n of 1** (10320a3b: body orphaned at line 29,
+    SetUnhandledExceptionFilter unreachable, reg=eax 103209e4/0 on every state) - see 274;
+  * the syntactic pattern occurs in 352 installed units but **none of them is failing**, so the pattern is
+    not by itself producing not-gold rows;
+  * therefore **do not ship a rise fix on a 352-row premise.** If the fix is pursued it should be to resolve
+    the one confirmed case, and any rise change still has to re-judge several INSTALLED GOLD rows
+    byte-identical first, since COW_RET placement is on every unit's path.
+
+Nothing landed, booked or graded into the store; no hashed file touched. gold 20986 / 3,124,088 B / 99.469%,
+judge bc154ee97832, tree clean, nothing launched detached.
