@@ -23904,3 +23904,42 @@ adapter is lost, write.
 booked, no judge id move, no re-grade**, five files, gold-preserving - and it is the first item on the sheet whose
 fix is cheap enough that declining it has a real cost. Say the word and I'll land it; it touches your curated
 files, so I will not do it unilaterally.
+## 345 - auditing the "don't bother" sections found one row closed for the wrong reason, and a pile called finished that never got a verdict
+
+Sections 1 and 2 of the sheet tell you what to decide. Sections 3 (**Proved unreachable - do not spend another
+grade here**) and 4 (**Also true, so nobody re-does it**) tell you what *not* to spend time on - which makes them
+the most dangerous place in the file to be stale, because a wrong entry there silently retires real bytes. So I
+read them against this session's measurements. Three corrections.
+
+**1. `100e5fc0` was closed twice, on two routes, and neither route is Ask W.** Section 3 listed it as unreachable
+because `regions_from_committed()` scans only from `0x00100000`, and section 2 recorded worklog **258** refusing
+it as *"none - and none is authorable"*, naming exactly two routes: relax the `same_crash`/`n_world` gate, or map
+a region the image never maps - *"both hashed, both refused."* Both statements are true and both miss the third
+possibility, which is 333's: the site **cannot be executed without faulting**, so the correct treatment is not to
+change the comparison gate but to have `judge2._after_null_read` drop it from the denominator - a rule that
+already exists and exempts exactly this shape, with a threshold of `< 0x1000` where the harness's own guarantee is
+`LOW_RESERVED = 0x100000`, and which today catches **zero** functions in this image. So Ask W is not a re-litigation
+of a refused ask; it is a different ask that the refusal never considered. Section 3 now says so in place, with
+the distinction written out, because "already refused" is the most efficient way to kill a good idea forever.
+
+**2. "The no-unit pile is fully worked" is not what the measurements say.** Section 4 asserts every row in the
+`parked (no unit)` bucket has "been lifted, seeded and graded, or read". True of the *attempts*; false of the
+*outcomes*. Worklog 321 found **4,055 B ending `timeout` and 5,411 B `awaiting_solo` - 9,466 B that never
+received a verdict at all** - and 342's `build/batch_unit_check.py` finds **0 B of the bucket has a unit**, so no
+decision on this sheet can book any of it. It is blocked on the model lane producing a side B, which is the
+cycle. Section 4 now carries that caveat above the original bullet rather than having the bullet deleted: the
+attempts really were made, and the number of them is worth keeping.
+
+**3. The title still advertised 99.469%** while the board is at 99.476%. Corrected, with a pointer that the
+headline block and `build/proven_c.py` outrank any figure elsewhere in a 670-line file that has been patched from
+three sessions of worklogs.
+
+The pattern across 341-345 is worth stating plainly: **the sheet's prose is far more trustworthy than its
+numbers, and its "closed" labels are the least trustworthy of all.** Every one of those labels was written at the
+moment a question was asked, and several have since been overtaken by a better instrument - a carried exe, a deaf
+regex, a `pinned=0` invocation, a missing gold control. That is not an argument for rewriting history, which is why
+nothing has been deleted from the sheet; it is an argument for checking a "don't bother" line against the tree
+before believing it, which costs a `batch_unit_check` run and a `grep`, not a grade.
+
+Gold unchanged at 20,987 / 3,124,306 B / 99.476%. `build/check_sheet.py` passes, tree clean, store untouched,
+nothing launched.

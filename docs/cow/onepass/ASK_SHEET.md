@@ -1,4 +1,7 @@
-# What is left between 99.469% and 100% - a decision sheet
+# What is left between 99.476% and 100% - a decision sheet
+
+> (title updated worklog 345; the board is now **20,987 / 3,124,306 B / 99.476%** and the gap **16,460 B** - the
+> headline block below and `build/proven_c.py` are authoritative over any figure elsewhere in this file)
 
 > Headline corrected in worklog 199: the board is **20,963 gold functions / 3,121,633 B / 99.391%** of
 > 3,140,766 B under judge `bc154ee97832`, gap **19,133 B**. Every percentage this sheet quoted before that
@@ -613,7 +616,7 @@ blindness in a file I have not fixed, and it is why those two rows have never be
 | row(s) | B | why no state can reach it |
 |---|---|---|
 | **100dc0a0, 100dc0e0, 102d9ec4, 100dc050** | **169** | **bodies nobody enters** - `callers_of.py` 0, `refs_to.py` 0 and `owner_index.py` *"0 reference(s) - NO OWNER"* on all four (re-verified this turn). They read and grade gold, and the ledger keeps them `failed` on purpose: *"the loop may not book a body nobody enters"*, the same principle that keeps `dead` rows out of the denominator. Booking them would inflate the proof with code no execution reaches (worklog **151**, which retracts 150) |
-| 100e5fc0 | 44 | the block's first instruction is `mov byte ptr [0x2cf48], al`, and `regions_from_committed()` scans only from **0x00100000** (`cowdiff.c:2132`) - nothing below 1 MB is ever committed (worklog 125) |
+| 100e5fc0 | 44 | the block's first instruction is `mov byte ptr [0x2cf48], al`, and `regions_from_committed()` scans only from **0x00100000** (`cowdiff.c:2132`) - nothing below 1 MB is ever committed (worklog 125). **NOT closed - it is Ask W.** Read the other way, that guarantee is the exemption argument: the site faults in every state, so `judge2._after_null_read` should drop it from the denominator; its threshold is `< 0x1000` while the committed region starts at `0x100000`, and that rule catches **zero** functions in this image. 44 B, one constant, `judge2.py` (hashed). See worklog **333** - and note worklog **258** refused this row on two *different* routes (relaxing the `same_crash`/`n_world` gate, or mapping a region the image never maps), neither of which is exempting a site that cannot be executed cleanly, so "both refused" does not cover Ask W |
 | 10311570, and the data-as-code family | 14+ | `adc al,[eax] / add [ecx+0x10456a2c],ah / jmp [eax+0x12d0]` - metadata reading data as a function (worklog 126) |
 | 10316dae | 12 | the original ends in **`int3`**; a census over all 20,465 rows found **exactly one** such row and 0 gold rows containing one, so there is no class and no ask (worklog 133) |
 | 10315da2, 10315136, 1032179f, 10321738 | 38 | `mov esp,[ebp-0x18]` VC **`__except` tails** - `ebp` belongs to another frame; needs `cow_entry_fix` cases, and they are 38 bytes |
@@ -622,6 +625,13 @@ blindness in a file I have not fixed, and it is why those two rows have never be
 | ~193 B of zero-startable rows | 193 | the original jumps to **address 0** (worklog 122) |
 
 ## 4. Also true, so nobody re-does it
+
+- **"Fully worked" is too strong for the no-unit pile - read this before accepting the bullet below it.**
+  Worklog **321** measured that bucket row by row and **342** checked whether it can be booked at all: of the
+  ~13 KB, **4,055 B ended `timeout` and 5,411 B `awaiting_solo` - 9,466 B that never received a verdict**, and
+  `build/batch_unit_check.py` finds **0 B of it has a unit**, so no decision on this sheet can book it. "Lifted,
+  seeded and graded, or read" is true of the attempts, not of the outcomes. It is the **model lane** (the cycle)
+  that has to produce a side B first; treat these as blocked, not finished.
 
 - **The no-unit pile is fully worked** - but the sentence needs its number: the scoreboard's `parked (no unit)`
   bucket is **40 rows / 13,062 B**, and every one of them has now been lifted, seeded and graded, or read
