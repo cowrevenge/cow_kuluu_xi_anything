@@ -23115,3 +23115,89 @@ map on demand.
 Standing: read-only section - nothing graded, installed, booked, launched or unparked; `git status` shows only the
 worklog and the probe; all fifteen hashed files 0-dirty; `rise.py` unmodified. Gold 20987 / 3,124,306 B / 99.476%,
 bytes moved 0, gap 16,460 B.
+## 328 - 100575a0 (1,423 B) is not Ask C2 and not a seed gap: its 116 block-start cases rebase esp but never ebp
+
+I went at the largest not-gold row that has a unit — `100575a0`, 1,423 B, 8.6% of the remaining gap — because it
+is the biggest thing a grade could plausibly convert without a hashed file, and because it carries three labels at
+once that disagree: `weak`, a park reason of `nocompile: compile:C4013` (this repo's own notes call that park
+wrong), and an ask-sheet attribution to **C2** made by text proximity, which 314 already showed is weak evidence.
+None of the three survived contact with the file.
+
+**What the record actually says** (`build/read_100575a0.py`, read-only): `tier=weak blocks=280/429 clean=32
+afault=163 asym=1 **states=195**`, contract `ret=u32 stack_args=1`, record valid against
+`src/lifted/cow_100575a0.c`. Only 195 states ran, and 32 completed — so the original *can* finish; the row is not
+the unwinnable no-clean-state shape of 315.
+
+**The two recipes, tried rather than assumed.** The entry-only recipe found 116 start-able blocks and added **0**
+states — *"committed seed had 117 state(s)"*. So my note that "nobody ever ran the recipe on it" was wrong; the
+blocks are already seeded. The grade came back `blocks=280/429 clean=34` with **`clean_of_pinned=12`** — i.e. of
+117 pinned states, **105 fault**. Coverage is limited by states dying on arrival, not by unreachable code.
+
+That pointed at `forest`'s self-similar object, which had never been run here. It kept **0 of 116** blocks:
+
+    116 start-able blocks skipped for want of a g->ebp rebase: 100575cf, 100575e2, 100575f8, ...
+
+### Two hypotheses of mine, both refuted by looking
+
+1. *"rise forgot to rebase the frame."* I parsed all 116 cases and reported 116/116 set `g->esp` **and** `g->ebp`.
+   **Wrong, and the wrongness is the lesson:** my test matched the substring `g->ebp` anywhere in the case, which is
+   satisfied by `ebp = g->ebp;` — a **read** into a local. A rebase is `g->ebp = ...`. Those are different things
+   and I had conflated them.
+2. *"then forest's guard must be mis-detecting."* Also wrong. `build/forest_guard_probe.py` reproduced the guard's
+   exact slice and printed what it saw:
+
+        self = g->esi;  edi = g->edi;
+        g->esp = sp0 - 0x2cu;
+        ...
+        offsets within the case: g->esp = at 342, return 1; at 391, g->ebp = at **-1**
+
+   There is no `g->ebp =` in the case at all. **The guard is right** — and it exists for a documented reason (on
+   `10321040` a non-rebased ebp plus the harness's mutation of pinned states turned a 46-state sweep into a FAIL,
+   side B faulting with no translation where side A did not). The 105-of-117 fault rate in the shipped seed is
+   exactly what that guard predicts, which is independent confirmation from the other direction.
+
+### So the row is re-priced, and onto a different ask
+
+`100575a0`'s 149 unreached sites are blocked because rise emits fix cases that rebase `g->esp` but leave
+`g->ebp` to the state — and the harness mutates pinned states, so any state started at one of those 116 blocks
+dies. That is not Ask C2 (a hashed candidate), and it is not something a better seed can work around: shipping
+states for those blocks is what the guard refuses precisely because it produces dead states.
+
+The candidate repair would be **in rise** (rebase `g->ebp` in `cow_entry_fix` cases), which moves the **LIFTER
+STAMP** and needs a supervised relift. I did **not** recommend it as a priced lever — see the addendum, where the
+gold control disqualifies it as a class explanation. It stays a row-level hypothesis for this unit, gated either
+way on your word rather than mine.
+
+The practical read: this also *lowerers* the value of starting the cycle — the picker does select this row, but the
+states it can build for it are the ones that fault. Cycle-or-rise is now the question for this row, not
+cycle-or-nothing.
+
+Standing: read-only section. `git status` clean, seed untouched (byte-for-byte restore confirmed by
+`entryonly_run`'s post-check), nothing graded, installed, booked, launched or unparked; all fifteen hashed files
+0-dirty; `rise.py` unmodified. Gold 20987 / 3,124,306 B / 99.476%, bytes moved 0, gap 16,460 B.
+
+### Addendum: I went to price the big version of that ask, and the control refuted it
+
+The natural next sentence was "this shape is probably not one unit's accident", so `build/ebp_shape_328.py`
+counted it across the tree. In `build/cycle/rise_tree` **495 of 765** units show it, and 24 of them are not-gold
+rows totalling **13,356 B** — which reads like one lifter change carrying the entire remaining gap, and is exactly
+the kind of sentence I have been trained this session not to publish.
+
+The control says no. In `src/lifted`, **2,642 of 3,587** installed units carry the same esp-without-ebp shape — and
+they are **gold**. A signature present in three-quarters of the passing population is not what separates passing
+from failing, so "rebase `g->ebp` in the fix cases" is an unvalidated guess with a LIFTER STAMP attached, not a
+priced lever. Had I skipped the control I would have recommended a supervised relift of every non-gold function on
+the strength of a coincidence. This is the rule this repo already writes down — *a "one rule for N KB" claim is
+only believable after measuring the same signature across GOLD units* — applied to my own new idea, and it failed.
+
+What survives, scoped honestly:
+
+- For `100575a0` specifically there is **row-level** evidence: forest's guard (correctly) refuses all 116 of its
+  blocks, and 105 of the 117 shipped pinned states fault. Non-rebased ebp plus the harness's mutation of pinned
+  states is the best available explanation of that unit's dead states.
+- It is **not** a class-level lever, and it does not touch the no-clean-state rows at all: on those, **side A** —
+  the original — faults, which no change to our entry fix can repair (315).
+- So the rise/ebp idea stays an unpriced observation, and the gated asks stand as the real routes:
+  **cycle** (2,275 B of genuine picker work), **"land"** ask S (190 B + all parks), **Ask U** (175 B),
+  **Ask T** (31 B).
+
