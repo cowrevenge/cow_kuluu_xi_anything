@@ -20531,3 +20531,38 @@ metadata, not just emit.
 
 Nothing landed, booked or graded into the store; no hashed file touched. gold 20986 / 3,124,088 B / 99.469%,
 judge bc154ee97832, tree clean, nothing launched detached.
+
+## 283 - The false boundary is rise's own, not the metadata - plus 198 B of orphaned bytes
+
+282 asked whether the case-B block boundaries come from upstream metadata, because if so one meta fix would
+cover both rows. Answered with tools/cow/cow_row_ranges.py against
+meta/FFXiMain.2026-10-05.meta.json (sha256 042884888eea4fadac183e52):
+
+    entry 0x10319fc8   meta ranges: [['0x10319fc8','0x1031a01c', 84]]   ledger size 84
+    entry 0x1031b616   meta ranges: [['0x1031b616','0x1031b673', 93]]   ledger size 93
+
+**One contiguous range each. Neither 0x10319fce nor 0x1031b62d is a declared boundary.** So the metadata is
+not the source of the false split: rise's own block splitter invented a block edge at a plain fall-through
+successor and compiled it as a COW_RET. The fix stays local to rise (282's case B), and the upstream
+hypothesis is closed rather than carried.
+
+Second finding, from the same output, and it is a separate lead:
+
+    0x10319fc8..0x1031a01c ends INSIDE entry 0x1031a01c (30 B orphan)
+    0x1031b616..0x1031b673 ends INSIDE entry 0x1031b673 (168 B orphan)
+
+Both rows' declared ranges terminate in the middle of the following entry, i.e. the meta overlaps itself and
+198 B of instructions belong to no entry cleanly. That is the same shape as the 'no way on' class from
+earlier sessions (a fall address that is neither a block nor an entry), and it is worth pricing independently
+of the COW_RET work: overlapping ranges can silently orphan real code.
+
+Standing after this:
+
+  * case B (2 rows) - fix in rise's splitter: a fall-through successor is not a block boundary;
+  * case A (1 row) - fix in rise's emission order: terminus after all lower-address instructions, gated on
+    installed-gold byte-identical re-judges;
+  * new, unowned: 198 B of overlapping/orphaned ranges - not in the gap decomposition, no ask, unexamined.
+
+Twenty-four corrections, ten rows graded, zero gold. Nothing landed, booked or graded into the store; no
+hashed file touched. gold 20986 / 3,124,088 B / 99.469%, judge bc154ee97832, tree clean, nothing launched
+detached.

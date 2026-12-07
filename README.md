@@ -39,7 +39,7 @@
 - **trivial (awaiting a row): 915** more entries the meta calls <=8 bytes, still `todo`: same kind of shape, not yet classified by `tools/cow/mktable.py`. Kept out of the 19,190 so the denominator is only functions with logic; listed here so they stay visible.
 - Our own C: 5,293,273 lines in 21,450 files under `src/` and `layout/`; machine lift: 21,425 units written, 21,408 proven.
 - Names: 625 confirmed, 250 guess, 19 placeholder.
-- This block: commit `60296422d`, worklog 282: classification complete - 1 case A, 2 case B, so the fall-through fix carries most of the 190 B
+- This block: commit `b02e45f2e`, worklog 283: the false block boundary is rise's own, not the metadata - plus 198 B of orphaned ranges
 - [STATUS](docs/cow/STATUS.md) · [MAP](docs/cow/map.svg) · [NAMES_TODO](docs/cow/NAMES_TODO.md) · [LOOP](docs/cow/LOOP.md) · [STYLE](docs/cow/STYLE.md) · [MACHINERY](docs/cow/MACHINERY.md) · [SETUP](docs/cow/SETUP_REPORT.md)
 
 </details>
