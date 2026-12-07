@@ -17463,3 +17463,76 @@ Instruments added: `build/invisible_gold.py`.
 No hashed file touched (all fifteen `JUDGE_FILES` clean against `HEAD`), no ledger written, no record changed, no
 candidate applied. `git status` empty, no unverified unit in `src/`, 0 orphan processes, nothing launched in the
 background. Board re-verified with parity: 20,986 / 3,124,088 B / 99.469%.
+## 231. A judge-id move is a toggle, not a ratchet - what I left out of the cost story, fixed
+
+**Board: 20,986 gold / 3,124,088 B / 99.469% of 3,140,766 B, judge `bc154ee97832`. Bytes moved this section: 0.**
+
+Section 230 closed the byte hunt, so this section went at the only thing still standing between the user and the
+12,867 B batched hashed move: **risk**. And on reading the ledger writers, it turns out section 229 told the cost
+honestly and stopped half short. What it said was that a hashed edit moves `judge_id` and orphans all 21,408 gold
+records, so *"the board goes to 0 gold and stays there until a supervised re-grade"*. True while the change is
+applied - and it reads like a one-way door, which is precisely the wrong thing to leave next to a decision I keep
+asking for.
+
+`build/decision_is_reversible.py` and `build/check_ledger_writers.py` read the writers. Nothing deletes a record.
+
+1. **`judge2.is_valid()` is a comparison, not a filter:**
+
+```python
+def is_valid(rec, src_sha, jid):
+    """A record counts only for the exact file and the exact judge that produced it."""
+    return bool(rec) and rec.get("src") == src_sha and rec.get("judge") == jid
+```
+
+   A stale record stays in the file, uncounted, intact. `conveyor.state_of()` returns `"stale"`; it does not prune.
+
+2. **Every production write to `cow/lift_proof_all.json` is merge-only.** `judge2.update_ledger` reads what is on
+   disk and does `data.update(changes)` under a lock in `tempfile.gettempdir()`, with a stale-lock break after
+   `timeout` - and its own docstring says why: *"Each used to hold the whole ledger in memory and write all of it
+   back, so whichever wrote second erased what the other had added since it started - verdicts lost with nothing
+   wrong anywhere."* A `--selftest` at `judge2.py:1497-1501` asserts "neither writer erases the other's entries",
+   so the property is tested, not hoped for.
+3. **The six `judge2.write_json(PROOF, ledger)` sites in `conveyor.py` (3452, 3501, 3507, 3557, 3567, 3601) are all
+   inside `_selftest_21`** - a self-test, not a production path - and even those write `dict(ledger)` copies. The one
+   comprehension-filtered dict there (`led3 = {en: ledger[en] for en in sorted(ledger)[:3]}`) is a selftest fixture.
+4. `table_proof.py:287`'s whole-file `'w'` write - the one writer my first regex flagged - goes to
+   `cow/table_proof.json`, **a different file**. My filter matched it because the variable is also called `PROOF`.
+   Checked rather than assumed, because a whole-file writer against the gold ledger is exactly the thing that would
+   make this decision unrecoverable.
+5. The only `del`/`pop` in the area are `aim.py:716` (`del dropped[e]`, a local dict) and `rise/rise.py:4541`
+   (`del old['slots'][off]`). Neither touches the ledger.
+6. All three ledgers are git-tracked: `cow/lift_proof_all.json` (8.7 MB), `cow/lift_proof.json`, `cow/deep_retractions.json`.
+
+### So the decision is an experiment, not a bet
+
+**Land the bundle. If the re-graded rows say it is wrong, `git checkout` the hashed file** - `judge_id` returns to
+`bc154ee97832`, all 21,408 records satisfy `is_valid` again on the spot, and the board is back **with no re-grade at
+all**. The 21,408-row re-grade is what you owe to *keep* the change, not the price of trying it. Read the cost as
+**try it cheaply, keep it expensively** - with the one caveat now on the sheet: rows the change was meant to book stay
+stale until re-graded, so a half re-grade leaves the board understated rather than wrong.
+
+That is the second correction to my own reporting in three sections (226's `hand`-before-`gold`, 228's four-files-in-
+-one-bucket, and now 229's missing reversibility half), and it is the same failure mode each time: a summary that was
+true when written, in a tool or a paragraph nobody re-read. The judge itself has been correct and untouched throughout.
+
+### And the honest word about what a "keep working" turn can now produce
+
+Everything that can be established without touching a hashed file or starting a process has been established:
+
+* **227** - no row in the gap is closable by authoring a state or a per-unit model fix (measured).
+* **230** - no gold is hidden in the dead zone or staging, and no current-judge record is stale: the headline is
+  byte-verified end to end.
+* **226 / 228 / 229 / 231** - the decision tool is fixed, self-checking, priced, readiness-verified, and now
+  correctly described as reversible.
+
+The remaining 16,678 B needs one of: the batched hashed move (**12,867 B, 77%, reversible, all six candidates
+READY**), the cycle for ask A (1,054 B), or a ruling on ask H (499 B). Absent one of those, further turns produce
+verification rather than gold - which is what this section is.
+
+Instruments added: `build/invisible_gold.py`, `build/decision_is_reversible.py`, `build/check_ledger_writers.py`,
+`build/patch_ask_sheet_231.py`.
+
+No hashed file touched (all fifteen `JUDGE_FILES` clean against `HEAD`), no ledger written, no record changed, no
+candidate applied - `decision_is_reversible.py` and `check_ledger_writers.py` only read and print source. `git status`
+empty at commit, 0 orphan processes, nothing launched in the background. Board re-verified with parity at
+20,986 / 3,124,088 B / 99.469%.

@@ -102,6 +102,22 @@ without changing a single verdict** until you choose to set the variable. That i
 session has found for a decision of this size: one rebuild, one re-grade, roughly three quarters of the
 remaining distance, and nothing booked that you did not opt into.
 
+**And it is reversible, which the paragraph above did not say.** A judge-id move is a toggle, not a
+ratchet, because nothing deletes a record: `judge2.is_valid()` is only `rec["src"] == src_sha and
+rec["judge"] == jid`, so a stale verdict sits in the file uncounted and becomes valid again the instant
+the id matches. `build/check_ledger_writers.py` read every writer to confirm it - all production writes
+to `cow/lift_proof_all.json` go through `judge2.update_ledger`, which is **merge-only**
+(`data.update(changes)`) under an out-of-repo lock, and the six `write_json(PROOF, ledger)` sites are all
+inside `_selftest_21`; `table_proof.py`'s whole-file write targets `cow/table_proof.json`, a different
+file; and all three ledgers are git-tracked.
+
+**So the experiment costs what a test should cost.** Land the bundle; if the re-graded rows say the
+change is wrong, `git checkout` the hashed file, the id returns to `bc154ee97832`, and all 21,408 records
+satisfy `is_valid` again on the spot with no re-grade at all. The 21,408-row re-grade is what you owe to
+**keep** the change, not the price of trying it. Read the cost above as: try it cheaply, keep it
+expensively - and note that the rows the change was meant to book stay stale until you do, so a half
+re-grade leaves the board understated rather than wrong.
+
 Two corrections this note carries with it. Ask D's risk column below says "medium ... needs the full
 gate"; that understated it, and the sentence beside it now gives the measured cost. And the belief that
 "hashed" meant `cowdiff.c` + `judge2.py` is the one I have been reporting to you all session - the
