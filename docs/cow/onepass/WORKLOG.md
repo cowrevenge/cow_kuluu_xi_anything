@@ -19133,3 +19133,72 @@ rather than a task, and it is the third priced option beside ask S (190 B for 1 
 Nothing booked. No hashed file touched (all 15 `JUDGE_FILES` + `layout/x87.h` + `layout/cow_rise.h` verified
 clean vs HEAD). No probe copy left in `src/`, every probe restored its seed and printed `git status: CLEAN`.
 Nothing launched detached. Board re-verified at 20,986 / 3,124,088 B / 99.469%, judge `bc154ee97832`.
+## 251 - The state lane opens: one row's original completes the moment you give it its objects
+
+Board unchanged: **gold 20,986 / 3,124,088 B / 99.469%**, gap **16,678 B**. 250 proved my pins land, so the
+standing excuse for the 15 `A fault` parked rows - "the original crashes, nothing I author can help that" - was
+finally testable. It is not a wall. It is three different problems wearing one label, and one of them is in my
+lane while another just grew the hashed ask.
+
+### The instrument
+
+`build/seed_bootstrap.py` authors pinned states mechanically and safely:
+
+- callee-saved registers become **arena objects** (`ebp → arena+0x1000`), with self-similar fields
+  (`+0x1c → &arena+0x1000`, `+0x1f0 → &arena+0x5000`, and the second object points at itself), so a pointer
+  chase lands in mapped memory however deep it goes - the pattern `10008ab0`'s hand-written seed already uses;
+- imports and direct callees are answered at the pops **the harness itself records** (`judge2.import_pops()` /
+  `judge2.pin_stub_list()`), which is what `lift_proof._ok()` demands;
+- it **validates before building**: `cowdiff.load_seeds()` must return exactly the states it authored, because a
+  rejected pin string silently drops a state (248) and an author would believe the state exists;
+- it force-rebuilds the chunk (pins are compiled in), grades into a **scratch** ledger, prints `PINSTATE`, and
+  restores/removes the seed in `finally`.
+
+### What it showed
+
+| row | B | pinned-state outcome | cause the harness printed |
+|---|---|---|---|
+| **`101c2ef9`** | **209** | **`PINSTATE clean` ×2** | the original **completes** - and the row still grades `no clean state`, both states counted `afault` → **judge 15** |
+| `10315ce7` | 167 | `afault` | `code=c0000005` at `last=00000058` - a null base + 0x58; my object did not cover that field |
+| `102bc97e` | 140 | `afault` | `code=c0000005` at `0x7c` |
+| `102bcb20` | 124 | `afault` | `code=c0000005` at `0` |
+| `10326e60` | 89 | `afault` | **`code=e000000d`** (`COW_EX_NO_TRANSLATION`) at `10326eb9` - not a pointer at all |
+
+So the bucket splits three ways: **(a) object-starved** rows whose seeds can be refined field by field - the
+fault address *is* the field offset, which makes the next revision mechanical, not guesswork; **(b) the frame
+class**, which is hashed; and **(c) a no-translation row**, which no pin will ever fix and which needs its own
+look at `0x10326eb9`.
+
+### `101c2ef9` is a fragment, and that is the interesting result
+
+With the pins in place, side A finishes - so the only `afault` path left is `cowdiff.c:3935`, and the row's own
+instructions explain it:
+
+    prologue:  push ebx / push esi / push edi              (3)
+    epilogue:  pop edi / pop esi / pop ebx / pop ebp       (4)   + add esp, 0x4c4 + ret (c3)
+
+One more pop than pushes: its parent pushed `ebp`. Identical shape to `10128507`. So **ask T grows from 327 B to
+536 B** (`10128507` 285, `101c2ef9` 209, `1031b22b` 42) - widened by `build/patch_ask_sheet_251.py`, and the
+sheet now says *why* the class may keep growing: **the `A fault` label was partly a symptom of the fuzz never
+being given the objects the original needs.** Every sweep can move rows from "unreachable" into "one hashed line
+away", which changes what the user is being asked to approve.
+
+Guard note on my own patch: its first version refused a correct edit because it tested the whole file for
+`101c2ef9` and the name legitimately appears in ask N too. Fixed by scoping the assertion to ask T's own block -
+same lesson as 237: **a false NOT-READY stops a good decision, so scope every guard to the thing it is about.**
+
+### Next, in order
+
+1. Refine the (a) rows' seeds from their fault offsets (`0x58`, `0x7c`, `0`): pin the base register the row uses
+   as an object and lay that field. If a row then reaches `PINSTATE clean` and is *not* a fragment, it can be
+   driven to `clean >= 100` + full coverage and **booked** - the first gold in a long run of turns.
+2. For each row that instead lands in (b), add it to ask T's number rather than inventing a new ask.
+3. Look at `0x10326eb9` for `10326e60` separately - a NO_TRANSLATION at an address inside `.text` means the row's
+   flow reaches something the table does not contain, which is a different conversation.
+
+### Hygiene
+
+Nothing booked; no ledger written (every grade went to `build/`, deleted). No hashed file touched (all 15
+`JUDGE_FILES` + `layout/x87.h` + `layout/cow_rise.h` verified clean vs HEAD). Every bootstrap seed was removed
+after its run and every probe printed `git status: CLEAN`; no candidate copy left in `src/`. Nothing launched
+detached. Board re-verified at 20,986 / 3,124,088 B / 99.469%, judge `bc154ee97832`.

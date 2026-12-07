@@ -271,8 +271,8 @@ sat in X since worklog 149 without ever being a unit problem.
 
 | fact | value |
 |---|---|
-| rows | `10128507` (285 B), `1031b22b` (42 B) - both traced `A clean` with side A and side B agreeing |
-| bytes | 327 B |
+| rows | `10128507` (285 B), `101c2ef9` (209 B), `1031b22b` (42 B) - all traced `A clean` with side A and side B agreeing; for `101c2ef9` that is now shown with a bootstrap seed that gives the original its objects (`PINSTATE clean` on both states) |
+| bytes | **536 B**, and growing: `build/seed_bootstrap.py` is showing that part of the `A fault` bucket is really this class - the fuzz gave the original garbage pointers, and once a seed supplies them the state completes and only judge 15 remains |
 | file to change | `tools/cow/judge2.py` (`frame_bias` / `_flow`) - **hashed**, one of the fifteen |
 | cost of landing | a judge-id move: all 21,408 stored gold records re-graded |
 | demonstrated? | the mechanism, yes (image disassembly + judge source + per-state traces). Gold, **no**: the payoff is what the mechanism implies, not what has been measured |
