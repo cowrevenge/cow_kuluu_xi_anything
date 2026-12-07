@@ -22735,3 +22735,75 @@ The gap's shape is now known rather than assumed: **13,050 B of it is the cycle'
 user-started, and the park list releases on any judge change), **~305 B is one hashed x87 pin**, and the rest of
 the hashed asks stand as priced. **Land ask S** remains the largest thing I can do on your word: 190 B, gold x3,
 already measured.
+## 322 - A safety property 20 of 21 callers violated: `layout/calls.c` was opt-in, so the tools could book `error` over real gold
+
+320 fixed the prover's *unit resolution*; this fixes its *link set*, which was the same class of blindness and
+turned out to be the dangerous one.
+
+`COW_LIFT_EXTRA_SRCS` was the mechanism for adding `layout/calls.c` to a chunk's link set, and it **defaulted to
+empty**. `git grep` over the whole tree: exactly one setter - `regrade_stale.py:154` - while **20+ committed
+tools call `lift_proof`**, including `aim.py` and the cycle stations, `cow_gold_confirm.py`, `cow_reached.py`,
+`cow_budget_retry.py`, `cow_nounit_probe.py`. Every one of them graded a unit that calls one of the 28 named
+helpers in `layout/calls.c` as `link_error`, and a `link_error` is a booked verdict, not a shrug.
+
+The original comment justified the empty default as "inert by construction when the variable is unset: the
+committed lane's link set is byte-for-byte what it was." That reasoning was backwards. The product's link set is
+**not** configurable - `cow_build` walks `src/**` and `layout/**` - so an "inert" prover default meant the prover
+was permanently disagreeing with what actually ships. A safety property that 20 of 21 callers violate is not a
+safety property; it is a default bug.
+
+### Proof it was load-bearing, not cosmetic
+
+`layout/calls.c` defines 28 helpers, and **18 gold units call one**. Grading three of them - `100dbe30`,
+`100dbe50`, `100dc150`, all **installed gold on the scoreboard right now** - with the old behaviour
+(`COW_LIFT_EXTRA_SRCS=""`, my new opt-out):
+
+    cow_100dbe30.obj : error LNK2019: unresolved external symbol cow_call_os_version_answer
+    cow_100dbe50.obj : error LNK2019: unresolved external symbol cow_call_net_clock_tick_at
+    cow_100dbe50.obj : error LNK2019: unresolved external symbol cow_call_stamp_net_clock_tick_at
+    ... LNK1120: 5 unresolved externals
+    TIERS  error 3        LIFT PROOF  0/3 pass
+
+Three proven golds become `error` because a file the compiler was never told about is missing. Now put that next
+to the CLI: `--out` **defaults to the real ledger** (`PROOF`), and `--retry-why` *includes* `link_error` ("they
+are 'no answer', not 'failed'") - so a tool that forgot the variable does not merely mis-measure, it is
+positioned to **write `error` over a gold record**. That is how gold silently goes backwards, and it is exactly
+the failure this file's own comments warn about.
+
+### The change
+
+`layout/calls.c` is now the **default** link addition. `COW_LIFT_EXTRA_SRCS` keeps its meaning as an override -
+set it to a list to extend, or to `""` to opt out deliberately for an experiment that wants the old minimal link
+set - and the list is deduplicated so an explicit mention of the default links it once.
+
+```
+unset    -> ['layout/calls.c']
+''       -> []                                  # deliberate opt-out, tested
+'layout/calls.c,layout/extra_x.c' -> ['layout/calls.c', 'layout/extra_x.c']
+```
+
+### Gate before shipping
+
+The cycle grades through this file, so "looks right" is not enough:
+
+- `lift_proof.py --selftest`: **7 passed, 0 failed**, exit 0.
+- `py_compile` clean.
+- **Regression on installed gold, 7 rows** - the 3 helper-callers above plus `10001000`/`10001070`/`100010a0` and
+  `102da1d8` - re-graded with the new default and compared to the store: `45/45`, `22/22`, `25/25`, `10/10`,
+  `24/24`, `24/24`, `86/86`, all `clean=100`, **0 disagreements**, every record `judge2.is_valid` true. `TIERS
+  gold 7`, `LIFT PROOF 7/7 pass` in 35 s.
+- The opt-out demonstration above was written to `build/proof_noext_322.json`, **not** the ledger;
+  `git status` shows only `tools/cow/ghidra/lift_proof.py` modified, and no hashed file is dirty.
+
+### Why this matters more than its own byte count
+
+It books nothing directly - the 18 helper-calling rows are already gold. Its value is that it removes a
+gold-destroying path from every tool **before you start the cycle**, so a many-hour run cannot come back having
+downgraded proven rows, and no future station has to remember a magic variable to be correct. That is the same
+judgement as 320: when a whole population's verdict depends on one caller remembering one env var, fix the
+default rather than the caller.
+
+Standing: all fifteen hashed files 0-dirty; `rise.py` unmodified; nothing installed, launched or detached; probe
+artefacts in `build/` only. Gold 20987 / 3,124,306 B / 99.476%, gap 16,460 B, bytes moved 0 this section. Gates
+unchanged: **land ask S** (190 B, gold x3), start the cycle/aim (13,050 B, releases 1,756 parks), and the hashed
+x87/CPUID asks.

@@ -113,9 +113,25 @@ UNIT_STRICT = ["/we4013"] if os.environ.get("COW_LIFT_SRC") else []
 # present in the tree the whole time - the experiment would have reported a population as dead on account of
 # a file it forgot to compile, the same false negative the LIFTED_DIR/LAYOUT_REL fix above exists to prevent.
 # A unit that cannot link without a helper the product ships is not a failed unit; the prover has to link
-# what the product links. Inert by construction when the variable is unset: the committed lane's link set is
-# byte-for-byte what it was.
-EXTRA_SRCS = [f.strip() for f in os.environ.get("COW_LIFT_EXTRA_SRCS", "").split(",") if f.strip()]
+# what the product links.
+#
+# WHY THE DEFAULT CHANGED. This used to default to EMPTY and require every caller to set the variable - which
+# is why it stayed broken: `git grep COW_LIFT_EXTRA_SRCS` found exactly ONE setter in the whole tree
+# (regrade_stale.py:154) while 20+ committed tools call lift_proof, including `aim.py` and the cycle stations.
+# Every one of them graded a row whose unit calls a `layout/calls.c` helper as `link_error`, which is booked as
+# a verdict and read as "this row is dead". A safety property that 20 of 21 callers violate is not a safety
+# property, it is a default bug - and the product's link set is not configurable, so the prover's should not be
+# either. `layout/calls.c` is now included by default; set COW_LIFT_EXTRA_SRCS="" to opt out deliberately (an
+# experiment that wants the old minimal link set), or to a list to extend it.
+EXTRA_SRCS_DEFAULT = "layout/calls.c"
+_raw_extra = os.environ.get("COW_LIFT_EXTRA_SRCS", None)
+if _raw_extra is None:
+    _raw_extra = EXTRA_SRCS_DEFAULT
+EXTRA_SRCS = []
+for _f in _raw_extra.split(","):
+    _f = _f.strip()
+    if _f and _f not in EXTRA_SRCS:          # idempotent: an explicit list naming the default links it once
+        EXTRA_SRCS.append(_f)
 
 
 OWNED = None           # the entries THIS run grades; set by main() once the list is final
