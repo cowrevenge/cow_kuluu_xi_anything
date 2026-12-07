@@ -22121,3 +22121,68 @@ Standing: nothing graded, built or launched; no hashed file touched; `rise.py` u
 / 99.469%, bytes moved 0. Gates: **"land"** ask S (190 B, demonstrated x3), **ask H** (202 B, measured x3), and
 now a **named, sized fix** for `10321bf1`'s 306 B - the first time this session the lifter lead has an address to
 patch rather than a suspicion.
+## 312 - Withdrawing 311: the store is not an argument write, the harvest is correct, and the ebx zeros are correct too
+
+Five sections have now tried to explain one 306 B row, and the last four are wrong. This one measures the
+number everyone assumed, and the answer is that the lifter is not doing anything wrong at the place I named.
+
+`build/rise_trace5_10321bf1.py` asks the question 311 never asked: does the store's slot even lie inside the
+window the harvest reads? It printed both, from the same lift, attributed by program counter:
+
+    store() took slot(s) : [(-4, 4, 'u', "('v', 't13', 'u')")  x4]
+    harvest read 8 slots : [-56, -52, -48, -44, -40, -36, -32, -28]
+    harvest window       : sp0-0x38 .. sp0-0x1c
+    store slot -4        -> IS NOT in the harvest window
+
+So the store writes a word the argument harvest never looks at. **311's mechanism is dead**: the word it said
+was "stale" is not one of the `0u`s, and the fix it pointed at (re-read each argument word from the model slot
+at the call) would change nothing at all on this row. Worse, reading the emitter shows 311's premise was false
+as written: `rise.py:3789-3795` builds every argument with `self.slot_read(off, 4, 'u')` **at the call**, so the
+harvest already re-reads the model - the "never re-read after the store" sentence described a bug that is not in
+the code.
+
+`build/rise_trace6_10321bf1.py` then settled the frame, and in doing so caught me out a second time. My own
+capstone walk reported the machine's esp at the store as `sp0-0x60`-ish (it printed -60 at the store, -56 for the
+model) and I nearly wrote that up as a four-byte disagreement between the machine and the model. The walk was
+wrong, not the model: it charged `call ebp` at `10321c4c` as -4 and never credited the callee's `ret`. Fix that
+and the two agree exactly - esp = `sp0-0x38` at both the store and the call - which also makes 307's "the frame
+constant is the cause" dead for the third time. `sp0-4` is the entry's own first `push ecx`: a local, and the
+unit writes it (`wr32(sp0 - 4u, self)` x50) and reads it (`loc_4 = rd32(sp0 - 4u)` x30). Nothing was dropped.
+
+`build/rise_trace7_10321bf1.py` closes the last easy theory. The emitted call hands the callee five literal
+zeros:
+
+    cow_stdcall(g, t14, 8, 0u, 0u, esi, t13, 0u, 0u, 0u, 0u)   /* kernel32.dll!WideCharToMultiByte */
+
+The machine pushes, bottom word first: `ebx, ebx, ebx, ebx, eax, esi, ebx, ebx`, so six of the eight arguments
+are `ebx` and it is tempting to blame a modelled-away `xor ebx,ebx`. It is not a modelling artefact - the whole
+function writes `ebx` exactly **once**, at `10321c02 xor ebx, ebx`, before this call. The callee really is
+handed zeros by the original. The `0u`s are correct, and `esi`/`t13` line up with `push esi`/`push eax` exactly
+where they should.
+
+### What is therefore established, and what is not
+
+Established, by measurement this section: the frame model is right at the store and the call; the argument
+harvest reads the model at the call; the store targets a local that is both written and read; the six zero
+arguments are what the guest passes. The row's blocker is **not** in any of those four places, which rules out
+every mechanism sections 307-311 proposed and means the rise patch none of them should have led to would have
+re-lifted the entire tree to fix nothing.
+
+Not established: what makes side A store 2 bytes at `005c0010` where side B stores none. Both sides are handed
+`NULL` for `lpMultiByteStr`, so that store is not this call's doing either, and finding it needs the blamed
+state replayed (`build/repro_row.py` / `COWDIFF_TRACE_STATE`), not more static reading of a lifter that turns
+out to be innocent here.
+
+### The rule this leg actually buys
+
+Before "the model is wrong", compare it against the machine - and audit the comparator. My hand-rolled esp walk
+was off by exactly one uncredited `ret`, and it came within one paragraph of becoming worklog 312's headline.
+A walk that models calls as -4 forever is not a machine model; either credit the callee's `ret N` or take the
+machine's esp from the harness. And a mechanism claim needs the *window* measured, not the intent guessed: four
+sections of "the store overwrites an argument" survived because nobody asked whether -4 was in [-56,-28].
+
+Standing: nothing graded, built or launched; no hashed file touched; `rise.py` unmodified (every probe here
+wrapped its methods in memory and left the file clean). Gold 20986 / 3,124,088 B / 99.469%, bytes moved 0.
+Gates unchanged and all still user decisions: **"land"** ask S (190 B, demonstrated x3), **ask H** (202 B,
+measured x3), the cycle/aim for the 13,050 B no-unit bucket, and the other hashed asks. `10321bf1`'s 306 B is
+now simply unpurchased again, with four named dead ends instead of one named fix.
