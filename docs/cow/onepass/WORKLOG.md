@@ -22595,3 +22595,65 @@ Standing: only `cow/lift_proof_all.json` changed; all fifteen hashed files 0-dir
 nothing installed, launched or detached. Gold 20987 / 3,124,306 B / 99.476%, gap 16,460 B. Gates for the rest
 unchanged: **land ask S** (190 B, gold x3), **ask H** (202 B, measured x3), start the cycle/aim (13,050 B
 no-unit bucket, releases 1,756 parks).
+## 320 - The prover could not see half the tree: hand units in `src/<area>/` were invisible, so 975 rows have never had a verdict
+
+Follow-on from 319. Having unblocked `102da1d8`, I tried the same lever on the three remaining `hand` rows and
+got, for the first time in this repo's history, not a verdict but a refusal to look:
+
+    no_adapter   0x100dc1f0  no src/lifted file for this entry
+
+The ledger names their units, and they exist:
+
+    0x100dbf20 175 B done src/net/cow_100dbf20_net_clock_advance_ms.c
+    0x100dc1f0  27 B done src/net/cow_100dc1f0_stamp_net_clock_tick.c
+    0x103162e8  79 B done src/util/cow_103162e8_seh_unwind_and_clear_record.c
+
+`lift_proof` only ever looked in `src/lifted`. It has **five** places that re-derived the unit path independently
+(219/439/713/726/952/1064), and the one that fired first was `build_chunk`'s presence filter at :713, which
+returned `None` before `render_chunk` was ever reached - so fixing only the obvious site changes nothing. That is
+the same failure shape this file already documents twice at :704-709 and :107-118: *a gate that re-derives a path
+will disagree with the code that compiles it.*
+
+The incoherence is the proof this was a bug and not a policy. `regrade_stale.py:154` deliberately sets
+`COW_LIFT_EXTRA_SRCS=layout/calls.c` **because** "the hand-written units in `src/<area>/` call the named call
+helpers in `layout/calls.c`" - the production re-grade went to trouble for a population the prover then refused to
+open.
+
+### The change, and the guard that makes it safe
+
+`tools/cow/ghidra/lift_proof.py` (not hashed; judge stays `bc154ee97832`) now resolves every unit through one
+function, `unit_src_for(entry)`: the lifted tree first, then the **ledger's own `file`** column - which is exactly
+what `cow_build` walks (`src/**` and `layout/**`), so we link what the product links. All five sites call it.
+
+Two deliberate limits, because the obvious version of this fix is dangerous:
+- it is used **only when the primary path is missing**, so committed-lane rows resolve exactly as before; and
+- it is **disabled whenever `COW_LIFT_SRC` is set**, so a scratch experiment can never have its absent unit
+  silently filled from an old committed file. That would grade the wrong bytes and attribute the verdict to the
+  tree under test - the false positive the `LIFTED_DIR`/`LAYOUT_REL` fix at :74-98 exists to prevent. Verified:
+  with `COW_LIFT_SRC=build/stage_N`, `100dbf20` and `10321bf1` both resolve to `None`.
+
+**Safety check on the population, run before committing** (this file decides verdicts for 21k rows): re-graded
+three installed gold rows through the patched prover - `10001000` `45/45 clean=100`, `10001070` `22/22
+clean=100`, `102da1d8` `86/86 clean=100` - `TIERS gold 3`, tier and blocks **identical to the store**, and each
+still resolving to its `src/lifted` file with `judge2.is_valid` true. `py_compile` clean.
+
+### What the hand rows actually are, now that they can be graded
+
+First honest verdicts, and the answer is not "gold":
+
+    100dbf20  silver  blocks=61/64  clean=1299  contract=strict   (three sites short)
+    100dc1f0  fail    3 mismatches, first at state 71 (out-of-region write) @0019443c
+    103162e8  fail    no clean state, first at state 0
+
+This corrects a claim I have been carrying in memory for sessions: that `100dbf20`/`100dc1f0` are "judge-accepted
+gold x3, blocked purely on bookkeeping" (ask H, 202 B). Those measurements were made against **different code** -
+scratch rise units plus my own entry-only states, not the hand units the ledger names. The rows the judge was
+asked about are silver and two fails. So **ask H as I priced it does not exist**: there is no 202 B of proven
+gold waiting on a bookkeeping ruling. What exists is 281 B of hand rows that can now finally be measured, one of
+which is three sites from silver parity. I have corrected the memory entry rather than leave the number standing.
+
+Standing: only `tools/cow/ghidra/lift_proof.py` changed here, plus `cow/lift_proof_all.json` from 319's booking;
+all fifteen hashed files 0-dirty; `rise.py` unmodified; nothing launched or detached. Gold 20987 / 3,124,306 B /
+99.476%, gap 16,460 B. Remaining gates: **land ask S** (190 B, gold x3), start the cycle/aim (13,050 B no-unit
+bucket, releases 1,756 parks), and the rest of the hashed asks - now including an honest re-price of the hand
+bucket, which was inflated by my own scratch measurements.

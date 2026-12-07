@@ -125,6 +125,56 @@ JOURNAL = os.environ.get("COW_LIFT_JOURNAL") or ""
 _JOURNALED = {}
 
 
+LEDGER_CSV_FOR_UNIT = os.path.join(ROOT, "ledger", "functions.csv")
+_LEDGER_UNIT = None
+
+
+def ledger_unit_of(entry):
+    """The unit file the LEDGER names for this entry, or None.
+
+    WHY THIS EXISTS. render_chunk looked for a unit at exactly `LIFTED_DIR/cow_<entry>.c`, so a row whose unit
+    lives where the product keeps it - `src/net/cow_100dbf20_net_clock_advance_ms.c`, `src/util/...`, per the
+    ledger's own `file` column - was reported `no_adapter: no src/lifted file for this entry` and graded
+    `error`. That is not a property of the unit; it is the prover refusing to look. It also makes
+    `regrade_stale.py` incoherent: it sets `COW_LIFT_EXTRA_SRCS=layout/calls.c` precisely because "the
+    hand-written units in src/<area>/ call the named call helpers in layout/calls.c", then can never reach those
+    units to grade them.
+
+    ADDITIVE AND SCOPED. Used only when the primary path is missing, and only for the COMMITTED tree
+    (`COW_LIFT_SRC` unset). A scratch experiment must never have its absent unit silently filled from an old
+    committed file - that would grade the wrong bytes and attribute the verdict to the scratch tree, the exact
+    false positive the LIFTED_DIR/LAYOUT_REL fix above exists to prevent. The ledger is the product's own answer
+    to "where is this row's C", so when we use it we link what `cow_build` links."""
+    global _LEDGER_UNIT
+    if _LEDGER_UNIT is None:
+        _LEDGER_UNIT = {}
+        try:
+            with open(LEDGER_CSV_FOR_UNIT, encoding="utf-8", newline="") as fh:
+                for r in csv.DictReader(fh):
+                    f = (r.get("file") or "").strip()
+                    e = (r.get("entry") or "").strip().lower().replace("0x", "")[-8:]
+                    if f and e:
+                        _LEDGER_UNIT[e] = f
+        except OSError:
+            pass
+    return _LEDGER_UNIT.get(entry.lower()[-8:])
+
+
+def unit_src_for(entry):
+    """The unit this entry is compiled from: the lifted tree first, then the ledger's own file."""
+    src = os.path.join(LIFTED_DIR, "cow_%s.c" % entry)
+    if os.path.isfile(src):
+        return src
+    if os.environ.get("COW_LIFT_SRC"):
+        return None                      # scratch lane: never backfill from the committed tree
+    alt = ledger_unit_of(entry)
+    if alt:
+        p = alt if os.path.isabs(alt) else os.path.join(ROOT, alt)
+        if os.path.isfile(p):
+            return p
+    return None
+
+
 def write_results(path, results):
     """Publish the verdict record ATOMICALLY.
 
@@ -216,8 +266,8 @@ def render_chunk(entries, name):
         if body is None:
             missing.append(entry)
             continue
-        src = os.path.join(LIFTED_DIR, "cow_%s.c" % entry)
-        if not os.path.isfile(src):
+        src = unit_src_for(entry)        # lifted tree, else the file the LEDGER names (hand units in src/**)
+        if src is None:
             no_adapter.append(entry)
             continue
         # judge 4: the callees the harness may answer in this row's stub states (judge2.stub_list). Side A's
@@ -386,7 +436,7 @@ def syntax_check(entries):
     # the lifted path has to follow LIFTED_DIR too, or a scratch experiment syntax-checks files that
     # are not the ones being proved and reports a clean tree for the wrong reasons
     rel = os.path.relpath(LIFTED_DIR, ROOT).replace("/", "\\")
-    files = ["%s\\cow_%s.c" % (rel, e) for e in entries] + [BRIDGES_C]
+    files = [unit_src_for(e) or "%s\\cow_%s.c" % (rel, e) for e in entries] + [BRIDGES_C]
     # Progress per batch, flushed. The whole syntax check prints one line at the END, which made a healthy
     # 4,852-file check indistinguishable from a hung one - and I spent half an hour killing a run that was
     # working. The same lesson as printing a PASS line per row: a long job has to keep talking, or the
@@ -660,7 +710,10 @@ def build_chunk(entries, name):
     _rel = LIFTED_DIR if os.path.isabs(LIFTED_DIR) else os.path.join(ROOT, LIFTED_DIR)
     _rel_win = _rel.replace("/", "\\")
     for e in entries:
-        (present if os.path.isfile(os.path.join(_rel, "cow_%s.c" % e)) else gone).append(e)
+        # unit_src_for, not a rebuilt path: a hand row's unit is where the LEDGER says it is (src/<area>/...),
+        # and this line alone decided it did not exist. Same lesson as the paragraph above - a gate that
+        # re-derives a path will disagree with the code that compiles it.
+        (present if unit_src_for(e) else gone).append(e)
     no_adapter = no_adapter + gone
     entries = present
     if not entries:
@@ -670,7 +723,7 @@ def build_chunk(entries, name):
         bridges = bridges_for_judge(os.path.join(ROOT, BRIDGES_C.replace("\\", os.sep)),
                                     os.path.join(BUILD_DIR, "bridges_v4"))
     mine = (["tools\\cow\\cowdiff.c", target_rel.replace("\\", "/")]
-            + ["%s\\cow_%s.c" % (_rel_win, e) for e in entries])
+            + [unit_src_for(e) for e in entries])   # the resolved file, so the compiler gets what the gate kept
     # The bridges are one 6 MB file, the same for every chunk of a run: compiled ONCE per prover and kept by
     # its content (and the flags), not once per chunk. It was most of every chunk's compile time.
     bridges_obj = _bridges_obj(env, bridges, incs)
@@ -899,7 +952,8 @@ def sites_key(entry):
     def sha(p):
         return judge2.file_sha(p) if os.path.isfile(p) else "-"
     seeds_auto = os.environ.get("COW_SEEDS_AUTO") or os.path.join(ROOT, "cow", "seeds_auto")
-    return "%s/%s/%s/%s" % (JUDGE_ID, sha(os.path.join(LIFTED_DIR, "cow_%s.c" % entry)),
+    # the unit actually graded, which for a hand row is the ledger's file, not src/lifted
+    return "%s/%s/%s/%s" % (JUDGE_ID, sha(unit_src_for(entry) or os.path.join(LIFTED_DIR, "cow_%s.c" % entry)),
                             sha(os.path.join(seeds_auto, entry + ".json")),
                             sha(os.path.join(ROOT, "cow", "seeds", entry + ".json")))
 
@@ -1011,8 +1065,10 @@ def record_results(out, results):
 
 def _v2_record(entry, res):
     """One row's judge-2 record: the verdict, its tier, and what it is valid for (this file, this judge)."""
-    src = os.path.join(LIFTED_DIR, "cow_%s.c" % entry)
-    sha = judge2.file_sha(src) if os.path.isfile(src) else ""
+    # must be the SAME resolution render_chunk compiled from, or the record hashes a file that was not the one
+    # graded and `is_valid` rejects it forever (a hand unit in src/<area>/ would book an empty sha).
+    src = unit_src_for(entry)
+    sha = judge2.file_sha(src) if src else ""
     label, why = CONTRACT_OF.get(entry, ("strict", ""))
     return judge2.make_record(res, sha, JUDGE_ID, label, why)
 
