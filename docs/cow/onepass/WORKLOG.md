@@ -19569,3 +19569,46 @@ string. Ask J stays held: 658 gold rows exposed for 468 B.
 Standing constraints this runbook does not lift: never launch anything detached on this desktop; hashed
 edits are the user's decision; `layout/x87.h` and `layout/cow_rise.h` are shared and off-limits; the
 fifteen `judge2.JUDGE_FILES` are not to be edited to make a number look better.
+
+## 258 - Ask I closed as NOT AUTHORABLE: the same-crash gate rejects it by design, not by accident
+
+Sections 253-257 kept asking I as "priced, no candidate", which invited the next session to write the
+missing patch. Having now read the gate instead of reasoning about it, that framing was wrong and I'm
+correcting it: **there is no candidate to write.**
+
+`100e5fc0` (44 B, weak 8/12) reaches its four unreached sites through `mov byte ptr [0x2cf48], al` -
+a **store** to an unmapped absolute address. Both sides therefore store and fault identically, which is
+exactly the situation judge 14's `same_crash` exists to credit. It doesn't, and the reason is the third
+gate in `tools/cow/cowdiff.c:3185-3214`:
+
+    3191  if (capped || *fa != *fb) return 0;                      /* same fault, row not capped */
+    3193  if (*fa != ACCESS_VIOLATION && != ILLEGAL_INSTRUCTION
+    3194      && != INT_DIVIDE_BY_ZERO && != NO_TRANSLATION) return 0;
+    3196  if (g_crash_acc[0] != g_crash_acc[1] || g_crash_acc[0] == 0xFFFFFFFFu) return 0;
+    3198  if (n_world) return 0;                                   <-- the row dies here
+    3200  fresh_equal(...), 3202 oorv_equal(...), 3204-3213 same calls/targets/args
+
+A state that writes a word and *then* faults has made a world change, so it is excluded from same-crash
+credit by design: the credit means "both sides reached the same place in the same world", and a state
+whose first act is an unmapped store has proved neither. My earlier note ("a repairable fault is
+excluded") described the symptom; `n_world` is the mechanism.
+
+Which leaves only two routes, both outside my authority:
+
+  1. **Relax the `n_world` gate.** A hashed edit to the most load-bearing line in judge 14. It would
+     grant coverage credit to every row whose states write-then-crash - i.e. it would book gold for
+     states that verified nothing. That is the same category as widening the lifter's declared blocks to
+     satisfy the coverage counter, which I refused earlier this session, and I'm refusing it again.
+  2. **Map a guest region over 0x2cf48** so the store does not fault. That changes what the game is
+     allowed to do with an address the real image never maps, so a unit that writes there would be
+     rewarded for writing nowhere - fidelity loss, and still a hashed file.
+
+So ask I is reclassified: **44 B, unreachable without a fidelity or gate change, no candidate owed.**
+The batch figure is unchanged (12,049 B is D+E+F+C2+B+G+S); ask I simply comes off the "someone should
+write this" list. Ask C's 496 B still needs the compile-first step in section 257 step 3, and ask J stays
+held at 468 B against 658 gold rows of exposure.
+
+Verification of the above, in case the line numbers move: `build/` is gitignored, so the read was done
+with `read` on `tools/cow/cowdiff.c` lines 3185-3239 plus a `Select-String` for `PINFIX|REPAIR_LO|
+crash_cov|same_crash`. No file was modified, no hashed file touched, `proven_c` unchanged at **gold
+20986 / 3,124,088 B / 99.469%**, judge `bc154ee97832`.
