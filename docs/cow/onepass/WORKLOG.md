@@ -20489,3 +20489,45 @@ any number on the scoreboard.
 
 Nothing landed, booked or graded into the store; no hashed file touched. gold 20986 / 3,124,088 B / 99.469%,
 judge bc154ee97832, tree clean, nothing launched detached.
+
+## 282 - Classification complete: 1 case A, 2 case B - the majority need the fall-through fix
+
+Step 1 of 281's work order, done. Decoding each row's COW_RET target:
+
+| row | COW_RET target | decodes as | case |
+|---|---|---|---|
+| 10320a3b |  x10320a47 | 
+et | **A** - hoisted terminus (fix: order by address) |
+| 10319fc8 |  x10319fce | call [0x103290cc] | **B** - false boundary (fix: no COW_RET to a fall-through) |
+| 1031b616 |  x1031b62d | **	est eax, eax** | **B** |
+
+So **two of the three are case B**. 0x1031b62d is the instruction straight after the HeapCreate call at
+0x10320-...103290bc, i.e. a normal fall-through successor:
+
+    1031b627  call dword ptr [0x103290bc]   <== HeapCreate
+    1031b62d  test eax, eax                 <== where rise emitted COW_RET
+    1031b62f  mov [0x109f8404], eax
+    1031b634  je 0x1031b66c
+
+The row therefore never runs HeapCreate, never stores its result to the global at 0x109f8404, and never takes
+the je - which is exactly the recorded blocks 0/0 with afault 0. Case B is the dominant one, so the
+fall-through fix carries most of the 190 B and the ordering fix carries one row.
+
+Two consequences worth carrying forward:
+
+  * **prioritise the case-B change.** It is also the safer of the two in one respect - a COW_RET to a
+    fall-through successor is never a control transfer, so refusing it removes work rather than re-timing it.
+    The case-A change alters emission order, which touches every unit's path and needs the full
+    installed-gold byte-identical control.
+  * **the root question is why rise thinks those addresses are block starts.** Both case-B targets are
+    fall-through successors, which suggests the metadata handed to rise lists them as entries or ranges
+    (281's 'false block split'). Check what makes them boundaries - a data-driven entry pass, a jump-table
+    range, or rise's own block splitter - before changing emission, because if the boundary itself is wrong
+    the right fix is upstream and one change covers both rows.
+
+Ten rows graded, zero gold, twenty-three corrections. Chain so far: 274 defect -> 276 false n=1 -> 279 n=3 ->
+280 ordering -> 281 two sub-defects -> 282 classified, majority case B. Start there with room to read
+metadata, not just emit.
+
+Nothing landed, booked or graded into the store; no hashed file touched. gold 20986 / 3,124,088 B / 99.469%,
+judge bc154ee97832, tree clean, nothing launched detached.
