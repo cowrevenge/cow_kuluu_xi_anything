@@ -16273,3 +16273,63 @@ clean, 0 orphans. Gap **17,046 B**: parked 13,050 (needs the cycle; `rise` alrea
 *function*, not my memory of it - and if I cannot, the diagnostic must call the original rather than
 approximate it. `build/seed_health.py` calls `judge2.pin_stub_list` and `judge2.import_pops` for exactly that
 reason; `audit_inert_seeds.py` is superseded and kept only so the inflation is traceable.
+## 212 - I audited my own bookings under `--deep`, and 967 B of them did not survive
+
+Last turn's stress test proved that `--clean 100` can hand a row gold by ending the run before the state
+that disagrees. That made two things owed: the 350 B I booked on the strength of seed edits, and the 1,737 B
+of dead-zone recoveries. An audit that only asks "does this row fail `--deep`" is worthless, because `--deep`
+is a stricter question than the judge asks - so the audit carries a calibration group and refuses to report
+without it.
+
+**The instrument.** `build/deep_audit_mine.py`: three groups, `--deep` to a scratch out (lift_proof refuses
+`--deep` against the ledger), results cached per entry so the sweep is resumable and bounded per call.
+CONTROL is a **deterministic random sample** (seed 20261130) of 14 rows drawn from the 21,386 gold rows with
+every row I touched this session excluded - hand-picking controls is how a calibration gets rigged.
+
+| group | rows | deep pass | deep fail |
+| --- | ---: | ---: | ---: |
+| CONTROL (random, untouched) | 14 | **14** | 0 |
+| MINE-SEED (the 350 B IME rows) | 4 | **4** | 0 |
+| MINE-UNIT (the 1,737 B recoveries) | 17 | 13 | **4** |
+
+CONTROL passing 14/14 is what makes the last line evidence rather than noise: an ordinary long-standing gold
+row runs every state and still passes. So:
+
+- **The 350 B stands.** All four IME rows hold under `--deep` with every state run: `41/41 clean=1270`,
+  `38/38 clean=1261`, `33/33 clean=1282`, `26/26 clean=1286`, no `why`. Their booking-depth `states=163` was
+  the early stop, not a missing state population.
+- **Four rows do not.** `102d8161` 328 B, `102d7ef1` 230 B, `102da1d8` 218 B, `102da2b2` 191 B = **967 B**,
+  each booked with `clean=100` exactly, each failing `--deep` with `why=memory` at states 569-1853.
+  `build/retract_deep_fails.py` (which refuses to retract anything unless CONTROL is 100%, so a broken
+  yardstick cannot quietly delete gold) removed the four records and left the units in place; the evidence
+  rides in `cow/deep_retractions.json`. Board: **20,981 / 3,122,753 B / 99.426%**, hand bucket 5 -> 9
+  rows (867 -> 1,834 B). Nothing new was proven this turn; 967 B of what I claimed was not proven.
+
+**A belief I have been carrying is false, and it was costing me diagnoses.** I have said all session that
+FAIL-line addresses are masked for fuzz states. The batch *summary* is masked; the **record is not** -
+`lift_proof` keeps the harness's own line verbatim in `raw`, unmasked:
+
+```
+1 mismatch(es), first at state 1853 (memory) fault 0/0 @00990760 29000000/28937307 x1 arena
+store=value A:1/29000000 B:1/28937307 ... in=eax:00cc3fdc,ecx:1007b58f,... args=00990730,1027934f,...
+```
+
+and `cowdiff.c:3902-3919` will print a full instruction-level trace of **both sides** for any state number
+under `COWDIFF_TRACE_STATE=N` (the row's fuzz sequence is deterministic - `cowdiff.c:3548` derives the seed
+from `--seed` and the entry's va, and `cow_row_state` always passes `--seed 12345`). Two new readers:
+`build/raw_detail.py` (the unmasked first mismatch for every non-gold row that has a unit) and
+`build/trace_state.py` (the site trace of the disagreeing state).
+
+**What the four are, read rather than guessed.** Three of them are the door written up at section ~1368: side
+A keeps every product and sum in **80-bit extended** with one rounding at the `fstp`, side B (built
+`/MACHINE:X64`, `lift_proof.py:380/445`) does it in double, and with fuzz exponents far apart the answers
+part once in ~2,000 states - `102da2b2` is a textbook case: `3e9cbc92` vs `3e9cbc91`, one ULP, on the
+diagonal field. The fourth, `102da1d8`, differs only in the **sign bit** (`7fd3c415` vs `ffd3c415`) on the
+one field that adds the dot product - catastrophic cancellation between `dot` and `q3*e3`, where the residue
+is round-off and its sign is implementation-defined. All four are therefore the FP-fidelity family, not
+seed-authoring, and none of them is a dead-zone bookkeeping problem.
+
+**And one control from my first, hand-picked set is worth naming before someone else finds it:**
+`1000de80`, long-standing gold I never touched, fails `--deep` too (`memory`, clean=700). The artifact class
+is not confined to rows I booked; it is a property of booking at `--clean 100`. A repo-wide deep-failure rate
+is now measurable with this instrument, and `1000de80` is the first row of it.
