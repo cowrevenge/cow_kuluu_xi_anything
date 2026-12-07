@@ -20141,3 +20141,27 @@ unit), and `build/trace_state.py` (whose loop spins). (An earlier draft of this 
 
 Nothing landed, booked or graded into the store; no hashed file touched. gold 20986 / 3,124,088 B / 99.469%,
 judge bc154ee97832, tree clean, nothing launched detached.
+
+## 272 - Ask B corroborated 2 of 2, and its masked detail lines are the evidence for why it exists
+
+Sections 265-271 graded eight rows; B had only one (102480e0). The second, 10307b3c (301 B), is now
+scratch-graded with its newest staged unit (build/grab_out/cow_10307b3c.c, 35,557 B, 16 copies):
+
+    VERDICT timeout  blocks 0/0  clean 0  afault 46
+    raw: 1 mismatch(es), first at state 46 (timeout) fault 0/0 @00000000 00000000/00000000 x0
+         - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000
+
+That reproduces its stored record exactly, so **B is 2 of 2 corroborated** (afault 652 and 46) with genuine
+units - the same quality of confirmation D has, and better than E and S ever managed.
+
+But read the raw line again: fault 0/0, the faulting address zero, both sides' last stores zero, the
+differing register unnamed (reg=-), esp/regs all zero, call=0:00000000. The harness is telling us a
+timeout happened and **refusing to say anything about it** - because the FAIL path does not carry the
+side-B trace. That is literally what ask C and ask B exist to add. So B is confirmed as the right ask for
+its rows and still confirmed as **legibility, not gold**: landing it should make these rows diagnosable,
+and there is no evidence it converts any of them to gold.
+
+Nine rows graded, nine non-gold. Standing: D and B corroborated on both rows (D = 3,945 B at 78 gold rows
+of exposure, B = 2,411 B buying diagnosis not bytes); E and S unsupported; C2 asym-and-coverage; G never
+returns; F afault=570. Nothing landed, booked or graded into the store; no hashed file touched. gold 20986
+/ 3,124,088 B / 99.469%, judge bc154ee97832, tree clean, nothing launched detached.
