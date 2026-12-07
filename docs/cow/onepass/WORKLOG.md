@@ -23062,3 +23062,56 @@ Standing: nothing graded, installed, booked, launched or unparked; `git status` 
 sheet; all fifteen hashed files 0-dirty; `rise.py` unmodified. Gold 20987 / 3,124,306 B / 99.476%, bytes moved 0.
 Decisions, now all priced: **start the cycle** (13,492 B live), **"land"** ask S (190 B + releases all parks),
 **Ask U** (175 B), **Ask T** (31 B).
+## 327 - Correcting 325's headline: the model lane would attempt **2,275 B**, not 13,492 B - and the rest belongs to different stations
+
+Last section I told you "start the cycle - 13,492 B of live work". I derived that from `park_holds`, which answers
+one question: *would a park stop the line?* It never asked the question that decides the number: **would the line
+select the row in the first place?** That was the same error pattern I have been calling out all session - a
+confident figure from one mechanism when the deciding mechanism is another one - so I called the real picker.
+
+`aim.candidates(jid)` (aim.py:1571) selects, per its own docstring: tier **weak** or **silver**, or
+`why == "no clean state"`, or a **fail** with a newer `rise_tree` text. `timeout`, `hang`, `memory`, `noisy` and
+`none` are not in that list. Run against the tree (read-only - no station, no build, nothing launched):
+
+    aim.candidates(bc154ee97832) selects 8 entries
+
+| what a run would do | rows | bytes |
+| --- | ---: | ---: |
+| **picked by aim now** | **8** | **2,275** |
+| picked, but a park also holds | 3 (of the 8) | 85 |
+| park released, **never a candidate** | 13 | 11,302 |
+| hand rows the line never picks | 3 | 281 |
+
+The 8 it would work: `100575a0` 1,423 (weak), `1000d400` 504 (weak), `1031b269` 163 (silver), `102e74df` 56
+(silver), `100e5fc0` 44 (weak), plus `102ef267` 37 / `10317730` 31 / `1020f210` 17 (fail, park also holds).
+
+**So the honest pitch is 2,275 B of model-lane work, not 13,492 B** - a 5.9x overstatement, and it was mine.
+
+### But I will not overcorrect in the other direction either
+
+Those 11,302 B are not ownerless. I checked before writing "the cycle will never look at these", which would have
+been a second wrong claim:
+
+- `cycle.py:56` **`SEEK_TIERS = ("weak", "silver")`** - seek's remit is the same narrow band, so it adds nothing
+  beyond aim's list.
+- `cycle.py:89` **`par_prove.UNANSWERED = ("error", "none", "timeout")`** - *"A chunk that dies without reporting
+  its row is not the judge answering `no`: it is the machinery failing to answer... Re-ask it."* Most of the
+  11,302 B carries state `none` or `timeout`, so it **is** reachable - by the re-ask station, up to
+  `UNANSWERED_TRIES = 3`, then booked silent.
+
+That distinction matters more than the arithmetic, because the re-ask station's whole premise is that the previous
+`none`/`error` was **machinery, not verdict** - and this session proved that premise true four separate times
+(319's missing `layout/calls.c`, 320's invisible hand units, 322's opt-in default, 324's stranded `no_adapter`).
+For rows whose `none` came from a prover that could not see the unit, a re-ask after those fixes can produce a real
+verdict. For rows whose `none` is "the original faults on every state" (315) or "the harness disagrees with itself"
+(313), three prover-hours will say the same sentence again - the code already says of a timeout that *"three times
+the time never once turned a timeout into an answer"*.
+
+**The practical reading for you:** starting the cycle buys 2,275 B of genuine model-lane attempts plus a bounded
+re-ask of the 11,302 B whose last verdict may have been produced by the tools I have since repaired. It does not
+buy 13,492 B of fresh states, and I should not have said it did. `build/real_cycle_327.py` prints this per-station
+map on demand.
+
+Standing: read-only section - nothing graded, installed, booked, launched or unparked; `git status` shows only the
+worklog and the probe; all fifteen hashed files 0-dirty; `rise.py` unmodified. Gold 20987 / 3,124,306 B / 99.476%,
+bytes moved 0, gap 16,460 B.
