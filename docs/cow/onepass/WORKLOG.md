@@ -25744,3 +25744,63 @@ evening.
 
 Tree clean, no unproven unit or seed left behind, no hashed file touched, nothing detached.
 Board unchanged: **gold 21005 functions / 3,137,093 B / 99.883%**, bytes moved this run: **0**.
+## 375. 102cea40: the x87 store class is per-site operand SELECTION, and source order is a knob the compiler ignores
+
+Board before: gold 21005 functions / 3,137,093 B / 99.883%. Nothing booked here (the row still fails), but
+the class - 102cea40 450 B and its sibling 102cc6d0 604 B, 1,054 B total - was filed as needing a hashed
+change to layout/x87.h. It does not. It needs explicit per-site rules in the unit, which is unhashed, and
+this section is the method plus the two traps that hid it.
+
+**The store log lies about loop-heavy rows until you raise its cap.** tools/cow/cowdiff.c caps each side at
+`STORE_MAX 4096` writes. This row walks a 4 KB block 256 passes x 12 block stores with stack temporaries on
+top, so side A's log filled at 4096 (only 2338 of its 3072 block stores survived) while ours, which does not
+write the guest's stack temps, logged all 3072. Pairing those two lists made 244 addresses read as "side A
+never wrote this word", which is an artifact, not a fact - the judge's own region diff said 51.
+build/mk_cowdiff_bigstore.py builds the same site-stamped harness copy with the cap at 262144; with it both
+sides report 3072 and the truth appears: **all 51 divergent words are the four tail accumulator stores**, and
+the two sides hold the same two NaN payloads pair-exchanged ({x0,x3} one way, {x1,x2} the other).
+
+**The unit was never mis-wired, and the three permutation sweeps could not have found anything.** I read the
+whole function against the generated original, line by line, and it agrees site for site: X87_PUSH/X87_POP
+(guest.h:292) shift the locals so `faddp st(k)` becomes `x87_s{k} = x87_s{k} + x87_s0; X87_POP()`; loop 0
+routes its four products to s3, s0, s2, s1; loop 1 to s2, s1, s3, s0; the head's four chains and the four
+chains at 0x102ceb22..0x102ceba0 match the guest's `fld w / fmul X / fadd Y` order; and the tail's `fxch`
+dance writes [eax]=x1, [eax+4]=x0, [eax+8]=x2, [eax+0xc]=x3, which is what the unit does. A NaN accumulator
+also keeps its payload (NaN + a number hands back the NaN), so the loops cannot set it - which is why all 24
+loop-2 assignments, all 24 head assignments, and now all 24 loop-1 assignments scored the same 51. Loop 1 is
+closed by reading, and the sweep that was queued for it was never worth running.
+
+**The finding that matters. Operand ORDER in the source is a dead knob.** I flipped the operands of every
+commutative `+` and `*` in the unit - all 35 of them - and the verdict came back byte-identical: same 51
+words, same first address @103d07a4. The control (build/wd_cea40_control.py) proves the file really is
+compiled: an undefined symbol in the chain gives `nocompile / compile:C2065`, and `+ 1.5` gives x204. So the
+compiler decides, not the source, and MSVC normalizes commutative FP addition. Every payload-selection
+experiment that works by reordering text - including the `faddp` swap-all and plain-all runs, which also both
+scored 51 - is turning a knob the compiler ignores. Selection has to be spelled explicitly, exactly the way
+layout/x87.h spells it for `faddp`: `(a != a && b != b) ? cow_x87_quiet(<pick>) : (a op b)`, with `a op b`
+kept for everything non-NaN so no ordinary value is touched.
+
+**With that knob the row moved for the first time.** 51 words, then the two butterfly sums at left (35 / 36
+alone, 20 together), then 10 with the add in the `x2 = d17 + d12` chain at left. The plan that clears the
+objective .data state completely is
+
+    x3 + x0 -> left      x2 + x1 -> left      d17 + d12 -> right
+
+and with the heap-block seed (build/mk_102cea40_many.py - one pointer, so a state only has to name a 4 KB
+window in the repair heap) the row is `blocks=130/130 clean=146` against `GOLD_CLEAN=100`, with **10 mismatch
+states left**. Not booked: a unit counts only when the judge proves it gold, and it does not yet.
+
+What is left, named. All ten are the [eax] and [eax+0xc] columns - the x1 and x3 chains - with payloads
+differing in double mantissa bits 28..31 (`fffffff7` vs `fffffff8`). qleft at those two chains' own adds
+(site 26, site 23) breaks the .data state again, so the wrong pick is upstream, in the loop-0 accumulators'
+payloads that reach them through `d10 = float(x0 - x3)` and the [eax+0xc] word. Score the search on the
+mismatching-STATES count (flat at 10 so far), not on the first state's word count - those two diverge, and
+the second one is what fooled the earlier sweeps.
+
+Tools, all in build/: mk_cowdiff_bigstore.py (raised cap), wd_cea40_flip.py (the site search - it knows both
+`fr(g, ...)` expressions and `cow_faddp` calls, per-site variants, refuses nested splices, and can
+`--render` the same program another probe links), wd_cea40_pairs3.py (positional and final-value store
+pairing, WD_STATE / WD_ARG / WD_SEED / WD_UNIT_SRC), wd_cea40_control.py (the compile control),
+wd_cea40_book.py (unit + seed + --deep, the run that produced clean=146). Best rendering kept at
+build/wd_best_102cea40.c, seed at build/wd_seed_102cea40.json. Judge 1650084a7206 untouched, no hashed file
+edited, nothing installed, nothing launched detached.
