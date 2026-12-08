@@ -25544,3 +25544,52 @@ The bookkeeping rule this is another instance of, and it is now the third time t
 carried from a label has had to be walked back (the 13,492 B cycle figure, the 4.3 KB callee-saved
 cluster, and now 1,234 B of entry cuts): **a class size is derived from the files that make the class, and
 if the derivation and the label disagree, the label loses.**
+## 371. The handunits folder is a working lane - 10 rows already booked from it - and the three rows still un-installed in it name ask S's divergent word exactly
+
+`docs/cow/onepass/handunits/` holds 13 hand-written units, each with a `mk_<e>_many.py.txt` state
+generator, from the 2026-12-05 leg. Checking them against the board was worth doing and it says the
+lane works: **10 of the 13 are installed and gold** (102eb2c8 929, 10324742 638, 10281850 388,
+1002cb80 303, 10139b00 196, 102bc97e 140, 10152150 110, 10321740 86, 10260880 54, 10070820 52).
+Three are not, and they are exactly the ask S family: 10128507 (285, section 365 closed it as a
+no-owner entry), 1031b616 (93), 10320a3b (13).
+
+I ran the two un-installed ones end to end - install the hand unit, run its own generator, grade through
+`lift_proof` (the judge alone decides), clean up afterwards. Neither books, and the FAIL lines are the
+most precise ask S evidence in the tree:
+
+    1031b616  noisy  blocks=0/31 clean=0  10 mismatch(es), first at state 134 (memory)
+              @109f8404  A:000a2000  B:000a3000   x1   reg=-   esp equal   asym=0
+    10320a3b  noisy  blocks=0/4  clean=0  10 mismatch(es), first at state 0 (eax)
+              reg=eax  A:103209e4  B:009b3000     x0   stores equal   asym=0
+
+Read them against what the units do. 1031b616 reserves a 0x1000-byte block through the import at
+`[0x103290bc]` and stores the returned pointer in the global at `0x109f8404` - and that is the one word
+that disagrees, by exactly `0x1000`, the size of the reservation. Two runs of the same allocator hand the
+two sides blocks one block apart, because the allocator's next-free pointer (`g_next_heap`) is saved by
+`k32_cow_save/restore` on neither side. 10320a3b's disagreement is in `eax` and nowhere else - the value
+`SetUnhandledExceptionFilter` returns, i.e. the previously installed filter, which lives in the harness's
+own memory (`0x009b3000`, the repair heap) on our side and in the image on the original's, because
+`g_top_filter` is likewise not snapshotted between the sides. Neither is a drift: `build/s_leaktest.py`
+showed identical A/B pairs at `--states 1`, so it is the seam between the sides, and the reader of each
+of those three globals is its own handler - so nothing ever resets them.
+
+That closes the last thing I could do for those 190 B without touching a hashed file: the unit is not
+the problem (a careful hand transcription plus 134 hand-built states disagrees in one word, in the
+allocator's bookkeeping, on both rows), and no state can name an answer for an import that both sides
+execute for real. The candidate is `build/patch_ask_S_worldreset.py`, verified by dry run, and it restores
+`g_next_heap` / `g_tls_used` / `g_top_filter` inside `k32_cow_save`/`k32_cow_restore` - two hashed files
+(`runtime/portable/k32.c`, `k32_io.c`), so it is the user's call, with the re-grade that follows it.
+
+Also measured and rejected on the way, so it is not re-attempted: routing 102cea40's sixteen `faddp st(k)`
+sites. Its own translation is the plain expression (`x87_s3 = fr_cw(x87_cw, x87_s3 + x87_s0); X87_POP();`),
+and the unit calls `cow_faddp`, whose two-NaN rule (return the destination, quieted) was measured at
+0x1006d270 and is per site, as layout/x87.h says out loud. `build/wd_cea40_routes.py` scored four
+renderings against the metric that actually moves (the FAIL line's `x<n>` WORD count, not the saturating
+state count): baseline 152, plain `dest + product` 153, plain `product + dest` 153, src-returning 172.
+The routing is not the discriminator, which matches what section 361 found for 102cc6d0 - and I checked
+the other usual suspect first: neither function contains a `fldcw`/`fstcw`, so the stale `x87_cw` local
+that X87_LOAD freezes at entry cannot be the cause either. The 1,054 B stays in the x87 store-payload
+class, and it wants a traced accumulator comparison, not another route table.
+
+Board unchanged: **gold 21005 functions / 3,137,093 B / 99.883%**. Nothing installed unproven (both hand
+units and both seeds were removed after grading), no hashed file touched, nothing launched detached.
