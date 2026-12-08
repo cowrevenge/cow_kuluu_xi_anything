@@ -343827,13 +343827,19 @@
   "why": ""
  },
  "1031de3a": {
-  "detail": "the chunk process returned without ever reporting this row",
-  "judge": "bc154ee97832",
-  "pass": false,
-  "src": "b48555e813ac30d64fac3589fe886eaf4739501d",
-  "tier": "error",
-  "verdict": "none",
-  "why": "no_row_output"
+  "afault": 16,
+  "asym": 0,
+  "blocks": "95/95",
+  "clean": 150,
+  "contract": "void",
+  "grade": "contract",
+  "judge": "1650084a7206",
+  "pass": true,
+  "src": "88871571502368832c93dbf773ec236ce30b4f58",
+  "states": 166,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
  },
  "1031df6b": {
   "afault": 248,
