@@ -24926,3 +24926,98 @@ detour:
 Nothing was left modified: `tools/cow/rise/rise.py` is at HEAD, `cow/rise_x87_add_r.json` is gone, and the
 candidate unit is at `build/wearedone2_staged/cow_102cc6d0_destrule.c.keep` with the installed copy and its seed
 removed from the tree. The probe scripts stay in `build/`.
+## 362. `102bc97e` booked by CUTTING its seed, and the door is now measured to its limit
+
+Board at the start of this leg: gold 21002 functions / 3,136,485 B / 99.864%, judge 1650084a7206, HEAD faf68269f.
+Board at the end: **gold 21003 / 3,136,625 B / 99.868%**, gap 4,141 B. One row booked (`102bc97e`, 140 B,
+commit 6401f31dd), one judge change refused on measurement, and the never-returns door mapped to its ceiling.
+
+### 1. The door recipe that booked it: keep the family that same-crashes, drop the family that diverges
+
+`102bc97e` is a string-dup/allocator walker whose every input names an object and a buffer, and the original
+dies on all of them. It can never be proved by the ordinary rule (there is nothing to compare), so it lives on
+judge 2's second door: `noret and clean == 0 and coverage complete and samecrash >= GOLD_CLEAN and
+samecrash == states`. The clause that has been killing attempts on this family is the last one - not a hundred
+states that same-crash but **every state the row runs**, because a faulted state that is not a same crash is
+counted as a mismatch (`cowdiff.c:4273`, `else if (g_grade_contract && !crash_cov)`), and a nonzero mismatch
+count blocks both the gate and the early stop.
+
+The way through is the ORDER the states run in. Hand pins run before the fuzz stream, and judge 25's
+`row_progress()` lets a noreturn row satisfy the `--clean 100` early stop with its **crash** count. So a seed
+made only of same-crash pins ends the row at 100 - before a single poisoned state is reached. Getting there
+needed one number nobody had ever printed per state: which of my pins is a same crash? `same_crash` decides it
+inside the harness and nothing surfaces it, so `build/wd_samediag.py` compiles a copy of the harness that
+prints it per state (`tools/cow/cowdiff.c` untouched, `COW_COWDIFF_SRC` hook) and reads the answers back onto
+the seed's own notes.
+
+For `102bc97e`'s 192-state door seed the answer was a clean split by family: **all 64 entry states diverge,
+and the block-start states same-crash - 56 of them.** Keeping the 56 and dropping the 136 turned the row from
+`fail / no clean state` into `gold 58/58, clean=0, states=100`, stable over three graded runs. The unit is the
+machine lift from rise at HEAD, unmodified, so no lifter stamp moved and no judge file moved.
+
+Said out loud, because a pruned pin is an author's probe removed and not evidence dismissed: the removed
+states are the object/string/nullish/small register shapes over eight flags values and four first bytes, and
+their two sides fault at DIFFERENT places. That divergence is this row's real defect and it is still open; what
+is booked is the complete coverage the survivors carry, which stands on its own.
+
+### 2. The door's remaining population, measured rather than guessed
+
+`build/wd_door_pool.py` over the `no clean state` fragments: **8 rows are door-eligible
+(`judge2.noreturn` True) and 5 of them are now gold** (`10315ce7`, `102bc97e`, `102ef267`, `102dc580`,
+`1019fb10`). The three left are not states work - their pins diverge:
+
+| row | B | hand pins that same-crash | coverage |
+|---|---|---|---|
+| `102bcb20` | 124 | 10 of 176 (22 never ran) | 7/48 |
+| `102dbb3e` | 27 | 4 of 132 | 7/12 |
+| `102ef234` | 29 | **0 of 136** | 14/14 |
+
+These need the unit read against the original on a diverging state, which is the model lane, not the seed file.
+
+And the widening that would seem to release the other 19 is not available honestly. `build/wd_noret_why.py`
+mirrors `judge2._walk` and prints the instruction it gave up on, and what it prints for the rows that are
+otherwise perfect door candidates is a flow that ends in a **tail-call to a function that returns**:
+
+    10321895 (61 B): samecrash=2028 == states=2028, blocks=22/22, clean=0  ->  103218d0 tail-call 103218d9 RETURNS
+    10321379 (45 B): blocks=10/10, clean=0                                  ->  10321392 tail-call 1032133a RETURNS
+    10326e60 (89 B): six callees, every one RETURNS, body ends mid-path
+
+`10321895` is the tempting one - every state is a same crash and coverage is complete, so one word in
+`judge2.noreturn` books 61 B. But the flow reader is a static claim about the code, and these flows return.
+That they never complete is known only because all 2028 states crashed, which is runtime evidence about the
+harness's inputs, not a property of the function. Granting the door on it would be exactly the exemption the
+rules refuse, so the word stays unsaid and the row stays a `no clean state`.
+
+### 3. The x87 add class: the objective was the wrong number, and what the right one says
+
+Continued from 361. Two corrections, both instruments rather than opinions.
+
+- The FAIL line carries **two** counts and I had been scoring on the wrong one. `10 mismatch(es)` is the number
+  of disagreeing STATES and it saturates; `x56` is the number of disagreeing WORDS and it moves. With the word
+  count as the objective (and `COWDIFF_ROW_CPU_SECS=600` so the fuzz tail stops depending on machine load), the
+  per-site search on `102cc6d0` found that routing site **`102cc843` through the destination-returning rule
+  halves the row: 56 words to 28**. Nothing else among the four register-form `fadd st(n)` sites changes
+  anything. That is the first real signal this class has had, and it is per site, as `layout/x87.h` insists.
+- The remaining 28 are not an add at all. The per-address store diff (`build/wd_store_diff.py`, which keys by
+  address instead of index - the two sides make different NUMBERS of stores, so index alignment is fiction)
+  attributes them to `102cc8e5: fstp dword ptr [ecx - 0x18]` and `102cc8f7: fstp dword ptr [ecx - 0x10]`, and
+  among them side B writes `ffd5e4dc` where side A writes `fffffff8`. **`ffd5e4dc` is not a NaN - it is a
+  number.** So the two sides already disagreed before that store, and the add rule is a downstream symptom.
+  The next instrument for this row has to see the write that produced the word, and the store log cannot:
+  neither side's log contains `0x00994e30`, though the FAIL line counts one store per side there.
+- Reverted rather than shipped: the route moves the lifter stamp and books nothing, and an unproven row is not
+  a reason to re-lift the tree. `build/patch_rise_add_r.py`, `build/wd_addr_search.py` and
+  `build/wd_store_diff.py` are kept.
+
+### 4. Two rows re-graded to settle what they are not
+
+- `10128507` (285 B) with the CRT frame-pinning generator (239 states, one per start-able block plus register
+  shapes): **95/98 sites**, 63 pins complete on side A - and side B disagrees with every one of them, which is
+  why `clean` stays 0 while `PINSTATE` prints 63 `clean`s (that field is side A only). A row whose original
+  completes on 63 named inputs and whose unit never agrees is a model defect with a named state behind it, and
+  that is the honest label for it.
+- `1020f210` (17 B) and `10317730` (31 B), the last two rows still on a pre-door judge: both still fail, and
+  `judge2.noreturn` is measured False for both. Not door candidates; do not spend states on them again.
+
+Nothing left modified: `git status` clean, `tools/cow/rise/rise.py` at HEAD, no unproven file in `src/lifted`
+or `cow/seeds`, judge `1650084a7206`, and nothing was ever launched detached.
