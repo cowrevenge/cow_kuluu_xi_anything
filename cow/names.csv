@@ -909,3 +909,17 @@ function,0x10307b3c,D3DX_create_colormap,confirmed,"src/lifted/cow_10307b3c.c (h
 adapter,0x10307b3c,cow_adapter_10307b3c,confirmed,"recomp.py --wraps contract; esi = cinfo, bare ret, eax comes back as the color table.",head
 function,0x10307a45,D3DX_select_ncolors,confirmed,"the only direct callee of D3DX_create_colormap, called at 10307b52; cdecl (cinfo, Ncolors) and returns the product of the Ncolors[] entries, the total number of colors. Named from wearedone2.txt.",head
 adapter,0x10307a45,cow_adapter_10307a45,confirmed,"recomp.py --wraps contract; cdecl (cinfo, Ncolors), returns total_colors in eax.",head
+function,0x102480e0,cow_sound_stream_thread_second,0.95,"hand unit written from the retail disassembly (wearedone2): stdcall thread proc, one argument (the start block), ret 4, run flag at start+0x0c; the ring buffer is 0x30000 with 0xC000 blocks and it feeds an IDirectSoundBuffer through Lock/Unlock plus the codec open/configure/attach/close family at 102ca150/102ca050/102ca1e0/102ca1b0",head
+function,0x102480e0,sound_stream_thread_second,0.95,same evidence; the plain name the hand unit's own body uses,head
+function,0x102480e0,cow_adapter_102480e0,0.99,the adapter the COW_ADAPTER block of src/lifted/cow_102480e0.c emits for this entry,head
+function,0x1024a100,cow_snd_report_end,0.6,"callee of the thread's exit path, called as report_end(0, old_done) after the buffer is stopped",head
+function,0x102469c0,cow_snd_lock_enter,0.6,"thiscall on the stream's critical section (stream+0x88), taken at entry and again on the exit path",head
+function,0x10246a10,cow_snd_rewind,0.6,"thiscall ret 4 on the same lock, called with stream+0x2c before the ring is fed",head
+function,0x10247250,cow_snd_decode,0.6,"cdecl (stream, source, destination, bytes) - the decode every pass of the ring performs",head
+function,0x102ca150,cow_codec_open,0.6,"cdecl, one argument, the address of stream+0x98; writes the handle the teardown closes",head
+function,0x102ca050,cow_codec_configure,0.6,"cdecl (handle, channels, param) after codec_open, its failure zeroes the requested size",head
+function,0x102ca1e0,cow_codec_attach,0.6,"cdecl (handle, stream+0x9c) on the success path of codec_configure",head
+function,0x102ca1b0,cow_codec_close,0.6,"cdecl, called on the exit path only when stream+0x98 is non-zero",head
+function,0x10248920,cow_snd_set_volume_pan,0.6,"cdecl (level_a, level_b) with the stream's two level words shifted right twelve",head
+function,0x10246930,cow_snd_apply_a,0.6,"cdecl (buffer, level_a); the arguments of the three volume calls are popped together after the last",head
+function,0x10246900,cow_snd_apply_b,0.6,"cdecl (buffer, level_b), the last of the three-volume group",head
