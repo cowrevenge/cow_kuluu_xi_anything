@@ -843,4 +843,67 @@ bucket now carry their first real verdicts - `100dbf20` silver 61/64 (ask U) and
   (worklog 134, 135).
 - **Two of my best levers are not universal**: `--stub-callees` made 100575a0 *worse* on both axes, and
   collapsing a seed to one state per block collapsed `clean` from 183 to 11 (worklog 136).
-- **A tool that writes a hashed file defaults to a dry run and needs an explicit `--apply`** (worklog 162). I ran `build/patch_guest_fstsw_pe.py --check` to re-verify its anchors; the script had no `--check` mode and applied unconditionally, so it patched `runtime/guest.h` and the judge id went `bc154ee97832` -> `5c490b07ce7a`. `git checkout -- runtime/guest.h` restored it in the same turn and **no grade ran in the window**, so no verdict was filed under the wrong id - a scare, not damage. Hashed means: `judge2.py`, `cowdiff.c`, `cowdiff_batch.h`, `runtime/guest.h`, `simd.h`, `runtime.c`, `runtime/portable/gwin.c`, `kobj.c`, `k32*.c`, `recomp/x86c.py`, `recomp/recomp.py`, `cow/retuse.json`, `judge_import_pops.h`. An unknown argument must never mean *do it*.
+- **A tool that writes a hashed file defaults to a dry run and needs an explicit `--apply`** (worklog 162). I ran `build/patch_guest_fstsw_pe.py --check` to re-verify its anchors; the script had no `--check` mode and applied unconditionally, so it patched `runtime/guest.h` and the judge id went `bc154ee97832` -> `5c490b07ce7a`. `git checkout -- runtime/guest.h` restored it in the same turn and **no verdict was filed under the wrong id** - a scare, not damage. Hashed means: `judge2.py`, `cowdiff.c`, `cowdiff_batch.h`, `runtime/guest.h`, `simd.h`, `runtime.c`, `runtime/portable/gwin.c`, `kobj.c`, `k32*.c`, `recomp/x86c.py`, `recomp/recomp.py`, `cow/retuse.json`, `judge_import_pops.h`. An unknown argument must never mean *do it*.
+
+---
+
+### Ask Y - a never-returning row stops its own run at exactly the state count the door requires, so the door cannot be falsified (**2,165 B of today's gold is certified by a rule that stops counting when it reaches 100** - worklog 396, measured on the live ledger)
+
+`build/wd_door_rows.py` reads the board and prints the rows that are gold **only** through the judge-20 door
+(no clean state, coverage complete, `samecrash == states >= 100`, `noret` declared): **30 rows / 3,283 B**.
+I ran every one of them through the standing deep gate (`build/wd_confirm3.py`, product harness, `--deep`).
+**25 hold. 5 do not.**
+
+| row | B | standard run | deep run |
+| --- | --- | --- | --- |
+| `100d8520` | 1,256 | gold, `states=100 samecrash=100` | **fail** `no clean state`, afault=229 |
+| `1019fb10` | 565 | gold, `states=130 samecrash=130` | **fail** `no clean state`, afault=2132 |
+| `10315ce7` | 167 | gold, `states=100 samecrash=100` | **fail** `no clean state`, afault=2060 |
+| `102bc97e` | 140 | gold, `states=100 samecrash=100` | **fail** `no clean state`, afault=2056 |
+| `102ef267` | 37 | gold, `states=100 samecrash=100` | **fail** `no clean state`, afault=2000 |
+
+That is **2,165 B - two thirds of the door's bytes - and 66% of the whole remaining gap**, resting on a run
+that terminated the moment it had enough evidence.
+
+**The mechanism, in two lines of `cowdiff.c`.** Judge 25 (ask A) taught the row's progress counter to count
+same-crashes for a never-returning row, because such a row can never accumulate clean states:
+
+    static uint32_t row_progress(const Run* r)          // cowdiff.c:3323
+    { return (g_noret && r->clean == 0u) ? r->crash : r->clean; }
+
+and the state loop then stops on that counter:
+
+    if (g_clean_target && !r.mismatches && row_progress(&r) >= g_clean_target && cov_complete())
+    { r.total_states = st + 1u; break; }                // cowdiff.c:4372-4376
+
+Four lines later is the door itself, and it asks whether *every* state was a same crash - a question the break
+above has already answered in its own favour:
+
+    if (g_grade_contract && !r.mismatches && r.clean == 0u && g_noret && r.total_states
+        && r.crash == r.total_states && r.afault == r.total_states && !r.asym)
+        r.noret = 1;                                    // cowdiff.c:4392-4395
+
+So for a `noret` row the run collects 100 same-crashes, sets `total_states = 100`, breaks, and the clause
+`crash == total_states == afault` is **true by construction**. The row is never asked whether state 101 also
+stopped alike. The deep run does ask, draws a richer stream, and for these five rows finds a state that is not
+a same crash - which is exactly the thing the door exists to forbid, and which is why the fail-safe fires.
+
+**Why I did not simply un-book them.** These are verdicts the judge issued, and the gate that books them is
+the one the ledger uses; deciding that `--deep` is the authoritative run is a judge-policy change, not a
+bookkeeping correction, and it sits in a hashed file. Unilateral re-grading would move the headline by
+-2,165 B on my own preference for a stricter question. The correction I *did* make (`102dc580`, -11 B, filed
+`fail / no clean state` with `afault=230`) was a record that disagreed with a fresh grade of the same row
+under the same gate - a different situation, and it is also the existence proof that the shape is real.
+
+**The change I would land, and why it is small.** For a row whose declared `noret` is 1, do not break on the
+progress counter: run to the state budget (or to a fixed multiple of the target, say 10x, which is enough to
+make a single disagreeing state likely). Nothing else about judge 20 moves - the door keeps its meaning, the
+25 rows that survive today still pass, and the 5 that do not become what they appear to be. `row_progress`
+stays as it is for the plain door, where the counter is `clean` and stopping at 100 clean states genuinely
+does mean more states prove nothing new; the asymmetry is that a same crash is evidence about *one* input,
+whereas a clean state is evidence about the unit.
+
+**Price, honestly stated.** This ask is not bytes gained; it is **2,165 B of the headline that may have to be
+given back**, plus the answer to whether the door is a proof or a formality. Declining it is a legitimate
+answer, but it should be an explicit one, and the headline should carry the caveat either way.
+Tool: `build/wd_door_rows.py` (list and byte-total), `build/wd_confirm3.py` (the deep gate that found it).

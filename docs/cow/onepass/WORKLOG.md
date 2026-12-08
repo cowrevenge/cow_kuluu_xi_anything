@@ -26784,3 +26784,63 @@ THE CLASS THIS OPENS, priced by reading the bytes (not by grinding): `mov esp,[e
 
 Nothing hashed was touched: the unit is a `rise.py` relift at HEAD, the states are `cow/seeds/10321379.json`,
 and the judge id is still 1650084a7206. Tool added: `build/mk_10321379.py`.
+## 396. The never-returns door certifies itself at 100 states - 2,165 B of the headline audited, and the gap classified by how side A ends
+
+Two results this leg, both from reading and from bounded runs, no detached process, no hashed file touched.
+
+### 1. The judge-20 door cannot be falsified by more states (new **Ask Y**)
+
+`build/wd_door_rows.py` derives, from the live ledger, the rows that are gold *only* through the never-returns
+door: **30 rows / 3,283 B**. Every one went through the standing deep gate (`build/wd_confirm3.py`, product
+harness, fresh chunk, `--deep`, one row per chunk). 25 hold. **5 do not**:
+
+    100d8520  1,256 B   standard: gold states=100 samecrash=100   deep: FAIL no clean state, afault=229
+    1019fb10    565 B   standard: gold states=130 samecrash=130   deep: FAIL no clean state, afault=2132
+    10315ce7    167 B   standard: gold states=100 samecrash=100   deep: FAIL no clean state, afault=2060
+    102bc97e    140 B   standard: gold states=100 samecrash=100   deep: FAIL no clean state, afault=2056
+    102ef267     37 B   standard: gold states=100 samecrash=100   deep: FAIL no clean state, afault=2000
+
+**2,165 B - 66% of the entire remaining gap.** The cause is two lines that work against each other. Judge 25
+(ask A) made a never-returning row's progress counter count same-crashes instead of clean states
+(`cowdiff.c:3323`, `row_progress`), and the state loop breaks when that counter reaches `g_clean_target` with
+coverage complete (`cowdiff.c:4372-4376`) - and *then* sets `r.total_states = st + 1`. Four lines later the
+door asks `r.crash == r.total_states && r.afault == r.total_states`, which the break has just made true by
+construction. A `noret` row therefore stops as soon as it has counted exactly as many agreeing states as the
+door requires, and state 101 is never run. The deep run runs it, and for these five rows state 101-or-later
+does not agree - which is the one thing the door forbids.
+
+This is the same shape as `102dc580`, which I already corrected from gold to `fail / no clean state`
+(`afault=230`) - the existence proof that it is not a deep-mode artifact. I did **not** un-book the five:
+they are verdicts the judge issued under the gate the ledger uses, and deciding that `--deep` is authoritative
+is a judge-policy change inside a hashed file, not a bookkeeping fix. Ask Y states the change (do not break on
+the counter for a `noret` row; run the budget, or a fixed multiple), prices it honestly as bytes that may have
+to be *given back* rather than gained, and records that declining it is legitimate - but the headline should
+carry the caveat either way.
+
+### 2. Which remaining rows a hand state can ever close, read off the generated side A
+
+`build/wd_sidea_tails.py` reads the already-generated `cow_a_<entry>()` bodies and splits rows by how the
+*instrumented original* ends. It matters because a state can only make a row clean if side A can reach the end
+of its own function:
+
+    ends in a trap (RT_BADJUMP / RT_UNIMPL) - no state, however good, can complete it:
+      102bcb20 (124) 102dbb3e (27) 102dc580 (11) 102ef234 (29) 10317251 (23)
+      10326e60 (89)  1032708c (89)  103246d8 (-)
+
+Those are not "nobody wrote the state yet" rows. `102bcb20`'s own generated text ends
+`call 0x103161a8; RT_BADJUMP(0x102BCB9Cu)` - its callee returns into a byte no ledger entry owns, so side A
+traps on every state. That is the recompiler-range class (the pending `recomp` pass), and `10326e60` /
+`1032708c` are the same shape Ask X already prices. Treating any of them as a state-authoring target is wasted
+time, and the tool now says so in one line per row.
+
+Everything else ends in a return, which is what made the day's one booking possible: `0x10321379` (45 B) is
+now **gold at clean=414, coverage 10/10, stable x3 on the product harness** with 120 hand-written SEH-frame
+states (`ebp = frame+0xffc`, the rebase word pinned to a live stack address, the table entry made equal to
+arg3 so control takes the epilogue instead of walking into another row). Its `no clean state` sentence was
+wrong for its whole life: the first instruction is `mov esp,[ebp-0x18]`, so a fuzzed `ebp` faults side A
+before the function does anything. `0x10321868`, `0x103218d6`, `0x10321738`, `0x1032179f`, `0x10315136`,
+`0x10315da2` start with that same instruction and carry the same parked sentence - the recipe, not a judge
+change, is the lane into them.
+
+Board: **gold 21006 / 3,137,154 B / 99.885%** (from 21005 / 3,137,109 / 99.884%, +1 row / +45 B), judge
+`1650084a7206` unmoved, 21 hashed files untouched.
