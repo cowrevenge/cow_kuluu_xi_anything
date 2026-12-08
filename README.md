@@ -38,9 +38,9 @@
 - Last hand conversions: `0x103165a8` cow_seh_unwind_to_frame; `0x103162e8` cow_seh_unwind_and_clear_record; `0x102e7f5a` cow_orient_from_axes; `0x102da2b2` cow_reflection_matrix_from_plane; `0x102da1d8` cow_matrix_from_plane_and_vector
 - **trivial (tabled): 943 row(s)** in `src/tables/` - entries whose whole body is one or two instructions (a bare `ret`, a getter, a constant). One shared runner, one row each, 943 proven by cowdiff in `cow/table_proof.json`. Not counted as converted, the way thunks are not.
 - **trivial (awaiting a row): 915** more entries the meta calls <=8 bytes, still `todo`: same kind of shape, not yet classified by `tools/cow/mktable.py`. Kept out of the 19,190 so the denominator is only functions with logic; listed here so they stay visible.
-- Our own C: 5,293,312 lines in 21,452 files under `src/` and `layout/`; machine lift: 21,427 units written, 21,413 proven.
+- Our own C: 5,293,312 lines in 21,452 files under `src/` and `layout/`; machine lift: 21,427 units written, 21,414 proven.
 - Names: 629 confirmed, 254 guess, 19 placeholder.
-- This block: commit `a42c43081`, cow: the ledger carries judge 23's 21,413 gold verdicts to judge 24
+- This block: commit `45f75ba00`, cow: 0x100e5fc0 gold 12/12 - Ask W was the only thing between it and gold
 - [STATUS](docs/cow/STATUS.md) · [MAP](docs/cow/map.svg) · [NAMES_TODO](docs/cow/NAMES_TODO.md) · [LOOP](docs/cow/LOOP.md) · [STYLE](docs/cow/STYLE.md) · [MACHINERY](docs/cow/MACHINERY.md) · [SETUP](docs/cow/SETUP_REPORT.md)
 
 </details>
