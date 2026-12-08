@@ -25492,3 +25492,55 @@ the 120-state seed (its row does not pass), I did not touch a hashed file, and I
 units I relifted and graded - `102cc6d0` (181/181, clean=21) and `102cea40` (130/130, clean=18) both came
 back `fail / memory` against the real tree, so their files were deleted rather than committed, with the
 relifts kept in build/rise_pk3 for whoever lands the x87 rule.
+## 370. Correction to section 369's table: the parked bucket priced by mechanism - 393 B of `no way on`, not 1,234 B, and the residue is the picker's, not the state author's
+
+Section 369 attributed 1,234 B of the parked bucket to the entry-range/no-way-on class. That number was
+carried over from labels, and the moment it was derived from the files it collapsed.
+`build/wd_parked_price.py` relifts all 26 parked rows with the current rise into a scratch tree
+(`build/relift_parked.py --limit 30 --out build/rise_pk4`, 26 of 26 lifted, nothing refused) and then
+asks each scratch unit a mechanical question - does its text contain the recompiler's
+`rt_fatal(g, COW_IMG(0x...), "no way on")` - plus `judge2.noreturn`, call sites and x87 traffic:
+
+    no-way-on trap      7 rows    393 B     102bcb20 124, 10326e60 89, 1032708c 89, 102ef234 29,
+                                            102dbb3e 27, 10317251 23, 10316dae 12
+    x87 arithmetic      7 rows  1,157 B     of which 102cc6d0 604 + 102cea40 450 = 1,054 is the store-side
+                                            NaN payload class of section 368; the rest are the tiny tails
+    calls out          12 rows  1,234 B     the CRT/SEH tails and the ask-attributed rows
+
+So the honest figure for "the metadata cuts the function" is **393 B (7 rows), verified by the trap being
+present in a unit the current lifter just produced** - and 102ef234/102bcb20/102dbb3e, the three door
+survivors of section 369, are inside it. Everything I claimed about them stands; what was wrong is that I
+swept the other tail rows into the same class without checking. They do not have the trap.
+
+**What the other tails actually are, one read apiece.** `10321738` (8 B) and `1032179f` (8 B) are
+`mov esp,[ebp-0x18] / jmp 0x1032181c`, and `0x1032181c` - a different row - is the `__except` handler body
+of a VC6 CRT function:
+
+    1032181c  push ebp / mov ebp,esp / push -1 / push 0x1034a5d0 / push 0x1031d0ac
+    1032182b  mov eax, fs:[0] / push eax / mov fs:[0], esp        <- a NEW SEH registration frame
+    10321839  push ecx/ecx/ebx/esi/edi / mov [ebp-0x18], esp
+    10321846  call 0x1031a04d / cmp dword ptr [eax + 0x60], esi / je ...
+
+Completing one of those states means the whole handler completes: the TEB chain at `fs:[0]`, the CRT
+global accessor at `0x1031a04d`, whatever `0x1031a04d`'s object needs. That is not a pin-authoring job, it
+is the thing the picker exists to build (it is the same wall as `no clean state` with `afault=2000` on
+every one of the thirteen tails I graded this session, and their `noreturn` is False, so the door is shut
+to them too). The picker runs as the cycle, which is the user's to start.
+
+**The lane inventory, re-derived, with what each piece waits on** (this supersedes section 369's table):
+
+| piece | B | evidence | waits on |
+|---|---|---|---|
+| `no way on` cuts, 7 rows | 393 | trap present in the scratch unit just produced | recomp range/entry (hashed) |
+| x87 store-side NaN payload, 102cc6d0 + 102cea40 | 1,054 | full coverage, `fail/memory`, store streams diffed: side A leaves 0xfffffff7/9 where our side leaves 0xfffffff8 | a measured rule in layout/x87.h (hashed) |
+| ask S (10319fc8, 1031b616, 10320a3b) | 190 | measured gold x3 in a scratch relink | k32.c/k32_io.c (hashed) |
+| ask d, between-sides memory (10321bf1, 100dc1f0) | 333 | `--self` disagrees: harness noise | cowdiff.c (hashed) |
+| EFLAGS.ID + CPUID (1000d400, 102e74df) | 560 | ask C measured net -343 B | the user, or nothing |
+| no-owner entries (10128507, 101c2ef9) | 494 | section 365: no prologue, no owner, judge 15 excludes every state that completes | the entry list (hashed) |
+| ask U (100dbf20) | 175 | three provably-dead sites | a dead-site ruling |
+| CRT/SEH tails + the last state rows | 474 | parked residue 347 (the 0x10321xxx/0x1031xxxx tails, `no clean state`, `afault=2000`, `noreturn=False`; their completion runs through `fs:[0]` and CRT globals) + 103162e8 79 + 10317730 31 + 1020f210 17 | the cycle, which only the user starts, plus per-row state work |
+
+The bookkeeping rule this is another instance of, and it is now the third time this session a number I
+carried from a label has had to be walked back (the 13,492 B cycle figure, the 4.3 KB callee-saved
+cluster, and now 1,234 B of entry cuts): **a class size is derived from the files that make the class, and
+if the derivation and the label disagree, the label loses.**
