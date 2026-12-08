@@ -472,6 +472,21 @@ sat in X since worklog 149 without ever being a unit problem.
 | cost of landing | a judge-id move: all 21,408 stored gold records re-graded |
 | demonstrated? | the mechanism, yes (image disassembly + judge source + per-state traces). Gold, **no**: the payoff is what the mechanism implies, not what has been measured |
 
+**Measured 2026-12-09 on `101c2ef9` (209 B), so this cell stops being a guess.** It has the same parent-shape as
+`10128507` - `push ebx/esi/edi` against `pop edi/esi/ebx/ebp` plus `add esp,0x4c4`, i.e. a 305-word parent frame -
+and it *is* liftable (`rise.py --entries 101c2ef9` lifts it), so the table entry above is out of date on that
+point. But forcing `frame_bias` for it changes nothing: with the value pinned at 0, 1, 305 and 306 the row is
+`fail / no clean state`, `clean=0`, `afault=2000` every time (`build/wd_t_probe.py`, which monkeypatches
+`frame_bias` and never writes `judge2.py`). The reason is one layer down, and a trace of side A shows it: the row
+is a `FindNextFileA` scan over a 0xa0-entry table whose `this` object arrives in **`ebp`**, a register it never
+sets, and it tail-calls a three-level object walk (`0x101c33f0 -> 0x1019fab0 -> 0x101a0970 -> 0x101b9530`) that
+ends by calling an import the row itself does not list. Naming the two imports it does call, the CRT class table
+at `[0x103d0030]`, `[0x103d023c]` and the frame words carrying it from the first instruction all the way to
+`call 0x101c33f0` is enough to show what is left - and not enough to finish it.
+**So this row is not an Ask T row.** It is T *plus* a named object graph *plus* the answerable-callee question,
+and T alone should not be billed for its 209 B. (`build/mk_101c2ef9.py` holds the states; the seed is not in
+`cow/seeds` because it does not raise the tier.)
+
 `10317730` is the fourth row and the cleanest proof of the mechanism: it has a real unit in `src/lifted`, it is straight-line (no table jump, so the abstention is not conservatism about control flow - `frame_bias` returns 0 for it simply because the entry has no parent), both sides agree on esp and eax, and the only thing between it and a compared state is the aframe rule. It is 31 bytes, which is also what a row costs to be wrong about.
 
 Before this one is worth a rebuild, the rows need one more thing I have not shown: that some state actually

@@ -26844,3 +26844,45 @@ change, is the lane into them.
 
 Board: **gold 21006 / 3,137,154 B / 99.885%** (from 21005 / 3,137,109 / 99.884%, +1 row / +45 B), judge
 `1650084a7206` unmoved, 21 hashed files untouched.
+## 397. `101c2ef9` measured against Ask T - and it is not an Ask T row
+
+The ask sheet had been billing `101c2ef9` (209 B) to judge 19 because its shape is the parent-frame shape:
+
+    101c2ef9  push ebx / push esi / push edi                        (3 pushes)
+    ...
+    101c2fc1  pop ebx / pop ebp                                     \
+    101c2fc2  pop edi / pop esi ... 4 pops                          /
+    101c2fc3  add esp, 0x4c4
+    101c2fc9  ret
+
+which is a 305-word parent frame the fragment never allocates - `frame_bias`'s exact subject. Two facts from
+this leg change the billing, both measured rather than reasoned:
+
+1. **It lifts.** `rise.py --entries 101c2ef9` returns `lifted 1 of 1`, so the table cell claiming it "has no
+   unit in `src/lifted` ... so they need the model lane as well" is out of date on that point.
+2. **`frame_bias` is not what stops it.** `build/wd_t_probe.py` forces the value for one entry without ever
+   writing `judge2.py`. At 0 (the control), 1, 305 (`0x4c4/4`) and 306 the row is `fail / no clean state`,
+   `clean=0`, `afault=2000` four runs in a row, with `brokeframe` moving between 147 and 288 and coverage
+   frozen at 43/70. Judge 19 is not the gate.
+
+A trace of side A shows what is. With 120 hand states the run walks from the first instruction - the two
+`repe cmpsb` arms, `call 0x10313979`, the whole `0xa0` scan, both answered imports - all the way to
+
+    trace: 101c2f5f: call dword ptr [0x1032911c]
+    trace: 101c2f65: mov ecx, ebp
+    trace: 101c2f67: call 0x101c33f0
+    TRACESTATE 0 A fault ... last=00000004
+
+i.e. it dies four levels into an object walk this row only ever *passes on*: `0x101c33f0` does
+`mov ecx,[ecx+0x1f0] / jmp 0x1019fab0`, that does `mov ecx,[ecx+8] / call 0x101a0970`, that does
+`mov ecx,[ecx+0x18] / call 0x101b9530`, which reads `[ecx+4]` and calls an import **the row does not list**,
+because the row never calls it - its callee does. And the object is reached through `ebp`, a register this
+fragment never assigns: it is the caller's `this`.
+
+So the 209 B needs three things at once: the Ask T declaration, a named object graph at least four levels
+deep, and an answerable-callee rule that covers an import reached only from inside a callee. Pricing it under
+Ask T alone was wrong, and the ask sheet now says so with the four measurements attached. The states stay in
+`build/mk_101c2ef9.py` and out of `cow/seeds`, because they do not raise the tier.
+
+Board unchanged by this section: **gold 21006 / 3,137,154 B / 99.885%**, judge `1650084a7206`, tree clean,
+no hashed file touched.
