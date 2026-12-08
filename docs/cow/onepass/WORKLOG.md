@@ -24299,3 +24299,118 @@ handful of **hashed** changes for the rest - of which only **Ask W (44 B)** is m
 
 Nothing edited, nothing booked, no grade or build spent - a store read and a capstone pass. Gold unchanged at
 20,987 / 3,124,306 B / 99.476%.
+## 354 - judge 24 lands: one hashed change, carried, and the carry claim proved on 200/200 gold rows
+
+The single judge change `wearedone.txt` authorises is in, as `d73b82131108` following `bc154ee97832`.
+`tools/cow/judge2.py` sets `CARRY_FROM`/`CARRY_FOR = "judge 24"` and `carries()` now returns gold-only, so
+21,413 gold verdicts moved with the judge id and the 30 rows that are not gold are the only ones that have
+to be asked again. `build/land_judge_24.py --dry` printed that split before anything was written.
+
+The gate the file demands - "prove that claim on 200 gold rows before committing (RECHECK must stay 0
+changed)" - could not be run as `conveyor.py recheck --n 200`, because that is one 200-row chunk inside a
+single shell call and this box kills a call at 300s (and kills its children with it). `build/gate_24.py` is
+the same proof in resumable pieces: it samples the gold rows of `CARRY_FROM`, grades them through the real
+prover against the real tree (`--out` to a scratch file, so the store is never touched), and compares
+**tier AND blocks AND clean** with the ledger. It printed `GATE 24: 200 of 200 sampled gold rows still gold`,
+and the store afterwards still reports 20,991 gold / 99.529%, byte for byte what it said before the carry.
+
+Two things that were worth saying before committing rather than after:
+
+- A probe whose answer you already know is not optional. `build/gate_24.py` checks the new verdict against
+  the *record*, and the first thing it had to get right was not grading rows that the prover would skip; the
+  records it writes carry `judge=d73b82131108` and a real `src` sha, which is what makes "200 of 200" a
+  measurement instead of a cache hit.
+- `stale` appearing on the panel for 8 rows straight after a carry is correct, not damage: those are the
+  not-gold rows whose records kept the old judge id, so `is_valid` refuses them and they await a re-grade.
+
+## 355 - fix 1 is half a fix, measured: emitting the fields is honest, but it does not release the `no clean state` rows
+
+`wearedone.txt` prices fix 1 (emit crash/samecrash per table row, count every state the row ran) at "the ~20
+SEH/CRT fragments booked `no clean state` (~1.9 KB)". The useful half is landed and works: the FAIL line now
+carries `states= blocks=/ samecrash= inconclusive= brokeframe= noret=`, `judge2.parse_line` keeps a failing
+row's states and coverage instead of storing `states=0 blocks=0/0`, and the ledger finally distinguishes "the
+original faults on every input" from "nobody ran it".
+
+The pricing does not hold, and the instrument that says so is `build/mk_cowdiff_probe.py` - a probe copy of
+the harness with a per-reason histogram inside `same_crash()`, compiled by the real prover through the new
+`COW_COWDIFF_SRC` override in `lift_proof.build_chunk` so the hashed file was never touched. On the three
+`no clean state` rows that have a unit:
+
+| row | what the histogram said | why it is not gold |
+|---|---|---|
+| `102ef267` | 1968 same crashes, **32 refused at `accpc`** | the door needs samecrash == states, exactly; 32 states disagree on the last address touched, which is a unit defect to read, not a field to print |
+| `1020f210` | **2000 same crashes**, none refused | `judge2.noreturn` says the entry *returns*, so `g_noret` is 0 and the fail-safe fires; printing the field cannot change a classification |
+| `10317730` | `same_crash` **never called** | its states are counted in the judge-15 broke-frame arm (`aframe`, not `crash`) - a different mechanism, and crediting it would be a new exemption, not a fix |
+
+So of the 18 rows fix 1 names, only 8 have `noreturn=True` at all (1,100 B), and none of those three is one
+field-print away from gold. **Do not re-propose "emit samecrash" as the unlock for that class.** If those
+rows are wanted, the questions are (a) why `102ef267`'s 32 states differ at the access pc, and (b) whether
+`noreturn` is wrong for `1020f210` - both are reads, and both are hashed-file conversations.
+
+## 356 - fix 2 is the one that paid: 0x10247960, a thread the judge could never finish, gold 596/596
+
+An answered callee may now write (`--stub-write TARGET=@heap+0x94:ffffffff[,NTH]`, seeded as a stub's
+`"writes"` list with an optional `"on_call"`). The sound stream thread was booked `hang` because its loop
+only ends when *another thread* writes -1 to `stream+0x94`; a state can now say that with the store hanging
+off the Sleep answer, and `on_call` decides how many waits it sits through first. Same mechanism, four other
+jobs in the same row: Lock's out-words in the caller's frame, GetCurrentPosition's cursors, and the codec
+handle `CODEC_OPEN` writes at `stream+0x68` (the teardown only calls `CODEC_CLOSE` when it is non-zero, which
+was the last three sites). Result: `gold 596/596, clean=214, afault=0`, and the row finishes in **10s** -
+once the pins cover everything the row stops during the pin phase and the fuzz tail never runs.
+
+Rules that cost a round each, all state-authoring and none of them the unit's fault:
+
+- **A stub's `eax` is a number, not a byte string.** I fed it `hexle(0x8000ffff)` = `ffff0080`; `parse_u32`
+  is `strtoull(base 0)` and stops at the first letter, so the state was DROPPED and the row judged with no
+  pins - which is indistinguishable from a state that does nothing. Spell it `0x8000ffff`, or `heap+0x9000`
+  for a region value **without** the `&` (the `&` form is only valid as the whole `bytes` value of a write).
+- **Fix 2's table is `STUB_WRITE_MAX` 1024 entries for the WHOLE row**, not per state. At 264 states x 4
+  writes it overflowed and the harness's only complaint was one `bad --stub-write`. Contiguous words go in
+  one write (`PinWrite` takes 32 bytes, same as `--pin-mem`), and a state has to earn its writes.
+- **A pointer field must be a committed address, not an offset.** `ptr2 = 0x10000` is not in the heap; the
+  second copy faulted on both sides and covered nothing. Use the `&heap+0x..` form (or the raw
+  `HEAP_LO + off` with `HEAP_LO = 0x009b0000`, which the run log prints as `ecx=009b2000`).
+- **The byte layout of a packed struct is the machine's, not the defines'.** `S_BITS 0x35 /
+  S_BLOCK_ALIGN 0x36 / S_CHANNELS 0x37` are the upper three bytes of the dword at `+0x34`. I wrote
+  `16 | (2<<8) | (ch<<16)`, so channels was zero, and the PCM size is `0x60000 / channels` as a real
+  `div ecx` at `102479b1` - all 148 states came back `afault`, which reads as a broken row and was a broken
+  state.
+- **COM dispatch in this image is not a thiscall.** `mov ecx,[eax]` puts the *vtable* in ecx and the object
+  is pushed as the last word, so the callee cleans `4*(nargs+1)`, and the register the thread hands back is
+  the vtable because every path leaves through the Stop site at `102480a4/102480a6` which loads it into
+  **edx**. That last one was a genuine unit bug, found by reading the two values on the failing state
+  (`reg=edx 009b2300/14141414`) rather than by guessing: `dsb()` now sets `g->edx = vtbl`.
+- **Per-call answers are a script, not a value.** `eax="a|b"` answers the 1st call with a and the 2nd with
+  b, and two `writes` entries with different `on_call` do the same for memory. That is how the play cursor
+  is made to fall *below* `write_pos` between iterations (the nine sites of the whole-buffer add at
+  `10247d2a`) and how the loop's Lock fails while the prime's succeeded (the 56 sites of its HRESULT
+  sorting) - one answer per callee per state cannot express either.
+
+## 357 - Ask W paid exactly as measured, and two of my own instruments were lying
+
+`100e5fc0` went to gold 12/12 on the first grading after judge 24 - 44 B, the whole of Ask W, for raising
+`_after_null_read`'s fixed-low-access bound from one page to the harness's own `LOW_RESERVED` (0x100000).
+The row had been `weak 8/12` its entire life because four sites behind a write to `0x2cf48` were being asked
+for when nothing below the reserved range can ever be reached.
+
+Board after this leg: **gold 20,993 functions / 3,127,926 B / 99.591%** (from 20,991 / 99.530% at its start;
+100e5fc0 +44 B and 10247960 +1,920 B), judge `d73b82131108`, tree clean, HEAD `0da881875`.
+
+Two instruments to fix before trusting the next session's numbers:
+
+- `build/wd_trace.py` printed every output line truncated at 230 characters, which cut a
+  `COWDIFF UNREACHED` list from 71 entries to 7 and made a 71-site gap look like a 7-site one. It now passes
+  that line through whole. An instrument that understates the size of a gap is worse than no instrument: it
+  ends the investigation early.
+- `wd_trace` also hardcoded `COWDIFF_TRACE_STATE` to 1 (or 0 with `--no-trace`), so a `--trace 144` I asked
+  for silently traced state 1 instead - and state 1 is one of the cheap family, so I concluded for several
+  rounds that a pin had not landed when it had. It takes `--trace N` now. Both of these were my own tools,
+  both were believed, and both were wrong in the direction that saved me work.
+
+Also recorded so it is not re-derived: `100575a0` went `weak 280/429 clean=32` to `silver 376/429 clean=405`
+this leg. Its switch is seven arms selected by the byte at `[[esi+0x88]]` through the table at `0x10057b30`
+(types 2, 3/115, 9, 30/38/39/63, 87, 133 and a 122-type default), the gate between the entry and its own jump
+table is two `fcomp dword [0x103295d8]` (which holds 0.0f) + `fnstsw` + `test ah` + `jp` pairs on
+`[O+0x98] - (double)arg`, and the last 53 sites sit behind the `cmp` chains at `1005778d`/`10057930` whose
+`edx` is `([R+0x36]&1)<<4 | ([R+0x34]&0xf)` combined with a `test al,al` from a stubbed callee - so a stub
+whose `eax` is a region address ending in `00` fails every `test al,al` in the row.
