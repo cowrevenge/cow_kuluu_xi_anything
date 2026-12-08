@@ -26965,3 +26965,55 @@ right response is to wait, not to touch the marker - `Get-CimInstance Win32_Proc
 was gone (only the two Strata image servers were alive).
 
 Tool: `build/mk_1012a650_mask.py`.
+## 400. The last 3,533 B, attributed row by row, with the thing that actually gates each one
+
+Two golds came out of the state lane today (`10321379` +45 B, `103162e8` +79 B), which empties it: below is
+every row still not gold, and for each one the mechanism this session established - not a bucket name. Read
+with `build/wd_gap_rows.py` (the census) and `build/wd_sidea_tails.py` (how the instrumented original ends).
+
+| gate | rows | bytes | who moves it |
+| --- | --- | --- | --- |
+| x87 float fidelity (`layout/x87.h`) | `102cc6d0` 604, `102cea40` 450 | **1,054** | hashed - user |
+| EFLAGS bit 21 + extended CPUID leaves | `1000d400` 504, `102e74df` 56 | **560** | hashed - user |
+| a fragment's parent words (`frame_bias`) | `10128507` 285, `101c2ef9` 209, `10317730` 31 | **525** | hashed - user (`101c2ef9` also needs the object graph of section 397) |
+| the harness disagrees with itself (`--self`) | `10321bf1` 306 | **306** | hashed - user (ask I) |
+| side A traps where no range owns the return/fall-through | `102bcb20` 124, `102dbb3e` 27, `102ef234` 29, `10317251` 23, `102dc580` 11 | **214** | hashed - the `recomp` entry pass (`build/wd_sidea_tails.py` proves each one ends `RT_BADJUMP`, so **no state can ever close these**) |
+| judge 20 could conclude where the reader abandons | `10326e60` 89, `1032708c` 89, `1020f210` 17, `10316dae` 12 | **207** | hashed - ask X (all four measured today at `samecrash == states`, `clean=0`, coverage complete; the only field missing is the declared `noret`) |
+| the shim's per-state world is not reset | `1031b616` 93, `10319fc8` 84, `10320a3b` 13 | **190** | hashed - ask S (already proven gold in a scratch relink) |
+| a provably-dead site in the denominator | `100dbf20` 175 | **175** | hashed - ask U |
+| the CRT termination chain (the `doexit`/atexit walk) | `1032181c` 72, `10321895` 61, `10321868` 21, `103218d6` 21, `10315136` 11, `10315da2` 11, `10321738` 8, `1032179f` 8 | **213** | **open, and not obviously hashed**: the frames are named and the run walks to the chain's edge (section 399's tooling shows it), and what stops it is an import reached only from *inside* a callee - so it wants the answerable-callee rule, not a model fix |
+| the x87 status/control word has no name in a state | `1031ae50` 47, `1031b22b` 42 | **89** | hashed - the `st`/fcw pin vocabulary (`fnstsw`/`fldcw`/`ftst` decide their branches on it) |
+| | **31 rows** | **3,533** | |
+
+Three things worth saying about this table, because each of them has already cost me a wasted leg.
+
+**The `RT_BADJUMP` five are not state targets and never were.** They are 214 B that the project has been
+describing as "no clean state", which invites somebody (me, repeatedly) to go write states. `cow_a_102bcb20`
+literally ends `call 0x103161a8; RT_BADJUMP(0x102BCB9Cu);` - the callee returns into a byte no entry owns, so
+side A traps on state 1 and on state 2000 alike. That is now a tool's one-line answer instead of a week.
+
+**The 207 B of ask X is the cheapest hashed decision on the board**, and the four rows satisfy every *other*
+clause of the existing door today, with the harness's own numbers (`samecrash == states == 2000`, coverage
+complete) - which is the expensive half and the half that cannot be faked. The missing field is a declaration.
+
+**And the 213 B CRT-termination family is the one entry I would not attribute to a judge file at all.** It is
+not a model gap and not a missing state: it is a rule about which callees a pinned state is allowed to answer.
+The row's own bytes never call that import - its callee does - so the answer table cannot name it, and the
+run dies at `e000000d` reaching address 3 (a handler word the fuzzer left in an atexit table that a state
+*can* zero, and did: that moved the death site, which is how the chain got walked this far).
+
+Board: **gold 21007 / 3,137,233 B / 99.888%** of 3,140,766 B. Judge `1650084a7206`, 21 hashed files untouched
+across all of today's commits, tree clean, nothing launched detached.
+
+**One capability gap found while trying that 213 B, since it decides what the next attempt can even look at.**
+I authored the frames, zeroed the atexit tables (`[0x109f9438]/[0x109f943c]`, `0x1034f228..0x1034f23c`) and
+answered the six imports the chain reaches - all with the exact `ret N` from `judge2.import_pops`, and the
+states were honoured (afault moved 2000 -> 2120, so nothing was silently dropped). Every state still dies at
+`e000000d` reaching address 3. The reason I cannot say *where* is structural: `COWDIFF_TRACE_STATE` prints the
+sites of **the row's own instrumented original**, and the moment control leaves it for `f_10317251` the run is
+inside recompiled image code that carries no trace sites at all. The trace therefore ends at
+`trace: 10321878: jmp 0x10317251` and the fault address is all that comes back. So "name the pointer that
+kills it" is not answerable by reading for this family - it needs the same per-site trace on the nested
+functions, which is a harness question, not a state question. The seeds went back out of the tree; the tool
+(`build/mk_crt_term_family.py`) keeps what was learned.
+
