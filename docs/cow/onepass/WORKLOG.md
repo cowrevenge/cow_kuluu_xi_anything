@@ -27046,3 +27046,40 @@ for a mutant it could not decide, and it grows with the sample. The rate is quot
 
 The board after today's two bookings stands at **gold 21007 / 3,137,233 B / 99.888%**, judge `1650084a7206`,
 no hashed file touched, and the state-authoring lane in section 400's table is now the only one that is empty.
+## 402. Ask X swept properly: 190 B certain, not the number the table carried - and one row of mine removed from it
+
+`noreturn()` returns one boolean, and three different histories all print `False`: the walk finished and saw a
+`ret`, the walk gave up part-way (`_walk` returns `None`), or the entry is not in the flow at all. Ask X only
+covers the **second**. Quoting its price off the boolean therefore over-bills it, and the cell had been carried
+on three rows identified once, by hand, in an earlier leg.
+
+`build/wd_ask_x_rows.py` sweeps every not-gold row by calling `judge2._walk` directly and separating the three
+histories. The result, with each row's door clauses as measured today:
+
+| row | B | `_walk` | can this ask book it? |
+| --- | --- | --- | --- |
+| `10326e60` | 89 | **abandoned** | **yes** - 28/28 coverage, `samecrash == states == 2000`, `clean=0`; every other clause already holds |
+| `1032708c` | 89 | **abandoned** | **yes** - same numbers |
+| `10316dae` | 12 | **abandoned** | **yes** - 10/10, 2000/2000 |
+| `10317251` | 23 | abandoned | **no** - coverage is 5/9, so it needs states as well; billing it here was wrong |
+| `10315136` | 11 | abandoned | **conditional** - 4/4 coverage and 2117/2120 same-crashes under the candidate states; the run stops at the 100th same-crash, so it books only if those states ship |
+| `10315da2` | 11 | abandoned | the same, at 2108/2120 |
+
+**190 B certain, +22 B with a seed, +23 B that needs coverage too.** That is the number to decide on, and it is
+not the number that was in the heading.
+
+**A correction to my own worklog, from section 400.** I put `1020f210` (17 B) under Ask X. It does not belong
+there: its walk **completed and saw a return** - `reached=5 returns=True`, furthest site `1020f21c: jmp
+0x1020ee70`. Concluding "never returns" for it would be wrong on the merits, not merely unmeasured, and a rule
+that flipped it would be flipping the wrong rows. Four other rows (`102bcb20` 124, `102ef234` 29, `102dbb3e`
+27, `102dc580` 11) are *already* declared never-returning by the walk and are held by coverage or by a state
+that disagrees - which is why they are not on this ask's list either.
+
+The same sweep also settles a question that has been drifting between sections: of the 21 rows the walk says
+**do** return (3,107 B), the door is simply the wrong instrument, and no wording of ask X should ever touch
+them.
+
+Board: **gold 21007 / 3,137,233 B / 99.888%**, unchanged this section. Judge `1650084a7206`, no hashed file
+touched, tree clean. Tools: `build/wd_ask_x_rows.py` (the sweep), `build/wd_ask_x_price.py` (per-row door
+clauses from a given run's records), and `build/wd_walk_none.py` now answers about **any** row you name
+instead of the three it was written for.

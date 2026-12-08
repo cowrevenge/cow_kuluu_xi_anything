@@ -664,6 +664,27 @@ door:
 | `1032708c` | 89 | **28/28** | 0 | **2000** | 2000 | **False** |
 | `10316dae` | 12 | **10/10** | 0 | **2000** | 2000 | **False** |
 
+**Measured sweep 2026-12-09 (`build/wd_ask_x_rows.py`), because `noreturn()` alone cannot price this ask.**
+`noreturn` returns one boolean and three histories produce `False` - the walk finished and saw a `ret`, the
+walk gave up (returns `None`), or the entry is not in the flow at all. Only the **second** is what this rule
+covers, so the ask was swept over every not-gold row by `_walk` directly:
+
+| row | B | the walk | door clauses measured today |
+| --- | --- | --- | --- |
+| `10326e60` | 89 | **abandoned** | **satisfied** - 28/28, samecrash 2000/2000 |
+| `1032708c` | 89 | **abandoned** | **satisfied** - 28/28, samecrash 2000/2000 |
+| `10316dae` | 12 | **abandoned** | **satisfied** - 10/10, samecrash 2000/2000 |
+| `10317251` | 23 | **abandoned** | coverage 5/9 - needs states too, so **not** buyable by this ask alone |
+| `10315136` | 11 | **abandoned** | coverage 4/4, samecrash 2117/2120 under the candidate states - the run stops at the 100th same-crash, so it books **only if those states ship** (`build/mk_crt_term_family.py`) |
+| `10315da2` | 11 | **abandoned** | the same, at 2108/2120 |
+
+**So the honest number is 190 B certain, +22 B conditional on a seed, +23 B that also needs coverage.**
+And one correction, mine, from section 400 of the worklog, which listed `1020f210` (17 B) under this ask:
+it does not belong here. Its `_walk` **completed and saw a return** (`reached=5 returns=True`, furthest site
+`1020f21c: jmp 0x1020ee70`), so concluding "never returns" there would be wrong on the merits, not merely
+unmeasured. Four further rows (`102bcb20`, `102ef234`, `102dbb3e`, `102dc580`) are already declared
+never-returning by the walk and are held by coverage or a disagreeing state, not by this ask.
+
 `samecrash == states` on all 2000 states means the harness already agrees that both sides stop identically,
 everywhere - which is the expensive half of the door and the half that cannot be faked. The only field missing is
 the declared one (`noret`), and it is produced by `judge2.noreturn`, in a hashed file
