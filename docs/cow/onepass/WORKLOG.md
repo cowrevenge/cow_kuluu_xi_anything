@@ -25804,3 +25804,41 @@ pairing, WD_STATE / WD_ARG / WD_SEED / WD_UNIT_SRC), wd_cea40_control.py (the co
 wd_cea40_book.py (unit + seed + --deep, the run that produced clean=146). Best rendering kept at
 build/wd_best_102cea40.c, seed at build/wd_seed_102cea40.json. Judge 1650084a7206 untouched, no hashed file
 edited, nothing installed, nothing launched detached.
+## 376. The operand-selection method transfers to 102cc6d0: halves it on the first knob, then stops
+
+Same class as section 375, the other half of the 1,054 B x87 store pair. 0x102cc6d0 (604 B, no unit installed)
+relifts and grades `fail / memory, blocks=181/181, clean=21`, and the blamed word is
+`@009949f8 A:ffc00000 B:fffffff8` - side A with the canonical x87 indefinite NaN, ours with an all-ones
+payload. That is the same disagreement as 102cea40 seen from the other side: not a value, a payload.
+
+The unit has the same skeleton, and reading it before sweeping is what made the first run informative: the
+two butterfly sums are there, `fr(g, x3 + x0)` (site 14) and `fr(g, x2 + x1)` (site 15), plus five chain adds
+of the shape `fr(g, fr(g, dX * w) + <mem>)` and 19 `cow_faddp` sites. Applying section 375's knob - the
+explicit `(a != a && b != b) ? cow_x87_quiet(<pick>) : (a op b)` - gives:
+
+    baseline                     56 words   10 states
+    site 15 (x2 + x1) left       28 words   10 states      <- halves it
+    site 14 (x3 + x0) left       56 words   10 states      <- inert
+    15 left + 1 / 4 / 16r / 18 / 21 left|right              28 words   10 states
+
+So the second sum answers with the operand that was already in ST(0), exactly as it does in 102cea40, and the
+first sum is not a selection site at all here. That is the method replicating on a row it was never tuned
+for, which is the evidence that section 375 found a mechanism and not a fit.
+
+Where it stops, and the rule for whoever picks it up. The mismatching-STATES count is pinned at 10 through
+every one of these plans while the word count moves, so ranking plans on the word count alone is how the
+earlier sweeps on 102cea40 talked themselves into dead ends: a plan that halves one state's words can leave
+the row no closer to `pass`, because `pass` needs every state clean. Score both numbers (the tool now prints
+`states-mismatch=` next to `words=`), and stop guessing sites at this point - the next move is the store-pair
+read of section 375 (build/wd_cea40_pairs3.py with the raised cap from build/mk_cowdiff_bigstore.py), which
+names the writing site and the column, generalised to this entry's own pass geometry rather than the 12-stores
+a pass of 102cea40.
+
+Two housekeeping facts that cost a run each. A scratch lift tree under build/ is not gradeable until
+`lifted_bridges.c`, `lifted_bridges.h` and `lifted_addresses.h` are copied into it from build/cycle/rise_tree
+- without them probe_judge books `build_exception` for the row, which reads like a dead unit and is a missing
+file. And the site tool (build/wd_cea40_flip.py) now takes `--entry` / `--src`, so a plan is one command, and
+`--render` writes exactly the program another probe will link.
+
+Best rendering kept at build/wd_best_102cc6d0.c (`15:qleft`). Judge 1650084a7206 untouched, no hashed file
+edited, nothing installed, nothing booked, nothing launched detached.
