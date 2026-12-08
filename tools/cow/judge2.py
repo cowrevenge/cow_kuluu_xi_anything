@@ -85,7 +85,12 @@ JUDGE_FILES = ["tools/cow/cowdiff.c", "tools/cow/cowdiff_batch.h", "tools/cow/ju
                # branch a row can ever take - and none of it was hashed, so a change there moved a verdict
                # with no judge id and no re-grade. They are in the name now.
                "runtime/portable/ole.c", "runtime/portable/k32_misc.c",
-               "runtime/portable/plat_win.c", "runtime/portable/plat_posix.c"]
+               "runtime/portable/plat_win.c", "runtime/portable/plat_posix.c",
+               # judge 28: the two headers every lifted unit gets through layout/cow.h. What they say an x87
+               # instruction DOES is part of what a verdict means - cow_fsw_g alone decides every fnstsw
+               # guard in the tree - and they were editable in private, the same gap ole.c and k32_misc.c
+               # were in when judge 24 put them in the name.
+               "layout/x87.h", "layout/cow_rise.h"]
 
 # (eax bits nobody reads, edx nobody reads) for each kind of return value
 RET_KINDS = {
@@ -1333,24 +1338,31 @@ def judge_id(root):
 # nothing is carried and everything is judged again, as it always was. The next judge change sets CARRY_FROM to
 # the id this one has, and rewrites carries() for what it changes: a carries() left as it is names the wrong
 # changes, so it is checked against CARRY_FROM before anything is carried.
-CARRY_FROM = "bc0db7548333"
-CARRY_FOR = "judge 26"
+CARRY_FROM = "e65838e9771d"
+CARRY_FOR = "judge 28"
 
 
 def carries(index, entry, rec):
-    """Judge 26 adds an option (--pin-st, the x87 status and control words) and the field behind it. Neither
-    reaches a verdict that exists today, so every GOLD verdict of judge 25 is carried and only the rows that
-    are not gold are asked again.
+    """Judge 28 makes the unit side of `fnstsw` report the x87 exception flags the runtime reports, and puts
+    the two headers it lives in (layout/x87.h, layout/cow_rise.h) into the judge id, which is where they
+    belong: every lifted unit includes them through layout/cow.h, so what they say about an instruction is
+    part of what a verdict means.
 
-      no seed on disk names the option: cow/seeds and cow/seeds_auto hold no state with an `st` list, so no
-        verdict was given on a state the parser can touch.
-      the six status-word exception flags are laid down as 0 in the seeding, which is what fstsw has always
-        reported for them by not having the field at all, so the word the model returns for every state that
-        exists today is the same word it returned yesterday - and a state that DOES name them is a new state,
-        which nothing has been booked on.
+    No verdict that exists can move, and that is measured rather than argued. The word the change reads,
+    `Guest.fswx`, is written in exactly two places in the harness: the per-state seeding, which sets it to
+    zero (tools/cow/cowdiff.c), and the `--pin-st` parser, which was added by judge 26. No seed in
+    cow/seeds contains an st entry (counted: none of them does), so every recorded row ran with fswx == 0
+    on both sides - and `x | 0` is `x`. The seven gold rows whose units call cow_fsw_g
+    (10312cf2, 10313904, 1031af50, 1031afb7, 1031e7e6, 1031ff23, 1031ff31) recompile to byte-identical
+    behaviour for the same reason.
 
-    Everything that is not gold is re-judged."""
-    return bool(rec) and rec.get("tier") == "gold" and rec.get("pass") is True
+    Everything that is not gold is asked again, which is where the rows this unblocks live: 0x1031de3a
+    (305 B, gated on `fnstsw; and ax, 0x20` at 0x1031de7b) and 0x1031b269 (163 B, the same shape)."""
+    if rec is None:
+        return False
+    return rec.get("tier") == "gold" and rec.get("pass") is True
+
+
 
 
 def carry_forward(root, jid, index=None):
