@@ -4,51 +4,51 @@
  "kinds": {
   "bump-constant": {
    "blind": 0,
-   "killed": 14,
+   "killed": 34,
    "missed": 0,
-   "unresolved": 2
+   "unresolved": 11
   },
   "bump-return": {
    "blind": 0,
-   "killed": 7,
+   "killed": 28,
    "missed": 0,
-   "unresolved": 1
+   "unresolved": 2
   },
   "drop-store": {
    "blind": 0,
-   "killed": 7,
+   "killed": 17,
    "missed": 0,
    "unresolved": 0
   },
   "flip-compare": {
    "blind": 0,
-   "killed": 6,
+   "killed": 23,
    "missed": 0,
    "unresolved": 0
   },
   "pop-more": {
    "blind": 0,
-   "killed": 12,
+   "killed": 39,
    "missed": 0,
    "unresolved": 0
   },
   "ret-flip": {
    "blind": 0,
-   "killed": 10,
+   "killed": 31,
    "missed": 0,
    "unresolved": 0
   },
   "stray-store": {
    "blind": 0,
-   "killed": 18,
+   "killed": 50,
    "missed": 0,
    "unresolved": 0
   }
  },
- "line": "AUDIT OK: must-kill 40 of 40 died at once; logic 34 killed; 0 missed at the standard depth; 3 unresolved; logic kill rate 100.0% of 34 resolved; 40 unit(s) sampled",
+ "line": "AUDIT OK: must-kill 120 of 120 died at once; logic 102 killed; 0 missed at the standard depth; 13 unresolved; logic kill rate 100.0% of 102 resolved; 120 unit(s) sampled",
  "logic": {
-  "killed": 34,
-  "made": 37,
+  "killed": 102,
+  "made": 115,
   "missed": [],
   "unresolved": [
    {
@@ -57,6 +57,42 @@
     "entry": "1003ddf0",
     "kind": "bump-return",
     "line": "return (uint32_t)(cow_tailcall(g, COW_IMG(0x1006adb0u), in_eax, COW_IMG(0x1047b994u), in_edx)) + 1u;",
+    "tier": "gold",
+    "why": ""
+   },
+   {
+    "blocks": "55/55",
+    "contract": "strict",
+    "entry": "1003e3a0",
+    "kind": "bump-constant",
+    "line": "t2 = rd32(COW_IMG(0x1047bfa9u));",
+    "tier": "gold",
+    "why": ""
+   },
+   {
+    "blocks": "3/3",
+    "contract": "strict",
+    "entry": "10082440",
+    "kind": "bump-constant",
+    "line": "g->eax = (CowU32)((g->eax & 0xffffff01u) | ((CowU32)(0) & 0xffu)); return;",
+    "tier": "gold",
+    "why": ""
+   },
+   {
+    "blocks": "3/3",
+    "contract": "strict",
+    "entry": "10082680",
+    "kind": "bump-constant",
+    "line": "g->eax = (CowU32)((g->eax & 0xffffff01u) | ((CowU32)(0) & 0xffu)); return;",
+    "tier": "gold",
+    "why": ""
+   },
+   {
+    "blocks": "3/3",
+    "contract": "u8",
+    "entry": "100da4f0",
+    "kind": "bump-constant",
+    "line": "g->eax = (CowU32)((g->eax & 0xffffff01u) | ((CowU32)(1) & 0xffu)); return;",
     "tier": "gold",
     "why": ""
    },
@@ -71,10 +107,64 @@
    },
    {
     "blocks": "3/3",
+    "contract": "u32",
+    "entry": "10138fb0",
+    "kind": "bump-constant",
+    "line": "g->eax = (CowU32)((g->eax & 0xffffff01u) | ((CowU32)(1) & 0xffu)); return;",
+    "tier": "gold",
+    "why": ""
+   },
+   {
+    "blocks": "12/12",
+    "contract": "void",
+    "entry": "101c8c00",
+    "kind": "bump-constant",
+    "line": "if (rd32(COW_IMG(0x10662f19u)) != 0u)",
+    "tier": "gold",
+    "why": ""
+   },
+   {
+    "blocks": "3/3",
     "contract": "strict",
     "entry": "101cb790",
     "kind": "bump-constant",
     "line": "g->eax = (CowU32)((g->eax & 0xffffff01u) | ((CowU32)(1) & 0xffu)); return;",
+    "tier": "gold",
+    "why": ""
+   },
+   {
+    "blocks": "6/6",
+    "contract": "void",
+    "entry": "102174e0",
+    "kind": "bump-constant",
+    "line": "return 0x2;",
+    "tier": "gold",
+    "why": ""
+   },
+   {
+    "blocks": "56/56",
+    "contract": "void",
+    "entry": "10236450",
+    "kind": "bump-constant",
+    "line": "COW_AT(0x9c3223)",
+    "tier": "gold",
+    "why": ""
+   },
+   {
+    "blocks": "3/3",
+    "contract": "strict",
+    "entry": "10260c40",
+    "kind": "bump-return",
+    "line": "return (uint32_t)(cow_tailcall(g, COW_IMG(0x1025f950u), in_eax, self, in_edx)) + 1u;",
+    "tier": "gold",
+    "why": ""
+   },
+   {
+    "blocks": "16/16",
+    "contract": "void",
+    "entry": "10274ad0",
+    "kind": "bump-constant",
+    "line": "COW_RET(0x10274adbu);",
     "tier": "gold",
     "why": ""
    }
@@ -82,11 +172,11 @@
  },
  "must": {
   "blind": [],
-  "died": 40,
-  "made": 40
+  "died": 120,
+  "made": 120
  },
  "reading": "blind: wrong on every input and it passed twice - the judge is not comparing. missed: passed the standard depth, failed with every state run - a real bug the judge let through. unresolved: passed both - no difference a caller can see, or none these inputs reach; `line` is the changed line.",
  "result": "OK",
- "units": 40,
- "when": "2026-12-09 06:44:34"
+ "units": 120,
+ "when": "2026-12-09 06:58:38"
 }

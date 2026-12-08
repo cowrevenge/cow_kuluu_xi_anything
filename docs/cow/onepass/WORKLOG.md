@@ -27017,3 +27017,32 @@ kills it" is not answerable by reading for this family - it needs the same per-s
 functions, which is a harness question, not a state question. The seeds went back out of the tree; the tool
 (`build/mk_crt_term_family.py`) keeps what was learned.
 
+## 401. A 120-unit mutation audit, three times the daily sample, and the board's gold holds
+
+`conveyor.py audit` is the station that asks the opposite question from every other one on this project: not
+"is this unit right", but *"would the judge even notice if it were wrong?"* The daily loop runs it at `--n 40`
+once a day. I ran it at `--n 120` on purpose, because section 399 had just shown that a missed mutant can sit
+on a booked gold row unnoticed at the standard depth.
+
+    AUDIT OK: must-kill 120 of 120 died at once; logic 102 killed; 0 missed at the standard depth;
+              13 unresolved -> logic kill rate 100.0% of 102 resolved; 120 unit(s) sampled
+
+Three numbers in that line are worth reading separately, because they mean different things.
+
+**`must-kill 120 of 120 died at once.`** Every mutant that changes an answer the caller can see was caught by
+the very first state. A row that fails this is a row where the judge is not comparing at all - which is the
+station's BLIND condition and the one that stops the line.
+
+**`0 missed at the standard depth`, where `--n 40` found one this morning.** That is the honest before/after
+of section 399: the sample is drawn with `random.Random(today())`, so the same calendar day samples the same
+units, and the row that had let a mask constant through (`1012a650`, whose `eax & 0xffffff00` nobody tested
+because reaching it needed a negative, odd `*self`) is now exercised by 120 pinned states and reports
+`clean=1000` instead of `clean=100`.
+
+**`13 unresolved`, up from 3.** Not a regression and not a pass either: "unresolved" is the station's own word
+for a mutant it could not decide, and it grows with the sample. The rate is quoted *of the resolved* -
+`100.0% of 102` - so the honest reading is: of everything the audit could adjudicate at standard depth in a
+120-unit sample, nothing survived.
+
+The board after today's two bookings stands at **gold 21007 / 3,137,233 B / 99.888%**, judge `1650084a7206`,
+no hashed file touched, and the state-authoring lane in section 400's table is now the only one that is empty.
