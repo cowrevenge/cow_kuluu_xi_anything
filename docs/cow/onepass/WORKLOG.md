@@ -25700,3 +25700,47 @@ because the pinned states alone satisfy `--clean 100`.
 
 Tree clean, no unproven unit or seed, no hashed file touched, nothing detached.
 Board unchanged: **gold 21005 functions / 3,137,093 B / 99.883%**, bytes moved this run: **0**.
+## 374. Two exhaustive searches close the "cross-wired registers" theory on 102cea40: all 24 loop-2 product assignments and all 24 head initialisations were graded, and the lifted one wins both
+
+Section 373 left a lead that read convincingly - the words the original stores at the first pass are our four
+words with two registers exchanged - and the hand-derived stack walk pointed at loop 2's `faddp st(k)`
+targets. Two things are now established by measurement instead of by my walking the stack, which had
+already been wrong once (it assumed the loop-entry depth).
+
+**Search 1 - loop 2** (`build/wd_cea40_perm.py`). The four products are fixed by the guest; what was in
+question is which accumulator receives which. All 24 assignments graded against the single deterministic
+state (`arg0 = 0x103d0040`), scored on the FAIL line's `x<n>` word count:
+
+    as rise lifted it   words = 51        <- best of 24
+    next best           words = 136
+    ...                 150, 154, 213, 213, 215, 219 ...
+
+**Search 2 - the head's initialisations** (`build/wd_cea40_headperm.py`). Same method on the four
+right-hand sides that seed the accumulators before loop 2 (`fr(fr([esp+4]*K)+[eax+0xc])`, `d17 + d12`,
+`d14 + d10`, `d15`):
+
+    as rise lifted it   words = 51        <- best of 24
+    next best           words = 137
+    ...                 154, 154, 157, 160, 160, 198 ...
+
+Neither register assignment is cross-wired: the lifted mapping beats every permutation of itself by ~3x, so
+if it were wrong, some other permutation would be right and would have scored near zero. It did not. That
+also retires the patch section 372 recorded (`patch_unit_102cea40_loop2_map.py`, 51 → 150) with an
+explanation rather than a suspicion, and it says my "two registers exchanged" reading of the pass pairing
+was a value difference wearing a permutation's clothes - the pairing tool's slot indexing (my side prints
+`x3,x2,x1,x0`; the guest's four tail stores are `[eax]=ST(2), [eax+4]=ST(3), [eax+8]=ST(1),
+[eax+0xc]=ST(0)`) is exactly the kind of thing that produces that illusion, and it is now written down.
+
+**What the row is narrowed to.** Not: the two-NaN rule, the operand order at the adds or the multiplies, the
+rounding count, loop 2's accumulator mapping, or the head's. The first word that ever disagrees is the copy
+of `fr(g, x3 + x0)` at `102ceb3d`, and it disagrees in the low 15 payload bits of a NaN - i.e. a difference
+in a double that every earlier `(float)` store happened to erase. The remaining suspects are therefore the
+expressions that FEED `x3` and `x0` continuously rather than the wires that carry them: the block that
+produces `d10..d15` (`102ceb22..102ceb65`, four `fsub/fadd` plus two `fmul`) and the operand substitutions
+inside the two butterfly loops (`[edx_new +/- c]`-style addresses resolved against the register updates).
+Both are diffable against `generated/all/funcs_048.c:192070+` line by line, which is reading work, and the
+permutation harness above is the tool that will confirm any candidate in 8 seconds rather than in an
+evening.
+
+Tree clean, no unproven unit or seed left behind, no hashed file touched, nothing detached.
+Board unchanged: **gold 21005 functions / 3,137,093 B / 99.883%**, bytes moved this run: **0**.
