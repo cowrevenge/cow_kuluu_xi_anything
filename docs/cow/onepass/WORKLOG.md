@@ -24414,3 +24414,110 @@ table is two `fcomp dword [0x103295d8]` (which holds 0.0f) + `fnstsw` + `test ah
 `[O+0x98] - (double)arg`, and the last 53 sites sit behind the `cmp` chains at `1005778d`/`10057930` whose
 `edx` is `([R+0x36]&1)<<4 | ([R+0x34]&0xf)` combined with a `test al,al` from a stubbed callee - so a stub
 whose `eax` is a region address ending in `00` fails every `test al,al` in the row.
+## 358 - two hand rows closed, one gold I took back, and a commit subject of mine that says the wrong thing
+
+Scoreboard this leg: gold 20993 fns / 3,127,926 B / 99.591% -> **20995 fns / 3,132,038 B / 99.722%**, judge
+d73b82131108 throughout. +2 rows / **+4,112 B** in four commits (`4ba279d67` 100575a0 1,423 B,
+`ddb01a242` 101c4d80 2,689 B, plus the judge-24 carry work before them). Then one run moved **0 B** and one
+booking of mine was withdrawn, both recorded below because both are the interesting parts.
+
+### 100575a0 (1,423 B) gold: two gates, read off the code, not swept
+
+It came in weak 280/429 clean=32 and left 429/429 clean=429 with the unit untouched. The last 53 sites were
+two value gates.
+
+The first builds a number out of two bytes of one object and walks `cmp/jl` against it. The base is the
+**second** pointer in the chain - `mov eax,[esp+0x30] / mov eax,[eax] / add eax,0x30` - so a state has to
+name a pointer to a pointer, and only then do the two bytes mean anything. Low nibble 15 with the other byte
+even gives 0x0f, the one window where the chain neither exits early nor jumps over the sites.
+
+The second is an FCOM, and it is why every earlier state fell off the same edge. `test ah,0x44` masks C3 and
+C2 and `jp` jumps on EVEN parity, so the fall-through needs exactly one of the two set - and among the four
+FCOM results only **equality** is shaped like that. Greater-than, less-than and unordered all leave both
+clear and take the jump. The graph had a pointer in that slot, so the compare was never equal. It needs the
+float zero, written after the graph entry because `pin_apply` writes in list order.
+
+Two more facts to make either reachable, each the opposite of what the other run wants: the callee at
+1005794d must answer ZERO here where the 100577a0 run needs it nonzero, so those two paths cannot share a
+state; and the word the shift-and-test at 1005795a reads must have bit 12 clear, which no heap pointer has,
+so it is named as the number zero.
+
+### 101c4d80 (2,689 B) gold: the last of the six hand units, and two defects the judge caught
+
+Parked `hang` with a hand unit that had never been judged. Its first ever verdict was `fail`, and both
+defects were real.
+
+**The call count.** `A made 241, B made 261` - twenty, which is the iteration count of a loop. The loop body
+at 101c56be is read, then ONE write, then `inc edi / cmp edi,0x14 / jl`; the unit wrote twice per iteration.
+Twenty invented calls. The log could not show it until `build/mk_cowdiff_bigcall.py` raised `MAX_CALLS` in a
+copy of the harness - at 64 the printed log ends forty calls before the divergence.
+
+**EDX at the return.** My first attempt set it in `zero_buf`, and that bought nine states and **broke a
+tenth**: the state failing the FIRST `FS_READ_ID` runs a zero-and-read that loads the buffer into ECX
+(`lea ecx,[esp+0x34]`) and never writes EDX, so side A returns the entry value there and side B returned a
+stack address. `build/wd_lea_frame.py` walks the entry with a push/pop delta and resolves every
+`lea r,[esp+K]` against the frame base: EDX is written nine times in that entry, eight at the buffer and one
+at the name buffer. Those eight, and only those eight, model it. A register is written where the machine
+writes it and nowhere else - a rule that would have been obvious if I had counted the writes instead of
+inferring them from what was failing.
+
+**Coverage was 59 sites in eleven runs, all two shapes**: the `while (busy) Sleep(2000)` body and a
+FINISH_IF's `FS_FINISH`. Both are gated on a stubbed callee answering busy, and **a stub's per-call list
+answers every call past the last named value with that last value** - so the seed's single
+everything-busy-once state woke only the *first* poll of each callee and left nine of the eleven runs dark.
+Minting per (callee, which call of it answers busy), plus a busy-twice family for the back edge, took it to
+820/820 and clean=100. The row then stops itself: 101 of 135 pinned states do the proving, no fuzz state
+runs, and the grade that took 289 s takes 16.
+
+### One booking I took back, and why
+
+102cc6d0 (604 B) went 181/181 clean=100 afault=0 and I booked it. I then removed the record, the unit and
+the seed. Its fuzz tail disagrees with the original: `store=value A:1/ffc00000 B:1/fffffff8` - two quiet
+NaNs with **different payloads** at a `fst dword` of a value that came from a `fld dword`. My 120 states are
+all finite floats, so they stop the row before any of those fuzz states runs. Gold on hand states is the
+normal mechanism on this board, but here it would have *hidden a known disagreement* rather than worked
+around an unreachable one, and the fix belongs in the x87 model. 102cea40 is the same class at 130/130 with
+`x152` differing image bytes. Both stay parked, still measured, still open, until fix 3 is real.
+
+The tooling for them is written and kept: `build/wd_mk_seed_x87.py` mints finite-input states and does reach
+181/181 clean=100, so when the NaN payload rule lands these two are one re-grade each.
+
+### My own commit subject is wrong, and no command of mine can fix it
+
+`12e1b1d00` says *"cow: 102cc6d0 gold on 120 states with finite inputs; the NaN payload question stays
+open"*. **It is not that commit.** It is the six-row stale re-grade under judge 24 (`TIERS silver 2 weak 1
+fail 3`, 808 B of records moved off `bc154ee97832`); I pointed `build/commit_now.py` at the message files I
+had written for the withdrawn 102cc6d0 booking and did not read them back. The staged paths in the commit
+are the truth: `cow/lift_proof_all.json` and its `.done` only, no unit, no seed, nothing named 102cc6d0.
+
+Rules forbid reset, rebase, amend and force, so the subject stays wrong and this section is the correction.
+The standing lesson, and it is the same one as reading a record back instead of trusting the call: **read the
+subject and body you are about to commit from the file, not from memory of writing them.**
+
+### Stale bucket, cleared honestly
+
+Six rows still carried `bc154ee97832` records after the judge-24 carry left them for re-ask. Re-graded
+through the blessed path: `1000d400` weak 29/170, `1031b269` silver 45/58, `102e74df` silver 20/26, and
+`102ef267` / `10317730` / `1020f210` fail. No bytes moved - they were not gold and are not gold - but the
+panel no longer shows a `stale` bucket, so every number on it is a judge-24 verdict.
+
+### Measured, and NOT grindable without a decision
+
+Fix 1's new fields did their job and named exactly what is left. `samecrash` on the never-returns door:
+
+- `10326e60` 28/28, `1032708c` 28/28, `103218d6` 6/6 - complete coverage, clean=0, afault=2000,
+  `samecrash=2000` on the first two: **every condition of the second gold door except `noret`**, and
+  `judge2.noreturn` says False for all three (their flows end in `jmp [register]`, which is an unknown
+  target to the walk, and the walk only reports never-returns when it can show it). The entries are SEH/CRT
+  fragments whose last instruction is `call [0x103290xx]` - an import - and the walk treats an unknown jump
+  as "cannot show", which is the honest answer. Getting these needs either a state in which the original
+  completes (none exists: side A faults on all 2000) or a `noreturn` rule for a tail call to an import,
+  which is `tools/cow/judge2.py` - a hashed file.
+- `1019fb10` 565 B relifts fine and `judge2.noreturn` is already True, but it fails at 112/131 sites, so the
+  door needs coverage as well as same-crash; the 19 missing sites are behind the same `call [import]` tail
+  that ends the others.
+- `1031b22b` 42 B: `brokeframe=2000`, coverage 0/17 - the judge-15 frame arm, a different question again.
+
+`102480e0` (2,110 B) relifts and grades `timeout 122/662 clean=0`: it is the sibling of the sound-stream
+thread and needs what that one needed - a hand unit plus a seed whose wait answer writes the stop word. It
+is the largest thing on the board that nothing outside my own hands is blocking.
