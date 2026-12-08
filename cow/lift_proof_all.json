@@ -321985,22 +321985,20 @@
   "why": ""
  },
  "102dc580": {
-  "afault": 2000,
+  "afault": 100,
   "asym": 0,
-  "blocks": "0/0",
+  "blocks": "4/4",
   "clean": 0,
   "contract": "strict",
-  "detail": "1 mismatch(es), first at state 0 (no clean state) fault 0/0 @# #/# x0 - store=missing A:0/# B:0/# reg=- #/# esp=#/# clean=0 afault=# asym=0 judge=2 call=0:#/# in=eax:#,ecx:#,edx:#,ebx:#,esi:#,edi:#,ebp:#,esp:# args=#,#,#,#",
-  "grade": "none",
-  "judge": "bc154ee97832",
+  "grade": "exact",
+  "judge": "e65838e9771d",
   "note": "no direct caller to witness the return contract",
-  "pass": false,
-  "raw": "1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=2000 asym=0 judge=2 call=0:00000000/00000000 in=eax:00000000,ecx:00000000,edx:00000000,ebx:00000000,esi:00000000,edi:00000000,ebp:00000000,esp:00000000 args=00000000,00000000,00000000,00000000",
+  "pass": true,
   "src": "b4fa7c7d70a6df6de8164f4c8bd5e259b93cf678",
-  "states": 0,
-  "tier": "fail",
-  "verdict": "fail",
-  "why": "no clean state"
+  "states": 100,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
  },
  "102dc58d": {
   "afault": 229,
@@ -327809,6 +327807,24 @@
   "tier": "gold",
   "verdict": "pass",
   "why": ""
+ },
+ "102ef234": {
+  "afault": 356,
+  "asym": 0,
+  "blocks": "14/14",
+  "clean": 0,
+  "contract": "strict",
+  "detail": "1 mismatch(es), first at state 0 (no clean state) fault 0/0 @# #/# x0 - store=missing A:0/# B:0/# reg=- #/# esp=#/# clean=0 afault=356 asym=0 judge=2 states=356 blocks=14/14 samecrash=166 inconclusive=0 brokeframe=0 noret=0 call=0:#/# in=eax:#,ecx:#,edx:#,ebx:#,esi:#,edi:#,ebp:#,esp:# args=#,#,#,#",
+  "grade": "none",
+  "judge": "e65838e9771d",
+  "note": "a direct caller reads edx after the call",
+  "pass": false,
+  "raw": "1 mismatch(es), first at state 0 (no clean state) fault 0/0 @00000000 00000000/00000000 x0 - store=missing A:0/00000000 B:0/00000000 reg=- 00000000/00000000 esp=00000000/00000000 clean=0 afault=356 asym=0 judge=2 states=356 blocks=14/14 samecrash=166 inconclusive=0 brokeframe=0 noret=0 call=0:00000000/00000000 in=eax:00000000,ecx:00000000,edx:00000000,ebx:00000000,esi:00000000,edi:00000000,ebp:00000000,esp:00000000 args=00000000,00000000,00000000,00000000",
+  "src": "1a07da4a299a02708508c474afabea18c823a733",
+  "states": 356,
+  "tier": "fail",
+  "verdict": "fail",
+  "why": "no clean state"
  },
  "102ef252": {
   "afault": 160,
