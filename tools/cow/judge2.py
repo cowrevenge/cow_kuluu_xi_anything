@@ -1333,7 +1333,7 @@ def judge_id(root):
 # nothing is carried and everything is judged again, as it always was. The next judge change sets CARRY_FROM to
 # the id this one has, and rewrites carries() for what it changes: a carries() left as it is names the wrong
 # changes, so it is checked against CARRY_FROM before anything is carried.
-CARRY_FROM = "99d76103dcde"
+CARRY_FROM = "bc0db7548333"
 CARRY_FOR = "judge 26"
 
 
