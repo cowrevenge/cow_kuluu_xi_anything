@@ -423,6 +423,14 @@ typedef struct
     uint64_t k_mseed[10];
     uint32_t k_addr[10], k_span[10];
     int k_slot[10], k_kind[10];
+    /* JUDGE 26, ASK B (--pin-st): the x87 words this state names. ix 0..7 is a stack slot (bits is then the
+       64-bit pattern of the double), 8 is the control word, 9 the status word (exception flags plus c0..c3
+       plus top, in their x87 positions) and 10 the stack top alone. Applied in list order, so a state that
+       says fsw= and then top= means the top it said last. */
+#define PIN_ST_MAX 12
+    int nst;
+    uint8_t st_ix[PIN_ST_MAX];
+    uint64_t st_bits[PIN_ST_MAX];
 } Pin;
 
 static const Pin* g_active_pin; /* the state running now: whose --pin-call writes apply */
@@ -2311,6 +2319,7 @@ typedef struct
     int is_stub; /* a --stub: what one callee answers in THIS state */
     int is_stubw; /* a --stub-write: what that answer ALSO writes (judge 24, fix 2) */
     int is_reg;  /* a --pin-reg: a register the state starts with */
+    int is_st;   /* a --pin-st: an x87 word the state starts with (judge 26, ask B) */
     int is_entry; /* a --pin-entry: the block the state starts at (judge 14) */
     int is_keep;  /* a --pin-keep: the state is rebuilt from a seed and its mutations (judge 18) */
     const char* text;
@@ -2787,6 +2796,32 @@ static int pins_resolve(void)
                 p->reg[p->nreg].v = v;
                 ++p->nreg;
             }
+            else if (g_pinsrc[k].is_st)
+            {
+                /* NAME=VALUE, the x87 words: st0..st7, fcw, fsw, top */
+                static const char* const st_names[] = {
+                    "st0", "st1", "st2", "st3", "st4", "st5", "st6", "st7",
+                    "fcw", "fsw", "top"
+                };
+                Pin* p = &g_pins[g_npins - 1];
+                const char* t = g_pinsrc[k].text;
+                int ix = -1;
+                for (int j = 0; j < 11; ++j)
+                {
+                    const size_t L = strlen(st_names[j]);
+                    if (!strncmp(t, st_names[j], L) && t[L] == '=')
+                        ix = j;
+                }
+                uint64_t bits = 0;
+                if (ix < 0 || p->nst >= PIN_ST_MAX || !parse_u64(t + 4, &bits))
+                {
+                    printf("bad --pin-st %s (want st0=0x7ff0000000000000, fcw=0x27f, fsw=0x20 or top=3)\n", t);
+                    return 2;
+                }
+                p->st_ix[p->nst] = (uint8_t)ix;
+                p->st_bits[p->nst] = bits;
+                ++p->nst;
+            }
             else if (g_pinsrc[k].is_answer)
             {
                 uint32_t v = 0;
@@ -2998,6 +3033,8 @@ static void guest_fill(Guest* g, unsigned nargs, const Pin* pin)
         g->st[i] = (double)(int32_t)fuzz_word() / 4096.0;
     g->top = (uint32_t)(fuzz_word() % 8u);
     g->fcw = 0x027F;
+    g->fswx = 0u;   /* the status word's exception flags: named by --pin-st, zero for every state that does
+                       not name them, which is the value the model has always reported by not having them */
     g->cf = g->pf = g->af = g->zf = g->sf = g->of = g->df = (uint8_t)(fuzz_word() & 1u);
     if (g_stategen >= 2)
     {
@@ -3023,6 +3060,32 @@ static void guest_fill(Guest* g, unsigned nargs, const Pin* pin)
         uint32_t* const regs[7] = { &g->eax, &g->ecx, &g->edx, &g->ebx, &g->esi, &g->edi, &g->ebp };
         for (int i = 0; i < pin->nreg; ++i)
             *regs[pin->reg[i].r] = pin->reg[i].v;
+        /* --pin-st: the x87 words, in the order the state listed them, so a state that says fsw= then top=
+           gets the top it meant. The status word is stored the way fstsw reports it: exception flags in
+           bits 0..5, c0..c3 at 8/9/10/14, top at 11..13 - which is also the x87's own layout, so a state
+           can copy the value the game would have seen. */
+        for (int i = 0; i < pin->nst; ++i)
+        {
+            const unsigned ix = pin->st_ix[i];
+            const uint64_t b = pin->st_bits[i];
+            union { uint64_t u; double d; } cv;
+            cv.u = b;
+            if (ix < 8u)
+                g->st[ix] = cv.d;
+            else if (ix == 8u)
+                g->fcw = (uint16_t)b;
+            else if (ix == 9u)
+            {
+                g->fswx = (uint8_t)(b & 0x3Fu);
+                g->c0 = (uint8_t)((b >> 8) & 1u);
+                g->c1 = (uint8_t)((b >> 9) & 1u);
+                g->c2 = (uint8_t)((b >> 10) & 1u);
+                g->top = (uint32_t)((b >> 11) & 7u);
+                g->c3 = (uint8_t)((b >> 14) & 1u);
+            }
+            else
+                g->top = (uint32_t)(b & 7u);
+        }
     }
     vec_fill(g);
 }
@@ -3179,6 +3242,17 @@ static int parse_u32(const char* s, uint32_t* out)
     if (!end || *end)
         return 0;
     *out = (uint32_t)v;
+    return 1;
+}
+
+static int parse_u64(const char* s, uint64_t* out)
+{
+    /* the same grammar one step wider: --pin-st names the 64-bit pattern of a double */
+    char* end = NULL;
+    unsigned long long v = strtoull(s, &end, 0);
+    if (!end || *end)
+        return 0;
+    *out = (uint64_t)v;
     return 1;
 }
 
@@ -4465,6 +4539,18 @@ int main(int argc, char** argv)
             g_pinsrc[g_npinsrc].is_reg = 1;
             g_pinsrc[g_npinsrc++].text = argv[++i];
         }
+        else if (!strcmp(argv[i], "--pin-st") && i + 1 < argc)
+        {
+            /* --pin-st fcw=0x27f: an x87 word this state starts with (judge 26, ask B) */
+            if (g_npinsrc >= PIN_SRC_MAX)
+            {
+                printf("too many --pin states\n");
+                return 2;
+            }
+            memset(&g_pinsrc[g_npinsrc], 0, sizeof g_pinsrc[0]);
+            g_pinsrc[g_npinsrc].is_st = 1;
+            g_pinsrc[g_npinsrc++].text = argv[++i];
+        }
         else if (!strcmp(argv[i], "--pin-answer") && i + 1 < argc)
         {
             if (g_npinsrc >= PIN_SRC_MAX)
@@ -4798,6 +4884,8 @@ int main(int argc, char** argv)
                     ps->is_args = 1;
                 else if (!strcmp(opt, "--pin-reg"))
                     ps->is_reg = 1;
+                else if (!strcmp(opt, "--pin-st"))
+                    ps->is_st = 1;
                 else if (!strcmp(opt, "--pin-entry"))
                     ps->is_entry = 1;
                 else if (!strcmp(opt, "--pin-keep"))

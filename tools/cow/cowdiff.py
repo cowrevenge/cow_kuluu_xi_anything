@@ -630,6 +630,11 @@ def _seed_states(doc):
             cmd += ['--args', str(nargs)]
         for r, v in sorted((st.get('regs') or {}).items()):
             cmd += ['--pin-reg', '%s=%s' % (r, v)]
+        for e in (st.get('st') or []):
+            # judge 26 (ask B): the x87 words the state names, as an ORDERED list because the harness applies
+            # them in that order and a state may say fsw= and then top= to override one field of it:
+            #   "st": [{"what": "st0", "bits": "0x7ff0000000000000"}, {"what": "fsw", "bits": "0x20"}]
+            cmd += ['--pin-st', '%s=%s' % (str(e['what']), str(e['bits']))]
         if st.get('entry'):
             cmd += ['--pin-entry', str(st['entry'])]   # judge 14: the block the state starts at
         if st.get('keep'):

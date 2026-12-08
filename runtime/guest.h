@@ -124,6 +124,13 @@ typedef struct Guest
     uint32_t top;
     uint16_t fcw;
     uint8_t c0, c1, c2, c3;
+    /* The six EXCEPTION flags the status word reports (IE, DE, ZE, OE, UE, PE at bits 0..5). The model has
+     * always assembled `fstsw` from c0..c3 and the top only, which is right for an operation that trapped
+     * nothing - and unreachable-wrong for the arm that asks whether the last one lost precision: 0x1031de3a
+     * has sites behind `fnstsw ax; and ax, 0x20`, and with no field to hold PE that branch is dead on both
+     * sides, so no state can cover it. It is a state's to name (--pin-st fsw=) and 0 for every state that
+     * does not, which is what the model has been doing all along. */
+    uint8_t fswx;
 
     /* MMX / 3DNow! and SSE registers (runtime/simd.h). Last in the struct, so nothing before them moves. */
     uint64_t mm[8];
@@ -221,7 +228,8 @@ RT_INLINE void fcom(Guest* g, double a, double b)
 
 RT_INLINE uint16_t fstsw_top(Guest* g, unsigned top)
 {
-    return (uint16_t)((g->c3 << 14) | ((top & 7u) << 11) | (g->c2 << 10) | (g->c1 << 9) | (g->c0 << 8));
+    return (uint16_t)((g->c3 << 14) | ((top & 7u) << 11) | (g->c2 << 10) | (g->c1 << 9) | (g->c0 << 8)
+                          | (g->fswx & 0x3Fu));
 }
 RT_INLINE uint16_t fstsw(Guest* g) { return fstsw_top(g, g->top); }
 

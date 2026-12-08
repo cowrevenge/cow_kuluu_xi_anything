@@ -1333,24 +1333,21 @@ def judge_id(root):
 # nothing is carried and everything is judged again, as it always was. The next judge change sets CARRY_FROM to
 # the id this one has, and rewrites carries() for what it changes: a carries() left as it is names the wrong
 # changes, so it is checked against CARRY_FROM before anything is carried.
-CARRY_FROM = "d73b82131108"
-CARRY_FOR = "judge 25"
+CARRY_FROM = "99d76103dcde"
+CARRY_FOR = "judge 26"
 
 
 def carries(index, entry, rec):
-    """Judge 25 changes one thing, and it was MEASURED before it was claimed, so every GOLD verdict of judge
-    24 is carried and only the rows that are not gold are asked again.
+    """Judge 26 adds an option (--pin-st, the x87 status and control words) and the field behind it. Neither
+    reaches a verdict that exists today, so every GOLD verdict of judge 25 is carried and only the rows that
+    are not gold are asked again.
 
-      the flow reader (_walk, which decides both noreturn and dead_sites) can now read the case labels of the
-        switch the recompiler emitted for a jump table. Before, `jmp dword ptr [eax*4 + 0x100d8a08]` was
-        UNKNOWN and the analysis was abandoned for the whole entry.
-
-      what that moves across the LEDGER (build/wd_noret_control.py snapshots noreturn and dead_sites for every
-        recorded row, build/wd_noret_diff.py compares two): noreturn changed on exactly ONE row, 0x100d8520 -
-        the socket worker that leaves by `jmp 0x10315141` (_endthread) and whose walk died at its request
-        switch at 100d85d6 - and dead_sites changed on ZERO of the 21,443 rows. A gold row is gold because
-        cov[0] == cov[1], so a moving denominator is the one way this file could lower a tier, and it did not
-        move anywhere. The second door only ever turns a FAIL into a PASS.
+      no seed on disk names the option: cow/seeds and cow/seeds_auto hold no state with an `st` list, so no
+        verdict was given on a state the parser can touch.
+      the six status-word exception flags are laid down as 0 in the seeding, which is what fstsw has always
+        reported for them by not having the field at all, so the word the model returns for every state that
+        exists today is the same word it returned yesterday - and a state that DOES name them is a new state,
+        which nothing has been booked on.
 
     Everything that is not gold is re-judged."""
     return bool(rec) and rec.get("tier") == "gold" and rec.get("pass") is True
