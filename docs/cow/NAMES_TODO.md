@@ -6,7 +6,7 @@ Every identifier the conversion invented is here until it is backed by evidence 
 through `python tools/cow/rename.py <old> <new> --confirm`. A guess or a placeholder never
 blocks the loop; it only means the name is not proven yet.
 
-- identifiers: **924** (confirmed **635**, guess **256**, placeholder **19**)
+- identifiers: **933** (confirmed **635**, guess **256**, placeholder **19**)
 
 ## function (360)
 

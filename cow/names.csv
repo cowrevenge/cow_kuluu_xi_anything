@@ -923,3 +923,12 @@ function,0x102ca1b0,cow_codec_close,0.6,"cdecl, called on the exit path only whe
 function,0x10248920,cow_snd_set_volume_pan,0.6,"cdecl (level_a, level_b) with the stream's two level words shifted right twelve",head
 function,0x10246930,cow_snd_apply_a,0.6,"cdecl (buffer, level_a); the arguments of the three volume calls are popped together after the last",head
 function,0x10246900,cow_snd_apply_b,0.6,"cdecl (buffer, level_b), the last of the three-volume group",head
+function,0x100d8520,net_socket_worker_thread,0.95,"hand unit written from the retail disassembly (wearedone2): the worker waits on the quit and work handles, takes a request number from block+0x460 (2 connect, 3/4 drop, 5 send the buffer, 6 receive, 7 send the inline block), polls the socket with select every 50 ms while a transfer runs, and leaves by jmp _endthread - it never returns",head
+function,0x100d8520,cow_net_socket_worker_thread,0.95,the same entry under the cow_ spelling the tree uses for hand-named units,head
+function,0x100d8520,cow_adapter_100d8520,0.99,the adapter the COW_ADAPTER block of src/lifted/cow_100d8520.c emits for this entry,head
+function,0x102bc8ca,__WSAFDIsSet,0.9,"winsock export ordinal 151, called stdcall (socket, fd_set*) from the worker's poll: the fd_set it is handed is a count of one and the worker's own socket, which is what the unit lays down at 100d87xx",head
+function,0x10315141,_endthread,0.9,"the CRT routine the worker jumps out through; judge2.noreturn already calls it never-returning, which is what opens the second door for its caller",head
+function,0x102cea40,atrac3_dec_imdct_x87,0.9,named by the user; the row is the x87 IMDCT of the ATRAC3 decoder (a parked row awaiting the x87 store fix),head
+function,0x1000d400,cpu_detect_vendor,0.9,named by the user; the row runs the CPUID vendor-string probe behind the EFLAGS.ID pushfd/popfd test,head
+function,0x1019fb10,FsFileThreadManager_threadControlFunction,0.9,named by the user; a thread control function in the file-system thread manager,head
+function,0x10321bf1,__crtGetEnvironmentStringsA,0.9,"named by the user; the VC6 CRT routine that builds the environment block, the row whose --self disagreement is the ask",head
