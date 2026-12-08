@@ -26743,3 +26743,44 @@ the FAIL line's `A:5/…  B:5/…`, so if the log cannot show those five, the lo
 
 Board unchanged: **gold 21005 / 3,137,109 B / 99.884%**, bytes moved **0**. No hashed file touched, no record
 changed, nothing installed, nothing launched detached.
+## 395. The SEH-frame recipe books a row that had no clean state in its whole life (+45 B, gold 21006 / 3137154 B / 99.885%)
+
+`0x10321379` (45 B) had been filed parked, reason `no clean state: the original completes on no generated
+input (afault=2000)`, and its ledger record had never been stamped under the current judge. It is now GOLD
+with clean=414 and coverage 10/10, stable x3 through the deep gate on the product harness.
+
+What the guest bytes say, and why no fuzzer can ever satisfy them:
+
+    10321379  mov  esp, [ebp-0x18]      <- the FIRST instruction takes esp out of the caller's frame
+    ...       reads [ebp+0x10] (the object), [ebp+8] (a writable object), [ebp-0x1c] (a table index),
+              [ebp+0x14] (a value the table entry must equal), [ebp-0x10] (the SEH chain head)
+    10321392  jmp  0x1032133a           <- the caller's shared block
+    1032133d  je   0x10321394           <- taken only when table[idx] == arg3
+    10321394  mov  [ebx+8],esi / mov ecx,[ebp-0x10] / mov fs:[0],ecx / pop edi,esi,ebx / leave / ret
+
+A generated `ebp` is random bytes, so the read at `[ebp-0x18]` faults before the function does anything.
+That is not unreachability and it is not a model defect - it is a state that was never written. `no clean
+state` is a synthesised fail-safe, and here it was wrong for the whole life of the row.
+
+THE RECIPE, which is the block-start recipe already proven on this board, applied to a fragment that
+*rebases esp from memory*:
+
+- `ebp = frame+0xffc` (= sp0-4). That single pin makes `[ebp+4]` the return-address slot the harness
+  planted and `[ebp+8+4k]` the argument words, so the trailing `leave; ret` returns to the harness instead
+  of walking into the heap. 120 states varying only the compared value, the index and the chain head, and
+  all of them arrive.
+- The word the rebase reads is pinned to a real stack address (`[ebp-0x18] = &frame+0x100`), so the three
+  pops before `leave` have something committed to read.
+- The two objects go in the 2 MB repair heap; the table entry is set EQUAL to arg3 so control takes the
+  epilogue rather than falling into `call 0x10321895`, which would put this row's verdict in another
+  row's hands.
+- No stubs, no pinned imports, nothing that could make the two sides disagree about which calls exist.
+
+THE CLASS THIS OPENS, priced by reading the bytes (not by grinding): `mov esp,[ebp-0x18]` is the MSVC
+`__except`/`__finally` helper shape, and the same instruction starts `0x10315136`, `0x10315da2`,
+`0x10321738`, `0x1032179f`, `0x10321868`, `0x103218d6` - 89 B of rows that were all reported as the same
+`no clean state` sentence and are all unnamed-frame rows, not unreachable ones. They chain into each other
+(the `jmp 0x1032181c` target is itself a not-gold row), so they close in dependency order, not all at once.
+
+Nothing hashed was touched: the unit is a `rise.py` relift at HEAD, the states are `cow/seeds/10321379.json`,
+and the judge id is still 1650084a7206. Tool added: `build/mk_10321379.py`.

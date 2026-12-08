@@ -345965,6 +345965,25 @@
   "verdict": "pass",
   "why": ""
  },
+ "10321379": {
+  "afault": 0,
+  "asym": 0,
+  "blocks": "10/10",
+  "clean": 100,
+  "contract": "strict",
+  "grade": "exact",
+  "judge": "1650084a7206",
+  "noret": 0,
+  "note": "no direct caller to witness the return contract",
+  "pass": true,
+  "raw": "COWDIFF PASS 10321379 states=100 blocks=10/10 clean=100 afault=0 asym=0 grade=exact judge=2",
+  "samecrash": 0,
+  "src": "cffc156cea434c2d292a3327e2ec9232641e2e9d",
+  "states": 100,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
+ },
  "103213a6": {
   "afault": 228,
   "asym": 0,
