@@ -25842,3 +25842,46 @@ file. And the site tool (build/wd_cea40_flip.py) now takes `--entry` / `--src`, 
 
 Best rendering kept at build/wd_best_102cc6d0.c (`15:qleft`). Judge 1650084a7206 untouched, no hashed file
 edited, nothing installed, nothing booked, nothing launched detached.
+## 377. `MAX_MISMATCH 10` is a ceiling, not a count: the two x87 rows are 415/393 states from gold, not 10
+
+Two things came out of continuing section 376's store-pair read, and the first one invalidates a number I
+have been quoting all along, in this section and probably in earlier ones.
+
+**The FAIL line's `N mismatch(es)` saturates.** tools/cow/cowdiff.c:87 is `#define MAX_MISMATCH 10` and :4367
+is `if (r.mismatches >= MAX_MISMATCH) break;` - the row LEAVES THE STATE LOOP at the tenth mismatching state.
+So every failing row on this project reports "10 mismatch(es)" whether it has 10 or 1,900, and every state
+after the tenth is never run. Read as a count it is worthless: a fix that removes half the bad states moves
+the number not at all, which is exactly the flat `states-mismatch=10` I kept seeing across fifteen graded
+plans on 102cea40 and a dozen on 102cc6d0, and almost talked me into reporting a row as ten states from
+gold. Grading itself is safe - gold needs `mismatches == 0`, one below the ceiling - but TRIAGE is not: any
+ranking, exposure estimate, or "close to passing" claim built on that field is reading a constant. The probe
+copy (build/mk_cowdiff_bigstore.py) now raises it to 4096 along with the store cap, and that is the first
+honest measurement:
+
+    102cea40   capped: 10 mismatch(es)      uncapped: 415 states mismatch (as lifted) / 393 (best plan)
+    102cc6d0   capped: 10 mismatch(es)      uncapped: not yet re-measured, same class
+
+So the two rows in the x87 store-payload class are not a bounded hill-climb away from gold. They are what the
+ask list already said they are: a per-site rule decision, ~400 states deep, and I am stopping the grind on
+them rather than pretending the ceiling is a countdown.
+
+**The rest of the method still paid, and it is recorded so nobody re-derives it.** Reading 102cc6d0's four
+butterfly stores against the generated original pinned the stack correspondence exactly - from CE_102cc8d0
+the reference computes `[ecx-0x18]=float(p+q)`, `[ecx-0x14]=float(q-p)`, `[ecx-0x10]=float(r-F)`,
+`[ecx-0xc]=float(F+r)`, with `fsubr st(1)` rendering as `x87_s0 = fr_cw(x87_cw, x87_s1 - x87_s0)` - and the
+unit matches it site for site, so its transcription is right and only the NaN each operation answers with is
+in question. That read also exposed a hole in the tool: it refused to consider `-` at all, so the sites that
+were actually still wrong (`[ecx-0x10]`, and 102cea40's `[eax]`, both subtractions of two NaNs) could never
+be tested. It now offers subtractions to the explicit variants only - `(a != a && b != b) ? cow_x87_quiet(p)
+: (a - b)` keeps `a - b` verbatim on the non-NaN path, so no value can change - and refuses only the `order`
+variant on them, which would.
+
+Measured with the knob, per site, on 102cc6d0: the first butterfly's `x2 + x1` at left halves the first
+state's words (56 -> 28), the second butterfly's `x2 + x1` at left is inert, `[ecx-0x10]`'s subtraction at
+right takes it to 26 and at left back to 28, and `F + x0` at right is worse (46). On 102cea40 the two sums at
+left plus `d17 + d12` at right is the best plan found (51 -> 14 words on the objective state, clean 146
+against the capped scan). None of it books: `pass` needs zero mismatches across every state, and the honest
+counts are in the hundreds.
+
+Judge 1650084a7206 untouched, no hashed file edited, nothing installed, nothing booked, nothing launched
+detached.
