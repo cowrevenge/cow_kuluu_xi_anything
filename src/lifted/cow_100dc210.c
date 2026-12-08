@@ -60,7 +60,11 @@ uint32_t cow_advance_net_clock_tick(uint32_t* clock_addr_out)
 
     if (stamped < tick)
     {
-        clock->tick_ms = tick; /* 0x100dc222: the live tick has overtaken the stamp */
+        /* Traced store: `clock->` is a raw host pointer (layout/cow.h:52), so it would change the bytes
+           without ever calling COW_MEM_WRITE, and the store / out-of-region logs the judge compares are built
+           on that hook. See section 379 and src/net/cow_100dc1f0_stamp_net_clock_tick.c. */
+        wr32(clock_addr + (uint32_t)offsetof(CowFrameNetClock, tick_ms), tick);
+        /* 0x100dc222: the live tick has overtaken the stamp */
         return tick;
     }
 
@@ -69,10 +73,17 @@ uint32_t cow_advance_net_clock_tick(uint32_t* clock_addr_out)
         return tick; /* 0x100dc22e: ahead by less than the wrap margin - leave a clock alone */
     }
 
-    clock->tick_wrap_count += 1u; /* 0x100dc230-0x100dc234: the tick has come round behind us */
+    /* 0x100dc230-0x100dc234: the tick has come round behind us. An explicit read-modify-write, which is
+         what the machine's `inc dword ptr [reg+0x4c]` does, and traced for the reason above. */
+    {
+        const uint32_t wrap = clock_addr + (uint32_t)offsetof(CowFrameNetClock, tick_wrap_count);
+        wr32(wrap, rd32(wrap) + 1u);
+    }
 
-    clock = COW_AS(CowFrameNetClock, rd32(COW_ADDR_FRAME_NET_CLOCK_PTR)); /* 0x100dc237: loaded again */
-    clock->tick_ms = tick; /* 0x100dc23d */
+    /* 0x100dc237 loads the global AGAIN and 0x100dc23d stores through that, so a callee that moved it is
+         followed exactly as the machine follows it. */
+    const uint32_t clock_addr_again = rd32(COW_ADDR_FRAME_NET_CLOCK_PTR);
+    wr32(clock_addr_again + (uint32_t)offsetof(CowFrameNetClock, tick_ms), tick); /* 0x100dc23d */
     return tick;
 }
 

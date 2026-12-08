@@ -25995,3 +25995,48 @@ hand-unit ruling (ask H) and stays the user's to give; the ledger's `hand` flag 
 because who wrote the C is a fact the ledger keeps and is not what is in question.
 
 Judge 1650084a7206 untouched, no JUDGE_FILES member edited, nothing launched detached.
+## 380. The untraced-store class measured: 8 units, 6 of them currently gold
+
+Follows section 379. One row failed for a store the harness could not see; this asks how many rows are doing
+that and *passing*.
+
+**First, the discipline the tree keeps teaching.** I hardened 0x100dc210 - the exact sibling of 100dc1f0 (same
+clock object, load the global, store through it, reload, store again), currently gold - by routing its three
+guest stores through `wr32(... + offsetof(...))`. Re-graded `--deep` three times: gold every run,
+`blocks=17/17 clean=1249`, zero mismatches. **No bytes moved, and that is the point**: the proof was resting
+on a write nobody was told about, and now it does not. Then the trap that turns a hardening into a regression -
+`conveyor.state_of:437` compares the record's `src` against `file_sha` of the unit on disk, so editing a
+booked unit without re-booking its record makes the row `stale` and silently drops it out of gold. Re-booked
+in the same step (`lift_proof --out cow/lift_proof_all.json`, no `--deep`, which the committed ledger refuses
+by design) and confirmed the board still reads 21005 / 3,137,093 B. A unit edit and its re-book are one
+change, never two.
+
+**The class, measured.** build/wd_audit_untraced_stores.py walks src/ and reports units that assign through a
+pointer into guest memory. It got it wrong twice before it got it right, and both failures are recorded in the
+tool because each would have produced a different kind of harm:
+
+  1. matching `p->` anywhere -> **21,240 units**. It was counting `g->eax = eax` - writing the register file,
+     which is precisely what a unit exists to do - plus prose inside block comments (`* push esi -> esp = ...`).
+     Quoting that would have manufactured a crisis out of a broken regex.
+  2. comments stripped and the register file excluded -> **15 units**, still wrong, because most of them write
+     *host* objects: `plan->seconds_value = answer` is a unit's own out-parameter, the way it hands a value to
+     its adapter. Not a guest store, not a bug.
+
+The rule that finally means something: a base counts only when it was bound from `COW_AS` / `cow_ptr` (or used
+inline), and only on the write side - a *read* through a guest pointer logs nothing and is fine, and three
+entries were reads. The scan now runs a 6-case known-answer control before it prints, and refuses to print if
+the control fails, including the two shapes that fooled it and the read case.
+
+**The answer: 8 units - 6 gold, 2 not yet gold.**
+
+    gold  100dbe50 (2 sites)  100dbeb0 (3)  100dbfe0 (1)  100dc150 (4)  100dc1b0 (2)  103165a8 (9)
+    none  100dbf20 (5 sites, the ask U row)   103162e8 (1 site, the SEH hand unit)
+
+Six rows the board counts as gold today contain at least one guest store the two sides were never asked
+about. Each is proof-quality, not bytes - the 100dc210 precedent says they will still be gold once traced -
+and each must be changed together with its re-book. The two `none` ones matter differently: 100dbf20 is the
+175 B ask U row and 103162e8 the 79 B SEH row, so when their blockers clear they should not be graded with
+unobserved writes still in them.
+
+Judge 1650084a7206 untouched, no JUDGE_FILES member edited, board verified unchanged at 21005 functions /
+3,137,093 B / 99.883%, nothing launched detached.
