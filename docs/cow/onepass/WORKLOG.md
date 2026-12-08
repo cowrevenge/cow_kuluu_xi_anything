@@ -25885,3 +25885,53 @@ counts are in the hundreds.
 
 Judge 1650084a7206 untouched, no hashed file edited, nothing installed, nothing booked, nothing launched
 detached.
+## 378. Gold records were unauditable by construction: one row the board counts is no longer gold
+
+The grind's entire output is one number, so the number has to be checkable row by row. It was not, for a
+whole class of rows, and the cause is in the bookkeeping rather than in any unit.
+
+**What I found.** judge2.py:1397 `make_record` keeps `pass/tier/verdict/grade/why/states/blocks/clean/
+afault/asym/src/judge`, and keeps `raw` **only for a FAIL**. It drops `samecrash` and `noret` in both paths -
+and those two fields are the only evidence for the never-returning gold door (judge2.py:1302: `noret` and
+`clean == 0` and coverage complete and `samecrash >= GOLD_CLEAN` and `samecrash == states`). A row booked
+gold through that door therefore cannot be re-checked from the store at all: `tier` says gold, and nothing in
+the record shows which rule licensed it.
+
+**The audit.** build/wd_verify_board.py re-walks exactly the universe conveyor.scoreboard() counts and, for
+every row it calls gold, checks the unit file exists, `judge2.file_sha` equals the record's `src`, the judge
+id matches, `pass` is true, and then re-derives the two doors from the stored fields - with a hard parity
+assertion against the published board, so the reporter cannot quietly disagree with the thing it reports.
+
+    gold rows counted            21005 functions / 3,137,093 B   (parity: exact)
+    failing src / judge / tier    0
+    satisfying NEITHER door      31 rows / 3,294 B     <- 90% of the remaining gap, unverifiable
+
+**The re-check, because likely is not verified.** build/wd_recheck_gold31.py re-ran those 31 through the
+PRODUCT harness (`COW_COWDIFF_SRC` unset) into a SCRATCH record file - the real ledger is never opened for
+writing, so a probe cannot move the board either way. **30 of 31 re-proved gold**: the records were thin, not
+false. **One did not: 0x102dc580 (11 B)** comes back `fail / no clean state, blocks=4/4 clean=0 afault=230`,
+while its record still says `pass=True tier=gold`, carried forward under `carried_from`.
+
+I am not editing that record. Removing it would move the published number down on my authority, and adding
+work to keep it up would be the same sin in the other direction: side A faults on every state, so no unit
+change and no state authoring can make it gold - it can only be booked honestly by the never-returns door,
+which is the same hashed ask already on the list (flows ending in jmp/call to an import or `_endthread`).
+That is a decision to report, not to take.
+
+**The fix, which is in the unhashed half.** lift_proof.py is not one of judge2.JUDGE_FILES, so the PASS
+branch can keep the fields its own tier was computed from without moving the judge id or invalidating a
+single verdict - it mirrors what the FAIL branch already does with `rec.update(..., raw=...)`. Applied by
+build/patch_lift_proof_pass_audit.py (asserted-unique anchor, CRLF-aware, `--revert`). Gate, run in full
+because the cycle and every aim/seek station grade through this file: `py_compile` clean,
+`lift_proof.py --selftest` **7 passed / 0 failed**, and five installed gold rows re-graded through the
+patched prover compared field-by-field to the store - 10001000 45/45, 10001070 22/22, 1031de3a 95/95 and the
+door row 102bc97e 58/58 came back **identical** in tier/pass/verdict/blocks/clean/grade, and 102bc97e now
+carries `samecrash=100 noret=1` where before it carried nothing. 100010a0 differs only in `afault/asym/
+states`, the fuzz stream's own counters, with every field tier() reads unchanged.
+
+Why this is worth a section for 11 bytes: it is the mechanism by which gold goes backwards silently. A
+carried verdict survives, the fields that proved it were never stored, and the board keeps counting a row the
+judge would fail today. The fix means the next one of these is visible in the store instead of needing a
+re-run to discover.
+
+Judge 1650084a7206 untouched, no JUDGE_FILES member edited, no record rewritten, nothing launched detached.
