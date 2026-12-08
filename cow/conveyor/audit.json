@@ -1,108 +1,71 @@
 {
- "judge": "bc154ee97832",
- "kill_rate": 91.7,
+ "judge": "1650084a7206",
+ "kill_rate": 100.0,
  "kinds": {
   "bump-constant": {
    "blind": 0,
-   "killed": 6,
-   "missed": 1,
-   "unresolved": 2
+   "killed": 11,
+   "missed": 0,
+   "unresolved": 1
   },
   "bump-return": {
    "blind": 0,
-   "killed": 6,
+   "killed": 9,
    "missed": 0,
    "unresolved": 0
   },
   "drop-store": {
    "blind": 0,
-   "killed": 4,
-   "missed": 1,
-   "unresolved": 1
+   "killed": 7,
+   "missed": 0,
+   "unresolved": 0
   },
   "flip-compare": {
    "blind": 0,
-   "killed": 6,
+   "killed": 10,
    "missed": 0,
    "unresolved": 1
   },
   "pop-more": {
    "blind": 0,
-   "killed": 10,
+   "killed": 12,
    "missed": 0,
    "unresolved": 0
   },
   "ret-flip": {
    "blind": 0,
-   "killed": 7,
+   "killed": 11,
    "missed": 0,
    "unresolved": 0
   },
   "stray-store": {
    "blind": 0,
-   "killed": 13,
+   "killed": 17,
    "missed": 0,
    "unresolved": 0
   }
  },
- "line": "AUDIT OK: must-kill 30 of 30 died at once; logic 22 killed; 2 missed at the standard depth; 4 unresolved; logic kill rate 91.7% of 24 resolved; 30 unit(s) sampled",
+ "line": "AUDIT OK: must-kill 40 of 40 died at once; logic 37 killed; 0 missed at the standard depth; 2 unresolved; logic kill rate 100.0% of 37 resolved; 40 unit(s) sampled",
  "logic": {
-  "killed": 22,
-  "made": 28,
-  "missed": [
-   {
-    "blocks": "92/92",
-    "contract": "u8",
-    "entry": "1012a650",
-    "kind": "bump-constant",
-    "line": "return eax & 0xffffff01u;",
-    "tier": "gold",
-    "why": ""
-   },
-   {
-    "blocks": "117/117",
-    "contract": "strict",
-    "entry": "102f6dde",
-    "kind": "drop-store",
-    "line": "(void)0;   /* AUDIT MUTANT: a store removed */",
-    "tier": "gold",
-    "why": ""
-   }
-  ],
+  "killed": 37,
+  "made": 39,
+  "missed": [],
   "unresolved": [
    {
-    "blocks": "101/101",
-    "contract": "strict",
-    "entry": "100057d0",
-    "kind": "flip-compare",
-    "line": "while (ecx) { { uint32_t a = rd32(esi), b = rd32(edi), r = (uint32_t)(a - b); cf = a >= b; of = ((a ^ b) & (a ^ r)) >> 31 & 1u; af = ((a ^ b ^ r) >> 4) & 1u; zf = r == 0; sf = (r >> 31) & 1u; pf = PAR",
-    "tier": "gold",
-    "why": ""
-   },
-   {
-    "blocks": "41/41",
+    "blocks": "145/145",
     "contract": "u32",
-    "entry": "10152ff0",
-    "kind": "bump-constant",
-    "line": "g->ebx = in_ebx & 0xffffff01u;",
+    "entry": "10244c30",
+    "kind": "flip-compare",
+    "line": "while (ecx) { { uint8_t a = rd8(esi), b = rd8(edi), r = (uint8_t)(a - b); cf = a >= b; of = ((a ^ b) & (a ^ r)) >> 7 & 1u; af = ((a ^ b ^ r) >> 4) & 1u; zf = r == 0; sf = (r >> 7) & 1u; pf = PARITY(r)",
     "tier": "gold",
     "why": ""
    },
    {
-    "blocks": "83/83",
+    "blocks": "3/3",
     "contract": "void",
-    "entry": "10231fa0",
-    "kind": "drop-store",
-    "line": "(void)0;   /* AUDIT MUTANT: a store removed */",
-    "tier": "gold",
-    "why": ""
-   },
-   {
-    "blocks": "9/9",
-    "contract": "strict",
-    "entry": "10279ba0",
+    "entry": "10310485",
     "kind": "bump-constant",
-    "line": "cow_bridge_10279ad0(g, COW_IMG(COW_ADDR_LIFT_10279BB1), 0x4u, (const CowU32[]){ g->ecx, 4u, g->eax }, g->ecx, g->edx, param_2, 12u);",
+    "line": "COW_AT(0x9d5356)",
     "tier": "gold",
     "why": ""
    }
@@ -110,11 +73,11 @@
  },
  "must": {
   "blind": [],
-  "died": 30,
-  "made": 30
+  "died": 40,
+  "made": 40
  },
  "reading": "blind: wrong on every input and it passed twice - the judge is not comparing. missed: passed the standard depth, failed with every state run - a real bug the judge let through. unresolved: passed both - no difference a caller can see, or none these inputs reach; `line` is the changed line.",
  "result": "OK",
- "units": 30,
- "when": "2026-12-04 00:50:06"
+ "units": 40,
+ "when": "2026-12-08 23:52:40"
 }

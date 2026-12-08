@@ -26323,3 +26323,47 @@ No hashed file was touched, no verdict moved, and I did not spend a single grade
 cannot book until the classification changes. The ask is on the sheet as **Ask X** with the gate spelled out
 (the `1683`/`1685` selftests must still pass, `10312ce9` must still be `None`, installed gold must re-judge
 byte-identical, then install the three scratch units and book them three times each).
+## 386. Both integrity stations re-run under the current judge: 225 gold verdicts repeat, 0 missed breaks
+
+The last recorded pair of daily checks was **2026-12-04, under judge `bc154ee97832`** - three judges and 35
+worklogs ago. Nothing since has re-proven that the board means what it says, so I ran both stations here under
+the current judge `1650084a7206`.
+
+**recheck** (prove a random sample of gold again from the committed files; a gold that is not gold twice is the
+judge failing to repeat itself, not a conversion problem):
+
+```
+RECHECK OK: 0 of 25  re-proven gold unit(s) changed verdict (0.0%)
+RECHECK OK: 0 of 200 re-proven gold unit(s) changed verdict (0.0%)
+```
+
+225 rows re-proven today with zero drift, and the ledger is byte-for-byte unchanged (`git status` clean), which
+is the proof that they repeated rather than being quietly rewritten.
+
+**audit** (break gold units on purpose; the judge must notice):
+
+```
+AUDIT OK: must-kill 40 of 40 died at once; logic 37 killed; 0 missed at the standard depth;
+          2 unresolved; logic kill rate 100.0% of 37 resolved; 40 unit(s) sampled
+```
+
+Against the previous record (30 sampled: 22 killed, **2 missed**, 4 unresolved, 91.7% of resolved) this is
+strictly better on the axis that matters: **nothing passed that should have died**. The 2 unresolved are the
+station's own benign category - *"passed both - no difference a caller can see"* - which is what a break in dead
+or unobservable code looks like; a judge that could not tell a break from its fix would have been reported
+`blind`, which is a different and much worse word.
+
+One housekeeping note, because a stale liveness marker is exactly the kind of thing that makes a tool lie: the
+second `recheck` first refused with *"the line is running"*, and it did not - the heartbeat was 62 s old with
+`pid 652`, a pid that does not exist. It was the leftover stamp of my **own** finished `--n 25` run (`prove()`
+stamps the heartbeat). I did not edit the marker and I did not touch the user's line; I confirmed twice that no
+cycle process exists (only the two Strata image servers, left alone), used the documented `conveyor.py stop`, and
+then let the station's own staleness rule retire the marker before running.
+
+**Also from this leg, the last parked row without a verdict** - `10315136` (11 B, parked `fail: crash`, never
+graded): first verdict ever is `fail / no clean state`, `blocks=4/4` (complete coverage), `clean=0`,
+`afault=2000`, `samecrash=1997` of 2000. So it is an Ask X shape (its body has no `ret` and the reader abandons
+at a `call`) **and** three states that stop unlike each other. It does not book on Ask X alone. That closes the
+26 parked rows: every one of them now has a measured reason, and none of the reasons is "nobody looked".
+
+Board: **gold 21005 functions / 3,137,109 B / 99.884%** - unchanged, bytes moved **0**.
