@@ -423,12 +423,55 @@ def ledger_update(changes):
 
 
 def unit_path(entry):
+    """Where a unit for this entry WOULD BE WRITTEN: src/lifted. Write sites keep using this one, so a relift or
+    a station that emits a unit always puts it where cow_build discovers it by convention - this function is
+    deliberately not the reader."""
     return os.path.join(LIFTED, "cow_%s.c" % entry)
 
 
-def unit_text(entry):
+_LEDGER_FILES = None
+
+
+def ledger_files():
+    """entry -> the ledger's own `file` column, cached. Built once: scoreboard() walks ~21,000 rows through
+    state_of, so this must not re-read the CSV per entry."""
+    global _LEDGER_FILES
+    if _LEDGER_FILES is None:
+        out = {}
+        with open(LEDGER_CSV, encoding="utf-8", newline="") as fh:
+            for r in csv.DictReader(fh):
+                e = hex8(r.get("entry") or "")
+                f = (r.get("file") or "").strip()
+                if e and f:
+                    out[e] = f
+        _LEDGER_FILES = out
+    return _LEDGER_FILES
+
+
+def unit_src(entry):
+    """Where this entry's unit ACTUALLY IS, for reading and for judging. src/lifted first; then the path the
+    ledger itself names, because a hand unit is allowed to live where the product keeps it (src/net, src/util)
+    and a judge has to look at the code it judged.
+
+    Without this, state_of answers "none" - which its own docstring defines as "there is no unit at all" - for a
+    row that has a unit, has a record, and has been proved gold; the unit simply is not under one path. That is
+    how 100dc1f0 sat judge-proved gold, booked, and uncounted. The identical blindness in lift_proof filed a
+    whole class of rows dead (worklog 320) and was fixed there by resolving the ledger path the same way; the
+    two now agree. Read-only on purpose: installs still write unit_path()."""
     p = unit_path(entry)
-    if not os.path.isfile(p):
+    if os.path.isfile(p):
+        return p
+    alt = ledger_files().get(entry)
+    if alt:
+        q = alt if os.path.isabs(alt) else os.path.join(ROOT, alt)
+        if os.path.isfile(q):
+            return q
+    return None
+
+
+def unit_text(entry):
+    p = unit_src(entry)
+    if not p or not os.path.isfile(p):
         return None
     with open(p, encoding="utf-8", errors="replace") as fh:
         return fh.read()
@@ -437,8 +480,8 @@ def unit_text(entry):
 def state_of(entry, proof, jid):
     """The tier this entry has under the judge on disk: gold/silver/weak/fail/..., 'stale' when the record
     is about another file or another judge, 'none' when there is no unit at all."""
-    p = unit_path(entry)
-    if not os.path.isfile(p):
+    p = unit_src(entry)
+    if not p or not os.path.isfile(p):
         return "none"
     rec = proof.get(entry)
     if not rec or not judge2.is_valid(rec, judge2.file_sha(p), jid):

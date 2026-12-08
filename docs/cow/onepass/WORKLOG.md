@@ -26196,3 +26196,60 @@ this run: **0** - it is integrity work. The gap is 3,684 B and it is attributed 
 `badreply`; then `weak` 1000d400 504 B and `silver` 102e74df 56 B, both behind the CPUID/ID-bit model; `hand`
 3 rows / 281 B, which is the `git mv` that lets the board see units living in `src/net` and `src/util`; and
 `fail` 3 rows / 59 B (10317730 31, 1020f210 17, 102dc580 11).
+## 384. `conveyor` could not see a unit it was asked to judge: +27 B of gold that had been proved all along
+
+`conveyor.state_of()` opens with `p = unit_path(entry)` and returns `"none"` if that file is absent - and its own
+docstring defines `"none"` as *"when there is no unit at all"*. But `unit_path()` was one line:
+
+```python
+def unit_path(entry):
+    return os.path.join(LIFTED, "cow_%s.c" % entry)
+```
+
+One path. So for a unit that lives where the product keeps it - `src/net/cow_100dc1f0_stamp_net_clock_tick.c`,
+`src/util/...` - the answer was *no unit at all*, while the same row had a unit on disk, a booked record, and a
+judge that had proved it gold three times over the deep stream with zero mismatches. `scoreboard()`'s rule is
+`if f["hand"] and st != "gold"` with the comment *"Who wrote the C does not change what the judge proved"*: the
+policy is already correct, and it was being defeated by a path. This is the same defect shape as section 320,
+where `lift_proof` re-derived the unit path in five places and every hand row it could not see was filed dead.
+
+The fix separates the two questions that one function was answering:
+
+- **`unit_path(entry)` stays the write resolver.** Stations that *emit* a unit (the relift install at
+  `conveyor.py:1753`, the record writer at `:3449`) must keep putting files where `cow_build` discovers them by
+  convention - and `USER_DIRS = ('src', 'layout')` means a second file defining the same adapter is a duplicate
+  definition, so getting this wrong is a build failure. It is deliberately not the reader.
+- **`unit_src(entry)` is the read resolver:** `src/lifted` first, then the path the ledger itself names, cached
+  once from the `file` column (scoreboard walks ~21,000 rows through `state_of`, so it cannot re-read the CSV per
+  entry). `state_of` and `unit_text` use it; nothing that writes does.
+
+What it moved, and what it did not:
+
+```
+gold  21004 -> 21005   3,137,082 -> 3,137,109 B   99.883% -> 99.884%      (+1 function / +27 B: 100dc1f0)
+model-written  12993 functions / 2,858,492 B  -> unchanged
+judge id       1650084a7206 -> unchanged
+```
+
+`model-written` not moving is the check that matters most: `unit_text` now reads hand units too, and if the
+`OWNER_MARK` test could be satisfied by a hand file, this change would have laundered somebody else's C into
+PROVEN C proper. It did not, because the mark is about who generated the code, not about who can read it. No
+ledger flag was flipped, no record was edited, and no verdict was re-used from a scratch file - the bytes were
+already proved, and the board simply could not see them.
+
+One more thing this caught about my own tooling: `build/wd_verify_board.py` had the same blindness (it used
+`C.unit_path` and a `f.get('file')` fallback that could never fire, because `load_functions()` returns only
+`entry/size/done/hand`). So the single row it reported as *does not verify* after this change was the probe, not
+the product. With the resolver shared, the audit reads:
+
+```
+board says                    gold 21005 functions / 3137109 B
+this walk counted             gold 21005 functions / 3137109 B
+gold rows that do NOT verify  0
+```
+
+Gate before shipping, since this file decides what the headline is: `conveyor.py --selftest` **125 passed / 0
+failed**, `build/proven_c.py` parity assertion exact against `scoreboard(write=False)`, `judge2.judge_id`
+unmoved, and the whole board re-walked with 0 rows failing their own record. The two rows left in the `hand`
+bucket (254 B) now sit there with their real verdicts - `100dbf20` silver 61/64 behind ask U, `103162e8` fail
+`no clean state` - which is the honest thing for a hand row that the judge has not proved gold.
