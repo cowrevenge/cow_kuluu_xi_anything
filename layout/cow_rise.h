@@ -84,14 +84,22 @@ static inline uint16_t cow_fsw(Guest* g, double a, double b, unsigned depth)
     else if (a > b) { c3 = 0; c2 = 0; c0 = 0; }
     else if (a < b) { c3 = 0; c2 = 0; c0 = 1; }
     else { c3 = 1; c2 = 0; c0 = 0; }
-    return (uint16_t)((c3 << 14) | (((g->top - depth) & 7u) << 11) | (c2 << 10) | (c0 << 8));
+    /* and the six exception flags the state named (judge 28): the runtime's fstsw_top() reports them, and
+       this function is our side of the same instruction, so it must report them too. Nothing computed them
+       before --pin-st existed, which is why the missing term was invisible rather than wrong. */
+    return (uint16_t)((c3 << 14) | (((g->top - depth) & 7u) << 11) | (c2 << 10) | (c0 << 8)
+                      | (g->fswx & 0x3Fu));
 }
 
 /* FNSTSW with no compare of its own block behind it: the guest's C0-C3 as this function's compares, fprem and
    fxam left them (they keep them as the original does) and TOP with `depth` values pushed since entry */
 static inline uint16_t cow_fsw_g(Guest* g, unsigned depth)
 {
-    return (uint16_t)((g->c3 << 14) | (((g->top - depth) & 7u) << 11) | (g->c2 << 10) | (g->c1 << 9) | (g->c0 << 8));
+    /* (g->fswx & 0x3F) is the difference between this and the runtime's fstsw_top(), and there must be no
+       difference (judge 28): a state that names the invalid-operation bit has to send BOTH sides through
+       the `fnstsw ax / and ax, 0x20` guard the same way, or the row diverges instead of covering. */
+    return (uint16_t)((g->c3 << 14) | (((g->top - depth) & 7u) << 11) | (g->c2 << 10) | (g->c1 << 9)
+                      | (g->c0 << 8) | (g->fswx & 0x3Fu));
 }
 
 /* FXAM on a value this function holds: C0-C3 as the runtime's fxam() sets them */
