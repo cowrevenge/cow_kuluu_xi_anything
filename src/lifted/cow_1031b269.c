@@ -76,6 +76,9 @@ L_1031b2ae: ;
     cow_call_regs(g, COW_IMG(0x1031b120u), eax, self, in_edx, 1, 0);
     t4 = g->ebp;
     ebp = t4;
+    d3 = cow_take_float(g);
+    g->top = (g->top - 1u) & 7u;
+    x0 = d3;
     COW_AT(1031b2b3)
     g->ebp = ebp;
     g->edx = rd32(sp0 - 4u);

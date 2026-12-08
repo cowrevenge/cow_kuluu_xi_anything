@@ -25305,3 +25305,67 @@ that: the last three guesses on this row were wrong and each cost a run.
 - **`build/lift` is a landfill.** My own new runner picked an unrelated chunk and reported `TABLE PASS` for a
   row it never graded; `wd_run.py` now resolves the exe through the `lift_target*.c` that names the entry and
   refuses otherwise. Same class as `tools/cow/cow_row_state.py::_exe`.
+## 367. `1031b269` closed at 163 B by reading the callee's bytes: the float belongs to the callee at BOTH of its call sites, and the unit only knew one
+
+The four blamed states (3, 5, 21, 1625, all `why=st0`) survived every earlier theory. The instruments
+had already ruled out, in order: different arms (the trace walks one path), `fscale` (the unit and
+`layout/cow_rise.h` say the same `ldexp(x,(int)trunc(s))`), `fr`/`fr_cw` (one function; `fcw` equal and
+checked before `st0`), the `jbe`/unordered flag mapping, and - decisively - the incoming float: the
+verdict copy printed `COWDIFF IN 3 A top=0 st=-inf` / `IN 3 B top=0 st=-inf`, and the same equality for
+states 5 (nan) and 21 (the minimum denormal). Identical input, identical path, identical `fcw` and `top`
+at exit, different `st(0)`. That leaves one thing that can differ: who owns the value on the stack when
+the function returns.
+
+So I stopped probing and read the callee. `0x1031b120` is a four-instruction prologue and
+`jmp 0x1031b140`, which is the body of `0x1031b137`:
+
+    1031b140  fstp qword ptr [ebp-8]     ; POPS st(0) into the frame
+    1031b152  lea eax,[ebp+8] / lea ecx,[ebp-0x20]
+    1031b158  push eax / push ecx / push edx
+    1031b15b  call 0x10324571            ; gets edi = ecx+0x18 = &ebp-8: THE ADDRESS of that double
+    1031b160  add esp,0xc
+    1031b163  fld  qword ptr [ebp-8]     ; PUSHES it back: st(0) on return is the CALLEE'S value
+    1031b166  cmp word ptr [ebp+8],0x27f / je / fldcw / leave / ret
+
+Net x87 depth zero, and `st(0)` replaced by whatever the helper wrote into the frame slot it was handed
+by address. That is the callee's contract, and it is the answer: our side is not wrong about the
+arithmetic, it throws the callee's result away.
+
+The unit knew this once and not twice. At `L_1031b2a7` (`call 0x1031b137`) it does the right thing -
+
+    d3 = cow_take_float(g); g->top = (g->top - 1u) & 7u; x0 = d3;
+
+(read `st(0)`, leave `top` alone, since `cow_take_float` is `fpop` and the pair cancels), and the exit
+then writes `st(0) = x0`. At `L_1031b2ae` (`call 0x1031b120`) it skips the take entirely and writes its
+own pre-call `x0`. Every diverging state ends on the second site, and in all three pinned ones side B's
+`st(0)` is exactly what the unit computed BEFORE the call: `-inf * inf` = -inf (state 3, in -inf), the
+untouched nan (state 5), `2^-1074 * 2^1536` = 1.1908525658859223e+139 (state 21) - while side A has the
+helper's value. `build/patch_unit_1031b269_takefloat.py` makes the second site do what the first
+already does. No stub, no exemption, no dropped state, no pin changed: three lines that mirror the
+sibling.
+
+    lift_proof --deep (every state, no early stop), budgets 600/900, three runs, byte-identical:
+      gold  blocks=58/58  clean=1931  afault=129  asym=0  states=2060  src 6bf5a91654
+
+The row books at 163 B with the 44-state seed it already had - the seed was never the problem.
+
+**The control that had to run before shipping.** `0x10312cf2` is gold and does
+`cow_tailcall(g, COW_IMG(0x1031b269u), eax, COW_IMG(0x103cffc8u), 0x1du)` - `edx = 0x1d`, which is the
+`cmp edx,0x1d / je 1031b2ae` arm, i.e. a live caller driving straight through the path I just changed.
+Re-graded with the patched unit under `--deep --solo`: gold, 128/128, clean 2026. Nothing un-golded; the
+change moves the model toward the original, never away from it.
+
+RULE FOR THE NEXT x87 ROW WITH A DISAGREEING `st(0)`, and it is cheap: **read the callee's bytes before
+probing the unit.** A function whose body is `fstp [frame] ... call <helper that is handed &frame> ...
+fld [frame]` owns the float, whatever it computes inside. If the unit does not take it, side B keeps its
+own pre-call value and the divergence is not a rounding question at all. `cow_take_float` right after
+the call, and where a unit has two identical-looking call sites, ask why rise took the float at one and
+not the other - that asymmetry is a finding, not a detail.
+
+NOT SHIPPED, recorded so it does not have to be rediscovered: `src/lifted/cow_1031b137.c` models the
+`fstp qword ptr [ebp-8]` as the store (`wrf64(sp0 - 0xcu, xin0)`) and then never models the
+`fld qword ptr [ebp-8]` at 1031b163 - the instruction that puts the helper's result back in `st(0)`. It
+is gold today (24/24, clean 100) because nothing reaches a state where that shows. Adding the take there
+would be the faithful change, but it books nothing, it changes a proven gold unit, and it would start
+feeding a new value through the `L_1031b2a7` arm of this row - so it waits for a row that needs it, and
+when it is done it must be re-proved together with both callers.
