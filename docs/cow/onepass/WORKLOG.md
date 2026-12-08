@@ -25237,3 +25237,71 @@ it is asked for, not taken.
 
 Instruments added this leg, all read-only or copies: `build/mk_cowdiff_verdict.py` (+ its esp/sp0/pop1 fields),
 `build/wd_run.py` (`--self`, and now exe resolution through the chunk source). Nothing was left modified.
+## 366. `1031b269` narrowed to four named states, and the fscale/overflow fold is where they point
+
+Board: **gold 21004 / 3,136,930 B / 99.878%** (after `1031de3a` +305 B, commit 21b19880f), judge 1650084a7206.
+This section moves no bytes; it records what the verdict instrument says about the next row, so the session
+that finishes it starts from data instead of from a hypothesis.
+
+### 1. `1031de3a` booked, and one lesson from the booking
+
+It said gold at 95/95 with `clean=150`, and the first `--deep` said **FAIL, first at state 224 (st0)**. The
+blamed states were the `0x1031df5e` block pins - worklog 160's spill pair - so the row would have booked with
+the disagreement hidden behind the early stop. The recorded model correction was applied (pop at the `fstp`,
+push at the `fld`) instead of dropping the states, the tail then passed, and only then was it booked.
+
+A lesson from the same night, on the row below: **the blamed state INDEX belongs to the runner, not to the
+row.** `lift_proof --deep` said `first at state 103`; my own runner, on the same seed file and the same unit,
+blamed `3, 5, 21, 1625` and found state 103 clean. The fuzz stream is deterministic from its seed and from the
+flags it is given, so a different `--seed`/`--clean`/`--states` combination is a different state stream, and a
+state number is only meaningful inside the invocation that printed it. Rule: reproduce the FAIL with the same
+runner and flags that produced it, and confirm the blamed state by its note and its inputs, not by its number.
+
+### 2. `1031b269` (163 B): the four states, and everything already ruled out
+
+`58/58` sites, `clean=1926`, `afault=129`, four states the compare blames - all `st0`:
+
+| state | kind | fcw A / B | top A / B | st0 side A | st0 side B |
+|---|---|---|---|---|---|
+| 3 | pin | 3928 / 3928 | 0 / 0 | `-1.7976931348623157e+308` | `-inf` |
+| 5 | pin | ffff / ffff | 0 / 0 | `-1.7976931348623157e+308` | `nan` |
+| 21 | pin | 63bc / 63bc | 0 / 0 | `4.9406564584124654e-324` | `1.1908525658859223e+139` |
+| 1625 | fuzz | 3aa8 / 3aa8 | 0 / 0 | `-1.7976931348623157e+308` | `-inf` |
+
+Three of the four are **my own pins** (the held seed's ±inf/NaN shapes), so this is not fuzz noise and not a
+state that can be argued away. Our side saturates to ±inf or NaN where the original returns ±DBL_MAX, and in
+one case fails to underflow to the smallest denormal.
+
+Ruled out, each by reading the code rather than by guessing:
+
+- **`fscale` is modelled identically on both sides.** `layout/cow_rise.h:153` is
+  `static inline double cow_fscale(double x, double s) { return ldexp(x, (int)trunc(s)); }`, and the
+  recompiler's translation (`recomp/x86c.py:914`) is `ST(0) = fr(g, ldexp(ST(0), (int)trunc(ST(1))))`. Same
+  function. My first hypothesis was that they differed; they do not.
+- **`fr()` and `fr_cw()` are the same code** (`runtime/guest.h`: `fr(g,x) { return fr_cw(g->fcw, x); }`), so
+  precision-control rounding is not the difference either - and `fcw` is *equal on both sides in all four
+  states*, which the compare also proves (the reason is `st0`, and `fcw` is checked before `st0`).
+- **The flag mapping is right.** The block is `fnstsw / sahf / mov eax,3 / jbe <skip>` with the constants
+  `-1536` (`0x1034a3a4`), `+1536` (`0x1034a3ac`), `DBL_MAX` (`0x1034a394`) and `inf` (`0x1034a3b4`, the
+  saturate), and the unit's `if (!(fabs(d1) > rdf64(DBL_MAX)))` reproduces `jbe`'s four cases including
+  unordered (NaN → C3C2C0=111 → ZF=1,CF=1 → taken, and C's comparison being false → the same arm).
+
+So the two sides agree on every helper and every flag rule, and still disagree on the **value that reaches the
+compare**. That puts the divergence upstream of the branch, in the fscale/stack fold on the `±inf`/`NaN` arms -
+most likely side A's real x87 stack (`fld const; fxch st(1); fscale; fstp st(1); fld st(0)`) leaving something
+other than the constant in the slot the unit assumes, which is the same family as the spill pair just fixed on
+`1031de3a`. Named next step, cheap and reproducible because it is a **pinned** state: trace state 3 (st0 = an
+infinity shape) through `1031b2e3..1031b304` with both sides' site traces and the slot values, and compare
+side A's `x87_s0/x87_s1` against the unit's `d1 = fr(g, cow_fscale(xin0, C))`. Do not edit the unit before
+that: the last three guesses on this row were wrong and each cost a run.
+
+### 3. Two traps worth keeping
+
+- **A `stale` row already owns its unit.** `1031b269` is listed stale *with* `src/lifted/cow_1031b269.c`
+  committed. Relifting over it and then "cleaning up" **deleted a tracked file**; it surfaced as
+  `D src/lifted/cow_1031b269.c` in `git status` and was recovered with `git checkout --`. Before writing to
+  `src/lifted`, `git ls-files --error-unmatch` the path, keep a copy, and remember that for a tracked file
+  `Remove-Item` is a deletion, not a cleanup.
+- **`build/lift` is a landfill.** My own new runner picked an unrelated chunk and reported `TABLE PASS` for a
+  row it never graded; `wd_run.py` now resolves the exe through the `lift_target*.c` that names the entry and
+  refuses otherwise. Same class as `tools/cow/cow_row_state.py::_exe`.
