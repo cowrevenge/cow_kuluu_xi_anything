@@ -118852,13 +118852,20 @@
   "why": ""
  },
  "10109180": {
-  "detail": "spins without returning; every other row of its chunk graded",
+  "afault": 0,
+  "asym": 0,
+  "blocks": "11/11",
+  "clean": 100,
+  "contract": "strict",
+  "grade": "contract",
   "judge": "bc154ee97832",
-  "pass": false,
-  "src": "272dfbbf293ecb9b3f8c1939210d3d88ad1b33ff",
-  "tier": "hang",
-  "verdict": "none",
-  "why": "hang"
+  "note": "no direct caller to witness the return contract",
+  "pass": true,
+  "src": "8345bfc1edf88bce216cfd48c3de857dbef74131",
+  "states": 100,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
  },
  "101091a0": {
   "afault": 33,

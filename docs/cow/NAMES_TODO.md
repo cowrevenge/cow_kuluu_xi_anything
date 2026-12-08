@@ -6,9 +6,9 @@ Every identifier the conversion invented is here until it is backed by evidence 
 through `python tools/cow/rename.py <old> <new> --confirm`. A guess or a placeholder never
 blocks the loop; it only means the name is not proven yet.
 
-- identifiers: **894** (confirmed **625**, guess **250**, placeholder **19**)
+- identifiers: **897** (confirmed **627**, guess **251**, placeholder **19**)
 
-## function (348)
+## function (350)
 
 | id | name | confidence | where | evidence |
 | --- | --- | --- | --- | --- |
@@ -186,6 +186,7 @@ blocks the loop; it only means the name is not proven yet.
 | `0x1024cc50` | `JkJobChangeInit_Fv` | guess | src/lifted/cow_1024cc50.c:11 | upstream/main names blob for 0x1024aa70 records '_JkJobChangeInit__Fv' (confidence high, group 6); carried to 0x1024cc50 by anchor-propagation/pinned ; content  |
 | `0x1024cee0` | `JkJobChangeYesNoCallback_FPvc` | guess | src/lifted/cow_1024cee0.c:11 | upstream/main names blob for 0x1024ad00 records '_JkJobChangeYesNoCallback__FPvc' (confidence high, group 6); carried to 0x1024cee0 by anchor-propagation/pinned |
 | `0x1024cf70` | `StAvatarInit_FP8StAvatar` | guess | src/lifted/cow_1024cf70.c:11 | upstream/main names blob for 0x1024ad90 records 'StAvatarInit__FP8StAvatar' (confidence high, group 6); carried to 0x1024cf70 by anchor-propagation/pinned ; con |
+| `0x10109180` | `cow_text_from_int` | guess | src/lifted/cow_10109180.c:17 | src/lifted/cow_10109180.c (hand unit, wearedone.txt): text constructor holding a signed integer's decimal digits. Stamps the string vtable 0x10332e30 at 0x10109 |
 | `0x100083b0` | `cow_incr_counter_if_active` | guess | src/lifted/cow_100083b0.c:23 | generated/all/funcs_000.c:55114 - test byte [eax+0x1c],1 / je / inc [arg1] / mov eax,1 / ret 8: increments the caller's counter only when bit 0 of the object's  |
 | `0x1015ee40` | `cow_ui_open_main_menu` | guess | src/ui/cow_1015ee40_open_main_menu.c:49 | body gates on three fields of the object at 0x1057876c + mode-is-4-or-5 + optional +0x1c, then calls the window show with DAT record "menu    menuwind" (0x10371 |
 | `shared` | `cow_call_ui_mode_is_4_or_5` | guess | src/ui/cow_1015ee40_open_main_menu.c:77 | layout/calls.c: thiscall bridge to 0x101b5c90 with the return address 0x1015ee68 the original call at 0x1015ee63 left; reads [this+0xf108], true for 4 or 5 |
@@ -360,6 +361,7 @@ blocks the loop; it only means the name is not proven yet.
 | `0x1024cc50` | `JkJobChangeInit_Fv` | guess | src/lifted/cow_1024cc50.c:11 | upstream/main names blob for 0x1024aa70 records '_JkJobChangeInit__Fv' (confidence high, group 6); carried to 0x1024cc50 by anchor-propagation/pinned ; content  |
 | `0x1024cee0` | `JkJobChangeYesNoCallback_FPvc` | guess | src/lifted/cow_1024cee0.c:11 | upstream/main names blob for 0x1024ad00 records '_JkJobChangeYesNoCallback__FPvc' (confidence high, group 6); carried to 0x1024cee0 by anchor-propagation/pinned |
 | `0x1024cf70` | `StAvatarInit_FP8StAvatar` | guess | src/lifted/cow_1024cf70.c:11 | upstream/main names blob for 0x1024ad90 records 'StAvatarInit__FP8StAvatar' (confidence high, group 6); carried to 0x1024cf70 by anchor-propagation/pinned ; con |
+| `0x10109180` | `cow_text_from_int` | guess | src/lifted/cow_10109180.c:17 | src/lifted/cow_10109180.c (hand unit, wearedone.txt): text constructor holding a signed integer's decimal digits. Stamps the string vtable 0x10332e30 at 0x10109 |
 
 ## call (18)
 
