@@ -204986,13 +204986,20 @@
   "why": ""
  },
  "101c4d80": {
-  "detail": "run alone; silent for 135s (parked in a host call or a register-only loop - no in-process budget can reach it)",
-  "judge": "bc154ee97832",
-  "pass": false,
-  "src": "f7544a4b51167f30c708e712c78ab0f9b0bbaf88",
-  "tier": "hang",
-  "verdict": "none",
-  "why": "hang"
+  "afault": 1,
+  "asym": 0,
+  "blocks": "820/820",
+  "clean": 100,
+  "contract": "strict",
+  "grade": "contract",
+  "judge": "d73b82131108",
+  "note": "no direct caller to witness the return contract",
+  "pass": true,
+  "src": "364661353e33764ef940b39ea59f57415573e9ce",
+  "states": 101,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
  },
  "101c5810": {
   "afault": 16,

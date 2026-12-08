@@ -6,9 +6,9 @@ Every identifier the conversion invented is here until it is backed by evidence 
 through `python tools/cow/rename.py <old> <new> --confirm`. A guess or a placeholder never
 blocks the loop; it only means the name is not proven yet.
 
-- identifiers: **904** (confirmed **630**, guess **255**, placeholder **19**)
+- identifiers: **906** (confirmed **631**, guess **256**, placeholder **19**)
 
-## function (358)
+## function (360)
 
 | id | name | confidence | where | evidence |
 | --- | --- | --- | --- | --- |
@@ -191,6 +191,7 @@ blocks the loop; it only means the name is not proven yet.
 | `0x102a2740` | `cow_sqgx_draw_model_part` | guess | src/lifted/cow_102a2740.c:33 | src/lifted/cow_102a2740.c (hand unit, wearedone.txt): sqgx model part draw. Reads the part table at model+0x40 (48 B each), the material at [model+0x24]+rd32(pa |
 | `0x10306a9d` | `cow_jpeg_update_box` | guess | src/lifted/cow_10306a9d.c:23 | src/lifted/cow_10306a9d.c (hand unit, wearedone.txt): libjpeg 6b jquant2.c update_box. eax = cinfo (method pointer 0x1a4 JPEG_CQUANTIZE, JPEG_HISTOGRAM at +0x18 |
 | `0x10247960` | `cow_sound_stream_thread` | guess | src/lifted/cow_10247960.c:38 | src/lifted/cow_10247960.c (hand unit, wearedone.txt): the DirectSound streaming thread. Sleep(1) loop over the 0xc0000-byte ring at stream+0x04, GetCurrentPosit |
+| `0x101c4d80` | `cow_fs_selftest` | guess | src/lifted/cow_101c4d80.c:31 | src/lifted/cow_101c4d80.c (hand unit, wearedone.txt): Square's file-system self-test. Creates winfiles.dat then test.txt, writes "testing123", reads it back thr |
 | `0x100083b0` | `cow_incr_counter_if_active` | guess | src/lifted/cow_100083b0.c:23 | generated/all/funcs_000.c:55114 - test byte [eax+0x1c],1 / je / inc [arg1] / mov eax,1 / ret 8: increments the caller's counter only when bit 0 of the object's  |
 | `0x1015ee40` | `cow_ui_open_main_menu` | guess | src/ui/cow_1015ee40_open_main_menu.c:49 | body gates on three fields of the object at 0x1057876c + mode-is-4-or-5 + optional +0x1c, then calls the window show with DAT record "menu    menuwind" (0x10371 |
 | `shared` | `cow_call_ui_mode_is_4_or_5` | guess | src/ui/cow_1015ee40_open_main_menu.c:77 | layout/calls.c: thiscall bridge to 0x101b5c90 with the return address 0x1015ee68 the original call at 0x1015ee63 left; reads [this+0xf108], true for 4 or 5 |
@@ -370,6 +371,7 @@ blocks the loop; it only means the name is not proven yet.
 | `0x102a2740` | `cow_sqgx_draw_model_part` | guess | src/lifted/cow_102a2740.c:33 | src/lifted/cow_102a2740.c (hand unit, wearedone.txt): sqgx model part draw. Reads the part table at model+0x40 (48 B each), the material at [model+0x24]+rd32(pa |
 | `0x10306a9d` | `cow_jpeg_update_box` | guess | src/lifted/cow_10306a9d.c:23 | src/lifted/cow_10306a9d.c (hand unit, wearedone.txt): libjpeg 6b jquant2.c update_box. eax = cinfo (method pointer 0x1a4 JPEG_CQUANTIZE, JPEG_HISTOGRAM at +0x18 |
 | `0x10247960` | `cow_sound_stream_thread` | guess | src/lifted/cow_10247960.c:38 | src/lifted/cow_10247960.c (hand unit, wearedone.txt): the DirectSound streaming thread. Sleep(1) loop over the 0xc0000-byte ring at stream+0x04, GetCurrentPosit |
+| `0x101c4d80` | `cow_fs_selftest` | guess | src/lifted/cow_101c4d80.c:31 | src/lifted/cow_101c4d80.c (hand unit, wearedone.txt): Square's file-system self-test. Creates winfiles.dat then test.txt, writes "testing123", reads it back thr |
 
 ## call (18)
 
