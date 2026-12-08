@@ -92867,6 +92867,24 @@
   "verdict": "pass",
   "why": ""
  },
+ "100dc1f0": {
+  "afault": 69,
+  "asym": 0,
+  "blocks": "7/7",
+  "clean": 100,
+  "contract": "void",
+  "grade": "exact",
+  "judge": "1650084a7206",
+  "noret": 0,
+  "pass": true,
+  "raw": "COWDIFF PASS 100dc1f0 states=169 blocks=7/7 clean=100 afault=69 asym=0 grade=exact judge=2 samecrash=69 inconclusive=0",
+  "samecrash": 69,
+  "src": "30bdb2cc882f5f5eec36b9824f340df9c25631be",
+  "states": 169,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
+ },
  "100dc210": {
   "afault": 64,
   "asym": 0,

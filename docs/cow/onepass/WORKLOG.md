@@ -25935,3 +25935,63 @@ judge would fail today. The fix means the next one of these is visible in the st
 re-run to discover.
 
 Judge 1650084a7206 untouched, no JUDGE_FILES member edited, no record rewritten, nothing launched detached.
+## 379. 100dc1f0's stores were done but never recorded - and the 281 B `hand` bucket is a path artifact
+
+**The bug I fixed.** 0x100dc1f0 (stamp the connection clock with the millisecond tick) failed with
+`3 mismatch(es), first at state 71 (out-of-region write) @0019443c` while everything else about it was already
+strong: `blocks=7/7` coverage complete and `clean=1275`. The unit wrote through a typed view:
+
+    clock->tick_wrap_count = 0u;
+    clock->tick_ms = tick;
+
+but `COW_AS` is `((type*)(uintptr_t)cow_ptr(handle))` (layout/cow.h:52) - a raw host pointer. A store through
+it changes the bytes and never calls `COW_MEM_WRITE` (runtime/guest.h:79, which is exactly what wr8/wr16/wr32
+at :95-98 invoke). The proof build's store log and out-of-region log hang off that hook, and they are how the
+two sides are asked whether they wrote the same *places*, not merely whether memory ended up equal. Inside a
+compared region the memory diff hides that completely. The moment the global at 0x10492e10 holds an address
+outside every region - three fuzz states do - side A's `mov [eax+0x4c], 0` is on the record and ours is not,
+so the row fails for a store we did perform. cowdiff.c's own note on that log says a pass that means "we did
+not look" is worse than a failure; this is its mirror, a failure that means "we did not tell". Routed both
+stores through `wr32(addr + offsetof(...))`, keeping layout/structs.h as the source of truth for the offsets.
+
+Verified the way the last few lessons demanded: `--deep` three times through the product harness, gold on
+every run, `blocks=7/7 clean=1278`, zero mismatches, and booked to the real ledger
+(`lift_proof --out cow/lift_proof_all.json`, no `--deep`, which is refused against the committed ledger by
+design).
+
+**The board did not move by one byte, and that is the more valuable finding.** The record is valid - current
+judge, matching `src` sha, `tier=gold`. What refuses to see it is `conveyor.py:425`:
+
+    def unit_path(entry):
+        return os.path.join(LIFTED, "cow_%s.c" % entry)
+
+and `state_of:437` opens with `p = unit_path(entry); if not os.path.isfile(p): return "none"`. A unit that
+lives anywhere else is therefore `none`, forever, whatever was proved. scoreboard() then applies
+`if f["hand"] and st != "gold"` under the comment *"Who wrote the C does not change what the judge proved"* -
+an intent that can never fire for the rows it was written for, because `st` is `neither gold nor anything
+else`: it is `none`. The hand-gold fallthrough is dead code.
+
+Measured rather than argued (build/wd_price_hand_gold.py, which prints the prover's view and the reporter's
+view side by side - and which caught me being wrong: I predicted hand rows could never count, and 976 of them
+do):
+
+    hand rows                                   979   (6,382 B)
+    judge-proven gold AND counted by the board   976
+    judge-proven gold, invisible to the board      1  (27 B)   <- 100dc1f0, right now
+    the board's entire `hand` bucket               3  (281 B)  = 100dc1f0 (src/net), 100dbf20 (src/net,
+                                                        175 B, ask U), 103162e8 (src/util, 79 B)
+
+So `hand` on this board is not an authorship signal at all. 976 hand-written units sit in `src/lifted` and
+their gold is counted in the headline today; the only three that are not counted are the three whose files
+were given descriptive names and an area directory. The bucket is a **path artifact worth 281 B of
+judge-proven gold**.
+
+**Do not "fix" that by copying the file.** cow_build discovers its sources from `USER_DIRS = ('src', 'layout')`
+(cow_build.py:26), so a second file defining the same unit is a duplicate definition and the whole build fails
+to link - the identical hazard already recorded for duplicated tail bridges. The safe change is a `git mv` of
+those three units into `src/lifted/cow_<entry>.c` plus a re-grade of each, after which they count exactly as
+their 976 siblings do. That moves the published number by 281 B without a single new proof, so it is the
+hand-unit ruling (ask H) and stays the user's to give; the ledger's `hand` flag is untouched either way,
+because who wrote the C is a fact the ledger keeps and is not what is in question.
+
+Judge 1650084a7206 untouched, no JUDGE_FILES member edited, nothing launched detached.
