@@ -26566,3 +26566,38 @@ sufficient *sample*, and this is the first evidence that it may not always be a 
 
 No hashed file touched, nothing booked from a probe, board unchanged: **gold 21005 / 3,137,109 B / 99.884%**,
 bytes moved **0**.
+## 391. Is the shallow-pass systematic? 75 rows sampled without bias, and the answer is no
+
+Section 390 left an honest worry: one gold row (`102da1d8`, 218 B) passes the standard judge and fails `--deep`.
+But that row was **pre-selected** - it is in the retraction register - so it estimates nothing. Leaving it as an
+anecdote would either frighten the board for no reason or let a real class hide. So this leg measured it.
+
+Three sampling frames, one seeded draw each (`build/wd_deep_sample.py`, seed printed, reproducible), each judged by
+the same strict gate (fresh chunk, product harness, `--deep`, `lift_proof` as the only authority):
+
+| frame | population | sample | result |
+| --- | --- | --- | --- |
+| uniform random over gold | 21,005 rows / 3,137,109 B | 25 | **25/25 hold** |
+| *risk* - coverage complete, `clean == 100` exactly, `afault >= 500` (a row that passed on a hundred samples of a mostly-faulting space: the shape `102da1d8` has) | 483 rows / 89,250 B | 25 | **25/25 hold** |
+| *float* - units containing `fr(` / `cow_faddp` / `x87_s` / `rdf32` (where a NaN sign or payload rule would bite) | 1,857 rows / 837,321 B | 25 | **24 hold, 1 no-answer** |
+
+**0 of 75 unbiasedly-sampled gold rows failed `--deep`.** Together with the pre-selected five from section 390,
+today's deep audit is 80 rows: 79 hold, 1 fails, and that 1 is the row we already knew about. The honest reading
+of the risk is the rule-of-three bound on the unbiased half: with 0 in 75, the 95% upper limit on a systematic
+shallow-pass rate is about **4%**, which on the whole board is ~840 rows in the worst case - a number large
+enough that the `--deep` station I recommended is still worth having, and small enough that the board should not
+be treated as suspect today. The concentration test is the more useful result: the shape where a shallow-pass
+*can* hide (`clean==100` exactly, mostly-faulting state space, complete coverage) is 483 rows, and the float
+population is 1,857 - those are the 2,340 rows a full deep re-audit should run first, in that order, rather than
+all 21,005.
+
+**The one no-answer, and why it is not a finding.** `1008d910` came back `tier=error why=no_row_output` under
+`--deep` in the 25-row batch, and again on the first solo `--deep` retry. `no_row_output` is in `NO_ANSWER` - the
+module's own list of reasons that mean *the machinery did not answer*, not *the row is wrong* - so it cannot be
+counted as a verdict either way. Judged again on a fresh link it returned **gold in 34 s** (`36/36 clean=175`
+standard; deep pass, chunk `1/1`). So it was a load/idle flake in a batch, and the correct action was to re-ask
+rather than to write a finding about a row that is fine. A board is corrupted as easily by treating silence as a
+judgement as by ignoring a real failure.
+
+No record was changed, no hashed file touched, nothing installed. Board: **gold 21005 / 3,137,109 B / 99.884%**,
+bytes moved this leg **0**.

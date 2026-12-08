@@ -29,22 +29,22 @@
 <line x1="52" y1="154.6" x2="810" y2="154.6" stroke="#30363d" stroke-width="1"/>
 <text x="44" y="158.6" text-anchor="end">100%</text>
 <line x1="52.0" y1="138" x2="52.0" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
-<text x="115.1" y="318" text-anchor="middle">Dec 3</text>
-<line x1="178.1" y1="138" x2="178.1" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
-<text x="241.2" y="318" text-anchor="middle">Dec 4</text>
-<line x1="304.3" y1="138" x2="304.3" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
-<text x="367.4" y="318" text-anchor="middle">Dec 5</text>
-<line x1="430.4" y1="138" x2="430.4" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
-<text x="493.5" y="318" text-anchor="middle">Dec 6</text>
-<line x1="556.6" y1="138" x2="556.6" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
-<text x="619.7" y="318" text-anchor="middle">Dec 7</text>
-<line x1="682.7" y1="138" x2="682.7" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
-<text x="745.8" y="318" text-anchor="middle">Dec 8</text>
-<line x1="808.9" y1="138" x2="808.9" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
-<line x1="52.0" y1="300.0" x2="810.0" y2="291.3" stroke="#f85149" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="816.0" y="295.3" style="fill:#f85149">goal</text>
-<path d="M52.0 300.0 H62.7 V159.9 H70.2 V157.8 H73.4 V157.7 H110.9 V157.7 H125.6 V157.7 H129.9 V157.5 H131.3 V157.3 H144.3 V157.2 H150.8 V156.9 H160.7 V156.9 H162.0 V157.0 H163.2 V157.0 H170.3 V157.0 H233.4 V156.9 H269.1 V156.7 H639.1 V155.4 H725.1 V155.4 H810.0 V155.4 V300.0 H52.0 Z" fill="#3fb950" fill-opacity="0.16"/>
-<path d="M52.0 300.0 H62.7 V159.9 H70.2 V157.8 H73.4 V157.7 H110.9 V157.7 H125.6 V157.7 H129.9 V157.5 H131.3 V157.3 H144.3 V157.2 H150.8 V156.9 H160.7 V156.9 H162.0 V157.0 H163.2 V157.0 H170.3 V157.0 H233.4 V156.9 H269.1 V156.7 H639.1 V155.4 H725.1 V155.4 H810.0 V155.4" fill="none" stroke="#3fb950" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="114.9" y="318" text-anchor="middle">Dec 3</text>
+<line x1="177.9" y1="138" x2="177.9" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="240.8" y="318" text-anchor="middle">Dec 4</text>
+<line x1="303.7" y1="138" x2="303.7" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="366.7" y="318" text-anchor="middle">Dec 5</text>
+<line x1="429.6" y1="138" x2="429.6" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="492.6" y="318" text-anchor="middle">Dec 6</text>
+<line x1="555.5" y1="138" x2="555.5" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="618.4" y="318" text-anchor="middle">Dec 7</text>
+<line x1="681.4" y1="138" x2="681.4" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="744.3" y="318" text-anchor="middle">Dec 8</text>
+<line x1="807.2" y1="138" x2="807.2" y2="300" stroke="#30363d" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="52.0" y1="300.0" x2="810.0" y2="291.2" stroke="#f85149" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="816.0" y="295.2" style="fill:#f85149">goal</text>
+<path d="M52.0 300.0 H62.7 V159.9 H70.2 V157.8 H73.3 V157.7 H110.7 V157.7 H125.4 V157.7 H129.8 V157.5 H131.1 V157.3 H144.1 V157.2 H150.6 V156.9 H160.5 V156.9 H161.7 V157.0 H162.9 V157.0 H170.0 V157.0 H233.0 V156.9 H268.6 V156.7 H637.8 V155.4 H723.7 V155.4 H810.0 V155.4 V300.0 H52.0 Z" fill="#3fb950" fill-opacity="0.16"/>
+<path d="M52.0 300.0 H62.7 V159.9 H70.2 V157.8 H73.3 V157.7 H110.7 V157.7 H125.4 V157.7 H129.8 V157.5 H131.1 V157.3 H144.1 V157.2 H150.6 V156.9 H160.5 V156.9 H161.7 V157.0 H162.9 V157.0 H170.0 V157.0 H233.0 V156.9 H268.6 V156.7 H637.8 V155.4 H723.7 V155.4 H810.0 V155.4" fill="none" stroke="#3fb950" stroke-width="2.2" stroke-linejoin="round"/>
 <circle cx="810.0" cy="155.4" r="4" fill="#3fb950"/>
 <text x="816.0" y="159.4" class="s" style="fill:#3fb950">99.48%</text>
 <text x="10" y="338">solid: published figures. dashed: the goal, 1% of the code a day.</text>
