@@ -313673,6 +313673,22 @@
   "verdict": "pass",
   "why": ""
  },
+ "102bc97e": {
+  "afault": 100,
+  "asym": 0,
+  "blocks": "58/58",
+  "clean": 0,
+  "contract": "strict",
+  "grade": "exact",
+  "judge": "1650084a7206",
+  "note": "a direct caller reads edx after the call",
+  "pass": true,
+  "src": "45e91bbe1adfc8d74e5301504c3d919e8ebc24c8",
+  "states": 100,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
+ },
  "102bca0a": {
   "afault": 201,
   "asym": 0,
