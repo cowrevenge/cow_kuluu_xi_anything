@@ -26464,3 +26464,49 @@ not exist. Both places that billed it are corrected, with the verification quote
 have to re-derive it.
 
 No hashed file touched, nothing booked from a probe, tree clean.
+## 389. Ask prices drift as rows book: C2 withdrawn at 0 B, O cut from 515 B to 47 B, and a checker so it stays true
+
+Following the ask-J correction (section 388) through to its obvious conclusion: if one ask's price was wrong by
+468 B, the whole decision table is suspect, because **a price is a claim about rows, and rows book while the
+document sits there.** So I checked every row the sheet names against `conveyor.state_of`.
+
+My first attempt produced *"65 rows / 38,906 B of over-billing"* and I did not publish it. The number was noise:
+the sheet *mentions* rows in its history, its worked examples and its closed-lane section, and a row being gold
+and being mentioned is not billing. The checkable claim is narrower - a decision-table cell carries a **bytes
+column**, and that column is a promise that landing a hashed change books N B. So the tool became
+`build/wd_ask_prices.py`: parse only cells of the form `| **X** | <bytes> | <n> | <files> | <detail with entries> |`,
+dedupe the entries (my first version counted a repeated hex twice and priced ask J at 94 B when the board says
+47 - a checker cited from the sheet has to be right in both directions), and recompute from the live board.
+
+Two cells were billing **hashed** work for money that does not exist:
+
+- **Ask C2 - withdrawn at 0 B.** It billed 1,423 B and named exactly one row, `100575a0`, *"already sitting at
+  clean=183"*. That row is **gold**: `tier=gold blocks=429/429 clean=429`, judge `1650084a7206`, on the board.
+  Landing the mirror of `cowdiff.c:3798` would move the judge id and re-prove ~21,000 records for nothing. This
+  is the single most dangerous kind of stale cell in the document, because it does not merely waste a grade - it
+  invites a decision that costs the whole ledger.
+- **Ask O - 515 B → 47 B, and its 1,423 B "candidate" is gold too.** Its strict population was `1031de3a` 305 +
+  `1031b269` 163 + `1031ae50` 47; the first two are gold (`95/95 clean=150`, `58/58 clean=100`). What remains is
+  one row that is **not even installed** - parked, no unit - so an `st0..st7`/`top` pin buys a row that still
+  needs a unit and a grade. The mechanism text (the `_fpclass` idiom: `fst qword` then an integer test of
+  `0x7ff00000`) is still the right reading and stays; only the price moved, by 91%.
+
+The cells that held up: **A** 1,054 = 1,054 ✓ (the two x87 payload rows, neither gold), **C** claimed 496 against
+494 recomputed, **J** 47 = 47 ✓ after my own correction.
+
+And the one that should worry everyone most: **Ask R - the `layout/x87.h` shared-helpers decision - bills itself
+on six rows, and all six are gold.** `102da2b2` 191 (`70/70`), `102d8161` 328 (`131/131`), `102d7ef1` 230
+(`90/90`), plus the three the cell still calls *"which never booked"* - `102da1d8` 218 (`86/86 clean=100`),
+`102d8019` 328 (`131/131`), `102d7c47` 258 (`107/107`) - **1,553 B already on the board**. They were won per unit,
+which is option (a) in its own text, so the case for option (b) - changing the shared header and silently
+stale-ing every verdict built on it - was being made out of rows that prove the opposite. Corrected on the sheet,
+with the same warning attached as C2: this is a hashed header, and a hashed edit is priced in a full re-proof of
+~21,000 records, not in a grade.
+
+The remaining narrative cells around asks D and N quote populations that no longer exist too (`100d8520`,
+`102480e0`, `10307b3c`, `1019fb10`, `10315ce7`, `10069500`, `10316696` are all gold); I did not hand-edit
+paragraphs I cannot re-derive today, and said so instead of quietly rewriting them. The fix for drift is the
+checker, not my memory.
+
+Board unchanged: **gold 21005 / 3,137,109 B / 99.884%**, bytes moved this leg **0**. No hashed file touched, no
+verdict moved, tree clean apart from the two doc files this section and the corrections cover.
