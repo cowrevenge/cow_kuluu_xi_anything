@@ -25369,3 +25369,62 @@ is gold today (24/24, clean 100) because nothing reaches a state where that show
 would be the faithful change, but it books nothing, it changes a proven gold unit, and it would start
 feeding a new value through the `L_1031b2a7` arm of this row - so it waits for a row that needs it, and
 when it is done it must be re-proved together with both callers.
+## 368. The float-owning-callee class scanned to its end: 11,069 callee bodies, 8 that own the float, 4 un-taken callers and every one of them is already gold
+
+`build/wd_float_owner_scan.py` takes the rule from section 367 and asks it of the whole tree instead of
+one row. For every distinct call target in every installed unit it disassembles the guest body and asks
+whether the body pops st(0) to `[ebp-N]`, calls something in between, and pushes the SAME slot back -
+the `_CIpow`/`_matherr` wrapper shape whose contract is "the float you get from me is mine, not yours".
+For each hit it checks the five lines after the call for `cow_take_float` / `fpop` / `X87_POP`.
+
+It carries a known-answer control in the tool, because three instruments this session have already been
+found lying: `--selftest` asserts that `0x1031b140`, `0x1031b137` and `0x1031b120` are all
+float-owning, and it FAILED the first two times. Two real bugs, both worth remembering:
+
+  - the matcher had the mnemonic inside the regex (`^fstp\s+qword ptr ...`) while capstone keeps
+    `mnemonic` and `op_str` separate, so `op_str` is just `qword ptr [ebp - 8]` - the pattern could
+    never match anything, and the first run cheerfully reported `float-owning: 0`;
+  - capstone prints small displacements in DECIMAL (`[ebp - 8]`) and larger ones in hex
+    (`[ebp - 0x20]`), so a hex-only regex misses exactly the frames a math wrapper uses.
+
+Result over the installed tree: 11,069 callee bodies examined, 8 float-owning, 4 call sites that do not
+take the float - and all four rows (`102beba8`, `102f1b36`, `10312cf2`, `1031b120`) are already gold. The
+class is closed: `1031b269` was the last thing it was holding, and it booked in section 367. Do not
+re-derive it; run the scan if a new x87 row disagrees on `st(0)`.
+
+**Shipped with this section: the latent case the scan names but cannot bill.**
+`src/lifted/cow_1031b137.c` models `1031b140 fstp qword ptr [ebp-8]` as the store
+(`wrf64(sp0 - 0xcu, xin0)`) and then drops `1031b163 fld qword ptr [ebp-8]`, the instruction that puts
+the double - which the helper at `0x10324571` was handed the ADDRESS of (`edi = ecx + 0x18`) and is
+entitled to write - back into `st(0)`. `build/patch_unit_1031b137_fld.py` adds it as the overwrite it
+is (fstp and fld cancel, so net depth is zero: `x1 = rdf64(sp0 - 0xcu); g->top = (g->top + 1u) & 7u;
+fpush(g, x1);`). It books nothing on its own - 1031b137 was gold and stays gold - but the three rows
+that lean on that callee were re-graded through it under `--deep` and are byte-identical to the store:
+1031b137 gold 24/24 clean 1962, 1031b269 gold 58/58 clean 1931, 10312cf2 gold 128/128 clean 2026.
+A unit that models one more real instruction of the guest, with the judge agreeing, is shipped; a unit
+that models one less is what section 367 had to go and find.
+
+**The 0x10321xxx parked tails are fragments, not grindables.** 13 of the parked rows relifted at the
+current rise (`build/rise_pk2`, 382 B), all thirteen installed and graded: every one comes back
+`no clean state` with `afault=2000` - side A itself completes on no state. Read why rather than sweep
+again: they are the three- or four-instruction ends of SEH `__except` blocks that run ON into the next
+entry, e.g. `10315136: mov esp,[ebp-0x18] / push [ebp-0x20] / call 0x103158ff` and then falls through
+to `0x10315141`, which is a DIFFERENT row's entry point. judge2's own walker says the same thing in
+words - "the body ends in the middle of a path: it runs on into the code after it (a fragment the
+disassembler cut off)" - and it returns None for those, which is why they cannot be `noreturn` either.
+Two numbers make the point precisely: `10316dae` (12 B) has `blocks=10/10, clean=0, afault=2000,
+samecrash=2000, asym=0` - it satisfies EVERY condition of the judge-20 door except `noret`, because
+`judge2.noreturn` (a hashed file) knows longjmp, import-slot-final calls and `_endthread`, and does not
+know `int3` (that body is `push eax/edx/ebx/esi/edi; int3; pop ...; ret`, so nothing can complete it and
+every state crashes identically on both sides); and `10315136` (11 B) is `blocks=4/4` with
+`samecrash=1997/2000`, so it misses the door on three states and on the same hashed fact. These belong
+to the entry-list/recomp ask that is already open (0x10326e60, 0x1032708c, 0x10317251 and the
+0x10128507/0x101c2ef9 no-owner pair), not to state authoring - no pin can make a fragment that runs on
+into someone else's entry complete.
+
+**The four pre-existing stale rows re-graded, all still in named-blocked classes** (they are stale
+because nobody has ever graded them under judge 1650084a7206, not because anything regressed):
+`1000d400` weak 29/170 clean 1430 and `102e74df` silver 20/26 clean 2000 - both the EFLAGS/ID + CPUID
+extended-leaf class, which is measured-and-refused (landing it made 1000d400 10/170 clean=0 and made
+1006cce0's 23 sites provably unreachable); `1020f210` fail 6/6 no clean state with `noreturn` False;
+`10317730` fail 0/11 afault=2000 - nothing is reached. Nothing bookable, and none of it is state work.

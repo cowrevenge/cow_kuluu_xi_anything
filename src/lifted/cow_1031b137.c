@@ -14,6 +14,7 @@ uint32_t cow_fn_1031b137(Guest* g)
     uint32_t edx;
     uint32_t t1;
     uint32_t t2;
+    double x1;
     const uint32_t sp0 = g->esp;
     const uint32_t in_eax = g->eax;
     const uint32_t self = g->ecx;
@@ -39,6 +40,12 @@ uint32_t cow_fn_1031b137(Guest* g)
     g->esp = sp0 - 0x1cu;
     t1 = cow_cdecl(g, COW_IMG(0x10324571u), 5, in_edx, sp0 - 0x24u, sp0 + 4u, in_eax, self);
     t2 = g->edx;
+    /* 1031b163 fld qword ptr [ebp-8]: the double whose ADDRESS the helper at 10324571 was handed
+       (edi = ecx + 0x18 = &ebp-8) comes back as st(0). The fstp above and this fld cancel, so net
+       x87 depth is zero: this overwrites st(0), it does not push. */
+    x1 = rdf64(sp0 - 0xcu);
+    g->top = (g->top + 1u) & 7u;
+    fpush(g, x1);
     if ((uint16_t)arg1 == 0x27fu)
     {
         eax = t1;
