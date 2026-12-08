@@ -26601,3 +26601,64 @@ judgement as by ignoring a real failure.
 
 No record was changed, no hashed file touched, nothing installed. Board: **gold 21005 / 3,137,109 B / 99.884%**,
 bytes moved this leg **0**.
+## 392. Deep audit of the risk frame: my own filter selected the wrong tail, and four rows fail the other examination
+
+Continuing the station I recommended in section 390, I audited the **whole** risk frame I had defined - 483 rows /
+89,250 B, 9 slices, fresh chunk + product harness + `--deep`, one row per executable - and the sweep found two
+real failures:
+
+| row | B | deep verdict | standard (booked) |
+| --- | --- | --- | --- |
+| `102ae180` | 297 | `fail / memory`, blocks 98/98, clean=401 | gold 98/98 clean=100 |
+| `1030ffd6` | 11 | `weak`, blocks 3/3, clean=29, samecrash 1971/2000 | gold 3/3 clean=100 |
+
+Both confirmed 3/3, and the two rows the batch had earlier returned as `no_row_output` (`1001ee60` 7,486 B,
+`1002dc10`) were re-asked and are **gold 3/3** - so the `NO_ANSWER` discipline in section 391 earned its keep: I
+did not misreport a 7,486 B row as a failure because the idle timer caught it in a 60-row batch. Which is also why
+`build/wd_confirm3.py` now passes generous idle thresholds and re-asks any no-answer solo before concluding.
+
+**Then I found the flaw in my own frame, and it was the more important result.** The frame gated on
+`afault >= 500` - but `afault` counts faults over the states the *standard* run examined, and a run that stops the
+moment it has 100 clean states examines few, so it accumulates few faults. The gate therefore selected rows that
+ran *many* states and **threw out the earliest-stopping rows**, which are exactly the ones able to hide a
+shallow-pass. Proof: the one row already known to fail deep, `102da1d8`, has `afault=264` and was **not in the
+483-row frame at all**. Re-framing on the signal that actually means "barely looked" - `clean == GOLD_CLEAN`
+exactly and `states <= 400` - gives:
+
+```
+gold rows with clean exactly at the bar, by states the standard run examined:
+   states  100- 199 : 9663 rows          states  200- 299 : 4051 rows
+   states  300- 399 : 2755 rows          states  400- 499 : 1534 rows   (then a long tail to 2000)
+
+old frame (afault>=500)   :   483 rows /    89,250 B
+corrected (states <= 400) : 16,505 rows / 1,711,279 B     <- DISJOINT from the old frame
+```
+
+So **over half the board's gold bytes rest on a verdict taken from at most 400 states**. That is not an
+accusation - it is the designed early stop, and 100 clean states plus complete coverage is what judge v2 *is* -
+but it is the honest boundary on the word "audited", and it says the deep station's real workload is 16,505 rows,
+not 483, and the order to do them in is by bytes, not by fault count.
+
+Audited against the corrected frame today: a seeded random 50 (25 + 25) → **1 failure**, `100d7ea0` (39 B,
+`fail / callee-saved register`, blocks 19/19, confirmed 3/3 - the known `rise` push/pop-modelled-as-slot defect,
+i.e. an **unhashed** lifter class, not a judge question); and the **12 largest rows in the frame, 106,393 B
+including the 25,496 B `10272a90`, all 12 hold gold under deep** - the biggest single exposures are clean.
+
+The session's deep ledger, ~550 judgements:
+
+| row | B | deep | mechanism |
+| --- | --- | --- | --- |
+| `102da1d8` | 218 | `fail / memory` | NaN **sign** through `fmul` - `layout/x87.h` (hashed) |
+| `102ae180` | 297 | `fail / memory` | store-value disagreement at full coverage |
+| `100d7ea0` | 39 | `fail / callee-saved register` | rise save/pop modelling - **unhashed** lifter lane |
+| `1030ffd6` | 11 | `weak` (clean 29/2000) | clean states do not survive the richer stream |
+
+**None of these moves the headline, and the reason is stated rather than convenient**: the board defines gold by
+the standard judge, and by that standard all four pass. `--deep` draws a *different*, richer state stream - note
+`1030ffd6` reaching **fewer** clean states under deep than under standard - so it is an additional examination,
+not a strict superset, and a deep-fail means "disagrees on inputs the standard run did not try". What the four
+rows are is a **565 B queue of rows that are counted but not proven against the wider stream**, in three named
+mechanisms, and the second is lifter-side (unhashed) which means it is mine to work when the model lane opens.
+
+Board: **gold 21005 / 3,137,109 B / 99.884%**, unchanged, bytes moved **0**. No hashed file touched, no record
+changed, nothing installed, nothing launched detached.

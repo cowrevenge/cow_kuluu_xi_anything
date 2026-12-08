@@ -14,8 +14,11 @@
 `build/proven_c.py`, and verified row-by-row today rather than sampled: `build/wd_verify_board.py` walks every gold
 row for unit-on-disk, `file_sha == record src`, judge current, and a stored line that satisfies a gold door -
 **0 rows fail**; `conveyor.py recheck --n 200` returned **0 of 200 verdicts drifted**; `conveyor.py audit --n 40`
-returned **must-kill 40/40, 0 missed of 37 resolved**. One caveat now on the record: `102da1d8` (218 B) passes the
-standard judge and fails `--deep` 3/3 on a single NaN-sign word - worklog 390.)
+returned **must-kill 40/40, 0 missed of 37 resolved**. One caveat now on the record: **four rows (565 B) pass the standard judge and fail `--deep` 3/3** - `102da1d8` 218
+(NaN sign through `fmul`, `layout/x87.h`), `102ae180` 297 (store-value disagreement at full coverage),
+`100d7ea0` 39 (`callee-saved register`, an unhashed `rise` lane), `1030ffd6` 11 (clean states do not survive the
+richer stream). They stay counted because the board defines gold by the standard judge, and `--deep` is a
+*different* stream rather than a superset - worklogs 390, 392.)
 
 **The gap is 3,657 B and none of it is un-investigated.** Every row in it has been lifted, seeded, graded or
 read, and has a named reason. What separates the remaining bytes from gold is a small number of decisions, not
