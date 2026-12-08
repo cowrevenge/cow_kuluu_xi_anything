@@ -26413,3 +26413,54 @@ claim 285 B.
 Board unchanged: **gold 21005 functions / 3,137,109 B / 99.884%**, bytes moved this leg **0**. No hashed file was
 touched (`judge2.py` verified unmodified, judge id `1650084a7206`), nothing was booked from a probe, and the tree
 is clean.
+## 388. Two declared-property hypotheses tested, and ask J loses 468 B it never had
+
+After the `noret` and `frame_bias` findings, the productive question became: **what else does a row get told
+rather than measured?** `CowBatchRow` answers that with a short list - `ret_pop1`, `ret_bias`, `noret`, and the
+one nobody had looked at, `x87`. Two hypotheses and one stale-lane correction came out of it. Board unchanged:
+**gold 21005 / 3,137,109 B / 99.884%**, bytes moved **0**.
+
+**Hypothesis 1 - the 1,054 B x87 payload class is a missing `x87` declaration.** `lift_proof.py:374` fills the
+per-row x87 table from `judge2.x87_list(index, stubs | rewrite)`, whose docstring is *"[(callee, values it leaves
+on its caller's x87 stack)]"*, and `cowdiff_batch.h` describes it as the thing that lets the caller go on from the
+stack the program has. A wrong entry there would desync the two sides' x87 stacks and change which NaN operand a
+site selects - the exact symptom. **Refuted by measurement, in one cheap call and with no grade spent:**
+`102cc6d0` has exactly one direct callee, `0x10312190` (the stack probe), with `x87_delta = 0` and no FPU
+instructions in its body; `102cea40` has **no direct callees at all**. The declaration is not in play for these
+two. The class stays as priced: `layout/x87.h`, hashed.
+
+**Hypothesis 2 - `1031b269`'s fcw gate is genuinely unstateable** (the standing closure: *"world_fill only ever
+plants fcw 0x007F or 0x027F, both with bit 0x20 set, so the branch is never false"*). Reading the row and its
+callee `0x1031b137` says the closure conflated two different words:
+
+    1031b269  sub esp,8 / fst qword ptr [esp] / mov eax,[esp+4] / add esp,8   ; ST(0) as a double, high dword
+              and eax,0x7ff00000 / je ...            ; exponent == 0   -> the fscale chain
+              cmp eax,0x7ff00000 / je 1031b2e3       ; exponent == 7ff -> the inf/NaN block   (needs ask O)
+    1031b284  mov ax, word ptr [esp]                 ; <-- the ENTRY'S OWN ARGUMENT, not world_fill's fcw
+              cmp ax,0x27f / je 1031b2b8
+    1031b28e  and ax,0x20 / jne 1031b2b5             ; reachable with a state-named memory word
+    ...
+    1031b137  fstp qword ptr [ebp-8] ... fld qword ptr [ebp-8]   ; an 80->64->80 round trip across its call
+              fldcw word ptr [ebp + 8]                            ; control word taken FROM A STACK ARGUMENT
+
+So the `bit 0x20` gate is read out of the **stack**, where a `--pin-mem` can put it, and the helper even sets the
+control word from a caller-named word. What remains genuinely unnameable is the *exponent of ST(0)* (ask O) and
+the `fnstsw` status bit (ask J) - which is a much narrower story than "the row is unstateable", and the reason I
+did not accept the closure at face value is the same reason it pays: every "cannot" in this repo is a claim about
+one instruction's operand, and operands are worth re-reading.
+
+**The correction that matters most today, because it was billing a hashed ask.** Ask J was carried at **515 B**
+across three rows: `1031de3a` 305, `1031b269` 163, `1031ae50` 47. Asking `conveyor.state_of` and the store for
+each: `1031de3a` is **gold, blocks 95/95, clean=150** and `1031b269` is **gold, blocks 58/58, clean=100**, both
+under judge `1650084a7206`, both counted on the board. Only `1031ae50` (47 B) is still out - and its frame is not
+the blocker either, since the bias=1 probe from section 387 left it unmoved at `5/16, brokeframe 913`. So:
+
+- **ask J: 515 B -> 47 B** (and it needs ask O even for that),
+- the x87 class on the sheet: *"~1.4 KB"* -> **1,054 B**, exactly `102cc6d0` + `102cea40`.
+
+A stale pending-row is not a harmless bookkeeping slip in a project like this: it is 468 B of someone's next
+week, and in the old ask-J form it was an argument for editing `guest.h` - a hashed file - for money that does
+not exist. Both places that billed it are corrected, with the verification quoted so the next reader does not
+have to re-derive it.
+
+No hashed file touched, nothing booked from a probe, tree clean.
