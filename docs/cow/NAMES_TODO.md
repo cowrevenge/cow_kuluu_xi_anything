@@ -6,9 +6,9 @@ Every identifier the conversion invented is here until it is backed by evidence 
 through `python tools/cow/rename.py <old> <new> --confirm`. A guess or a placeholder never
 blocks the loop; it only means the name is not proven yet.
 
-- identifiers: **901** (confirmed **629**, guess **253**, placeholder **19**)
+- identifiers: **902** (confirmed **629**, guess **254**, placeholder **19**)
 
-## function (354)
+## function (356)
 
 | id | name | confidence | where | evidence |
 | --- | --- | --- | --- | --- |
@@ -189,6 +189,7 @@ blocks the loop; it only means the name is not proven yet.
 | `0x10109180` | `cow_text_from_int` | guess | src/lifted/cow_10109180.c:17 | src/lifted/cow_10109180.c (hand unit, wearedone.txt): text constructor holding a signed integer's decimal digits. Stamps the string vtable 0x10332e30 at 0x10109 |
 | `0x10281850` | `cow_sqgx_texture_acquire` | guess | src/lifted/cow_10281850.c:27 | src/lifted/cow_10281850.c (hand unit, wearedone.txt): sqgx texture table 512 slots of 40 B at 0x1099d618, count at 0x109a261c. Reuses a free slot (format word - |
 | `0x102a2740` | `cow_sqgx_draw_model_part` | guess | src/lifted/cow_102a2740.c:33 | src/lifted/cow_102a2740.c (hand unit, wearedone.txt): sqgx model part draw. Reads the part table at model+0x40 (48 B each), the material at [model+0x24]+rd32(pa |
+| `0x10306a9d` | `cow_jpeg_update_box` | guess | src/lifted/cow_10306a9d.c:23 | src/lifted/cow_10306a9d.c (hand unit, wearedone.txt): libjpeg 6b jquant2.c update_box. eax = cinfo (method pointer 0x1a4 JPEG_CQUANTIZE, JPEG_HISTOGRAM at +0x18 |
 | `0x100083b0` | `cow_incr_counter_if_active` | guess | src/lifted/cow_100083b0.c:23 | generated/all/funcs_000.c:55114 - test byte [eax+0x1c],1 / je / inc [arg1] / mov eax,1 / ret 8: increments the caller's counter only when bit 0 of the object's  |
 | `0x1015ee40` | `cow_ui_open_main_menu` | guess | src/ui/cow_1015ee40_open_main_menu.c:49 | body gates on three fields of the object at 0x1057876c + mode-is-4-or-5 + optional +0x1c, then calls the window show with DAT record "menu    menuwind" (0x10371 |
 | `shared` | `cow_call_ui_mode_is_4_or_5` | guess | src/ui/cow_1015ee40_open_main_menu.c:77 | layout/calls.c: thiscall bridge to 0x101b5c90 with the return address 0x1015ee68 the original call at 0x1015ee63 left; reads [this+0xf108], true for 4 or 5 |
@@ -366,6 +367,7 @@ blocks the loop; it only means the name is not proven yet.
 | `0x10109180` | `cow_text_from_int` | guess | src/lifted/cow_10109180.c:17 | src/lifted/cow_10109180.c (hand unit, wearedone.txt): text constructor holding a signed integer's decimal digits. Stamps the string vtable 0x10332e30 at 0x10109 |
 | `0x10281850` | `cow_sqgx_texture_acquire` | guess | src/lifted/cow_10281850.c:27 | src/lifted/cow_10281850.c (hand unit, wearedone.txt): sqgx texture table 512 slots of 40 B at 0x1099d618, count at 0x109a261c. Reuses a free slot (format word - |
 | `0x102a2740` | `cow_sqgx_draw_model_part` | guess | src/lifted/cow_102a2740.c:33 | src/lifted/cow_102a2740.c (hand unit, wearedone.txt): sqgx model part draw. Reads the part table at model+0x40 (48 B each), the material at [model+0x24]+rd32(pa |
+| `0x10306a9d` | `cow_jpeg_update_box` | guess | src/lifted/cow_10306a9d.c:23 | src/lifted/cow_10306a9d.c (hand unit, wearedone.txt): libjpeg 6b jquant2.c update_box. eax = cinfo (method pointer 0x1a4 JPEG_CQUANTIZE, JPEG_HISTOGRAM at +0x18 |
 
 ## call (18)
 

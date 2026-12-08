@@ -333889,13 +333889,19 @@
   "why": ""
  },
  "10306a9d": {
-  "detail": "spins without returning; every other row of its chunk graded",
+  "afault": 46,
+  "asym": 1,
+  "blocks": "313/313",
+  "clean": 100,
+  "contract": "void",
+  "grade": "contract",
   "judge": "bc154ee97832",
-  "pass": false,
-  "src": "6bb542c584cac0d4918742c8bfe98ff874fb57d7",
-  "tier": "hang",
-  "verdict": "none",
-  "why": "hang"
+  "pass": true,
+  "src": "187d3769a222d992e8f3336f96e4652601189661",
+  "states": 146,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
  },
  "10306dd5": {
   "afault": 57,
