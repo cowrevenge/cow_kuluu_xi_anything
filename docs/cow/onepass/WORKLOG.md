@@ -26104,3 +26104,54 @@ user, not on work: `100dbf20` is silver at 61/64 with the three missing sites pr
 (the entry guard is stricter than the clamp it protects) - that is ask U's 175 B; `103162e8` fails `no clean
 state` with side A faulting on 2003 of 2003 states, which is the never-returns door. Board after the change:
 **gold 21005 functions / 3,137,093 B / 99.883%**, unchanged - this run moved 0 bytes.
+## 382. The stale bucket emptied to zero gold, the parked rows have no names, and one false gold came off the board
+
+Three things settled by reading, one of them a regression I caused by telling the truth.
+
+**The `stale` bucket (4 rows / 608 B) re-judged under the current judge: 0 gold.** They were stale only because
+their records predate judge 1650084a7206, which made them invisible to every selector. Each mechanism, from the
+line the harness printed rather than from a bucket name:
+
+| row | verdict now | why it cannot be gold |
+| --- | --- | --- |
+| 1000d400 | weak 29/170 | 141 sites behind the CPUID/ID-bit probe; the guest model tracks seven flags and `pushfd`/`popfd` are emitted over only those |
+| 102e74df | silver 20/26 | clean=2000 (every state completes), 6 sites behind `mov eax,0x80000000; cpuid; cmp eax,0x80000001; jb` - the CPUID leaf model |
+| 10317730 | fail 0/11, brokeframe=2000 | side A breaks the frame on every state; nothing about the unit is being tested |
+| 1020f210 | fail 6/6, samecrash=2000, noret=0 | see below |
+
+**`1020f210` is the shape worth writing down, and it says the never-returns door is worth less than it has been
+quoted.** It has complete coverage (6/6), `clean=0`, `afault=2000`, `samecrash=2000` and `samecrash == states` -
+that is, every single state faults identically on both sides, which is the exact condition the existing judge-20
+door books as gold, and it satisfies all of the door's clauses except one field: `noret=0`. So I priced the door
+by scanning every stored record for that shape (build/wd_price_noret.py): **one row in the whole ledger, 17 B**,
+and for that row `noret` is a measurement the harness already took and answered no. Its own bytes say why -
+`xor al,al / mov byte ptr [ecx+0x6c],3 / ... / jmp 0x1020ee70` - it tail-jumps into another entry with a garbage
+`ecx` and faults, so it never returns by design and the door does not apply to it. If someone quotes the
+never-returns ask as a coverage payout, this is the counter-evidence: as scoped, it buys 0 B of the remaining
+gap. Its real payout is on the rows the picker has not offered states to yet, which is the cycle's lane, not a
+number anyone can read off today.
+
+**The parked (no unit) bucket does not contain what STEP 4 expected.** The instruction was that most of these
+are libpng 1.0.5 / libjpeg 6b / VC6 runtime, to be looked up by name first rather than reversed from scratch. A
+name in this repo lives in exactly two places, `cow/names.csv` and the `name` column of
+`ledger/functions.csv` - `generated/all/funcs_NNN.c` is not a naming source, it is recomp.py's translation of the
+original (the source of side A itself, `void f_10001000(Guest* g)`), so it cannot attribute anything. Asked both
+places, **zero of the 26 have a name, and their ledger evidence column is empty too**
+(build/wd_parked_named.py, build/wd_parked_named2.py). What they do have is a park reason, and it is a judge-side
+category in every case: 19 rows / 1,223 B `no clean state` (the original completes on no generated input), 4
+rows / 496 B `noisy` (the harness disagrees with itself - which is the `--self` ask, and includes the three ask S
+rows 1031b616 93 / 10319fc8 84 / 10320a3b 13), 2 rows / 461 B `fail: memory`/`fail: crash`, and 1 row / 604 B
+`badreply` (102cc6d0, whose last LLM reply had no adapter at all - a machinery reject, not a verdict). So there
+is no library source to transcribe here: the bucket is 2,784 B of the same four mechanisms already on the ask
+sheet, not a transcription lane. Saying so is more useful than pretending to work it.
+
+**One gold row came off the board: 102dc580, 11 B.** Section 378 found its record claims gold while its own
+stored line supports neither gold door. Rather than leave it as a caveat, it was re-run three times against the
+product harness with a fresh chunk each time: `fail / no clean state`, blocks 4/4, clean=0, afault=2128,
+samecrash=0, three for three. The standard in this project is that a unit counts when the judge proves it gold
+and nothing is exempt, so the ledger now says `fail`. That is why the number moved backwards this section:
+
+**gold 21004 functions / 3,137,082 B / 99.883% - down 1 function and 11 B from 21005 / 3,137,093 B, and the
+count of gold rows whose own record cannot justify them fell from 31 to 30.** A headline is worth exactly what
+the records underneath it are worth; 11 B of false gold is not a rounding error, it is the same category of
+thing the whole exercise exists to remove.
