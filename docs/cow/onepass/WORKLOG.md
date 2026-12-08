@@ -24628,3 +24628,216 @@ the harness's own self-control says it is not harness noise. That is wearedone.t
 point is now named: the instruction that stores a word at **0x10134798** on that state's path. So the two
 rows stay parked with their generators kept, and the ordered change is
 `layout/x87.h` into `JUDGE_FILES` **with** fix 3 in the same change, then regrade the units that include it.
+## 360. Ask C measured and refused; judge 28 lands the x87 status word; the door pool re-priced
+
+Board at the start of this leg: gold 21001 functions / 3,136,448 B / 99.863%, judge e65838e9771d, HEAD d83984c4e.
+Board at the end: **gold 21002 / 3,136,485 B / 99.864%**, judge 1650084a7206, one row booked and one judge
+change landed. What follows is mostly what was measured and then NOT shipped, because that is the part that
+costs the next person the most to re-derive.
+
+### 1. Ask C (EFLAGS.ID + CPUID) is net-negative as specified, and the number that says so is 23
+
+wearedone2 step 3 ordered "EFLAGS.ID and CPUID in the guest flags model (1000d400, 102e74df)". The change was
+built (build/patch_judge27_eflags_id.py, five files: a spare `Guest.eflags` word in runtime/guest.h with
+`RT_EFLAGS_SPARE = 0x003F0200`, pushfd/popfd round-tripping it in recomp/x86c.py **and** its mirror in
+tools/cow/rise/rise.py, the seeding zeroing it in cowdiff.c, and a carries() naming the rows it can reach).
+It was applied, carried, and graded. Then it was reverted. Three findings, all measured:
+
+- **The risk set is 3 rows, not 11.** `build/wd_flags_rows2.py` reads the recompiler's own instruction
+  comments per body (not a regex over three words): of the eleven bodies that mention pushfd/popfd/cpuid,
+  only `1000d400`, `1006cce0` and `102f5979` **round-trip the flags word**. The other eight contain `cpuid`
+  and nothing else - they never execute popfd, so nothing writes the word, and they never execute pushfd, so
+  nothing reads it. The relifted units confirmed it independently: exactly those three gained a `g->eflags`
+  line. Carrying the six `cpuid`-only gold rows is therefore provable rather than assumed.
+- **The change makes `1006cce0` (343 B, gold 117/117) unclosable.** Its CPUID probe is
+  `pushfd / pop ebx / mov eax,ebx / xor eax,0x200000 / push eax / popfd / pushfd / pop eax / cmp eax,ebx / je`.
+  Once ID round-trips, `t3 != t1` is a theorem - the value the state wrote is the value it reads back - so the
+  `je` arm is dead code **in the model**, and 23 of the row's 117 declared sites become unreachable by any
+  state. Coverage went 117/117 -> 94/117 and ten states began to disagree on eax. That is not a state to
+  re-author: the sites are provably unreachable, which is the `judge2.dead_sites` question that ask U already
+  holds, unruled. Landing ask C alone therefore means landing the dead-site machinery with it.
+- **It made its own target worse.** `1000d400` went from weak 29/170 clean=1430 to 10/170 clean=0 afault=11:
+  with the ID bit surviving, every state now walks into the CPUID body and faults there, because its inputs
+  were never named for that path. Net on the board: -343 B guaranteed, +0 B gained.
+
+`102f5979` (50 B) held gold throughout, which is the only good news in the experiment. The patch script is
+kept, with the corrected indentation anchors (recomp/x86c.py uses 8/12/20 spaces there, not 4/8/12), for the
+day the dead-site ruling arrives with it.
+
+### 2. Judge 28: the unit side of `fnstsw` was not reporting the flags the runtime reports (landed)
+
+`fnstsw` has two producers in the tree and they disagreed. The recompiler translates it into
+`fstsw_top()` (runtime/guest.h:229), which reports `(c3<<14)|(top<<11)|(c2<<10)|(c1<<9)|(c0<<8) | (g->fswx & 0x3F)`.
+The lifter does not call that: rise renders the instruction as `cow_fsw()` / `cow_fsw_g()` in layout/cow_rise.h,
+and both composed the condition bits and TOP and **stopped** - they never ORed in `g->fswx`, the six exception
+flags. A state that names the invalid-operation bit - which is exactly what the guard at 0x1031de7b tests
+(`wait / fnstsw ax / and ax, 0x20 / je`) - therefore sent the original through one arm and our unit through the
+other. That is a divergence wearing the clothes of coverage, and it is why judge 26's `--pin-st` raised
+`1031b269` from 45/58 to 57/58 and then handed back two st0 mismatches and twelve asymmetric states instead of
+a gold row.
+
+Nobody saw it because nothing could set `fswx`: the seeding zeroes it (cowdiff.c:3036) and the only other
+writer is the `--pin-st` parser (cowdiff.c:3079), so before judge 26 the field was structurally zero on both
+sides. Making it nameable is what turned a latent asymmetry into a verdict-deciding one - and a file that
+decides verdicts has to be hashed, which is the second half of the change: **layout/x87.h and layout/cow_rise.h
+joined JUDGE_FILES** (every lifted unit gets them through layout/cow.h; `cow_fsw_g` alone stands behind every
+`fnstsw` guard in the tree), which is what wearedone.txt asked for and is the same gap judge 24 closed for
+runtime/portable/ole.c and k32_misc.c.
+
+The scope claim was measured the same way judge 25's and 26's were: 135 seed files, **zero** states with an `st`
+entry, and `fswx` written in exactly two places - so every recorded row ran with `fswx == 0` on both sides,
+where the new term adds nothing. carries() keeps every gold verdict; the carry moved 21,424 records to
+1650084a7206 and asked again for the one that was not gold. The seven gold rows whose units call `cow_fsw_g`
+(10312cf2, 10313904, 1031af50, 1031afb7, 1031e7e6, 1031ff23, 1031ff31) are unaffected for the same reason.
+
+One trap worth writing down, because it is the same bug I have now made twice: the patch script computed
+`head = text.index("def carries...")` and `tail_at = text.index(...)` **before** an earlier hunk inserted ~450
+characters ahead of them, so the splice ran from stale offsets and silently ate `CARRY_FROM`. The assert on the
+substitution count is what caught it. Offsets into a file are only valid for the text they were measured on.
+
+### 3. One row booked, through the never-returns door
+
+`102ef267` (37 B) - gold, `states=100 clean=0 afault=100 blocks=12/12 asym=0 grade=exact contract=strict`,
+stable over three graded runs, committed 344d531b9. It is one of the fragments wearedone.txt fix 1 named, and
+it is the second row closed since judge 25's `row_progress()` made the door reachable: the rule that forgives a
+state-budget overrun now counts a noreturn row's **crashed** states as progress instead of zero, so the row can
+actually run the 100 same-crash states the door requires. Its unit is the machine lift at
+src/lifted/cow_102ef267.c, unmodified, and it had not been graded since judge d73b82131108 - a stale verdict
+that a re-grade, and only a re-grade, turned into gold.
+
+### 4. The x87 store class: what the store log says, and what it does not say
+
+`102cc6d0` (604 B) and `102cea40` (450 B) were reproduced with the unit relifted from rise at HEAD plus the
+260-state hand seed. The disagreement is not what fix 3's text predicted. With a store-site probe (see 5) the
+blamed store on state 273 is
+
+    COWDIFF STORE A 338 @00994888 = ffc00000  102cc8e5: fstp dword ptr [ecx - 0x18]
+    COWDIFF STORE B 335 @00994888 = fffffff8
+    (neighbours: A and B both store fffffff8 at 00994884, 0099488c, 00994890 - only this word differs)
+
+0xFFC00000 and 0xFFFFFFF8 are **both quiet NaNs**, with different payloads. Neither unit contains a single
+`fist`, `fistp`, `wr16` or narrower store - the class is not the store width at all. The instruction that
+produced the word is `102cc8d2: fadd st(2)`, which the recompiler emits as
+`x87_s0 = fr_cw(x87_cw, x87_s0 + x87_s2)` - a bare `+` - while rise emits
+`wrf32(t23 - 0x18u, (float)fr(g, x2 + x1))`. Which operand's payload an addition of two NaNs returns is the
+host compiler's register allocation, which is the thing layout/x87.h exists to pin down per form, and its own
+header already records that routing the `fadd` memory and register forms through the helpers "was measured and
+lost: it failed two proven gold units on st0 and fixed nothing". That measurement was made against the shared
+helpers, i.e. against the installed units; it does not license a blanket route, and it does not forbid a
+per-entry one either - the tree already has that shape for the memory `fmul` in
+`cow/rise_x87_mul_m.json` + `_mul_m_forced(entry)`. The next move on this class is that pattern, per entry,
+with the rule read off the store log rather than guessed: the route is only correct for a form whose reference
+answer has been measured on the shape the lifter emits.
+
+`1031de3a` (305 B) is the one that judge 28 was for, and it moved a long way: from `error / no_row_output` to
+`blocks=81/95` with 131 of 133 pinned states clean, using states that name the frame words the guard reads and
+`--pin-st fsw=0x20` (build/wd_mk_seed_1031de3a.py). Two traps on the way, both mine: a `--pin-reg`/pin value
+must be a **region token** (`ebp=heap+0x4000`), not an absolute address - absolute is a guest address in
+nobody's mapping, and the whole population of states then faults symmetrically and covers nothing, which looks
+identical to an unreachable row; and FCW **bit 5 is the precision mask**, so the two control words the harness
+itself plants (0x007F and 0x027F) both have it SET, and the guard skips the block when it is set - the first
+draft's values could never reach the block they were written to reach. With that fixed the block is reached,
+and the row is now blocked by something else and better: on the path that goes through the `0xfe/0xff` arm,
+side A ends `top=1 st0=<a computed value>` and our unit ends `top=0 st0=<the value it was handed>`, i.e.
+rise's epilogue model (`g->top+1` then `fpush(x0)`, net zero) does not match the original's stack traffic on
+that path. That is a lifter divergence with a named state behind it, not a coverage problem, and the state was
+NOT dropped - dropping the blamed state books gold by hiding the bug, which is forbidden.
+
+`1031b269` (163 B) with judge 28 and the held seed reached **58/58 sites** and then failed on 3-5 `st0`
+mismatches. The bits, from a store-site-style probe built for this (build/mk_cowdiff_st0.py prints them):
+
+    state  3  A top=0 bits=ffefffffffffffff / B top=0 bits=fff0000000000000   (both NaN, payload only)
+    state  5  A top=0 bits=ffefffffffffffff / B top=0 bits=7ff8000000000000   (both NaN, payload only)
+    state 21  A top=0 bits=0000000000000001 / B top=0 bits=5cd0000000000000   (a real value difference)
+
+Two of the three are NaN-payload differences on the **exact** grade path (cowdiff.c:4027 compares
+`oa.st0 != ob.st0`; only the contract path at :4157 forgives payload, on the argument that a payload is the
+compiler's choice - which is exactly what is wrong here, because for this function the payload IS the answer).
+State 21 is not a payload at all: the original produced the smallest denormal and our unit produced ~2.5e52,
+in the `fscale` chain at 1031b2eb. So the class is one instruction deep, in the `fscale`/`fcomp`/`fmul`
+sequence, and it needs the same treatment as `102cc6d0`: read the form, route that form, re-prove.
+
+### 5. Instruments built this leg (all read-only or debug copies; no judge file was written by any of them)
+
+- `build/mk_cowdiff_storesite.py` + `build/wd_storesite.py` - the per-site store log the class has been asking
+  for. A copy of the harness in which `cow_tick` remembers the site each side last passed, `store_log` stamps
+  it onto the record, and `COWDIFF_STORESITE=<state>` prints both sides' stores with the guest instruction
+  that made them. This is what turned "the x87 store class" from an argument into the two lines in 4 above.
+  It is a copy under build/, compiled through the hook lift_proof already honours (COW_COWDIFF_SRC);
+  tools/cow/cowdiff.c is untouched, and the probe's own PASS is never treated as a verdict.
+- `build/mk_cowdiff_st0.py` + `build/wd_st0.py` - prints what the `st0` comparison actually compared, and
+  **which path raised it** (exact or contract). The two paths have opposite remedies and the ledger said
+  nothing about which one a row was graded on.
+- `build/wd_pinstate.py` - per-pinned-state verdicts with a histogram of `(state, bad, code, last)`, which is
+  how "131 of my 133 states are clean but reach nothing" was told apart from "the seed does nothing".
+- `build/wd_state_trace.py` - the site trace of ONE pinned state, both sides, which is how the `je` that was
+  never taken and the `top=1 / top=0` divergence were found.
+- `build/wd_panel_rows.py` - the not-gold panel entry by entry with the four facts that decide the next move
+  (unit on disk? record? whose judge? seed?). 37 rows / 4,318 B as of this writing.
+- `build/wd_flags_scope.py`, `build/wd_flags_rows.py`, `build/wd_flags_rows2.py` - the population an EFLAGS
+  change reaches, measured rather than assumed.
+- `build/wd_mk_seed_crt.py`, `build/wd_mk_seed_1031de3a.py` - the two state generators.
+
+### 6. The parked bucket, re-priced: 12 rows are not states work
+
+Every row in the parked bucket was relifted (rise at HEAD, 15 of 15) and graded. The result splits the bucket
+into three kinds, and only one of them is a states job:
+
+- **Behind the recompiler hole** (`rt_fatal(..., "no way on")` in the unit, the same class as 103246d8 and
+  10324742): 10326e60 89 B, 1032708c 89 B, 10317251 23 B, 102dbb3e 27 B, plus 1031b616/10319fc8 which came
+  back `noisy` (the harness disagrees with itself, so their failures say nothing about the unit). ~228 B plus
+  the two noisy rows. This is the pending recomp/x86c.py ask - a judge file - not a state.
+- **Faulting in a callee chain that has not been read**: 10321379 45 B, 10321868 21 B, 103218d6 21 B,
+  1032181c 72 B, 10321895 61 B, 1031ae50 47 B, 10128507 285 B, 101c2ef9 209 B, 1031b22b 17 B. The first
+  two pins I wrote for the largest of them died with `e000000d last=00000000` (an indirect jump to zero) and
+  `c0000005` at a random address: each of these calls three or four other CRT functions
+  (0x10317730, 0x10255380, 0x10317480, 0x1032724a, 0x10315aae ...), so naming the guard is not enough - the
+  arguments of the chain have to be named, which is per-function reading. wearedone.txt is explicit that this
+  is the "look it up in the names table first, most are libpng 1.0.5 / libjpeg 6b / the VC6 runtime, do not
+  reverse a library function from scratch" case, and **none of these addresses is in cow/names.csv**
+  (10326e60, 1032708c, 10321379, 1032181c, 10321868, 10321895, 103218d6, 1031ae50, 10317251, 102dbb3e,
+  10128507, 101c2ef9, 1031b22b, 1031b22b - checked, none named). Naming them from the public sources is the
+  prerequisite, and it is a reading job, not a grinding job.
+- **A stale verdict away**: 102ef267 (booked this leg), and the remaining `stale` rows 1000d400 (504 B),
+  1031b269 (163 B), 102e74df (56 B), 10317730 (31 B), 1020f210 (17 B) - all now graded under the live judge
+  by this leg's probes, so their panel state is current; 10317730 and 1020f210 stay `no clean state` with
+  full or partial coverage. 102e74df and 1000d400 are blocked by something else, and section 7 says what.
+
+### 7. Why the CPUID family is blocked, and the platform inconsistency underneath it
+
+The six sites 102e74df is missing, and 141 of the 170 in 1000d400, sit behind one branch:
+
+    102e74eb  mov eax, 0x80000000
+    102e74f0  cpuid
+    102e74f2  cmp eax, 0x80000001
+    102e74f7  jb  0x102e750e            ; ... the six sites are between here and there
+
+I measured the host directly (a `mov eax,leaf / cpuid / ret` stub in executable memory): this machine answers
+`0x80000027` for leaf `0x80000000`, so the branch SHOULD fall through. It does not, and the reason is in
+runtime/runtime.c:213 - `rt_cpuid` is compiled **two different ways depending on the host**:
+
+    #if defined(_M_IX86)   __cpuidex on the host, with MMX/SSE*/3DNow! stripped  -> extended leaves present
+    #else                  one fixed CPU everywhere: Pentium III-class GenuineIntel, and
+                           leaf 0x80000000 answers eax = 0x80000000  /* no extended leaves */
+
+The proofs run on x64 (and the arm64 target), so every verdict in the ledger was reached against a CPU the
+model says has no extended leaves at all. Two consequences:
+
+1. Those ~200 sites are unreachable **by a documented choice, not by a bug** - the comment says the fixed CPU
+   is what keeps the game and D3DX on the x87 paths. Closing them means either declaring them dead with an
+   audit (the ask U machinery, already held) or changing what the fixed CPU reports. It is not a state job,
+   and no seed will reach them.
+2. **The judge is not platform-consistent for these rows.** By the `#if` above, a Windows x86 build proves
+   the same unit against the *host's real* CPUID, where the extended arm is reachable, its sites enter the
+   denominator, and a unit that does not cover them would not be gold there. That is read off the source
+   rather than measured - this session graded on x64 only, and the x86 target was not run - but the two
+   branches of the `#if` cannot both be the truth about the same program, and one source answering to two
+   different CPUs is the class of thing the judge id exists to prevent.
+
+The fix for (2) is independent of the decision in (1): `rt_cpuid` should answer **one** CPU on every host.
+Either the fixed Pentium III everywhere (keeps today's verdicts and makes the CPUID-arm sites an honest
+audited dead-site claim), or a fixed model that includes extended leaves everywhere (unlocks ~560 B outright,
+because both sides then take the arm and the machine lifts already model it). Which CPU the game is told it
+runs on is a fidelity decision, so it is asked for rather than taken - but the inconsistency in (2) should be
+closed whichever way it goes, because as written the x86 target and the 64-bit targets are not proving the
+same thing.
