@@ -956,16 +956,36 @@ Tool: `build/wd_door_rows.py` (list and byte-total), `build/wd_confirm3.py` (the
 | `102ef267` | 37 | **addr = 36** of 2000 | **Y2** |
 | `10315ce7` | 167 | **addr = 1** of 2060 | **Y2** |
 
-Every other refusal reason is zero across all five: no asymmetry, no bad fault code, no world write, no
-memory or out-of-region disagreement, no differing call log.
+Every other reason is zero everywhere: no asymmetry, no bad fault code, no world write, no memory or
+out-of-region disagreement, no differing call log.
 
-**Y1 (1,821 B) protects the headline; it does not threaten it.** `same_crash` rejects a budget-cut state on
-principle, and the door then requires `samecrash == states` over a set that includes it - so for a
-never-returning row with any slow state the identity is *unreachable*, not contradicted. The change is to
-compare over the adjudicable states (`crash == states - capped`). On every state that actually ran to its
-end, both sides agreed.
+### RETRACTION - the Y2 half above is wrong, and it was my probe's fault (worklog 404)
 
-**Y2 (344 B) is the part that may have to be given back**, and it should be given back by the gate, not by a
-hand-edit of the ledger. Those three rows' door is contradicted by 1, 26 and 36 states respectively. Land the
-stop-rule fix and they fall out as `fail / no clean state` on their own.
+The counter I quoted for `addr` was attached to **one return path with two conditions in it**:
+
+    if (g_crash_acc[0] != g_crash_acc[1] || g_crash_acc[0] == 0xFFFFFFFFu)  { ++g_sc_addr; return 0; }
+
+The first is a disagreement; the second is the harness's own sentinel for *no fault address recorded* - and
+`cowdiff.c:3166` documents that value as what `exit(-1)` returns. I read every hit as the first. Split the
+two counters and re-ran:
+
+| row | B | capped | **addr** | noaddr | states |
+| --- | --- | --- | --- | --- | --- |
+| `100d8520` | 1,256 | 61 | **0** | 0 | 227 |
+| `1019fb10` | 565 | 54 | **0** | 0 | 2132 |
+| `102bc97e` | 140 | 1 | **0** | 26 | 2056 |
+| `102ef267` | 37 | 0 | **0** | 36 | 2000 |
+| `10315ce7` | 167 | 0 | **0** | 1 | 2060 |
+
+**There is no disagreement anywhere in the door population.** Every state the deep run refused is either
+**capped** (`same_crash` rejects budget-cut states on principle, and the door then counts them) or
+**noaddr** - a side that ended by **exiting** rather than faulting, which is exactly what the CRT
+termination family does, and which those same rows announce with `[recomp] ExitThread(0) ... ending the
+process`. For such a state `crash == states` is *unreachable*, not contradicted.
+
+**So: one ask, and it protects 2,165 B rather than threatening 344 B of it.** For a row the harness itself
+declared never-returning, take the identity over the states that produced evidence - excluding capped states
+and states that ended by exiting. On every state that said anything comparable, both sides agreed, in all
+thirty door rows. Nothing on the board is contradicted by the deep run; five rows are merely certified on
+less of the run than they should be.
 

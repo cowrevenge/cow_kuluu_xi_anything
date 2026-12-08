@@ -27133,3 +27133,51 @@ the station proves only into `build/conveyor/door/` - it writes no verdict and n
 
 Board: **gold 21007 / 3,137,233 B / 99.888%**, judge `1650084a7206`, no hashed file touched (verified by
 sha1 of `tools/cow/cowdiff.c` before and after), tree clean, nothing launched detached.
+## 404. My own Y2 was wrong, and the counter that produced it is the reason - there is no disagreement anywhere in the door rows
+
+Section 403 published a split: two of the five thin door rows fail on `capped` states (not evidence), and
+three fail on `addr` states, which I read as "the two sides stopped at different addresses - a real
+disagreement", and priced at 344 B of gold that a tighter gate would correctly take back.
+
+**That reading was wrong, and it was my probe's fault, not the board's.** The counter I added covered a
+single return path that has two conditions in it:
+
+    if (g_crash_acc[0] != g_crash_acc[1] || g_crash_acc[0] == 0xFFFFFFFFu)
+    { ++g_sc_addr; return 0; }        /* <- one counter, two completely different meanings */
+
+The first is a disagreement. The second is `cowdiff.c`'s own sentinel for *"this side never recorded a fault
+address at all"* - and the file even documents that value one screen earlier: `exit(-1)` is `0xFFFFFFFF`,
+"the very value same_crash reads as no address". I attributed every hit to the first meaning without
+separating them. Split them and the picture changes completely:
+
+    10315ce7   capped=0  addr=0  noaddr=1    of 2060
+    102ef267   capped=0  addr=0  noaddr=36   of 2000
+    102bc97e   capped=1  addr=0  noaddr=26   of 2056
+    1019fb10   capped=54 addr=0  noaddr=0    of 2132
+    100d8520   capped=61 addr=0  noaddr=0    of 227
+
+**`addr` is zero in all five rows.** Nothing contradicted on this board disagrees with anything. Every state
+that the deep run would not accept as a same-crash is in one of two categories, and both are "this state
+carries no information", not "this state says the unit is wrong":
+
+- **capped** - the state was cut short by a budget. `same_crash` refuses those *on principle* ("a state that
+  was cut short by a budget never qualifies"), and the door then counts them against the identity.
+- **noaddr** - a side ended without ever faulting at an address, because it **exited**. That fits what these
+  rows are: they are the CRT termination family, and the run had already been telling me so - the same rows
+  print `[recomp] ExitThread(0) on a thread the guest did not create: ending the process`. A process that
+  exits has no fault address, so `crash == states` is *unreachable* for them, not contradicted.
+
+So there is **one** ask, not two, and it protects the whole 2,165 B instead of threatening a third of it: for
+a row the harness itself declared never-returning, the identity must be taken over the states that actually
+said something - excluding capped states and states that ended by exiting - rather than over every state
+drawn. On every state that produced comparable evidence, both sides agreed, in all thirty door rows.
+
+The lesson goes in the same register as the three before it this session (a store-log that could not see the
+stores it was built to log, a trace path that prints nothing and looks like absence, a string match that
+matched the read rather than the write): **a probe with a counter that conflates two meanings does not report
+the world, it reports the counter - and the only fix is a known-answer control.** Put the control in the
+probe, and split every counter whose condition has an `||` in it before quoting a number off it.
+
+`build/patch_sc_why.py` now carries the separated counters (and `tools/cow/cowdiff.c` remains untouched -
+`build/cowdiff_scwhy/cowdiff.c` is a scratch copy, and nothing graded through it can book a verdict).
+The ask sheet's Ask Y is corrected in the same commit.

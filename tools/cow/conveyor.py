@@ -2589,12 +2589,24 @@ def door_check(n=None):
     judge2.write_json(os.path.join(bdir, "result.json"),
                       {"date": today(), "when": now(), "judge": judge2.judge_id(ROOT), "code": code,
                        "rows": rows, "held": held, "thin": thin, "unanswered": silent})
-    line = ("DOOR %s: %d gold row(s) book through the never-returns door; %d hold under --deep, %d thin%s%s"
+    line = ("DOOR %s: %d gold row(s) book through the never-returns door; %d hold under --deep, %d did not%s%s"
             % ("OK" if code == 0 else "THIN", len(rows), len(held), len(thin),
                (": " + ", ".join("%s(%s%s)" % (e, t, ("/" + w) if w else "")
                                  for e, t, w, _s, _c in thin)) if thin else "",
                (", %d unanswered" % len(silent)) if silent else ""))
     print(line)
+    if thin:
+        # The word "thin" must not be read as "these units are wrong". What --deep shows is that a row stopped
+        # being certifiable once it was made to look at more states, and the reasons are known to be of two
+        # kinds, neither of them a disagreement: a state cut short by a budget (which same_crash rejects on
+        # principle), and a state that ended by EXITING, which records no fault address and so can never
+        # satisfy `samecrash == states`. Counted per reason - with the two kept separate, because a single
+        # counter over `a != b || b == 0xFFFFFFFF` conflates a real disagreement with an exit - that is
+        # build/patch_sc_why.py, and it found zero genuine disagreements in the population as of 2026-12-09
+        # (worklog 404). What this station legitimately reports is a certification-depth problem in the gate,
+        # which lives in a hashed file; it is not evidence against a unit.
+        print("     (a THIN row is a complaint about the gate's stop rule, not about the unit: --deep adds "
+              "states that are capped or ended by exiting, and same_crash counts neither. Ask Y.)")
     return code, line
 
 
