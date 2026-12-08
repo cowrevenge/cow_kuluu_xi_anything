@@ -597,10 +597,90 @@ threshold must be gwin's own `LOW_RESERVED`, a region the harness promises never
 I chose. File: `tools/cow/judge2.py` (hashed - judge id moves, all stored verdicts orphan). Gate: re-judge
 installed gold byte-identical, then the mutation suite.
 
-**Also open from the same reading, not an ask:** `100dc1f0` (27 B) and `103162e8` (79 B) are committed hand
-units with full readings and 4 seeded states each, and **no verdict in the store at all** - `conveyor.unit_path`
-resolves only `src/lifted`, so `state_of` cannot see a `src/net` or `src/util` unit. That is the 320/324
-blindness in a file I have not fixed, and it is why those two rows have never been booked.
+### Ask X - let judge 20 conclude on a fragment that leaves by a call into bytes no entry owns (**190 B, every other clause of the door measured satisfied TODAY: `10326e60` 89 + `1032708c` 89 + `10316dae` 12**)
+
+This is not a row that needs better states. All three are already lifted in scratch (`build/rise_pk4`, with the
+bridge headers, so they grade) and already satisfy **four of the five clauses** of the existing judge-20 gold
+door:
+
+| row | B | coverage | clean | samecrash | states | `noreturn()` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `10326e60` | 89 | **28/28** | 0 | **2000** | 2000 | **False** |
+| `1032708c` | 89 | **28/28** | 0 | **2000** | 2000 | **False** |
+| `10316dae` | 12 | **10/10** | 0 | **2000** | 2000 | **False** |
+
+`samecrash == states` on all 2000 states means the harness already agrees that both sides stop identically,
+everywhere - which is the expensive half of the door and the half that cannot be faked. The only field missing is
+the declared one (`noret`), and it is produced by `judge2.noreturn`, in a hashed file
+(`lift_proof.py:372` -> `CowBatchRow.noret`, documented at `cowdiff_batch.h:77-83`).
+
+**Why it says False is not what the ask sheet has been assuming.** `noreturn` returns False both when the walk
+finds a `ret` and when the walk gives up. It is *not* finding a return: for all three rows there is **no `ret`
+anywhere in the body**, and `build/wd_walk_none.py` shows `_walk -> None` - the reader ABANDONED. The abandon is
+this clause of `judge2._walk`:
+
+    if nxt is None:
+        # the body ends in the middle of a path: it runs on into the code after it (a fragment the
+        # disassembler cut off - 0x10312ce9 is two instructions of _CIpow), so nothing is known
+        return None
+
+The two 89 B rows are the same VC6 shape, ending `... / push 0x1034ca68 / push eax / mov [ebp-0x3c], ... /
+call 0x10315aae` as the **last** site of the body. That callee does return (`10315ae5: ret 8`), so control comes
+back to `0x10326eb9` / `0x103270e5` - and I checked those addresses against the ledger: **neither is claimed by
+any entry**. The fragment does not run on into another function; it runs on into bytes the project has decided
+are not code, which is precisely why both sides stop there on all 2000 states. `10316dae` is 12 bytes
+(`push ebp / mov ebp,esp / sub esp,0 / push eax,edx,ebx,esi,edi / int3`) whose body's last site is the
+breakpoint; `_unimpl` deliberately excludes the breakpoint (`_W_UNIMPL` needs `int 3` with a space and the
+exclusion list is `("int 3","int 0x3")`, while the body renders `int3`), so it too falls into the abandon.
+
+**The rule I would land, and why it is narrow.** Conclude "never returns" for a row whose body contains no `ret`
+in its own range, whose last site is a call (direct or via a slot) **or a trap**, and whose fall-through address
+after that call is not claimed by any ledger entry. The owner test is what makes it safe: the case the abandon
+clause was written for - `10312ce9`, two instructions of `_CIpow` - **is** a ledger entry whose continuation is
+real code, so it keeps returning `None` and nothing about it changes. The rule can only ever *add* a row to the
+door, and the door still demands complete coverage and `samecrash == states >= 100`, so a wrong call cannot book a
+row that disagrees with itself.
+
+**Its real scope, measured over every not-gold row** (`build/wd_price_askX.py`, which requires no `ret` in the
+body, an abandoned walk, a call/trap tail, and an unowned continuation - and explicitly excludes rows the
+classifier is right about):
+
+    10326e60  89 B  tail=call 0x10315aae   clauses measured: 28/28, clean=0, samecrash=2000/2000   READY
+    1032708c  89 B  tail=call 0x10315aae   clauses measured: 28/28, clean=0, samecrash=2000/2000   READY
+    10317251  23 B  tail=call 0x103158ff   coverage 5/9 - needs states too
+    10316dae  12 B  tail=int3              clauses measured: 10/10, clean=0, samecrash=2000/2000   READY
+    10315136  11 B  tail=call 0x103158ff   never graded
+    10315da2  11 B  tail=call 0x103158ff   samecrash 1988 of 2000 - 12 states disagree
+
+so **190 B books on the day the rule lands**, and 45 B more needs states as well.
+
+There is also a **chain** worth naming, because the code already tries to handle it and gets the wrong answer by
+inheritance: seven more rows (208 B - `1032181c` 72, `10321895` 61, `10321868` 21, `103218d6` 21, `1020f210` 17,
+`10321738` 8, `1032179f` 8) end in a direct `jmp` into *another* fragment - `jmp 0x1032181c`, `jmp 0x10317251`,
+`jmp 0x1020ee70` - and `_walk`'s tail-call rule asks that callee `noreturn(...)`, which answers **False because
+that callee is itself abandoned**, not because it returns. So the rows are declared returning by a chain of
+"gave up"s. Fixing the abandon propagates: those become candidates too, though each has a minority of states that
+stop unlike each other (1985-1998 of 2000), which is the ask S signature - so they are ask X **and** ask S, not
+ask X alone. Note also `noreturn`'s `depth > 6 -> return False` cap: a long enough chain silently counts as
+returning, which is the same failure mode and worth a look while this file is open.
+
+**Also settled here, and it saves someone a grade:** three other parked rows are already classified
+`noreturn=True` and still fail (`102bcb20` 124 B, `102ef234` 29 B, `102dbb3e` 27 B). Their blocker is not the
+classifier - it is that a minority of their states stop *unlike each other* (e.g. `102bcb20`: 316 of 339). That
+is the ask S world-reset signature (the shim's `g_next_heap`/`g_tls_used`/`g_top_filter` are not restored across
+the A->B seam), so do not spend seeds on them; they follow ask S, not this one.
+
+File: `tools/cow/judge2.py` (hashed - judge id moves, all stored verdicts orphan, re-grade is the user's to
+start). Gate before trusting it: the `noreturn` selftests at `judge2.py:1683-1685` must still pass (including
+`not noreturn(10009000)` - "int 3 is not a stop" for a body that has a `ret` before the padding, which is exactly
+the MSVC-padding case the exclusion exists for), `10312ce9` must still be `None`, several installed gold rows
+re-judge byte-identical, then install the three units from `build/rise_pk4` and book them three times each.
+
+**Also open from the same reading, not an ask:** the `src/net` / `src/util` blindness quoted above is **fixed**
+(worklog 384: `conveyor.unit_src` resolves the ledger's own `file` column for reads, while `unit_path` stays the
+write resolver). `100dc1f0` is booked and counted gold (+27 B), and the two rows that remained in the `hand`
+bucket now carry their first real verdicts - `100dbf20` silver 61/64 (ask U) and `103162e8` fail `no clean state`
+- so nobody should quote "no verdict in the store" for a hand unit any more.
 
 ## 2. Declined on stated risk (say the word and I'll do it)
 

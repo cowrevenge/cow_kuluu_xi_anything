@@ -26253,3 +26253,73 @@ failed**, `build/proven_c.py` parity assertion exact against `scoreboard(write=F
 unmoved, and the whole board re-walked with 0 rows failing their own record. The two rows left in the `hand`
 bucket (254 B) now sit there with their real verdicts - `100dbf20` silver 61/64 behind ask U, `103162e8` fail
 `no clean state` - which is the honest thing for a hand row that the judge has not proved gold.
+## 385. Judge 20's door: `noreturn` is not measuring these rows, it is giving up on them - and that is worth 190 B
+
+I went at the 19 parked `no clean state` rows looking for a lane, and the lane turned out to be a hashed decision
+I can now price exactly. Board unchanged throughout: **gold 21005 functions / 3,137,109 B / 99.884%**, bytes
+moved this leg **0**.
+
+First the batch, one row per chunk, product harness, from the already-lifted scratch tree
+(`build/rise_pk4` + bridge headers): **19/19 fail**. Then the field-by-field table
+(`build/wd_ask_noreturn.py`) instead of the tier alone, because a tier is a summary and I need the clauses:
+
+| row | B | coverage | clean | samecrash | states | `noreturn()` |
+| --- | --- | --- | --- | --- | --- | --- |
+| 10326e60 | 89 | **28/28** | 0 | **2000** | 2000 | False |
+| 1032708c | 89 | **28/28** | 0 | **2000** | 2000 | False |
+| 10316dae | 12 | **10/10** | 0 | **2000** | 2000 | False |
+
+Those three satisfy **four of the five** clauses of the gold door that already exists in `judge2.tier`. The
+fifth, `noret`, I had been describing as "measured 0" - **that was wrong, and the correction is the whole
+finding**: `noret` is not measured from the run at all. `cowdiff_batch.h:77-83` documents it as a declared
+property - *"1 when no path from the entry ever leaves it (every path ends in a trap, `int 6`, or in a call that
+never returns: **judge2.noreturn**)"* - and `lift_proof.py:372` fills it from that classifier. So these rows are
+not failing an observation; they are failing a classification, in a hashed file.
+
+Three hypotheses, each killed by measurement rather than by preference:
+
+1. **The walk escapes the entry's byte range, so it finds a `ret` that cannot execute.** *Refuted.*
+   `build/wd_walk_escape.py`: 0 sites beyond the end for all three, and **no `ret` anywhere in the body**.
+2. **`_unimpl` misses the breakpoint because the body renders `int3` while the exclusion list says `"int 3"`.**
+   *Half right, and the wrong half to act on.* The rendering is indeed `int3` (`/* 10316db9: int3 */`), but
+   `_W_UNIMPL` would match `int 3` and the exclusion list would then drop it anyway: the breakpoint is excluded
+   **by policy** (*"a software interrupt other than the breakpoint"*), because MSVC pads with `int3` after a
+   `ret` and a body that falls through into padding must not be called non-returning. The selftest at
+   `judge2.py:1685` asserts exactly that. So there is no token bug to fix.
+3. **The reader abandons and the classifier maps "gave up" onto "returns".** *This is it.*
+   `build/wd_walk_none.py` prints `_walk -> None` for all three. The clause is
+   `if nxt is None: # the body ends in the middle of a path ... return None`.
+
+The two 89 B rows are the same VC6 SEH frame setup, ending `... / call 0x10315aae` as their **last** site. That
+callee genuinely returns (`10315ae5: ret 8`), so control comes back at `0x10326eb9` / `0x103270e5` - and I
+checked both against the ledger: **claimed by no entry**. The fragment does not run on into another function; it
+runs on into bytes the project has already decided are not code, which is exactly why both sides stop there in
+all 2000 states. `10316dae` is a 12-byte prologue whose last site is the breakpoint.
+
+So the ask is not "accept a new policy", it is "let the reader conclude on the one case the abandon clause was
+written for a different case": **no `ret` in the range, last site is a call or a trap, and the fall-through
+address is owned by no ledger entry**. The owner test is what keeps `_CIpow` (`10312ce9`, a real entry with real
+continuation bytes) behaving exactly as it does today.
+
+Priced over every not-gold row rather than by inspection (`build/wd_price_askX.py`; it refuses to count a row
+whose body contains a `ret`, which is how I caught myself: `10317730` and `10321379` both end in `ret` and are
+**not** this ask):
+
+- **190 B books the day the rule lands** - the three rows above, every other clause already satisfied.
+- 45 B more (`10317251` 23, `10315da2` 11, `10315136` 11) shares the shape but also needs states or has a
+  minority of states that stop unlike each other.
+- **A chain of 208 B behind it**: seven rows end in a direct `jmp` into *another* fragment (`jmp 0x1032181c`,
+  `jmp 0x10317251`, `jmp 0x1020ee70`), and `_walk`'s tail-call rule asks that callee `noreturn(...)`, which says
+  False **because the callee is itself abandoned**, not because it returns. Fixing the abandon propagates - but
+  each of those seven is at 1985-1998 same-crash out of 2000, so they need ask S too. Worth seeing while the
+  file is open: `noreturn`'s `depth > 6 -> return False` cap is the same failure mode wearing a different hat - a
+  long enough chain silently counts as returning.
+
+Also settled for free, and it saves a campaign: three parked rows are **already** classified `noreturn=True` and
+still fail (`102bcb20` 124, `102ef234` 29, `102dbb3e` 27). Their blocker is states that stop unlike each other,
+which is the ask S signature - so they follow ask S and nobody should spend another seed on them.
+
+No hashed file was touched, no verdict moved, and I did not spend a single grade authoring states for rows that
+cannot book until the classification changes. The ask is on the sheet as **Ask X** with the gate spelled out
+(the `1683`/`1685` selftests must still pass, `10312ce9` must still be `None`, installed gold must re-judge
+byte-identical, then install the three scratch units and book them three times each).
