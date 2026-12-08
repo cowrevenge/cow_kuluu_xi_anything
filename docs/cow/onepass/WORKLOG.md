@@ -25428,3 +25428,67 @@ because nobody has ever graded them under judge 1650084a7206, not because anythi
 extended-leaf class, which is measured-and-refused (landing it made 1000d400 10/170 clean=0 and made
 1006cce0's 23 sites provably unreachable); `1020f210` fail 6/6 no clean state with `noreturn` False;
 `10317730` fail 0/11 afault=2000 - nothing is reached. Nothing bookable, and none of it is state work.
+## 369. The three judge-20 survivors are not a pin problem: every one of their units ends in `rt_fatal("no way on")` because the metadata range cuts the function mid-control-flow
+
+The door lane was the last unhashed bucket with money in it (102bcb20 124 B, 102ef234 29 B,
+102dbb3e 27 B = 180 B), so I went at it with a new instrument before concluding anything.
+
+**The instrument.** `same_crash` (cowdiff.c:3377) decides silently, so `build/wd_harvest.py` builds a
+copy of the harness (tools/cow/cowdiff.c is never written) that also resets `keep_now` inside the
+same-crash branch - one line at the unique anchor - which makes the existing `COWDIFF KEEP` print fire
+for EVERY state the harness counted as a same-crash, not only the ones that advance coverage. Judge 18's
+`--pin-keep` then rebuilds exactly such a state (same seed, same world, same mutations) as a pinned
+state, and cowdiff.py:640 turns `{"keep": ...}` in a seed into `--pin-keep`. On 102ef234 it harvested
+**1,502 deduped same-crash states** - fifteen times what the door needs. It runs through
+`build/wd_run.py`, because the single-entry path is blind (proven by control) and because wd_run writes
+the child's whole output to build/wd_run_<e>.txt, where a `--tail`-truncated stdout made the first parse
+return 0 and look like an empty pool.
+
+**The negative result, stated with its numbers.** Writing 120 of those states into the seed moved the row
+from `states=352 samecrash=162 blocks=14/14` to **`states=104, samecrash=100, blocks=14/14, clean=0,
+afault=104, asym=0`** - the door's arithmetic, one poisoned state away. It still FAILS:
+`1 mismatch(es), first at state 0 (fault)`, and the same-crash diagnostic reports **0 of 120 same-crash**
+for the keep pins. A state that same-crashes as a member of the fuzz stream does **not** same-crash when
+it is rebuilt as a pinned state: the pinned path's world rules (`if (n_world) return 0;` at :3390, plus
+`fresh_equal`/`oorv_equal` and the call compare) deny it. So `--pin-keep` is not a route to a door seed,
+and the next leg should not spend an afternoon rediscovering that. The only shape known to same-crash as
+a pin is the one that booked 102bc97e: hand block-start pins that write nothing outside the frame - and
+hand pins on these three were already measured at 0/136, 10/176 and 4/132.
+
+**Why, which is the actual finding.** Read the three units' last lines:
+
+    build/rz_102ef234/cow_102ef234.c:60   rt_fatal(g, COW_IMG(0x102ef24cu), "no way on");
+    build/rz_102bcb20/cow_102bcb20.c:158  rt_fatal(g, COW_IMG(0x102bcb97u), "no way on");
+    build/rz_102dbb3e/cow_102dbb3e.c:41   rt_fatal(g, COW_IMG(0x102dbb54u), "no way on");
+
+All three. And the sizes explain it: 0x102ef234 is **29 B = 0x1d**, and 0x102ef234 + 0x1d =
+**0x102ef251** - exactly the instruction after its `call 0x103161a8` (`102ef24c call 0x103161a8` /
+`102ef251 pop esi / mov ecx,[esp+4] / mov eax,[ecx+0x44] / ... / 102ef266 ret`). The metadata's range
+ENDS where the call's return site begins, so rise has no block to continue into and emits the trap. The
+other two match the shape (124 B ends four bytes after its trap; 27 B ends five bytes after its own). So
+side B's only exit is a fatal the original does not have, on every path - which is precisely why no
+state, hand pin, keep pin or fuzz, can make the two sides crash alike. It is the same defect family as
+the 0x10128507/0x101c2ef9 no-owner pair of section 365: **the entry list cuts functions in the middle of
+their control flow**, and the fix lives in the recompiler's range/entry decision (recomp/recomp.py,
+recomp/x86c.py), both hashed.
+
+That is the honest shape of the remaining 3,673 B, and it says the unhashed lane is close to empty:
+
+| class | B | needs |
+|---|---|---|
+| entry-range / no-way-on cuts (the three door survivors, 10326e60, 1032708c, 10317251, 10316dae, 1031b22b, 1031ae50, the 0x10321xxx SEH tails, 10128507, 101c2ef9) | 1,234 (20 rows) | the hashed entry-list/recomp decision |
+| x87 store-side NaN payload (102cc6d0 604, 102cea40 450) | 1,054 | a measured rule in layout/x87.h (hashed) |
+| EFLAGS.ID + CPUID extended leaves (1000d400 504, 102e74df 56) | 560 | ask C, measured-and-refused: it costs 343 B to buy 0 |
+| between-sides memory contract (10321bf1 306, 100dc1f0 27) | 333 | ask d in cowdiff.c (hashed) |
+| world reset (ask S: 10319fc8 84, 1031b616 93, 10320a3b 13) | 190 | hashed k32.c/k32_io.c |
+| dead-site ruling (100dbf20) | 175 | ask U |
+| per-row state authoring, unblocked (103162e8 79, 10317730 31, 1020f210 17) | 127 | states, nothing hashed |
+
+The classes sum to 3,673 B - the whole gap - so every row still outstanding is accounted for, and
+0x103246d8 (888 B) is not among them: it is gold.
+
+What I did NOT do, on purpose: I did not drop the poisoned states to make a count line up, I did not book
+the 120-state seed (its row does not pass), I did not touch a hashed file, and I did not ship the two x87
+units I relifted and graded - `102cc6d0` (181/181, clean=21) and `102cea40` (130/130, clean=18) both came
+back `fail / memory` against the real tree, so their files were deleted rather than committed, with the
+relifts kept in build/rise_pk3 for whoever lands the x87 rule.
