@@ -26155,3 +26155,44 @@ and nothing is exempt, so the ledger now says `fail`. That is why the number mov
 count of gold rows whose own record cannot justify them fell from 31 to 30.** A headline is worth exactly what
 the records underneath it are worth; 11 B of false gold is not a rounding error, it is the same category of
 thing the whole exercise exists to remove.
+## 383. The board is now auditable to zero: every gold row justifies itself from its own record
+
+Section 378 left an honest loose end - 31 gold rows whose stored record satisfies neither gold door, because the
+PASS path of `judge2.make_record` never kept `samecrash` or `noret`. Thirty were re-run and found genuine
+(thin, not false); one was not and came off the board in section 382. The prover now stores those fields, so the
+remaining thirty were re-graded through it, and the result is worth more than the tidiness:
+
+```
+rows=30  plain-door=0  never-returns-door=30  unjustifiable=0
+```
+
+**Every one of the thirty books gold through the never-returns door** - `clean=0`, coverage complete,
+`samecrash >= 100` and `samecrash == states`, with the original not returning. That is **3,283 B of the board**,
+including 100d8520 (1,256 B), 1019fb10 (565 B), 10315ce7 (167 B), 10315084 (158 B), 102bc97e (140 B) and a
+family of nineteen small rows at 0x1031e1xx-0x1031e5xx. They sit in a tight address band, which is what a
+compiler-emitted tail shape looks like, and they are the same mechanism the ask sheet wants extended.
+
+That reframes the never-returns question precisely, and both halves matter:
+
+- the door is **not** speculative - it already carries 3,283 B of proved gold, and nobody had counted that;
+- it is also **not** a coverage payout for what is left: exactly one not-gold row in the entire ledger sits one
+  field from it (1020f210, 17 B), and the harness measured its `noret` as 0, so extending the door as scoped
+  buys nothing today. Its value is upstream - on rows the picker has never offered states to.
+
+With that booked, the whole board verifies from stored fields alone:
+
+```
+board says       gold 21004 functions / 3137082 B
+this walk counted gold 21004 functions / 3137082 B
+gold rows that do NOT verify right now: 0
+```
+
+So the current statement of the project is: 21,004 functions / 3,137,082 B / 99.883%, every one of them with a
+unit on disk whose hash equals its record's `src`, under judge 1650084a7206, whose stored line satisfies a gold
+door. Nothing is exempt, nothing is carried, and nothing rests on a field I read off a printout. Bytes moved by
+this run: **0** - it is integrity work. The gap is 3,684 B and it is attributed row by row across sections 381-382:
+`parked (no unit)` 26 rows / 2,784 B, which is 19 rows / 1,223 B `no clean state` + 4 rows / 496 B `noisy`
+(including the three ask S rows, 190 B of that) + 2 rows / 461 B `fail: memory` and `fail: crash` + 1 row / 604 B
+`badreply`; then `weak` 1000d400 504 B and `silver` 102e74df 56 B, both behind the CPUID/ID-bit model; `hand`
+3 rows / 281 B, which is the `git mv` that lets the board see units living in `src/net` and `src/util`; and
+`fail` 3 rows / 59 B (10317730 31, 1020f210 17, 102dc580 11).
