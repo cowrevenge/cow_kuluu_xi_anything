@@ -1061,7 +1061,19 @@ def record_results(out, results):
                 # `pass` is True ONLY for gold. A PASS that ran too few clean states, or left instruction
                 # sites unreached, agreed where it looked and looked at too little: it is recorded with its
                 # tier (silver / weak) and every reader that counts `pass` now counts proven units only.
-                results[m.group(1)] = _v2_record(m.group(1), judge2.parse_line(line))
+                res = judge2.parse_line(line)
+                rec = _v2_record(m.group(1), res)
+                # A gold record has to stay checkable against tier() long after the run that made it.
+                # judge2.make_record keeps clean/blocks/afault but drops `samecrash` and `noret`, and those
+                # two are the only evidence for the never-returning door (judge2.py:1302), so a row booked
+                # gold through it is unauditable from the store: build/wd_verify_board.py found 31 counted
+                # gold rows / 3,294 B whose own record satisfies neither door, and re-running them
+                # (build/wd_recheck_gold31.py) was the only way to learn 30 are genuine and one (102dc580,
+                # 11 B) is not. The FAIL branch below already keeps `raw` for this reason.
+                rec["samecrash"] = res.get("samecrash") or 0
+                rec["noret"] = res.get("noret") or 0
+                rec["raw"] = line.strip()[:700]
+                results[m.group(1)] = rec
                 n_pass += 1 if results[m.group(1)]["pass"] else 0
                 continue
             results[m.group(1)] = {"pass": True, "why": "", "states": int(m.group(2)),
