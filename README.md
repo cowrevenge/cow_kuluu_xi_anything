@@ -5,7 +5,7 @@
 
 **3,124,306 of 3,140,766 code bytes** (20,987 of 21,038 functions) are C that the judge has shown to be equal to the original. Today: **+0.01%**, goal +1.00% a day (not yet). At the goal pace the rest takes 1 days.
 
-**Line: finished its queue.** Judge check: recheck ok, audit ok (2026-12-04). Updated 2026-12-08 17:16 UTC+9; this block is rewritten with every push, about every 30 minutes while the line runs. <!-- now -->
+**Line: finished its queue.** Judge check: recheck ok, audit ok (2026-12-04). Updated 2026-12-08 17:25 UTC+9; this block is rewritten with every push, about every 30 minutes while the line runs. <!-- now -->
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/cow/progress-dark.svg">
@@ -38,9 +38,9 @@
 - Last hand conversions: `0x103165a8` cow_seh_unwind_to_frame; `0x103162e8` cow_seh_unwind_and_clear_record; `0x102e7f5a` cow_orient_from_axes; `0x102da2b2` cow_reflection_matrix_from_plane; `0x102da1d8` cow_matrix_from_plane_and_vector
 - **trivial (tabled): 943 row(s)** in `src/tables/` - entries whose whole body is one or two instructions (a bare `ret`, a getter, a constant). One shared runner, one row each, 943 proven by cowdiff in `cow/table_proof.json`. Not counted as converted, the way thunks are not.
 - **trivial (awaiting a row): 915** more entries the meta calls <=8 bytes, still `todo`: same kind of shape, not yet classified by `tools/cow/mktable.py`. Kept out of the 19,190 so the denominator is only functions with logic; listed here so they stay visible.
-- Our own C: 5,294,988 lines in 21,457 files under `src/` and `layout/`; machine lift: 21,432 units written, 21,420 proven.
+- Our own C: 5,296,717 lines in 21,459 files under `src/` and `layout/`; machine lift: 21,434 units written, 21,422 proven.
 - Names: 635 confirmed, 256 guess, 19 placeholder.
-- This block: commit `1a909ea92`, cow: worklog 359 - the two hand threads booked, judge 25 and judge 26 landed, the x87 class priced
+- This block: commit `fd2c217ff`, cow: 10315ce7 and 1019fb10 gold - the first rows booked through the never-returns door
 - [STATUS](docs/cow/STATUS.md) · [MAP](docs/cow/map.svg) · [NAMES_TODO](docs/cow/NAMES_TODO.md) · [LOOP](docs/cow/LOOP.md) · [STYLE](docs/cow/STYLE.md) · [MACHINERY](docs/cow/MACHINERY.md) · [SETUP](docs/cow/SETUP_REPORT.md)
 
 </details>

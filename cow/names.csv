@@ -932,3 +932,5 @@ function,0x102cea40,atrac3_dec_imdct_x87,0.9,named by the user; the row is the x
 function,0x1000d400,cpu_detect_vendor,0.9,named by the user; the row runs the CPUID vendor-string probe behind the EFLAGS.ID pushfd/popfd test,head
 function,0x1019fb10,FsFileThreadManager_threadControlFunction,0.9,named by the user; a thread control function in the file-system thread manager,head
 function,0x10321bf1,__crtGetEnvironmentStringsA,0.9,"named by the user; the VC6 CRT routine that builds the environment block, the row whose --self disagreement is the ask",head
+function,0x10315ce7,cow_adapter_10315ce7,0.99,the adapter the COW_ADAPTER block of src/lifted/cow_10315ce7.c emits for this entry,head
+function,0x1019fb10,cow_adapter_1019fb10,0.99,the adapter the COW_ADAPTER block of src/lifted/cow_1019fb10.c emits for this entry,head
