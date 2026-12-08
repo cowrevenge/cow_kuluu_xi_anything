@@ -25651,3 +25651,52 @@ a guessing job.
 
 No unit or seed left in the tree, no hashed file touched, nothing detached.
 Board unchanged: **gold 21005 functions / 3,137,093 B / 99.883%**, bytes moved this run: **0**.
+## 373. 102cea40 localised: the two sides' writes to the block line up one-to-one for 1,420 stores and then disagree in `d11 = fr(g, x3 + x0)` - a double-level difference that the float stores have been masking
+
+`build/wd_cea40_pass.py` filters both store logs to the coefficient block (`arg0 .. arg0+0x1400`) and walks
+them together. The logs are the program: each pass writes the same 11 words in the same order on both
+sides, so pair `i` on side A is pair `i` on side B, and side A's record carries the guest site. Result on
+the objective state (`arg0 = 0x103d0040`):
+
+    block stores: A 3072  B 3072                  (one-to-one, no drift)
+    first 1420 pairs: IDENTICAL
+    pair #1420  A @103d085c = ffff8000   102ceb3d: mov dword ptr [eax + 0xbc], edx   | B = fffffffff
+    pair #1425  A @103d07a4 = ffff8000   102cebe4: fstp dword ptr [eax]              | B = ffffffff
+    pair #1438  A @103d07b8 = ffffffff   102cebe9: fstp dword ptr [eax]              | B = ffff8000
+    ... 79 pairs disagree in total
+
+Two things follow, and both are measurements rather than readings.
+
+**Where.** The first disagreement is at `102ceb3d`, the `mov [eax+0xbc], edx` that copies the float bits the
+head computed at `102ceb2b/102ceb31`. In the unit that word is
+
+    101: d11 = (double)(float)fr(g, x3 + x0);
+    102: wr32(eax + 0xbcu, cow_f2bits(d11));
+
+so the first wrong thing the model produces is `fr(g, x3 + x0)` - a plain double add of two accumulators,
+rendered exactly as the original renders it (`x87_s0 = fr_cw(x87_cw, x87_s0 + x87_s1)` at 102ceb2f).
+
+**What kind.** `ffff8000` and `ffffffff` are both NaNs; they differ only in the payload's low 15 bits. Every
+store before pair #1420 agreed, and those stores are `(float)` of the same doubles - so the two sides were
+carrying different DOUBLES whose float renderings happened to be equal, and the add brought the difference
+into the bits that survive to memory. That is why this row looks like "NaN noise" in the FAIL line and why
+the payload-rule experiments moved nothing: `faddp -> plain`, `operands swapped` both left x51 exactly
+where it was, and dropping `fr()` on a product made it worse (x61), which says the rounding count is
+already right.
+
+It also explains the shape of the whole investigation: the divergence does not appear where it is caused.
+The candidate expressions to diff next are the ones that feed `x3` and `x0` (and, by the same argument, the
+other two accumulators) since the last point where their stored float agreed - which is the head at
+`102cea50..102ceba3` and the two butterfly loops at `102ceaf2` and `102ceba3`, against
+`generated/all/funcs_048.c:192070+`. The tooling for that comparison exists and is one step from done:
+the pass-pairing works, and the missing refinement is printing the two accumulators' full 64-bit values
+at each pass (side B by instrumenting the unit - units are unhashed - against side A's per-pass words).
+
+Housekeeping, because it cost two wasted runs and will cost the next leg two more if it is not written
+down: to use the storesite harness copy you must delete the cached harness object first -
+`Remove-Item build/lift/syn/cowdiff*.obj` - or `lift_proof` links the previous copy and the dump prints
+nothing; and the dump only reaches a fuzz/late state if the early stop is off (`build/wd_run.py --full`),
+because the pinned states alone satisfy `--clean 100`.
+
+Tree clean, no unproven unit or seed, no hashed file touched, nothing detached.
+Board unchanged: **gold 21005 functions / 3,137,093 B / 99.883%**, bytes moved this run: **0**.
