@@ -134875,17 +134875,19 @@
   "why": ""
  },
  "1012a650": {
-  "afault": 131,
+  "afault": 0,
   "asym": 0,
   "blocks": "92/92",
-  "carried_from": "e65838e9771d",
-  "clean": 100,
+  "clean": 128,
   "contract": "u8",
   "grade": "contract",
   "judge": "1650084a7206",
+  "noret": 0,
   "pass": true,
+  "raw": "COWDIFF PASS 1012a650 states=128 blocks=92/92 clean=128 afault=0 asym=0 grade=contract judge=2",
+  "samecrash": 0,
   "src": "025403e8b6eebc53c50c1784b6cda31a7ee70701",
-  "states": 231,
+  "states": 128,
   "tier": "gold",
   "verdict": "pass",
   "why": ""

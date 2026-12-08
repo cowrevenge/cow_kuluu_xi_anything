@@ -4,15 +4,15 @@
  "kinds": {
   "bump-constant": {
    "blind": 0,
-   "killed": 11,
+   "killed": 14,
    "missed": 0,
-   "unresolved": 1
+   "unresolved": 2
   },
   "bump-return": {
    "blind": 0,
-   "killed": 9,
+   "killed": 7,
    "missed": 0,
-   "unresolved": 0
+   "unresolved": 1
   },
   "drop-store": {
    "blind": 0,
@@ -22,9 +22,9 @@
   },
   "flip-compare": {
    "blind": 0,
-   "killed": 10,
+   "killed": 6,
    "missed": 0,
-   "unresolved": 1
+   "unresolved": 0
   },
   "pop-more": {
    "blind": 0,
@@ -34,38 +34,47 @@
   },
   "ret-flip": {
    "blind": 0,
-   "killed": 11,
+   "killed": 10,
    "missed": 0,
    "unresolved": 0
   },
   "stray-store": {
    "blind": 0,
-   "killed": 17,
+   "killed": 18,
    "missed": 0,
    "unresolved": 0
   }
  },
- "line": "AUDIT OK: must-kill 40 of 40 died at once; logic 37 killed; 0 missed at the standard depth; 2 unresolved; logic kill rate 100.0% of 37 resolved; 40 unit(s) sampled",
+ "line": "AUDIT OK: must-kill 40 of 40 died at once; logic 34 killed; 0 missed at the standard depth; 3 unresolved; logic kill rate 100.0% of 34 resolved; 40 unit(s) sampled",
  "logic": {
-  "killed": 37,
-  "made": 39,
+  "killed": 34,
+  "made": 37,
   "missed": [],
   "unresolved": [
    {
-    "blocks": "145/145",
-    "contract": "u32",
-    "entry": "10244c30",
-    "kind": "flip-compare",
-    "line": "while (ecx) { { uint8_t a = rd8(esi), b = rd8(edi), r = (uint8_t)(a - b); cf = a >= b; of = ((a ^ b) & (a ^ r)) >> 7 & 1u; af = ((a ^ b ^ r) >> 4) & 1u; zf = r == 0; sf = (r >> 7) & 1u; pf = PARITY(r)",
+    "blocks": "3/3",
+    "contract": "strict",
+    "entry": "1003ddf0",
+    "kind": "bump-return",
+    "line": "return (uint32_t)(cow_tailcall(g, COW_IMG(0x1006adb0u), in_eax, COW_IMG(0x1047b994u), in_edx)) + 1u;",
+    "tier": "gold",
+    "why": ""
+   },
+   {
+    "blocks": "16/16",
+    "contract": "strict",
+    "entry": "100f04d0",
+    "kind": "bump-constant",
+    "line": "if (rd32(COW_IMG(0x104df771u)) != 0u)",
     "tier": "gold",
     "why": ""
    },
    {
     "blocks": "3/3",
-    "contract": "void",
-    "entry": "10310485",
+    "contract": "strict",
+    "entry": "101cb790",
     "kind": "bump-constant",
-    "line": "COW_AT(0x9d5356)",
+    "line": "g->eax = (CowU32)((g->eax & 0xffffff01u) | ((CowU32)(1) & 0xffu)); return;",
     "tier": "gold",
     "why": ""
    }
@@ -79,5 +88,5 @@
  "reading": "blind: wrong on every input and it passed twice - the judge is not comparing. missed: passed the standard depth, failed with every state run - a real bug the judge let through. unresolved: passed both - no difference a caller can see, or none these inputs reach; `line` is the changed line.",
  "result": "OK",
  "units": 40,
- "when": "2026-12-08 23:52:40"
+ "when": "2026-12-09 06:44:34"
 }

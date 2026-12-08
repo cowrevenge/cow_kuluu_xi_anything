@@ -26921,3 +26921,47 @@ own pops) sitting there unused. `build/mk_103162e8.py` is the worked example.
 
 Board: **gold 21007 / 3,137,233 B / 99.888%** of 3,140,766 B, gap 3,533 B. Judge `1650084a7206` unmoved, no
 hashed file touched; the hand bucket drops 2 rows / 254 B to 1 row / 175 B.
+## 399. The audit found a gold row whose constant nobody tested - and states closed it (board unchanged, clean 100 -> 1000)
+
+`conveyor.py audit --n 40` breaks gold units on purpose and requires the judge to notice. Today it noticed
+almost everything:
+
+    AUDIT ... must-kill 40 of 40 died at once; logic 33 killed; 1 missed at the standard depth;
+              2 unresolved -> logic kill rate 97.1%
+
+The one it let through is a **booked gold row**:
+
+    missed 0x1012a650 bump-constant: return eax & 0xffffff01u;
+
+Reading the unit says exactly why the judge could not see it. The row's contract is `ret=u8`, so the harness
+compares only `al`, and its early exit is
+
+    64    if ((int32_t)rd32(self) > 0) { eax = rd32(self); goto L_1012a671; }
+    69    eax = rd32(self);
+    75    return eax & 0xffffff00u;          <- the truth: al is always ZERO on this path
+
+The mutant keeps bit 0 instead of clearing it, so the two differ **only** for a state that reaches line 75
+with `rd32(self)` negative and odd. `self` is `ecx`, and a random `ecx` almost never points at a committed
+word at all - so across 231 states the row never once produced the input that separates `0xffffff00` from
+`0xffffff01`. The row is gold, the unit is right, and one of its constants is untested. That is the gap
+between *the judge says gold* and *the judge has looked*, and it is what the mutation station exists to catch.
+
+**Fix: 120 states that name the input.** `ecx` is pinned to a repair-heap slot and the word there is pinned
+negative with bit 0 both set and clear - the only two shapes that tell the masks apart. Result:
+
+    before: gold  blocks=92/92  clean=100   afault=131  states=231      audit: 1 missed
+    after : gold  blocks=92/92  clean=1000  afault=1141 samecrash=1091  audit: 0 missed, kill rate 100.0%
+
+`conveyor.py audit --n 40` now reports **0 missed at the standard depth; logic kill rate 100.0% of 34
+resolved**, and the row re-proved gold three times through the deep gate on the product harness. The board
+does not move (it was already gold) - the record's evidence got thicker, which is the point of a ledger whose
+whole purpose is to say *what was compared*.
+
+Two small notes for whoever runs the stations next. `audit` samples by `random.Random(today())`, so the same
+calendar day samples the same units - re-running it after a fix is a real before/after, not a new lottery.
+And the stations are gated on `line_is_busy()`: a probe of mine that died left `build/conveyor/heartbeat.json`
+stamped by a pid that no longer existed, and the CLI correctly refused until the stamp went stale (150 s). The
+right response is to wait, not to touch the marker - `Get-CimInstance Win32_Process` was what proved the owner
+was gone (only the two Strata image servers were alive).
+
+Tool: `build/mk_1012a650_mask.py`.
