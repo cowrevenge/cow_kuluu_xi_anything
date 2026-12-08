@@ -305036,13 +305036,19 @@
   "why": ""
  },
  "102a2740": {
-  "detail": "run alone; silent for 135s (parked in a host call or a register-only loop - no in-process budget can reach it)",
+  "afault": 2,
+  "asym": 0,
+  "blocks": "135/135",
+  "clean": 100,
+  "contract": "void",
+  "grade": "contract",
   "judge": "bc154ee97832",
-  "pass": false,
-  "src": "f20477288ea64970d70976b27428bb9693facbd7",
-  "tier": "hang",
-  "verdict": "none",
-  "why": "hang"
+  "pass": true,
+  "src": "7d20bdd136be1147e4c8d6ea984213d2901dfb8b",
+  "states": 102,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
  },
  "102a28e0": {
   "afault": 344,
