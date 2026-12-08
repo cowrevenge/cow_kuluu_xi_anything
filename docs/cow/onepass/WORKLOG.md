@@ -25021,3 +25021,64 @@ Continued from 361. Two corrections, both instruments rather than opinions.
 
 Nothing left modified: `git status` clean, `tools/cow/rise/rise.py` at HEAD, no unproven file in `src/lifted`
 or `cow/seeds`, judge `1650084a7206`, and nothing was ever launched detached.
+## 363. `10128507`: three causes tested, all three refuted, and the one that is left is not a unit defect
+
+Board: unchanged this leg at **gold 21003 functions / 3,136,625 B / 99.868%**, judge 1650084a7206, HEAD
+6f69067e9. 0 B moved. The leg went at `10128507` (285 B, the largest not-gold row with a unit that can be
+lifted at all) and the value delivered is that its cause is now narrowed, by measurement, to one thing that
+lives outside the unit.
+
+### 1. What was ruled out, and how
+
+The row is `fail / no clean state / blocks=95/98 / clean=0 / afault=2244`, with the CRT frame-pinning
+generator's 239 states installed. `PINSTATE` says 63 of those states complete on side A, so the first question
+was what side B does on one of them.
+
+- **Not a register-contract defect.** Tracing state 24 (`build/wd_run.py 10128507 build/lift --trace 24
+  --calls`, on the verbose copy so the table path prints at all) gives
+  `A clean esp=00cc37e8 eax=0000003c last=00cc37e0 / B clean esp=00cc37e8 eax=0000003c last=00cc37e0` and
+  `A top=0 st0=15.9375 / B top=0 st0=15.9375`. Both sides complete, equally, on every compared register.
+- **The store asymmetry was the harness's own planting, and it was not the blocker.** The per-address diff
+  (`build/wd_store_diff.py 10128507 24`) showed A logging 6 stores to B's 1, the five extra at
+  `@00cc37e0..00cc37f0` with values `0, 009b2000, 009b2040, 009b2080, 009b20c0` - which are exactly this
+  state's own `"args": ["@heap+0x2000", "@heap+0x2040", "@heap+0x2080", "@heap+0x20c0", ...]`, i.e. the
+  argument words the harness lays down, recorded on side A only. Plausible cause, so it was tested:
+  `build/wd_mk_seed_crt.py` now emits block-start states with `nargs=0` and no planted args (a mid-function
+  entry has no arguments; `stack_args` is a statement about the ENTRY). Result: **still `clean=0`**, and
+  coverage fell to 90/98. The phantom stores were real and are now avoided, and they were not what barred the
+  row.
+- **The row cannot be clean against itself, and that is decisive about where the work is.**
+  `lift_proof`'s self control skips rows whose `why` is not a real mismatch (`lift_proof.py:1133` refuses
+  `no clean state` deliberately), so `build/wd_run.py` gained a `--self` switch to ask the harness directly.
+  With side B replaced by side A - the identical function, so no lift defect can survive the substitution -
+  the row still reports `clean=0, afault=2239`. The reason is on the same line: **`brokeframe=651`**, and the
+  broken-frame verdict is `Decided from side A alone` (`cowdiff.c:4127`, judge 15). A state that makes the
+  ORIGINAL return to the wrong place is not an input the contract speaks about, so it is counted and never
+  compared, which means no change to `src/lifted`, to rise, or to side B can produce a clean state on it.
+
+What is left is therefore frame authoring, not modelling: the pinned `ebp`/`esp` for these states have to leave
+the original's own `ret N` balanced, and the generator's blanket `ebp = frame+0xffc` (the rule that booked four
+golds in an earlier leg) is not sufficient for a function that `push -1; push <scope>; push <handler>; mov eax,
+fs:[0]` - an SEH frame whose epilogue walks words the state never named. That is a per-row read of the
+epilogue, and `101c2ef9` (209 B) is the same shape. Neither is model lane, and neither is a judge file.
+
+### 2. The ghost-exe trap, caught in my own new tool for the first time
+
+The first `build/wd_run.py` run printed `COWDIFF TABLE PASS rows=21 ... pinned=0` for a single-entry row. It
+had picked whichever `.exe` sorted last in `build/lift`, which was a chunk from an unrelated 21-row run - so it
+"graded" a row it was not looking at and called it PASS. That is the same class of lie that
+`tools/cow/cow_row_state.py` already carries `_exe()` to prevent, and it is why every probe in this tree must
+resolve its executable through the chunk **source** that names the entry. `wd_run.py` does now (`exe_for()`:
+`lift<suffix>.exe` is only used if `lift_target<suffix>.c` mentions the entry; otherwise it refuses), and the
+rule generalises to any future runner: a chunk directory is a landfill, never a lookup table.
+
+### 3. The door, still at its measured limit
+
+`build/wd_door_pool.py`: 8 rows eligible, **5 booked** (`10315ce7`, `102bc97e`, `102ef267`, `102dc580`,
+`1019fb10`). The three left are not seed work - `102bcb20` has 10 same-crash pins out of 176 and reaches 7/48
+sites, `102dbb3e` 4 of 132, `102ef234` 0 of 136 - so they need the unit read against the original on a
+diverging state. The tempting widening remains refused: `10321895` is `samecrash == states` with complete
+coverage and `clean=0`, and its flow ends in `tail-call 103218d9 RETURNS`, so the door would be granted on
+runtime evidence about the harness's inputs rather than on the code.
+
+Tree clean, `tools/cow/rise/rise.py` at HEAD, no unproven file in `src/lifted` or `cow/seeds`, nothing detached.
