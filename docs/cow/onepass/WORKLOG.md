@@ -24841,3 +24841,88 @@ because both sides then take the arm and the machine lifts already model it). Wh
 runs on is a fidelity decision, so it is asked for rather than taken - but the inconsistency in (2) should be
 closed whichever way it goes, because as written the x86 target and the 64-bit targets are not proving the
 same thing.
+## 361. The x87 add class measured to nothing, and the objective that was measuring the machine
+
+Board at the start of this leg: gold 21002 functions / 3,136,485 B / 99.864%, judge 1650084a7206, HEAD faf68269f.
+Board at the end: **unchanged - gold 21002 / 3,136,485 B / 99.864%, 0 B moved.** The leg spent itself on
+`102cc6d0` (604 B) and did not book it. What follows is the part worth the time: three things that are now
+known, each of which was expensive to find and would be expensive to re-find.
+
+### 1. The register-form `fadd` route is not the discriminator on `102cc6d0` - all nine configurations agree
+
+`layout/x87.h` carries three mutually opposite measured rules for which NaN an add returns when both operands
+are one (`cow_fadd_m` the loaded operand, `cow_fadd_r` the `st(n)` operand, `cow_faddp` the destination), and
+says plainly that the answer is "whichever operand the compiler happened to put in the destination register" -
+a property of the site. `102cc6d0`'s blamed store sits on `102cc8d2: fadd st(2)`, so the per-entry opt-in the
+header itself points at (the `cow/rise_x87_mul_m.json` shape) was the obvious move, and it became
+`build/patch_rise_add_r.py` + `cow/rise_x87_add_r.json` + `build/wd_addr_search.py`.
+
+The function has **four** register-form sites - `102cc824`, `102cc843`, `102cc8d2`, `102cc8fe` - so the table
+is per site, not per entry, and the search tried each rule for each site against the judge's own count of
+disagreeing words. Result: **every one of the nine runs said `fail ... 10 mismatch(es), first at state 273`.**
+Routing all four to `cow_fadd_r` left 74 (a different, larger figure, see 2). Routing them to `cow_faddp` left
+10 - and so did routing **none** of them. `cow_faddp(dest, src)` and the plain `dest + src` are the same
+expression when the compiler's choice already matches the rule, which is to say the plain expression was
+already answering the way the reference does at these four sites.
+
+So the `memory` mismatch on this row is **not the add's NaN selection**, and the class must not be re-chased
+from that direction. The line that actually matters is in the same probe's header: at state 273 side A performs
+**4650 stores and side B 4642 - eight more on the original**. A count difference of that kind is control flow
+or a loop trip count, not a payload. That is where the next person starts, and `build/wd_addr_search.py` is the
+instrument to decide whether any emitted form is responsible - it re-lifts from rise at HEAD for every trial,
+so what the harness graded is always what the table says.
+
+### 2. TRAP, and it is the expensive one: `--deep`'s mismatch COUNT is not a stable objective
+
+Two runs of the **identical configuration** reported `x10` and `x56` mismatching words (and `x74` for a third).
+`--deep` removes the early stop, so the row runs its fuzz tail until `ROW_CPU_SECS` / `ROW_WALL_SECS` gives up -
+which means **how many fuzz states ran depends on how loaded the machine is**, and the disagreement count is a
+function of that, not only of the unit. Any greedy search, before/after comparison, or "this change cut the
+mismatches from N to M" claim built on the deep mismatch count is measuring the machine unless the state count
+is reported alongside and matched. `build/wd_addr_search.py` prints `clean=` and `blocks=` for exactly this
+reason; the `n=` column alone will lie to you.
+
+Corollary for booking, which is why `102cc6d0` stays parked rather than gold: the standard (non-deep) grade
+stops at `GOLD_CLEAN = 100`, and this row reaches that on its 260 pinned states with `181/181` and `afault=0`.
+The fuzz tail then disagrees. A row whose tail disagrees is not proven, so it is not booked - the same call the
+last leg made, made again with the route in place.
+
+### 3. The store-site probe cannot answer "which instruction stored that word", for two separate reasons
+
+`build/mk_cowdiff_storesite.py` + `build/wd_storesite.py` are the per-site store log the class kept asking for,
+and they worked for the `ffc00000 / fffffff8` case last leg. On this one they did not, and knowing why saves a
+detour:
+
+- **The window.** `STORE_MAX` caps each side's log (4096, and it is a cap, not a ring - the extra stores are
+  simply not recorded). Raise it in the build copy (`#define STORE_MAX 200000`) or the blamed address never
+  appears.
+- **The alignment.** `dump_stores` prints side A's list and side B's list index by index. The moment the two
+  sides make different numbers of stores - which is the finding above - the pairing is meaningless: index 0 of
+  A is `@00cc37dc=102cc6da` while index 0 of B is `@00cc2588=00000001`. Diff the lists keyed by address, or
+  find the first index where the addresses themselves part, and that index is information; the aligned print
+  is not.
+- **And it still did not contain the word.** Even with the cap raised, neither side's log has a store to
+  `0x00994e30`, the address the FAIL line blames, while the FAIL line's own `store=value A:1/fffffff8
+  B:1/fffffff9` says each side stored there exactly once. So `store_log` does not see every write the world
+  compare sees. Whatever path that write takes (a modelled block copy, a callee, or the harness's own repair)
+  is invisible to this probe, so "read the instruction off the store log" has a hole in it for arena words and
+  needs a second instrument before it can settle this row.
+
+### 4. Three rows re-graded honestly, so the panel stops claiming verdicts nobody ran
+
+- `1020f210` (17 B) and `10317730` (31 B) had been sitting on judge `d73b82131108`, which predates judge 25's
+  `row_progress()`, and both are the never-returns door's shape on paper (`clean=0`, `afault=2000`,
+  `1020f210` at full coverage `6/6`). Graded under the live judge: **both still `fail / no clean state`** - the
+  door does not open for them, which is what the door pool's `judge2.noreturn False` said. They are not
+  door candidates; do not re-try them with states.
+- The three `hand` rows (`100dbf20` 175 B, `103162e8` 79 B, `100dc1f0` 27 B) have never had a booked verdict at
+  all, and this is their first grade through the real ledger path. `100dbf20` is **silver 61/64** with three
+  provably-dead sites - that is ask U's ruling, not work. `100dc1f0` is **7/7 sites, clean=1275**, barred by
+  three `out-of-region write` mismatches on the fuzz tail (the unit writes through the `0x10492e10` global, so a
+  fuzz state hands it a garbage object pointer) - that is ask d's between-sides contract, not work. `103162e8`
+  is **16/30 with no clean state**, which is states work. None of the three is bookable today, and the panel
+  should stop implying they are one ruling away.
+
+Nothing was left modified: `tools/cow/rise/rise.py` is at HEAD, `cow/rise_x87_add_r.json` is gone, and the
+candidate unit is at `build/wearedone2_staged/cow_102cc6d0_destrule.c.keep` with the installed copy and its seed
+removed from the tree. The probe scripts stay in `build/`.
