@@ -24521,3 +24521,110 @@ Fix 1's new fields did their job and named exactly what is left. `samecrash` on 
 `102480e0` (2,110 B) relifts and grades `timeout 122/662 clean=0`: it is the sibling of the sound-stream
 thread and needs what that one needed - a hand unit plus a seed whose wait answer writes the stop word. It
 is the largest thing on the board that nothing outside my own hands is blocking.
+## 359. Two hand threads booked, two judge changes landed, and the x87 class priced with its own evidence
+
+Board: **gold 20998 functions / 3,135,705 bytes / 99.839%** of 3,140,766, judge id `e65838e9771d`,
+HEAD `1a909ea92` pushed, tree clean, nothing ever launched detached. Session start was 20996 / 99.732%,
+so +2 rows and +3,366 bytes; two judge changes in between moved 0 bytes and are the reason the next
+cluster is now reachable at all.
+
+### 102480e0 sound_stream_thread_second - gold 662/662, 105 clean states (+2,110 B, a9251a133)
+
+The zip's hand unit installed and compiled with zero warnings; the states are
+`build/wd_mk_seed_102480e0.py`. Four rules, each of which was a run:
+
+- **The Lock answer must name ptr2 every time.** The guard is `if (rd32(ptr2) != 0) guest_copy(rd32(ptr2),
+  ...)`; an unnamed frame word is fuzz, so a non-zero random DESTINATION and every success-path state
+  faulted `c0000005` at whatever the stack held. 74 of 109 states reported same-crash from one missing write.
+- **The prime Lock and the loop Lock are the same stub, answered per call.** A single-value answer answers
+  call 1, the prime fails, the run flag is cleared and the loop never runs - so the 46 sites of the loop's
+  error switch are invisible. The answer has to be a list, and the separator is the pipe: comma is the
+  field separator of the whole `--stub` option, so a comma list silently answers zero.
+- **`blocks` is computed against write_pos**, which the prime leaves at one block: a loop state must name
+  two blocks of play to reach the Lock at all, and the tail state must name the end of the ring on its
+  SECOND GetPosition (`play2`) or its second pass jumps past the decode and `if (tail) ++tail` never runs.
+- **The lock byte-pair and the two cursors are the same two frame words** - the original reuses its locals -
+  so one eight-byte write covers both; splitting them left the copy length holding a leftover cursor and
+  walked 144 KB off the end of the heap.
+
+### Judge 25 - the flow reader reads its own jump tables, and the never-returns door can close (d4671b906)
+
+`judge2._walk` decided both `noreturn` (the second door) and `dead_sites` (the coverage DENOMINATOR), and
+died on `jmp dword ptr [eax*4 + 0x100d8a08]` by abandoning the whole entry. The recompiler had already
+resolved that table and written it into the same body as a switch over `rd32(A) - RD` with
+`default: RT_BADJUMP`: the case labels are the successors and the default traps. `_table_targets` reads
+them; anything no switch resolves is still unknown, so the change only ever turns an unknown into a set.
+
+Measured before claimed (`build/wd_noret_control.py` + `build/wd_noret_diff.py`, both snapshots kept):
+across 21,443 recorded rows `noreturn` moved on **one** (0x100d8520, the row it is for) and `dead_sites` on
+**zero**. A moving denominator is the only way this file could lower a gold tier, and it did not move -
+that is the scope the new `carries()` states, and why gold was carried rather than re-proved.
+
+The door itself was unusable until the second half of this change. Judge 20 built it (a never-returning
+entry completes in no state, so every state stopping alike on both sides is the whole proof), but every
+rule around it counted progress in clean states: the state budget forgives a row that ran out of time only
+`if (... && r.clean)`, and the `--clean` early stop fires on `r.clean >= g_clean_target`. For such a row
+clean is zero by definition, so 0x100d8520 walked all 360 of its sites on 128 same-crash states and was
+still filed `timeout, first at state 224` - failed for running out of time on a proof it had completed.
+`row_progress()` reads those two rules in the door's own currency (the same-crash count, which is what
+`judge2.tier()` demands of a noret gold: at least GOLD_CLEAN and equal to the state count).
+
+**100d8520 net_socket_worker_thread - gold 360/360, 100 states every one a same crash, clean 0, afault 100,
+11 seconds (+1,256 B, fbc5af9f3).** The lesson that cost two rounds: **the request is posted, not pinned.**
+The prologue does `lock(); wr32(block+C_STATE, 0); unlock();` before the loop, so a request number laid
+down with the other pins is erased before the first wait - every state of the first seed read request 0,
+took the default arm and never entered the switch. The other thread posts its request and then signals the
+work handle, so the word goes down with the answer that wakes the worker (fix 2's answering call that also
+stores). Second: an import answered by its IAT slot must spell the pop in HEX - the harness parses it with
+strtoull base 0 but the prover compares `int(field, 16)` with the judge's decimal `ret N`, so a decimal 16
+reads as twenty-two, the state is dropped, and with it every state of the row: `states=0`, no PINSTATE
+lines, and a FAIL that looks like a row that does nothing. The generator now refuses to write a seed whose
+stubs the prover would drop. `__WSAFDIsSet` and `_endthread` are deliberately NOT stubbed (this unit has no
+static callees to stub at all): both sides run them, which is why the fd_set is a count of one and the
+worker's own socket, and why the walk ends in the crash the door counts.
+
+### Judge 26 - `--pin-st`, the x87 status word, control word and stack (1a909ea92, 0 bytes)
+
+`--pin-st stN=0x<64-bit double> | fcw= | fsw= | top=`, applied where `--pin-reg` is; `runtime/guest.h`
+gains `fswx` (the six exception flags) and `fstsw` reports them, zeroed in the seeding so every state that
+exists today reports the word it reported yesterday. This is what the `fnstsw`/`and ax,0x20` arms needed:
+with no field for PE that branch was zero on both sides for the life of the row - an unreachable corner of
+the harness, not of the game.
+
+Two traps, each of which cost a detour. **A pin option must be registered in TWO dispatchers**: the
+command-line parser and the table build's own loop over `br->pins`, whose last branch is
+`else if (strcmp(opt, "--pin-mem")) continue;` - an option it does not know is dropped with no complaint.
+The tell was a debug copy of the harness (`COW_COWDIFF_SRC`) printing the application loop: it printed
+nothing. **And `ST(0)` is `g->st[g->top & 7]`, not slot 0** - naming st0 and leaving the top drawn names a
+value the unit never reads.
+
+Also: a probe that calls `lift_proof.build_chunk` directly does not have `cow/retuse.json` loaded (main()
+loads it into a module global), and `effective_contract` then says *no retuse row for this function:
+everything is compared* - so the probe reports a mismatch on a DEAD return register and invents a unit bug.
+`build/wd_pins.py` loads the retuse table now and refuses to run without it.
+
+**Carry mechanics, learned the hard way:** the carry has to be the LAST thing done to a hashed file, and
+`CARRY_FROM` must name the id the ledger actually holds - `judge_id` hashes judge2.py itself, so adding a
+hunk after carrying moves the id again and the next `carry_forward` finds nothing to carry. I left the
+board at `gold 0` for one commit and fixed it by setting `CARRY_FROM` to the ledger's id and carrying
+again (`build/set_carry_from.py`).
+
+### Where the x87 class stands, with the numbers rather than the memory
+
+`--pin-st` demonstrably works and did not buy its rows: 44 states naming st0/fcw/fsw took **1031b269 from
+45/58 to 57/58**, walking the infinite/NaN arm, the precision-flag arm and the exponent-zero arm it had
+never run - and the newly reached paths then disagree with the original on the value that comes back in
+ST(0) (2 mismatches on the -infinity arms, 12 asymmetric states). Its seed is held
+(`build/wearedone2_staged/seed_1031b269.json.keep`) so the row keeps its silver rather than being
+regressed by a seed that lowers its tier.
+
+Same for the two atrac3 rows. **102cc6d0 with a 260-state seed is gold in the pinned configuration
+(181/181, clean=100, afault=0) and `--deep` over all 2005 states says FAIL**, first at state 264:
+
+    (memory) @10134798  A:327205c7 B:347a05c7   store=value A:1/ffff3272 B:1/ffff347a   x384 image
+
+- a 16-bit store where the original keeps `0x3272` and the unit computes `0x347a`, low half agreeing, and
+the harness's own self-control says it is not harness noise. That is wearedone.txt fix 3, and the entry
+point is now named: the instruction that stores a word at **0x10134798** on that state's path. So the two
+rows stay parked with their generators kept, and the ordered change is
+`layout/x87.h` into `JUDGE_FILES` **with** fix 3 in the same change, then regrade the units that include it.
