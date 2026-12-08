@@ -12,9 +12,11 @@
     python tools/cow/conveyor.py pick --n 20            # what the next batch would be, and why
     python tools/cow/conveyor.py one 0x1001cfa0 --show  # one unit end to end, printing prompt, reply, verdict
     python tools/cow/conveyor.py run --hours 8          # the loop, in the foreground (`start` runs this)
-    python tools/cow/conveyor.py check                  # recheck + audit now (the loop does it once a day)
+    python tools/cow/conveyor.py check                  # recheck + audit + door now (the loop does it daily)
     python tools/cow/conveyor.py audit --n 30           # break gold units on purpose; the judge must notice
     python tools/cow/conveyor.py recheck --n 200        # prove a sample of gold again; the verdict must repeat
+    python tools/cow/conveyor.py door                   # ask the never-returns rows the question their own
+                                                        # stop rule prevents them from answering (--deep)
     python tools/cow/conveyor.py --selftest             # the parts that need no build and no model
 
 WHY THIS EXISTS (docs/cow/SYSTEM2.md has the whole argument)
@@ -2508,15 +2510,104 @@ def recheck(n, seed=None):
     return (3 if unstable else 0), line
 
 
+def door_rows(proof=None, jid=None):
+    """Gold rows that are gold ONLY through the never-returns door (judge 20).
+
+    The plain door needs a hundred states in which the ORIGINAL completed. The judge-20 door needs none - a
+    never-returning entry completes in no state - and asks instead that every state stopped alike on both
+    sides (`samecrash == states >= GOLD_CLEAN`, `clean == 0`, coverage complete). That is a fair rule, but it
+    interacts with the run's own stop rule: `cowdiff.c` breaks the state loop once `row_progress()` reaches
+    the clean target, and for a `noret` row `row_progress()` counts the SAME CRASHES. So such a row stops at
+    exactly the number of agreeing states the door requires, and the states that would have falsified it are
+    never drawn.
+
+    That is not hypothetical. `0x100d8520` (1,256 B) passes with `states=100 samecrash=100 noret=1` and fails
+    with `states=230 samecrash=166` - the same executable, the same seed. Which of those two is the booked
+    verdict depends only on whether the run was allowed to keep going.
+
+    These rows therefore need their own station: they are the gold on the board whose evidence is thinnest,
+    and no other check looks at them (recheck re-asks the same standard question, and so is answered by the
+    same stop).
+    """
+    proof = load_proof() if proof is None else proof
+    if isinstance(proof, tuple):
+        proof = proof[0]
+    jid = judge2.judge_id(ROOT) if jid is None else jid
+    out = []
+    for e, rec in sorted(proof.items()):
+        if not isinstance(rec, dict) or rec.get("tier") != "gold":
+            continue
+        blocks = (rec.get("blocks") or "").split("/")
+        cov_full = (len(blocks) == 2 and all(x.isdigit() for x in blocks)
+                    and blocks[0] == blocks[1] and blocks[1] != "0")
+        if not cov_full or (rec.get("clean") or 0) >= judge2.GOLD_CLEAN:
+            continue                                   # the plain door: it had real clean states
+        if (rec.get("noret") and (rec.get("clean") or 0) == 0
+                and (rec.get("samecrash") or 0) >= judge2.GOLD_CLEAN
+                and rec.get("samecrash") == rec.get("states")):
+            if os.path.isfile(unit_src(e) or ""):
+                out.append(e)
+    return out
+
+
+def door_check(n=None):
+    """Ask the never-returns rows the question their own stop rule prevents them from answering.
+
+    Re-proves each door-certified gold unit with `--deep` - every state, no early stop - one row per chunk,
+    solo. A row that is still gold under it is genuinely never-returning: the run looked at thousands of
+    inputs and every one of them stopped alike. A row that is NOT is gold on a certification that stopped at
+    its own threshold, and is reported as THIN.
+
+    Code 0 = every door row holds; 1 = some are thin. Like `audit`'s LOW, this reports and does not stop the
+    line: a thin certification is a defect in the *gate*, and the gate is a hashed file (`cowdiff.c`) - the
+    station's job is to make the number of rows that depend on it impossible to lose track of. Nothing here
+    writes a verdict: it proves into a scratch tree only.
+    """
+    rows = door_rows()
+    if not rows:
+        return 0, "DOOR: no gold rows book through the never-returns door"
+    if n is not None:
+        rows = rows[:n]
+    bdir = os.path.join(WORK, "door")
+    src = os.path.join(bdir, "src")
+    shutil.rmtree(bdir, ignore_errors=True)
+    os.makedirs(src, exist_ok=True)
+    for e in rows:
+        shutil.copyfile(unit_src(e), os.path.join(src, "cow_%s.c" % e))
+    res = prove(rows, src, os.path.join(bdir, "proof_deep.json"), os.path.join(bdir, "prove.log"),
+                extra=["--solo", "--deep"])
+    thin, held, silent = [], [], []
+    for e in rows:
+        r = res.get(e) or {}
+        if r.get("tier") in (None, "error", "none"):
+            silent.append(e)                           # the machinery did not answer: not a verdict
+        elif r.get("tier") == "gold":
+            held.append(e)
+        else:
+            thin.append((e, r.get("tier"), r.get("why") or "", r.get("states"), r.get("samecrash")))
+    code = 1 if thin else 0
+    judge2.write_json(os.path.join(bdir, "result.json"),
+                      {"date": today(), "when": now(), "judge": judge2.judge_id(ROOT), "code": code,
+                       "rows": rows, "held": held, "thin": thin, "unanswered": silent})
+    line = ("DOOR %s: %d gold row(s) book through the never-returns door; %d hold under --deep, %d thin%s%s"
+            % ("OK" if code == 0 else "THIN", len(rows), len(held), len(thin),
+               (": " + ", ".join("%s(%s%s)" % (e, t, ("/" + w) if w else "")
+                                 for e, t, w, _s, _c in thin)) if thin else "",
+               (", %d unanswered" % len(silent)) if silent else ""))
+    print(line)
+    return code, line
+
+
 def daily_check(n_recheck=200, n_audit=30):
-    """recheck + audit, recorded in cow/conveyor/checks.json. Returns (code, [the two result lines])."""
+    """recheck + audit + door, recorded in cow/conveyor/checks.json. Returns (code, [the result lines])."""
     c1, l1 = recheck(n_recheck)
     c2, l2 = audit(n_audit)
-    code = max(c1, c2)
+    c3, l3 = door_check()
+    code = max(c1, c2, c3)
     judge2.write_json(os.path.join(CONV, "checks.json"),
                       {"date": today(), "when": now(), "judge": judge2.judge_id(ROOT), "code": code,
-                       "recheck": l1, "audit": l2})
-    return code, [l1, l2]
+                       "recheck": l1, "audit": l2, "door": l3})
+    return code, [l1, l2, l3]
 
 
 def checks_done_today():
@@ -3727,8 +3818,8 @@ def _selftest_21(check):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", nargs="?", choices=("llm-check", "status", "pick", "one", "run", "stop", "audit",
-                                               "recheck", "check", "watch", "start", "baseline", "publish",
-                                               "report", "unpark"))
+                                               "recheck", "door", "check", "watch", "start", "baseline",
+                                               "publish", "report", "unpark"))
     ap.add_argument("entry", nargs="?")
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--cut-offs", action="store_true",
@@ -3815,7 +3906,7 @@ def main():
         return 0 if ok else 1
     if a.cmd == "report":
         return write_report()
-    if a.cmd in ("audit", "recheck", "check"):
+    if a.cmd in ("audit", "recheck", "door", "check"):
         if line_is_busy():
             # one build directory (build/lift_conveyor) for everything the conveyor proves: two provers in
             # it corrupt each other. The loop runs this check itself once a day.
@@ -3825,6 +3916,8 @@ def main():
         if a.cmd == "check":
             code, lines = daily_check(int(c["recheck_n"]), int(c["audit_n"]))
             return code
+        if a.cmd == "door":
+            return door_check(a.n if a.n and a.n != 20 else None)[0]
         return (audit(a.n) if a.cmd == "audit" else recheck(a.n))[0]
     ap.print_help()
     return 2

@@ -943,3 +943,29 @@ whereas a clean state is evidence about the unit.
 given back**, plus the answer to whether the door is a proof or a formality. Declining it is a legitimate
 answer, but it should be an explicit one, and the headline should carry the caveat either way.
 Tool: `build/wd_door_rows.py` (list and byte-total), `build/wd_confirm3.py` (the deep gate that found it).
+
+**SPLIT THE NEXT DAY - it is two asks, and the station is now on the line (`conveyor.py door`, in
+`daily_check`).** Counting *why* each state failed `same_crash` (a diagnostic harness copy,
+`build/patch_sc_why.py`; the hashed `cowdiff.c` untouched) separates the five thin rows cleanly:
+
+| row | B | not-same-crash because | reading |
+| --- | --- | --- | --- |
+| `100d8520` | 1,256 | **capped = 61** of 227 | **Y1**: the state never finished, so it is not evidence either way |
+| `1019fb10` | 565 | **capped = 54** of 2132 | **Y1** |
+| `102bc97e` | 140 | **addr = 26** of 2056 | **Y2**: the two sides stopped at different addresses - a real disagreement |
+| `102ef267` | 37 | **addr = 36** of 2000 | **Y2** |
+| `10315ce7` | 167 | **addr = 1** of 2060 | **Y2** |
+
+Every other refusal reason is zero across all five: no asymmetry, no bad fault code, no world write, no
+memory or out-of-region disagreement, no differing call log.
+
+**Y1 (1,821 B) protects the headline; it does not threaten it.** `same_crash` rejects a budget-cut state on
+principle, and the door then requires `samecrash == states` over a set that includes it - so for a
+never-returning row with any slow state the identity is *unreachable*, not contradicted. The change is to
+compare over the adjudicable states (`crash == states - capped`). On every state that actually ran to its
+end, both sides agreed.
+
+**Y2 (344 B) is the part that may have to be given back**, and it should be given back by the gate, not by a
+hand-edit of the ledger. Those three rows' door is contradicted by 1, 26 and 36 states respectively. Land the
+stop-rule fix and they fall out as `fail / no clean state` on their own.
+

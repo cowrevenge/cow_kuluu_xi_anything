@@ -27083,3 +27083,53 @@ Board: **gold 21007 / 3,137,233 B / 99.888%**, unchanged this section. Judge `16
 touched, tree clean. Tools: `build/wd_ask_x_rows.py` (the sweep), `build/wd_ask_x_price.py` (per-row door
 clauses from a given run's records), and `build/wd_walk_none.py` now answers about **any** row you name
 instead of the three it was written for.
+## 403. `conveyor.py door` - and the five thin rows are TWO different problems, not one
+
+New station, unhashed machinery: `conveyor.py door` (and it now runs inside `daily_check`). It takes every
+gold row that books **only** through the never-returns door and re-proves each under `--deep`, one row per
+chunk, solo - the question those rows can never ask themselves, because `cowdiff.c` stops a `noret` row's
+state loop the moment `row_progress()` (which for such a row counts same-crashes) reaches the clean target
+the door then requires.
+
+    DOOR THIN: 30 gold row(s) book through the never-returns door; 25 hold under --deep,
+               5 thin: 100d8520, 1019fb10, 102bc97e, 102ef267, 10315ce7
+
+Twenty-five of the thirty are genuinely never-returning: thousands of inputs, every one stopping alike on
+both sides. The five are not, and Ask Y had been treating them as one class. They are not one class, and the
+difference decides whether 1,821 B of the headline is *at risk* or merely *unproven*.
+
+`same_crash()` refuses a state for eight different reasons and the row summary prints one number for all of
+them, so I built a diagnostic harness copy (`build/patch_sc_why.py` → `build/cowdiff_scwhy/cowdiff.c`,
+counter per return path, `COWDIFF_SC_WHY=1`; `tools/cow/cowdiff.c` is hashed and was never written) and ran
+the five. The distribution is unambiguous:
+
+| row | B | states seen | why they were not same-crashes |
+| --- | --- | --- | --- |
+| `100d8520` | 1,256 | 227 | **capped=61** - states cut short by a budget. Nothing else |
+| `1019fb10` | 565 | 2132 | **capped=54** - same |
+| `102bc97e` | 140 | 2056 | **addr=26** - the two sides stopped at **different addresses** |
+| `102ef267` | 37 | 2000 | **addr=36** |
+| `10315ce7` | 167 | 2060 | **addr=1** |
+
+Every other reason is zero everywhere: no asymmetry, no bad fault code, no world write, no memory mismatch,
+no out-of-region disagreement, no differing call log.
+
+**So Ask Y is two asks, and they pull in opposite directions.**
+
+- **Y1 - a capped state should not falsify the door (1,821 B protected, not removed).** `same_crash` rejects a
+  budget-cut state *on principle* ("a state that was cut short by a budget never qualifies"), and the door
+  then demands `samecrash == states` over states that include it. Those two rules cannot both be satisfied by
+  any never-returning row that has a slow state - the identity is unreachable by construction, not
+  contradicted by evidence. The fix is to compare over the adjudicable states (`crash == states - capped`),
+  and it says nothing against either unit: on every state that actually finished, both sides agreed.
+- **Y2 - three rows where the two sides really do stop at different addresses (344 B genuinely unfounded).**
+  `102bc97e` on 26 states, `102ef267` on 36, `10315ce7` on 1. That is the door's premise contradicted, and
+  tightening the stop rule would correctly take these three back. Nobody should decide that by editing a
+  ledger by hand, so they stay booked - but the board's headline now carries the number, and the door
+  station reports it every day.
+
+Gate run before shipping the station: `py_compile` clean, `conveyor --selftest` **125 passed 0 failed**, and
+the station proves only into `build/conveyor/door/` - it writes no verdict and no record.
+
+Board: **gold 21007 / 3,137,233 B / 99.888%**, judge `1650084a7206`, no hashed file touched (verified by
+sha1 of `tools/cow/cowdiff.c` before and after), tree clean, nothing launched detached.
