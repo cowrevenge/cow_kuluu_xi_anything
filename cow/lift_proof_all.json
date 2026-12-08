@@ -292961,13 +292961,19 @@
   "why": ""
  },
  "10281850": {
-  "detail": "run alone; silent for 135s (parked in a host call or a register-only loop - no in-process budget can reach it)",
+  "afault": 0,
+  "asym": 0,
+  "blocks": "124/124",
+  "clean": 100,
+  "contract": "u32",
+  "grade": "contract",
   "judge": "bc154ee97832",
-  "pass": false,
-  "src": "594164481409e6e8b673e6924d1d9ebc5ea9f410",
-  "tier": "hang",
-  "verdict": "none",
-  "why": "hang"
+  "pass": true,
+  "src": "08b6a85b01d7bb11b8caf6949abccccf96de5461",
+  "states": 100,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
  },
  "102819e0": {
   "afault": 74,
