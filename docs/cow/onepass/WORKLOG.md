@@ -26718,3 +26718,28 @@ not known - and that is what I am writing down rather than inventing a cause to 
 
 Board unchanged: **gold 21005 / 3,137,109 B / 99.884%**, bytes moved **0**. No hashed file touched, no record
 changed, nothing installed, nothing launched detached.
+## 394. The store dump for `102ae180` came back inconclusive - recorded so nobody counts it as tried
+
+Section 393 named the next step as a store-stamped dump of state 1527 through the pow-family helpers. I built it
+(`build/wd_ae180_dump.py`: instrumented harness copy with `STORE_MAX`/`MAX_MISMATCH` raised, linked in the **same
+`--deep` mode** that produced state 1527 - pinned states are baked at link time, so a shallow link cannot
+reproduce a deep state index - then run through the TABLE path, never `--entry`, which lays a different world).
+
+It reproduced the verdict exactly (`fail`, 1 mismatch, first at state 1527, `@1072398c ffffffff/cb8166ff`,
+`A:5/ffffffff B:5/ffcb8166`), and then told me nothing: the run logged **23 A stores and 22 B stores total** for
+a function that performs dozens, and **nothing at all inside the window** `10723960..107239c0`.
+
+That is an absence in a log I have not validated against a known answer, and my own standing rule is that an
+absence in an unvalidated probe proves nothing - it is the `block stores: A 0 B 0` mistake from earlier in this
+session, where the empty log meant the instrumented harness was not the one linked, not that the writes did not
+happen. Here the harness clearly *is* in play (a plain link logs zero), so the likelier reading is that writes
+into the image through a caller-supplied pointer are not captured the way arena and stack writes are - but I did
+not establish that, and "the log does not cover image writes" is a different claim from "side B did not write it".
+
+So the row stays exactly where section 393 left it: **counted gold, fails the wider stream, mechanism unnamed**,
+with the rounding-control theory refuted. The next attempt needs a control before it needs a conclusion -
+dump a store whose occurrence is already known (the disputed word itself is written five times on each side per
+the FAIL line's `A:5/…  B:5/…`, so if the log cannot show those five, the log is the thing to fix, not the row).
+
+Board unchanged: **gold 21005 / 3,137,109 B / 99.884%**, bytes moved **0**. No hashed file touched, no record
+changed, nothing installed, nothing launched detached.
