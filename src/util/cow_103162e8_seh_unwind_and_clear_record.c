@@ -82,7 +82,7 @@ uint32_t cow_seh_clear_record_and_take_head(uint32_t record_addr, uint32_t fs0_a
     /* 0x10316316: `and al, 0xfd` - the mask lives in the LOW BYTE, so this clears EH_UNWINDING and
        nothing above bit 7; then the whole dword goes back (0x1031631b). Written as the mask it is, not
        as a bit test. */
-    record->exception_flags = (flags & ~0xffu) | (flags & 0xfdu);
+    wr32((record_addr) + (uint32_t)offsetof(CowExceptionRecord, exception_flags), (flags & ~0xffu) | (flags & 0xfdu)); /* was: record->exception_flags = (flags & ~0xffu) | (flags & 0xfdu); traced so the store log and the out-of-region log can see it */
 
     return rd32(fs0_addr); /* 0x1031631e: eax out, read BEFORE the install in the adapter */
 }

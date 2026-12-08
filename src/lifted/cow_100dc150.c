@@ -95,21 +95,21 @@ void cow_adapter_100dc150(Guest* g)
 
     uint32_t clock_addr = rd32(COW_ADDR_FRAME_NET_CLOCK_PTR); /* 0x100dc150 */
     CowFrameNetClock* clock = COW_AS(CowFrameNetClock, clock_addr);
-    clock->seconds = want_seconds; /* 0x100dc159 */
+    wr32((clock_addr) + (uint32_t)offsetof(CowFrameNetClock, seconds), want_seconds);  /* 0x100dc159 */
 
     clock_addr = rd32(COW_ADDR_FRAME_NET_CLOCK_PTR); /* 0x100dc15c */
     clock = COW_AS(CowFrameNetClock, clock_addr);
-    clock->ms_accum = want_ms; /* 0x100dc166 */
+    wr32((clock_addr) + (uint32_t)offsetof(CowFrameNetClock, ms_accum), want_ms);  /* 0x100dc166 */
 
     clock_addr = rd32(COW_ADDR_FRAME_NET_CLOCK_PTR); /* 0x100dc169 */
     clock = COW_AS(CowFrameNetClock, clock_addr);
-    clock->drift = 0u; /* 0x100dc16f - the plan's zero, through this load */
+    wr32((clock_addr) + (uint32_t)offsetof(CowFrameNetClock, drift), 0u);  /* 0x100dc16f - the plan's zero, through this load */
 
     const uint32_t tick = cow_call_net_clock_tick_at(COW_ADDR_NET_CLOCK_RESET_TICK_RETURN); /* 0x100dc176 */
 
     clock_addr = rd32(COW_ADDR_FRAME_NET_CLOCK_PTR); /* 0x100dc17b */
     clock = COW_AS(CowFrameNetClock, clock_addr);
-    clock->tick_last = tick; /* 0x100dc183 */
+    wr32((clock_addr) + (uint32_t)offsetof(CowFrameNetClock, tick_last), tick);  /* 0x100dc183 */
 
     CowNetClockReset plan;
     cow_net_clock_reset_to(want_seconds, want_ms, tick, &plan);

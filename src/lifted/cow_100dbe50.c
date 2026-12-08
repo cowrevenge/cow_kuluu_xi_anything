@@ -126,11 +126,11 @@ void cow_adapter_100dbe50(Guest* g)
     clock_addr = rd32(COW_ADDR_FRAME_NET_CLOCK_PTR); /* 0x100dbe84 */
     CowFrameNetClock* clock = COW_AS(CowFrameNetClock, clock_addr);
     g->edx = clock_addr; /* the load the entry makes here; nothing after it writes edx */
-    clock->tick_last = now; /* 0x100dbe8a: the tick this entry took for itself, at 0x100dbe7f */
+    wr32((clock_addr) + (uint32_t)offsetof(CowFrameNetClock, tick_last), now);  /* 0x100dbe8a: the tick this entry took for itself, at 0x100dbe7f */
 
     clock_addr = rd32(COW_ADDR_FRAME_NET_CLOCK_PTR); /* 0x100dbe8c */
     clock = COW_AS(CowFrameNetClock, clock_addr);
-    clock->marked_alive = plan.marked_alive; /* 0x100dbe91 */
+    wr32((clock_addr) + (uint32_t)offsetof(CowFrameNetClock, marked_alive), plan.marked_alive);  /* 0x100dbe91 */
 
     const uint32_t stamped = cow_call_stamp_net_clock_tick_at(COW_ADDR_STAMP_NET_CLOCK_TICK_RETURN); /* 0x100dbe98 */
 

@@ -84,11 +84,11 @@ void cow_adapter_100dc1b0(Guest* g)
     CowNetClockDrift drift;
     cow_net_clock_set_drift(want_seconds, clock->seconds, want_ms, clock->ms_accum, &drift);
 
-    clock->drift = drift.from_seconds; /* 0x100dc1c9 */
+    wr32((clock_addr) + (uint32_t)offsetof(CowFrameNetClock, drift), drift.from_seconds);  /* 0x100dc1c9 */
 
     clock_addr = rd32(COW_ADDR_FRAME_NET_CLOCK_PTR); /* 0x100dc1cc */
     clock = COW_AS(CowFrameNetClock, clock_addr);
-    clock->drift = drift.total;        /* 0x100dc1df, onto the value re-read at 0x100dc1da */
+    wr32((clock_addr) + (uint32_t)offsetof(CowFrameNetClock, drift), drift.total);  /* 0x100dc1df, onto the value re-read at 0x100dc1da */
     g->edx = drift.total;              /* what that read left in edx, and what the entry hands back */
 
     rt_return(g, (clock_addr & ~0xffu) | 1u, 0); /* 0x100dc1e2: `mov al,1` over the object pointer */

@@ -164,7 +164,7 @@ void cow_adapter_100dbf20(Guest* g)
     const uint32_t delta = cow_call_clock_window_delta_at(COW_ADDR_CLOCK_WINDOW_DELTA_RETURN_ADVANCE); /* 0x100dbf35 */
     g->esp += 4u * 3u; /* 0x100dbf3a: add esp,0xc - the callee is cdecl and popped only its address */
 
-    clock->tick_last = tick; /* 0x100dbf3d, on every path, through the pointer loaded at 0x100dbf27 */
+    wr32((clock_addr) + (uint32_t)offsetof(CowFrameNetClock, tick_last), tick);  /* 0x100dbf3d, on every path, through the pointer loaded at 0x100dbf27 */
 
     uint32_t eax_out = delta; /* the path that banks nothing returns the delta it measured */
 
@@ -179,12 +179,12 @@ void cow_adapter_100dbf20(Guest* g)
 
         if (spend.spent)
         {
-            clock->drift = (uint32_t)spend.drift; /* 0x100dbf89 */
+            wr32((clock_addr) + (uint32_t)offsetof(CowFrameNetClock, drift), (uint32_t)spend.drift);  /* 0x100dbf89 */
             clock_addr = rd32(COW_ADDR_FRAME_NET_CLOCK_PTR); /* 0x100dbf8c */
             clock = COW_AS(CowFrameNetClock, clock_addr);
         }
 
-        clock->ms_accum = clock->ms_accum + spend.delta; /* 0x100dbf92-0x100dbf9c */
+        wr32((clock_addr) + (uint32_t)offsetof(CowFrameNetClock, ms_accum), clock->ms_accum + spend.delta);  /* 0x100dbf92-0x100dbf9c */
 
         clock_addr = rd32(COW_ADDR_FRAME_NET_CLOCK_PTR); /* 0x100dbf9f */
         clock = COW_AS(CowFrameNetClock, clock_addr);
@@ -193,11 +193,11 @@ void cow_adapter_100dbf20(Guest* g)
         while (clock->ms_accum >= COW_NET_CLOCK_MS_PER_SECOND) /* 0x100dbfa4, and 0x100dbfc7 after a pass */
         {
             g->edx = COW_NET_CLOCK_MS_NEG; /* 0x100dbfa9, once per pass */
-            clock->seconds += 1u; /* 0x100dbfae-0x100dbfb2 */
+            wr32((clock_addr) + (uint32_t)offsetof(CowFrameNetClock, seconds), rd32((clock_addr) + (uint32_t)offsetof(CowFrameNetClock, seconds)) + (1u));  /* 0x100dbfae-0x100dbfb2 */
 
             clock_addr = rd32(COW_ADDR_FRAME_NET_CLOCK_PTR); /* 0x100dbfb5 */
             clock = COW_AS(CowFrameNetClock, clock_addr);
-            clock->ms_accum = clock->ms_accum + COW_NET_CLOCK_MS_NEG; /* 0x100dbfba-0x100dbfbf */
+            wr32((clock_addr) + (uint32_t)offsetof(CowFrameNetClock, ms_accum), clock->ms_accum + COW_NET_CLOCK_MS_NEG);  /* 0x100dbfba-0x100dbfbf */
 
             clock_addr = rd32(COW_ADDR_FRAME_NET_CLOCK_PTR); /* 0x100dbfc2 */
             clock = COW_AS(CowFrameNetClock, clock_addr);

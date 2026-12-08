@@ -124,7 +124,7 @@ void cow_adapter_100dbfe0(Guest* g)
     if (edit.took)
     {
         CowFrameNetClock* clock = COW_AS(CowFrameNetClock, rd32(COW_ADDR_FRAME_NET_CLOCK_PTR));
-        clock->sample[index] = edit.new_total; /* 0x100dc004 */
+        wr32((rd32(COW_ADDR_FRAME_NET_CLOCK_PTR)) + (uint32_t)offsetof(CowFrameNetClock, sample) + (uint32_t)(index) * (uint32_t)sizeof(((CowFrameNetClock*)0)->sample[0]), edit.new_total);  /* 0x100dc004 */
 
         g->esp -= 4u; /* 0x100dbffd push esi */
         wr32(g->esp, g->esi);

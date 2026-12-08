@@ -104,15 +104,15 @@ void cow_adapter_100dbeb0(Guest* g)
 
     clock_addr = rd32(COW_ADDR_FRAME_NET_CLOCK_PTR); /* 0x100dbecc */
     clock = COW_AS(CowFrameNetClock, clock_addr);
-    clock->ms_since_frame = pump.ms_since_frame; /* 0x100dbed5 */
+    wr32((clock_addr) + (uint32_t)offsetof(CowFrameNetClock, ms_since_frame), pump.ms_since_frame);  /* 0x100dbed5 */
 
     clock_addr = rd32(COW_ADDR_FRAME_NET_CLOCK_PTR); /* 0x100dbed8 */
     clock = COW_AS(CowFrameNetClock, clock_addr);
-    clock->frame_ms_copy = pump.frame_ms_copy; /* 0x100dbedd-0x100dbee0: one load, the pair moves */
+    wr32((clock_addr) + (uint32_t)offsetof(CowFrameNetClock, frame_ms_copy), pump.frame_ms_copy);  /* 0x100dbedd-0x100dbee0: one load, the pair moves */
 
     clock_addr = rd32(COW_ADDR_FRAME_NET_CLOCK_PTR); /* 0x100dbee3 */
     clock = COW_AS(CowFrameNetClock, clock_addr);
-    clock->marked_alive = pump.marked_alive; /* 0x100dbee8 */
+    wr32((clock_addr) + (uint32_t)offsetof(CowFrameNetClock, marked_alive), pump.marked_alive);  /* 0x100dbee8 */
 
     const uint32_t tick = cow_call_advance_net_clock_tick_at(COW_ADDR_ADVANCE_NET_CLOCK_TICK_RETURN); /* 0x100dbeef */
     rt_return(g, (tick & ~0xffu) | 1u, 0); /* 0x100dbef4: `mov al,1` over what the callee left */

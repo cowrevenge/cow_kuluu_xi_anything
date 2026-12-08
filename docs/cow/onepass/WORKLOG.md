@@ -26040,3 +26040,67 @@ unobserved writes still in them.
 
 Judge 1650084a7206 untouched, no JUDGE_FILES member edited, board verified unchanged at 21005 functions /
 3,137,093 B / 99.883%, nothing launched detached.
+## 381. The untraced-store class is closed: all eight units write through wr32 now, and the six gold ones stayed gold
+
+Section 380 measured eight units that change a guest byte through a `COW_AS` typed view, which is a raw host
+pointer (`COW_AS` -> `cow_ptr` -> `GUEST_PTR`, layout/cow.h:52, layout/cow.h:34, runtime/guest.h:29), so the
+write never reaches `COW_MEM_WRITE` (runtime/guest.h:79) - the hook every `wr32` goes through - and neither the
+store log nor the out-of-region log, the two things the harness asks when it wants to know whether the two sides
+wrote the same places, can see that it happened. All eight are converted. Six were gold and are gold again,
+with the same coverage, re-booked in the same change:
+
+| unit | guest stores now traced | confirm (fresh chunk, product harness, deep) |
+| --- | --- | --- |
+| 100dbe50 | 2 | 3/3 gold, blocks 24/24 |
+| 100dbeb0 | 3 | 3/3 gold, blocks 20/20 |
+| 100dbfe0 | 1 (indexed) | 3/3 gold, blocks 28/28 |
+| 100dc150 | 4 | 3/3 gold, blocks 24/24 |
+| 100dc1b0 | 2 | 3/3 gold, blocks 18/18 |
+| 103165a8 | 9 (5 adapter + 4 helper) | 3/3 gold, blocks 19/19 |
+| 100dbf20 | 5 | silver, blocks 61/64 - first honest verdict |
+| 103162e8 | 1 | fail / no clean state - first honest verdict |
+
+`build/trace_guest_stores.py` does the seven mechanical ones, and it earned its refusals the hard way. Two
+blind spots turned up only by running it against files whose answer I could check:
+
+1. **It said "nothing to convert" for a file with two stores in it.** Its struct parser matched fields with a
+   per-line `/* ... */` strip, but every field in `CowFrameNetClock` carries a comment that opens on its own
+   line and closes two lines down (layout/structs.h:724-726), so no line ever looked like a declaration and the
+   struct parsed as having zero fields. A converter that knows nothing and reports success is the exact failure
+   mode this class has been surviving, so the parser is now checked against answers the header gives away
+   (`tick_last` is uint32_t, `drift` is int32_t, `sample`/`sample_taken` are arrays, and `sample_taken` must NOT
+   be a wr32 candidate because it is uint8_t) before it is allowed to claim anything. Matching happens on the
+   comment-blanked line, but every piece is taken from the raw line at the same offsets, so the instruction
+   citation after the semicolon survives - blanking preserves length, which is what makes that legal.
+2. **It silently skipped four stores that are the same defect.** In `cow_103165a8.c` the four `RtlUnwind` words
+   are written inside a helper whose `request` is a `CowSehUnwindRequest*` PARAMETER, not a local bound from
+   `COW_AS` in that function, and the rule is "nearest preceding binding of that name" - which found nothing, so
+   the statement looked like a host pointer and was left alone. Such a store cannot be converted mechanically
+   either: the guest address is not recoverable from the host pointer, because `COW_AS` adds `rt_guest_base`. The
+   tool now refuses those by name (`guest pointer PARAMETER - pass the CowAddr and COW_AS inside, by hand`)
+   rather than skipping them, and the helper takes `CowAddr request_addr` and opens it itself. The audit's count
+   for that file was nine; nine are now traced.
+
+Two judgement calls worth stating, because both were tempting and both would have been wrong:
+
+- **Reads were left alone.** `clock->ms_accum` on the right-hand side of `clock->ms_accum = clock->ms_accum +
+  spend.delta` still reads through the view. Nothing logs a read, so rewriting one is churn that could introduce
+  a bug for no gain. Only the write was invisible.
+- **The field's declared type gates the conversion, it is not a suggestion.** `wr32` writes four bytes, so
+  `sample_taken` (uint8_t, 10 bytes) and any float would have been corrupted by a mechanical pass; anything whose
+  declared type is not a four-byte spelling is refused and reported, and the tool will not apply a file that has
+  a refusal in it. The `drift` field is `int32_t` and was accepted deliberately - the store is bit-exact, and
+  signedness is not what `wr32` is being asked to preserve.
+
+What this class was ever worth, stated honestly: **zero bytes**. Every one of the six gold rows was already
+passing, because a store inside a compared region is caught by the final-memory diff - the row would have failed
+had the value been wrong. What changes is that those rows' gold no longer rests on a write the harness cannot
+observe, which is the difference between a proof and a coincidence. `103165a8` is the case that shows the risk
+was real: its five save-block stores are the entry's own `push ebx/esi/edi/ebp`, and they now appear in the store
+log at all.
+
+The two hand rows got the first verdicts they have ever had (`state=none` before), and both are gated on the
+user, not on work: `100dbf20` is silver at 61/64 with the three missing sites proven dead code in section 326
+(the entry guard is stricter than the clamp it protects) - that is ask U's 175 B; `103162e8` fails `no clean
+state` with side A faulting on 2003 of 2003 states, which is the never-returns door. Board after the change:
+**gold 21005 functions / 3,137,093 B / 99.883%**, unchanged - this run moved 0 bytes.

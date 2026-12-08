@@ -44,18 +44,25 @@
    ReturnValue it was handed, NULL), edx is never touched, and ebx/esi/edi/ebp come back from the
    save block - read from memory, because a handler the unwinder ran could have changed them. The
    argument is the caller's, and the caller pops it. */
-uint32_t cow_seh_unwind_to_frame(CowSehUnwindRequest* request, CowAddr target_frame)
+uint32_t cow_seh_unwind_to_frame(CowAddr request_addr, CowAddr target_frame)
 {
     /* The four pushes at 0x103165af-0x103165b8, written where the original put them: on the guest stack,
        just below the save block. The frame to stop at is the one the caller named; the resume address is
        this entry's own epilogue, an image constant, so it takes the relocation delta like every other
        0x10xxxxxx the original hands to a callee; and the request carries no exception record and no
-       return value, because this is a cleanup unwind, not a thrown exception. */
-    request->target_frame = target_frame;
-    request->target_ip = COW_IMG(COW_ADDR_SEH_UNWIND_RESUME);
-    request->exception_record = 0u;
-    request->return_value = 0u;
-    return cow_call_rtl_unwind(request);
+       return value, because this is a cleanup unwind, not a thrown exception.
+
+       The words go in through wr32 rather than through a typed view. COW_AS hands back a HOST pointer
+       (cow_ptr adds rt_guest_base), so writing `request->field` changes the guest's bytes without ever
+       calling COW_MEM_WRITE, and neither the store log nor the out-of-region log - the two things the
+       harness asks when it wants to know whether the two sides wrote the same places - can see that it
+       happened. The address is the caller's guest address, so it is what wr32 wants. */
+    wr32(request_addr + (uint32_t)offsetof(CowSehUnwindRequest, target_frame), target_frame); /* 0x103165b8 */
+    wr32(request_addr + (uint32_t)offsetof(CowSehUnwindRequest, target_ip),
+         COW_IMG(COW_ADDR_SEH_UNWIND_RESUME)); /* 0x103165b0: push <its own epilogue> */
+    wr32(request_addr + (uint32_t)offsetof(CowSehUnwindRequest, exception_record), 0u); /* 0x103165af */
+    wr32(request_addr + (uint32_t)offsetof(CowSehUnwindRequest, return_value), 0u); /* 0x103165ae */
+    return cow_call_rtl_unwind(COW_AS(CowSehUnwindRequest, request_addr));
 }
 
 /* COW_ADAPTER BEGIN - cdecl with one argument: the original reads [ebp+8] once (0x103165b8) and never
@@ -70,16 +77,16 @@ void cow_adapter_103165a8(Guest* g)
     const uint32_t target_frame = rt_arg(g, 0); /* push dword [ebp+8] at 0x103165b8 */
     const uint32_t frame = e0 - 4u; /* the value `mov ebp, esp` at 0x103165a9 leaves in ebp */
 
-    CowSehUnwindSave* save = COW_AS(CowSehUnwindSave, e0 - 20u);
-    CowSehUnwindRequest* request = COW_AS(CowSehUnwindRequest, e0 - 36u);
-    save->saved_caller_ebp = g->ebp; /* push ebp at 0x103165a8 */
-    save->saved_ebx = g->ebx; /* push ebx at 0x103165ab */
-    save->saved_esi = g->esi; /* push esi at 0x103165ac */
-    save->saved_edi = g->edi; /* push edi at 0x103165ad */
-    save->saved_frame_ebp = frame; /* push ebp at 0x103165ae: the frame, popped back at 0x103165c0 */
+    const CowAddr save_addr = e0 - 20u; /* the five words the pushes leave behind */
+    const CowAddr request_addr = e0 - 36u; /* the four RtlUnwind words, below them */
+    wr32(save_addr + (uint32_t)offsetof(CowSehUnwindSave, saved_caller_ebp), g->ebp); /* push ebp 0x103165a8 */
+    wr32(save_addr + (uint32_t)offsetof(CowSehUnwindSave, saved_ebx), g->ebx); /* push ebx 0x103165ab */
+    wr32(save_addr + (uint32_t)offsetof(CowSehUnwindSave, saved_esi), g->esi); /* push esi 0x103165ac */
+    wr32(save_addr + (uint32_t)offsetof(CowSehUnwindSave, saved_edi), g->edi); /* push edi 0x103165ad */
+    wr32(save_addr + (uint32_t)offsetof(CowSehUnwindSave, saved_frame_ebp), frame); /* push ebp 0x103165ae */
     g->esp = e0 - 20u; /* the callee's arguments, and its own pop, live below here */
 
-    const uint32_t eax = cow_seh_unwind_to_frame(request, target_frame);
+    const uint32_t eax = cow_seh_unwind_to_frame(request_addr, target_frame);
 
     uint32_t sp = g->esp; /* where the stdcall callee left it: the top of the save block */
     g->ebp = rd32(sp); sp += 4u; /* pop ebp at 0x103165c0 */
