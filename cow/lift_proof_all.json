@@ -263444,13 +263444,20 @@
   "why": ""
  },
  "10247960": {
-  "detail": "run alone; silent for 135s (parked in a host call or a register-only loop - no in-process budget can reach it)",
-  "judge": "bc154ee97832",
-  "pass": false,
-  "src": "24688724fbca19441fba8da6f36052333fdaabd5",
-  "tier": "hang",
-  "verdict": "none",
-  "why": "hang"
+  "afault": 0,
+  "asym": 0,
+  "blocks": "596/596",
+  "clean": 214,
+  "contract": "strict",
+  "grade": "contract",
+  "judge": "d73b82131108",
+  "note": "no direct caller to witness the return contract",
+  "pass": true,
+  "src": "116bc8f79ced7cd14b14fa4aa1f962ef95141c35",
+  "states": 214,
+  "tier": "gold",
+  "verdict": "pass",
+  "why": ""
  },
  "102480e0": {
   "afault": 652,
