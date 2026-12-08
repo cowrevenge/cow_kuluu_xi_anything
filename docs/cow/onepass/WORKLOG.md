@@ -25150,3 +25150,90 @@ The consequence for authoring on this family: **coverage has to come from ENTRY 
 can only ever contribute sites through same-crash credit. A seed that looks successful because its block
 states "run clean" on side A (as `PINSTATE` reported 63 of them here, side A only) is reporting states that
 the judge will never compare.
+## 365. `10128507` closed as what it is: an entry with no prologue and no owner - and two of my own diagnoses retracted
+
+Board unchanged: **gold 21003 / 3,136,625 B / 99.868%**, judge 1650084a7206, HEAD ea1addbc2. 0 B moved. This
+section exists because the row is now *settled by a number* rather than by inference, and because two earlier
+sections of this worklog (363 and 364) diagnosed it wrongly and must not be left standing.
+
+### 1. The instrument that ended the argument
+
+Everything said about this row until now came from outside probes (store diff, site trace, same-crash dump),
+each with its own blind spot. `build/mk_cowdiff_verdict.py` builds a copy of the harness that prints the
+compare's own verdict per state - `oa.faulted`, `ob.faulted`, `crash_cov`, `clean`, `why_contract`, and the
+esp pair - which is the one string the table path never shows because it grades with `quiet=1`. With it, the
+ten hand-written states of the committed seed split unambiguously:
+
+    7 states: A and B both fault, cov=1                 -> same crashes, contribute sites, prove nothing
+    3 states: A=0 B=0 cov=0 clean=0 why=-               -> BOTH complete, and the compare never ran
+
+`why=-` with neither side faulted is only reachable one way: the judge-15 branch at `cowdiff.c:4127`, which
+counts the state as `aframe` and skips the comparison entirely. And the numbers say it is not marginal - on
+every completing state in the run (hundreds of them, identical):
+
+    espA=00cc37e8 espB=00cc37e8 sp0=00cc37e0 pop1=1     expected = sp0+4 = 00cc37e4
+
+One word too high, on both sides, always. Side A and side B agree exactly; the state is discarded because the
+**original** does not come back to the stack it was called with.
+
+### 2. Why it cannot come back, read off the image
+
+`0x10128507` is declared as an entry, and its own code is:
+
+    10128507  push ebx / push esi / push edi        <- three saves
+    ...
+    10128619  pop edi / pop esi / pop ebx / pop ebp <- four pops, then ret
+    10128623  ret
+
+Four pops against three pushes. The missing `push ebp` is not missing: it belongs to the block immediately
+before the entry, which reaches it by a conditional jump -
+
+    101284f0  push ebp
+    101284f1  mov  ebp, dword ptr [esp + 0xc]
+    ...
+    10128501  test eax, eax
+    10128503  jne  0x10128507        <- jumps INTO the middle of the same function
+
+So `0x10128507` is **not a function entry at all**: it is a mid-function address promoted to one, and its
+prologue lives in a block the declared entry does not execute. Any state that lets it return ends 4 bytes high,
+judge 15 excludes it (`Decided from side A alone`, so nothing on side B can answer it), and no unit, no seed
+and no `--self` run can produce a comparable state. The row is not states work, and it is not model work.
+
+And it has no owner either: `tools/cow/owner_index.py` says **`0x10128507: 0 reference(s) - NO OWNER`** and
+`callers_of` says 0. That puts it under the standing principle already applied to `100dc0a0`, `100dc0e0`,
+`102d9ec4` and `100dc050` (worklog 151): *the loop may not book a body nobody enters*. The difference is that
+those four read gold and are withheld on that principle alone; this one cannot read gold by construction.
+
+`101c2ef9` (209 B) is also **NO OWNER** (`0 reference(s)`, 0 callers), so its 209 B sit in the same class of
+"code no execution reaches". Its bar is *not* established - I have not run the verdict print on it - so it is
+not to be assumed to share the missing-prologue cause.
+
+### 3. Retracted, so nobody re-buys them
+
+- **worklog 363**: "the remaining work is per-row frame authoring around an SEH epilogue". Wrong. No state
+  shape fixes a return that is one word high because the entry has no prologue; and the states that complete
+  are discarded before any comparison, so authoring effort on them is invisible by construction.
+- **worklog 364**: the row was said to need "two owners": a repeated-store fix in rise, and the harness's
+  plant contract. Both items were mis-read. The "store the original writes twice and the lift once" was the
+  harness planting the state's own argument words into slots the unit legitimately stores to - the addresses
+  collide, so the log counts two writes on the side whose arm got logged. It is not a hoisted store, and rise
+  owes nothing here. The `push esi`/`push edi` asymmetry was real and the guest-frame opt-in did close it
+  (`build/rg_10128507` shows B's log going 3 to 6 stores) - and it changed the verdict not at all, because
+  those states never reach the compare. The entry was reverted, which was the right call for the wrong reason:
+  it is not that the fix was insufficient, it is that the row cannot be graded at this entry.
+
+What survives 364 stands on its own and is worth keeping: the `g_logging_b` observation is *not* a two-line
+fix, because that flag also gates the access records REPAIR reads (measured: coverage moved 95/98 to 73/98),
+and the block-start rule (a saving epilogue makes `sp0+4` unreachable, so coverage there comes only from entry
+states or from same-crash credit) is correct and generally useful.
+
+### 4. Cost of the detour, stated plainly
+
+`10128507` and `101c2ef9` are 494 B - 11.9% of the 4,141 B gap - and neither is on the table as it stands:
+one is ungradeable at its declared entry and both are bodies nobody enters. If the entry list is ever corrected
+(the `0x10128507` bytes belong to the function entered at `0x101284f0`), that is a recompiler/metadata decision
+in `recomp/recomp.py` or `recomp/x86c.py` - both hashed - and it changes which addresses are graded at all, so
+it is asked for, not taken.
+
+Instruments added this leg, all read-only or copies: `build/mk_cowdiff_verdict.py` (+ its esp/sp0/pop1 fields),
+`build/wd_run.py` (`--self`, and now exe resolution through the chunk source). Nothing was left modified.
