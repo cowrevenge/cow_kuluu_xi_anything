@@ -738,7 +738,11 @@ def build_chunk(entries, name):
     if JUDGE >= 2:
         bridges = bridges_for_judge(os.path.join(ROOT, BRIDGES_C.replace("\\", os.sep)),
                                     os.path.join(BUILD_DIR, "bridges_v4"))
-    mine = (["tools\\cow\\cowdiff.c", target_rel.replace("\\", "/")]
+    # COW_COWDIFF_SRC names a DIFFERENT copy of the harness to compile. It exists for one thing: to ask the
+    # harness a question it does not currently answer (why does same_crash refuse this state?) without
+    # editing the hashed file. The product path is unchanged: unset, this is byte for byte what it was.
+    cowdiff_src = os.environ.get("COW_COWDIFF_SRC") or "tools\\cow\\cowdiff.c"
+    mine = ([cowdiff_src, target_rel.replace("\\", "/")]
             + [unit_src_for(e) for e in entries])   # the resolved file, so the compiler gets what the gate kept
     # The bridges are one 6 MB file, the same for every chunk of a run: compiled ONCE per prover and kept by
     # its content (and the flags), not once per chunk. It was most of every chunk's compile time.
