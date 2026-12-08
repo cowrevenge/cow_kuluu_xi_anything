@@ -26662,3 +26662,59 @@ mechanisms, and the second is lifter-side (unhashed) which means it is mine to w
 
 Board: **gold 21005 / 3,137,109 B / 99.884%**, unchanged, bytes moved **0**. No hashed file touched, no record
 changed, nothing installed, nothing launched detached.
+## 393. `102ae180`: the rounding-switch hypothesis refuted by reading, one latent risk named, and the mechanism still open
+
+`102ae180` (297 B) was the one deep-failure from section 392 whose mechanism I had not named, so this leg spent
+itself on reading it rather than on another grade. Its single divergent word, at the state the deeper stream
+reaches and the standard run never does:
+
+    first at state 1527 (memory)  @1072398c   A ffffffff   B ffcb8166   x2 image store=value
+    ... in=eax:1037dfd0 ecx:0099642c edx:0099fffc ebx:1055c65f esi:f44872c1 edi:100ed531 ebp:00cc3fdc
+        args=10bdd6d2, 00000000, 00000008, 10723979
+
+Both values are **NaNs with different payloads**, and the write target is inside the image, reached through the
+fourth stack argument (`0x10723979`). The function is float-heavy: `fild / fidiv / fisub / fmul`, a `fstp`, a
+`0x3f800000` (1.0f) planted on the stack, and a `fld st(0) / call 0x10311c6c` - a CRT helper.
+
+That helper is what looked like the answer, and it is worth writing out because it *looked* like a clean root
+cause. `0x10311c6c` is the CRT's float→int64 conversion done with a **temporary rounding-mode switch**:
+
+    10311c73  fnstcw word [ebp-2]        ; save the control word
+    10311c77  mov  ax, word [ebp-2]
+    10311c7b  or   ah, 0xc               ; RC = 11
+    10311c82  fldcw word [ebp-4]         ; apply it
+    10311c85  fistp qword [ebp-0xc]      ; convert under it
+    10311c88  fldcw word [ebp-2]         ; restore
+
+The obvious theory was *"the model treats `fcw` as a constant, so a helper that switches rounding mode mid-flight
+is mis-modelled"* - which would have been a satisfying, single-sentence fix and a **hashed** edit to
+`runtime/guest.h`. **It is wrong, and three separate reads establish it:**
+
+1. The rise unit for that helper models the sequence exactly: `t1 = g->fcw; g->fcw = ... | 0xc00; q2 =
+   fist64(g, xin0); g->fcw = t1;` - save, `or ah,0xc` as bits 10-11, convert, restore (`src/lifted/cow_10311c6c.c`).
+2. `fist64_cw` does not truncate blindly: it routes through `frnd_cw(cw, x)` (runtime/guest.h:260-263).
+3. `frnd_cw` implements the RC field with the **correct Intel encoding** - `00` nearest-even, `01` `floor`, `10`
+   `ceil`, `11` `trunc` (runtime/guest.h:237-246) - and RC=11 is round-toward-zero, not "round down" as I first
+   read `or ah, 0xc` to mean. My own first reading of the disassembly was wrong; the code is not.
+
+So nobody should spend a hashed `guest.h` change on "make the model track `fldcw`": it already tracks it.
+
+**One thing this did turn up, stated at its true severity.** `frnd_cw`'s nearest-even case is `nearbyint(x)`,
+which - unlike `floor`/`ceil`/`trunc` - takes its behaviour from the **host process's** current rounding mode, and
+`runtime/simd.h:445` has the same shape with `nearbyintf`. Nothing in this tree sets that mode (`git grep` for
+`fesetround` / `_controlfp` / `_controlfp_s` finds no setter), so today the comment at `guest.h:241` is accurate
+and this is **not** the cause of `102ae180`. It is a latent fidelity hole: x87 RC=0 means nearest-even
+*unconditionally*, whereas the model means "nearest-even unless something changes the host mode" - and one
+third-party shim or CRT call that does so would silently bend every `RC=0` conversion in the tree. Worth a line
+of hardening next time `guest.h` moves anyway; not worth a judge-id move on its own.
+
+**What remains open, honestly:** the mechanism behind `102ae180`'s NaN-payload difference is **still unnamed**.
+The narrowing that survives is that it is not the rounding-control path, and the two remaining candidates are the
+`pow`-family helpers the same function calls (`0x10311d30`, `0x10311e4b`, reached through the `fnstsw`/`fnclex`
+wrappers visible at `0x10311c97-0x10311cb9`) and the `fidiv`/`fisub`/`fmul` chain that consumes their results.
+The next step is a store-stamped dump of state 1527 on the two sides through those helpers, not another
+re-ask-and-hope. Until then it stays in the section 392 queue: counted gold, failing the wider stream, mechanism
+not known - and that is what I am writing down rather than inventing a cause to have one.
+
+Board unchanged: **gold 21005 / 3,137,109 B / 99.884%**, bytes moved **0**. No hashed file touched, no record
+changed, nothing installed, nothing launched detached.
