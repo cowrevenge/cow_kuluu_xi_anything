@@ -585,6 +585,12 @@ def load_seeds(entry):
     running it, on both sides from one table (docs/cow/REFERENCE.md P4). Use it when the path you must
     prove ends in a call into state the launcher never initialised: without it both sides fault at the
     same place and the instructions after the call are unverified.
+
+    A stub may carry `"writes": [{"where": "heap", "off": "0x94", "bytes": "ffffffff", "on_call": 3}]`:
+    the callee performs that store when the harness answers it, on BOTH sides, optionally only on its Nth
+    call in the state (judge 24, fix 2). Without it a state cannot end a loop the game ends by somebody
+    else posting to memory - 0x10247960, the sound stream thread, spins in Sleep(1) until another thread
+    writes -1 to stream+0x94, and an answer that can only set eax cannot say that.
     """
     # COW_SEEDS_AUTO: the cycle's seek step judges new synthesized states from a scratch directory, and only
     # the ones that raise a unit's tier are copied into cow/seeds_auto (tools/cow/cycle.py step 7)
@@ -635,6 +641,19 @@ def _seed_states(doc):
             if s.get('nargs') is not None:
                 spec += ',%d' % int(s['nargs'])     # the callee's argument words (judge 7)
             cmd += ['--stub', spec]
+            for w in s.get('writes', []):
+                # judge 24 (fix 2): the callee ALSO writes. Same shape as a mem entry and the same grammar
+                # on the harness side, plus which call of this callee in this state performs it
+                # ("on_call": 1 is the first; absent means every call). This is how a state ends a loop the
+                # game ends from another thread: the wait is answered normally and one answer posts the
+                # word that makes the loop leave.
+                where = str(w.get('where', 'arena'))
+                off = str(w.get('off', '0'))
+                spot = '%s+%s' % (where, off) if off not in ('0', '') else where
+                wspec = '%s=@%s:%s' % (str(s['target']), spot, str(w.get('bytes', '')))
+                if w.get('on_call'):
+                    wspec += ',%d' % int(w['on_call'])
+                cmd += ['--stub-write', wspec]
         for key, flag in (('mem', '--pin-mem'), ('on_call', '--pin-call')):
             for w in st.get(key, []):
                 where = str(w.get('where', 'arena'))

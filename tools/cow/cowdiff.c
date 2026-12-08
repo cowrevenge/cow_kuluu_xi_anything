@@ -426,6 +426,25 @@ typedef struct
 } Pin;
 
 static const Pin* g_active_pin; /* the state running now: whose --pin-call writes apply */
+/* JUDGE 24, FIX 2: WHAT AN ANSWER WRITES. An answer so far could set eax and pop bytes, which is enough to
+   answer a question but not to end a loop the GAME ends from another thread: 0x10247960 is the sound stream
+   thread, and it spins on Sleep(1) until somebody posts a negative state at stream+0x94. No state can say
+   that today, so the row hangs and is booked `hang` for a thing the harness is perfectly able to model -
+   a callee that performs a store.
+   The writes live in a side table keyed by (the state that declared them, the callee) rather than inside
+   struct CowStub, because g_pins is 1536 states of Pin and PinWrite is 44 bytes: putting four of them in
+   every one of the 128 stub slots per state is 24 MB of BSS that memset touches on every row. */
+#define STUB_WRITE_MAX 1024
+typedef struct
+{
+    const Pin* pin;      /* the state whose answer performs it (NULL: never matches) */
+    uint32_t target;     /* the callee */
+    PinWrite pw;
+    unsigned nth;        /* 0: every call of that callee in the state; N: only its Nth */
+} StubWrite;
+static StubWrite g_stubw[STUB_WRITE_MAX];
+static int g_nstubw;
+
 static unsigned g_pin_stub_calls[PIN_STUBS_MAX]; /* this side's calls so far to each of the state's own stubs (one per
                                                        stub: it was 8 when a state could have 32, and the 9th stub's count
                                                        was written into the pointer after it, judge 15) */
@@ -502,6 +521,7 @@ static int cow_answer_stub(Guest* g, const Stub* s)
     /* logged exactly as cow_native would log the real call, so a unit that skipped the call, or made it
        with different arguments, still differs from one that made it properly */
     CallRec* slot = NULL;
+    unsigned call_no = 1u;    /* which call of this callee in this state this one is (fix 2's nth filter) */
     if (g_logging_b)
     {
         if (g_ncalls_b < MAX_CALLS)
@@ -536,10 +556,33 @@ static int cow_answer_stub(Guest* g, const Stub* s)
         const int i = (int)((const struct CowStub*)(const void*)s - &g_active_pin->stub[0]);
         const struct CowStub* cs = &g_active_pin->stub[i];
         const unsigned k = g_pin_stub_calls[i]++;
+        call_no = k + 1u;
         if (k && cs->nmore)
             g->eax = cs->more[(int)k - 1 < cs->nmore ? (int)k - 1 : cs->nmore - 1];
     }
     g->esp += 4u + s->pop;   /* the return address, then the bytes the real `ret N` cleaned */
+    /* judge 24, fix 2: the callee also performed stores. Both sides come through here, so the word lands
+       in the same place in the original's world and in ours, which is the whole point: it is not an
+       exemption, it is the other thread doing its job while this one waited. An uncommitted target is
+       skipped for the same reason pin_apply skips it - laying it down was a host fault outside both guards.
+       nth filters on the call's ordinal in this state, which is what a state needs to say "the SECOND wait
+       is the one that comes back with the result". */
+    if (g_active_pin && g_nstubw)
+    {
+        int j;
+        for (j = 0; j < g_nstubw; ++j)
+        {
+            const StubWrite* sw = &g_stubw[j];
+            const uint32_t a = sw->pw.where + sw->pw.off;
+            if (sw->pin != g_active_pin || sw->target != s->target)
+                continue;
+            if (sw->nth && sw->nth != call_no)
+                continue;
+            if (!gwin_is_committed(a) || !gwin_is_committed(a + (uint32_t)sw->pw.n - 1u))
+                continue;
+            memcpy(GUEST_PTR(a), sw->pw.b, (size_t)sw->pw.n);
+        }
+    }
     /* judge 15: what the callee does to its caller's x87 stack, the answer does too - a float result pushed
        (the answer's word, as a signed number), the value _ftol takes popped */
     for (unsigned i = 0; g_row_x87 && i + 1u < g_row_x87_count; i += 2u)
@@ -2266,6 +2309,7 @@ typedef struct
     int is_call; /* a --pin-call, not a --pin-mem: applied by a pinned import, not before the state */
     int is_answer; /* a --pin-answer: the value a pinned import hands back in eax */
     int is_stub; /* a --stub: what one callee answers in THIS state */
+    int is_stubw; /* a --stub-write: what that answer ALSO writes (judge 24, fix 2) */
     int is_reg;  /* a --pin-reg: a register the state starts with */
     int is_entry; /* a --pin-entry: the block the state starts at (judge 14) */
     int is_keep;  /* a --pin-keep: the state is rebuilt from a seed and its mutations (judge 18) */
@@ -2528,6 +2572,57 @@ static void pin_apply(const Pin* p)
    only once the sandbox exists, because "the object is the arena" names an address gwin_alloc picks. */
 static int parse_u32(const char* s, uint32_t* out);
 
+static int parse_stub_write(const char* s, const Pin* pin)
+{
+    /* TARGET=WHERE:BYTES[,NTH]. WHERE and BYTES are exactly the grammar --pin-mem uses for its own two
+       halves, so a state says the same thing about a word whichever way it lays it down - the reassembly
+       below is only so the existing parser does the region tokens, the &region pointer form and the
+       memory-order hex once. */
+    char tgt[32], spec[320], rest[288];
+    const char* eq = strchr(s, '=');
+    const char* col = eq ? strchr(eq, ':') : NULL;
+    size_t n, wl, rl;
+    unsigned nth = 0;
+    char* cm;
+    PinWrite pw;
+    uint32_t t = 0;
+    if (!eq || !col || g_nstubw >= STUB_WRITE_MAX)
+        return 0;
+    n = (size_t)(eq - s);
+    if (n == 0 || n >= sizeof tgt)
+        return 0;
+    memcpy(tgt, s, n);
+    tgt[n] = '\0';
+    if (!parse_u32(tgt, &t))
+        return 0;
+    rl = strlen(col + 1);
+    if (rl >= sizeof rest)
+        return 0;
+    memcpy(rest, col + 1, rl + 1);
+    cm = strrchr(rest, ',');
+    if (cm)
+    {
+        *cm = '\0';
+        if (!parse_u32(cm + 1, &nth))
+            return 0;
+    }
+    wl = (size_t)(col - eq - 1);
+    if (wl == 0 || wl + strlen(rest) + 2 >= sizeof spec)
+        return 0;
+    memcpy(spec, eq + 1, wl);
+    spec[wl] = '=';
+    memcpy(spec + wl + 1, rest, strlen(rest) + 1);
+    memset(&pw, 0, sizeof pw);
+    if (!parse_pin_write(spec, &pw))
+        return 0;
+    g_stubw[g_nstubw].pin = pin;
+    g_stubw[g_nstubw].target = t;
+    g_stubw[g_nstubw].pw = pw;
+    g_stubw[g_nstubw].nth = nth;
+    ++g_nstubw;
+    return 1;
+}
+
 static int pins_resolve(void)
 {
     for (int k = 0; k < g_npinsrc; ++k)
@@ -2549,6 +2644,16 @@ static int pins_resolve(void)
         {
             if (!g_npins)
                 g_npins = 1; /* a bare --pin-mem is still a state */
+            if (g_pinsrc[k].is_stubw)
+            {
+                if (!parse_stub_write(g_pinsrc[k].text, &g_pins[g_npins - 1]))
+                {
+                    printf("bad --stub-write %s (want 0xTARGET=@heap+0x94:ffffffff[,NTH])\n",
+                           g_pinsrc[k].text);
+                    return 2;
+                }
+                continue;
+            }
             if (g_pinsrc[k].is_stub)
             {
                 /* TARGET=0xEAX,POPCOUNT, into the state that is being built */
@@ -4368,6 +4473,21 @@ int main(int argc, char** argv)
             g_pinsrc[g_npinsrc].is_call = !strcmp(argv[i], "--pin-call");
             g_pinsrc[g_npinsrc++].text = argv[++i];
         }
+        else if (!strcmp(argv[i], "--stub-write") && i + 1 < argc)
+        {
+            /* --stub-write 0x10247960=@heap+0x94:ffffffff,3 (judge 24, fix 2) */
+            if (g_npinsrc >= PIN_SRC_MAX)
+            {
+                printf("too many --pin states\n");
+                return 2;
+            }
+            g_pinsrc[g_npinsrc].is_args = 0;
+            g_pinsrc[g_npinsrc].is_call = 0;
+            g_pinsrc[g_npinsrc].is_answer = 0;
+            g_pinsrc[g_npinsrc].is_stub = 0;
+            g_pinsrc[g_npinsrc].is_stubw = 1;
+            g_pinsrc[g_npinsrc++].text = argv[++i];
+        }
         else if (!strcmp(argv[i], "--stub") && i + 1 < argc)
         {
             /* --stub 0x1015e350=0x00000001,0xc */
@@ -4671,6 +4791,8 @@ int main(int argc, char** argv)
                     ps->is_answer = 1;
                 else if (!strcmp(opt, "--stub"))
                     ps->is_stub = 1;
+                else if (!strcmp(opt, "--stub-write"))
+                    ps->is_stubw = 1;
                 else if (!strcmp(opt, "--pin-call"))
                     ps->is_call = 1;
                 else if (strcmp(opt, "--pin-mem"))
@@ -4758,7 +4880,8 @@ int main(int argc, char** argv)
                    keeps working */
                 printf("COWDIFF FAIL %s %u mismatch(es), first at state %u (%s) fault %d/%d @%08x "
                        "%08x/%08x x%u %s store=%s A:%u/%08x B:%u/%08x reg=%s %08x/%08x esp=%08x/%08x "
-                       "clean=%u afault=%u asym=%u judge=%d call=%u:%08x/%08x "
+                       "clean=%u afault=%u asym=%u judge=%d states=%u blocks=%u/%u samecrash=%u "
+                       "inconclusive=%u brokeframe=%u noret=%u call=%u:%08x/%08x "
                        "in=eax:%08x,ecx:%08x,edx:%08x,ebx:%08x,esi:%08x,edi:%08x,ebp:%08x,esp:%08x "
                        "args=%08x,%08x,%08x,%08x\n",
                        br->entry, run.mismatches, run.first_state, run.why ? run.why : "?",
@@ -4769,7 +4892,14 @@ int main(int argc, char** argv)
                        run.st_n_a, run.st_last_a, run.st_n_b, run.st_last_b,
                        run.reg_name ? run.reg_name : "-", run.reg_a, run.reg_b,
                        run.esp_a, run.esp_b, run.clean, run.afault, run.asym,
-                       (g_grade_contract && g_stategen >= 2) ? 2 : 1, run.call_index, run.call_ta, run.call_tb,
+                       (g_grade_contract && g_stategen >= 2) ? 2 : 1,
+                       /* judge 24 fix 1: the numbers the PASS line gives, on the line a failing row
+                          actually prints. blocks is why the row is not gold; samecrash is the part of it a
+                          same-crash covered; brokeframe is judge 15's count, the number that says a row's
+                          states end on a wrong stack rather than on a trap. */
+                       run.total_states, run.reached, br->cov_count, run.crash,
+                       run.inconcl, run.aframe, run.noret,
+                       run.call_index, run.call_ta, run.call_tb,
                        run.in_reg[0], run.in_reg[1], run.in_reg[2], run.in_reg[3], run.in_reg[4],
                        run.in_reg[5], run.in_reg[6], run.in_esp,
                        run.in_arg[0], run.in_arg[1], run.in_arg[2], run.in_arg[3]);

@@ -59,6 +59,10 @@ ROW_CPU_SECS = 30        # per-row budgets for a judge-2 run (the old 6/8 were s
 ROW_WALL_SECS = 120      # a HANG guard only (a row parked in the kernel): the CPU budget above is real CPU time
                          # now (cowdiff.c row_cpu_now), so a loaded machine slows a row down without failing it
 
+# The bottom of the guest address space the harness never commits (runtime/portable/gwin.c, LOW_RESERVED).
+# Anything the guest touches there faults on every path, which is what makes the instruction behind it dead.
+LOW_RESERVED = 0x00100000
+
 RETUSE_REL = os.path.join("cow", "retuse.json")
 # The files that decide what a verdict means. A record made by a different judge is not a verdict of
 # this one, so changing ANY of them invalidates every record (see judge_id / is_valid).
@@ -74,7 +78,14 @@ JUDGE_FILES = ["tools/cow/cowdiff.c", "tools/cow/cowdiff_batch.h", "tools/cow/ju
                # which instructions are sites (judge 17: none after a call that never returns)
                "tools/cow/cowdiff.py",
                # the imports the judge answers itself, inside a state, because their shims are not linked
-               "tools/cow/judge_import_pops.h"]
+               "tools/cow/judge_import_pops.h",
+               # judge 24: what a shim RETURNS is part of what a verdict means, and it used to be editable
+               # in private. LoadTypeLib failing (ole.c), IsDBCSLeadByte answering for a cp1252 host in
+               # k32_misc.c when the game runs cp932, and the two platform files behind them decide which
+               # branch a row can ever take - and none of it was hashed, so a change there moved a verdict
+               # with no judge id and no re-grade. They are in the name now.
+               "runtime/portable/ole.c", "runtime/portable/k32_misc.c",
+               "runtime/portable/plat_win.c", "runtime/portable/plat_posix.c"]
 
 # (eax bits nobody reads, edx nobody reads) for each kind of return value
 RET_KINDS = {
@@ -632,7 +643,11 @@ def _after_null_read(index, entry, ins):
     # `xor esi, esi; mov dword ptr [esi + 8], 4; jmp` at 0x1025a199 was missed for it.)
     for k, (_a, x) in enumerate(ins):
         d = _W_LOWABS.search(x)
-        if (not d or x.startswith(("lea ", "nop")) or int(d.group(1), 0) >= 0x1000
+        # judge 24 (Ask W): the bound is the range the harness GUARANTEES is empty, not one page.
+        # runtime/portable/gwin.c reserves LOW_RESERVED and commits nothing below it, so an access at
+        # 0x2cf48 faults on every path exactly like one at 0x48 - and 0x1000 asked the unit to be proved
+        # against a site no state can ever reach (0x100e5fc0's last four sites, 44 bytes, were that).
+        if (not d or x.startswith(("lea ", "nop")) or int(d.group(1), 0) >= LOW_RESERVED
                 or x[:d.start()].endswith(":")):      # fs:[0] is the thread's SEH chain, not page 0
             continue
         j = k + 1
@@ -1181,6 +1196,8 @@ _FAIL_RE = re.compile(r"^COWDIFF FAIL (\w+) (.*)$")
 _KV_RE = re.compile(r"\b(clean|afault|asym|judge|samecrash|noret)=(\d+)")
 _GRADE_RE = re.compile(r"\bgrade=(\w+)")
 _WHY_RE = re.compile(r"first at state\s+(\d+)\s*\(([^)]*)\)")
+_STATES_RE = re.compile(r"\bstates=(\d+)")
+_BLOCKS_RE = re.compile(r"\bblocks=(\d+)/(\d+)")
 
 
 def parse_line(line):
@@ -1199,11 +1216,20 @@ def parse_line(line):
     if m:
         kv = {k: int(v) for k, v in _KV_RE.findall(m.group(2))}
         w = _WHY_RE.search(m.group(2))
-        return {"entry": m.group(1).lower(), "pass": False, "states": None, "cov": None,
+        # judge 24 (fix 1): a FAIL line carries the row's states, its coverage and its same-crash count now,
+        # and they are KEPT. They were thrown away, so every failing row was stored as states=0 and
+        # blocks=0/0 - and a reader took that for a coverage claim. tier() does not look at any of them for
+        # a row that did not pass, so this cannot move a verdict; it moves the diagnosis.
+        st = _STATES_RE.search(m.group(2))
+        bl = _BLOCKS_RE.search(m.group(2))
+        return {"entry": m.group(1).lower(), "pass": False,
+                "states": int(st.group(1)) if st else None,
+                "cov": (int(bl.group(1)), int(bl.group(2))) if bl else None,
                 "clean": kv.get("clean"), "afault": kv.get("afault"), "asym": kv.get("asym"),
                 "judge": kv.get("judge", 1), "grade": "none",
                 "why": w.group(2).strip() if w else "other",
-                "first_state": int(w.group(1)) if w else None, "raw": line}
+                "first_state": int(w.group(1)) if w else None, "raw": line,
+                "samecrash": kv.get("samecrash", 0), "noret": kv.get("noret", 0)}
     return None
 
 
@@ -1259,17 +1285,25 @@ def judge_id(root):
 # nothing is carried and everything is judged again, as it always was. The next judge change sets CARRY_FROM to
 # the id this one has, and rewrites carries() for what it changes: a carries() left as it is names the wrong
 # changes, so it is checked against CARRY_FROM before anything is carried.
-CARRY_FROM = "82bce0956856"
-CARRY_FOR = "judge 23"
+CARRY_FROM = "bc154ee97832"
+CARRY_FOR = "judge 24"
 
 
 def carries(index, entry, rec):
-    """Judge 23 changes one thing: a pinned state may answer an import, named by its slot of the import address
-    table (cowdiff.c stub_for, pin_import_list). Before it, lift_proof kept no state that named one, and no
-    state on disk does (searched on 2026-12-03: none in cow/seeds or cow/seeds_auto), so no verdict of judge 22
-    was given on a state the change reaches: every one is carried. The states that answer imports come after
-    it, and are judged with their unit."""
-    return True
+    """Judge 24 changes three things and none of them can lower a tier, so every GOLD verdict of judge 23 is
+    carried and only the rows that are not gold are asked again.
+
+      fix 1 adds fields to a FAIL line and stops parse_line discarding a failing row's states and coverage.
+        tier() asks for `pass` before it reads any of them: a row that failed still fails.
+      fix 2 gives an answered callee writes. No state on disk has them (grep of cow/seeds and cow/seeds_auto
+        for the `writes` key: no match), so no verdict of judge 23 was given on a state the change reaches.
+      the four shim files join JUDGE_FILES unchanged on disk, which moves the name and nothing else.
+      Ask W moves a dead-site bound from 0x1000 to the harness's own LOW_RESERVED, which makes MORE sites
+        dead: a gold row proved full coverage of a superset still has full coverage of the subset.
+
+    Everything that is not gold is re-judged, and that is the point: a row whose verdict was `no clean state`
+    with states=0 and blocks=0/0 has never been described honestly by this ledger."""
+    return bool(rec) and rec.get("tier") == "gold" and rec.get("pass") is True
 
 
 def carry_forward(root, jid, index=None):

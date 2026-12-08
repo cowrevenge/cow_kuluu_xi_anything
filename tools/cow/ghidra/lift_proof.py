@@ -399,8 +399,8 @@ _BRIDGE_CALL = re.compile(r"^(\s+)f_([0-9a-f]{8})\(g\);", re.M)
 
 
 # the options a table row's pinned states may carry (cowdiff.c, judge 7: what a row's pins parse)
-PIN_OPTS = ('--pin-args', '--pin-reg', '--pin-mem', '--pin-answer', '--stub', '--pin-call', '--pin-entry',
-            '--pin-keep')
+PIN_OPTS = ('--pin-args', '--pin-reg', '--pin-mem', '--pin-answer', '--stub', '--stub-write',
+            '--pin-call', '--pin-entry', '--pin-keep')
 
 
 def bridges_for_judge(src_path, out_dir):
