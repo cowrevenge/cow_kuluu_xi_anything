@@ -454,7 +454,18 @@ def _walk(index, entry, depth):
                     if not noreturn(index, "%08x" % tgt, depth + 1):
                         returns = True
                     break
-                return None     # through a register or a table: targets unknown
+                # An INDIRECT jump. A jump table is not unknown: the recompiler resolved it
+                # and put its targets in this very body as the case labels of a switch, with
+                # `default: RT_BADJUMP` (which traps) for everything else. The reader used to abandon the
+                # whole analysis here, which is how 0x100d8520 - a thread that leaves by `jmp 0x10315141`,
+                # _endthread, and which the same reader already knows never returns - was said to return:
+                # its walk died at the request switch at 100d85d6 and never saw the jump out. A jump through
+                # a register that no switch resolves is still unknown, exactly as it was.
+                tg = _table_targets(index, entry, a)
+                if tg is None:
+                    return None
+                work.extend(tg)
+                break
             if x.startswith("call "):
                 h = _W_HEX.match(x[5:].strip())
                 if h and noreturn(index, h.group(1), depth + 1):
@@ -492,6 +503,43 @@ def noreturn(index, entry, depth=0):
         out = w is not None and not w[1]
     _noret_cache[key] = out
     return out
+
+
+_W_TABLE_CASE = re.compile(r"^case 0x[0-9a-fA-F]+u?:\s*goto L_([0-9a-f]{6,8})\s*;$")
+_W_TABLE_DEFAULT = re.compile(r"^default:\s*RT_BADJUMP\b")
+
+
+def _table_targets(index, entry, site):
+    """The successors of an indirect jump: the case labels of the switch the recompiler emitted for the jump
+    table whose `jmp dword ptr [...]` sits at `site`. None when there is no such switch, or its default arm is
+    not RT_BADJUMP: the walk then knows nothing, which is what it knew before this existed.
+
+    The recompiler resolved these tables from the image itself and wrote the answer into the body as a switch
+    over `rd32(A) - RD`, so the targets are a fact of the code we grade, not a guess from the disassembly.
+    `default: RT_BADJUMP(...)` traps, which ends that path the way RT_UNIMPL already ends a path, so every
+    path out of the block is one of the labels or a trap."""
+    lines = index.get(entry) or ()
+    at = None
+    for k, ln in enumerate(lines):
+        s = ln.strip()
+        if s.startswith("/*") and s.endswith("*/") and s[2:-2].strip().startswith("%08x:" % site):
+            at = k
+            break
+    if at is None:
+        return None
+    targets, guarded = [], False
+    for ln in lines[at + 1:at + 64]:
+        s = ln.strip()
+        m = _W_TABLE_CASE.match(s)
+        if m:
+            targets.append(int(m.group(1), 16))
+            continue
+        if _W_TABLE_DEFAULT.match(s):
+            guarded = True
+            continue
+        if s.startswith("/*") or s.startswith("L_"):
+            break
+    return targets if (targets and guarded) else None
 
 
 _W_UNIMPL = re.compile(r"^(int (0x[0-9a-f]+|[0-9]+)|push [ecsdfg]s|pop [ecsdfg]s)$")
@@ -1285,24 +1333,26 @@ def judge_id(root):
 # nothing is carried and everything is judged again, as it always was. The next judge change sets CARRY_FROM to
 # the id this one has, and rewrites carries() for what it changes: a carries() left as it is names the wrong
 # changes, so it is checked against CARRY_FROM before anything is carried.
-CARRY_FROM = "bc154ee97832"
-CARRY_FOR = "judge 24"
+CARRY_FROM = "d73b82131108"
+CARRY_FOR = "judge 25"
 
 
 def carries(index, entry, rec):
-    """Judge 24 changes three things and none of them can lower a tier, so every GOLD verdict of judge 23 is
-    carried and only the rows that are not gold are asked again.
+    """Judge 25 changes one thing, and it was MEASURED before it was claimed, so every GOLD verdict of judge
+    24 is carried and only the rows that are not gold are asked again.
 
-      fix 1 adds fields to a FAIL line and stops parse_line discarding a failing row's states and coverage.
-        tier() asks for `pass` before it reads any of them: a row that failed still fails.
-      fix 2 gives an answered callee writes. No state on disk has them (grep of cow/seeds and cow/seeds_auto
-        for the `writes` key: no match), so no verdict of judge 23 was given on a state the change reaches.
-      the four shim files join JUDGE_FILES unchanged on disk, which moves the name and nothing else.
-      Ask W moves a dead-site bound from 0x1000 to the harness's own LOW_RESERVED, which makes MORE sites
-        dead: a gold row proved full coverage of a superset still has full coverage of the subset.
+      the flow reader (_walk, which decides both noreturn and dead_sites) can now read the case labels of the
+        switch the recompiler emitted for a jump table. Before, `jmp dword ptr [eax*4 + 0x100d8a08]` was
+        UNKNOWN and the analysis was abandoned for the whole entry.
 
-    Everything that is not gold is re-judged, and that is the point: a row whose verdict was `no clean state`
-    with states=0 and blocks=0/0 has never been described honestly by this ledger."""
+      what that moves across the LEDGER (build/wd_noret_control.py snapshots noreturn and dead_sites for every
+        recorded row, build/wd_noret_diff.py compares two): noreturn changed on exactly ONE row, 0x100d8520 -
+        the socket worker that leaves by `jmp 0x10315141` (_endthread) and whose walk died at its request
+        switch at 100d85d6 - and dead_sites changed on ZERO of the 21,443 rows. A gold row is gold because
+        cov[0] == cov[1], so a moving denominator is the one way this file could lower a tier, and it did not
+        move anywhere. The second door only ever turns a FAIL into a PASS.
+
+    Everything that is not gold is re-judged."""
     return bool(rec) and rec.get("tier") == "gold" and rec.get("pass") is True
 
 

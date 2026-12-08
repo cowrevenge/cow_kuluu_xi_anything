@@ -3236,6 +3236,19 @@ typedef struct
     uint32_t call_index, call_ta, call_tb; /* a `call args` row: which call, and both targets */
 } EntryRun;
 
+/* WHAT A ROW HAS PROVEN SO FAR, in the currency it is graded in. A normal row counts the states both sides
+   completed and compared: `clean`. A NEVER-RETURNING row (judge 20's `noret`) completes in no state - that is
+   what the flag means - and is graded instead on the states that stopped ALIKE on both sides, the SAME
+   CRASHes (judge 14's count, printed as `samecrash=`, and the number judge2.tier() asks to see at a hundred
+   when such a row is booked). Every rule in the state loop that asked for `clean` as evidence of progress
+   must ask for this, or the row is failed for running out of time on a proof it had already completed.
+   A row that is not flagged, or one that does have clean states, gets `clean` back and behaves exactly as
+   it did before this function existed. */
+static uint32_t row_progress(const EntryRun* r)
+{
+    return (g_noret && r->clean == 0u) ? r->crash : r->clean;
+}
+
 /* judge v2: coverage only counts when the state it was reached in completed cleanly on both sides. A site
    reached on the way to a fault has been executed but not verified - that is how "blocks 4/112" passed. */
 static unsigned* g_cov_keep;
@@ -3621,7 +3634,7 @@ static EntryRun run_entry(uint32_t seed, uint32_t states, uint32_t nargs, int qu
     {
         g_stretch = g_clean_target && !r.mismatches && r.clean && r.clean < g_clean_target && cov_complete();
         const char* blew = budget_expired();
-        if (blew && !r.mismatches && r.clean)
+        if (blew && !r.mismatches && row_progress(&r))
         {
             r.total_states = st;    /* graded on the states it compared (see THE STATE BUDGET) */
             break;
@@ -4280,8 +4293,10 @@ static EntryRun run_entry(uint32_t seed, uint32_t states, uint32_t nargs, int qu
             if (r.mismatches >= MAX_MISMATCH)
                 break;
         }
-        /* --clean N: enough clean states and nothing left unreached - more states would prove nothing new */
-        if (g_clean_target && !r.mismatches && r.clean >= g_clean_target && cov_complete())
+        /* --clean N: enough states that proved something, and nothing left unreached - more states would
+           prove nothing new. For a never-returning row the states that proved something are its same
+           crashes, not clean states it can never have (judge 25, ask A). */
+        if (g_clean_target && !r.mismatches && row_progress(&r) >= g_clean_target && cov_complete())
         {
             r.total_states = st + 1u;
             break;
