@@ -26886,3 +26886,38 @@ Ask T alone was wrong, and the ask sheet now says so with the four measurements 
 
 Board unchanged by this section: **gold 21006 / 3,137,154 B / 99.885%**, judge `1650084a7206`, tree clean,
 no hashed file touched.
+## 398. The RtlUnwind wrapper books itself the moment somebody names the chain (+79 B, gold 21007 / 3137233 B / 99.888%)
+
+`0x103162e8` (79 B) is the SEH-unwind wrapper whose hand unit has been in `src/util` for months, graded
+`fail / no clean state` with `afault=2003` and coverage stuck at 16/30. It is now **gold at 30/30 sites,
+clean=584, stable x3 through the deep gate on the product harness** - and nothing about the unit changed.
+Only a state was written.
+
+The row has no branch in it at all, so "16 of 30 sites" was never a reachability story: side A was dying
+half-way through a straight line. Three things had to be named, all readable off the image bytes in one
+sitting:
+
+- `mov eax, fs:[0]` at `103162f0` saves the chain head, and `mov [ebx], eax` at `10316327` **writes through
+  it**. A fuzzed chain head is therefore a write to a random address on every state. The harness already
+  gives seeds the TEB by name (`pin_region`'s `teb`, and its own comment says it was added for this unit) -
+  nobody had used it. Posting a repair-heap slot as the chain is the whole fix for that instruction.
+- `arg1` is the exception record, and `and al, 0xfd` at `10316316` masks exactly bit 1 of its `+4`. So bit 1
+  is set in the seeded flags word on purpose: that store is what distinguishes a 0xfd mask from a 0xfb one,
+  which is the difference between the unit being right and the unit having been lucky.
+- `call 0x1032731c` is `jmp [0x103290e4]` - RtlUnwind, an import **slot** with its own purge. `judge2.import_pops`
+  says `0x10`, and the entry has no `add esp`, which is how we know the callee cleans the four pushes. Answering
+  it on both sides from one table is what stops the run walking into the real OS unwinder, and it is the form
+  of stub that cannot change which calls exist (the form that also made `102e70d7`, `102668c0` and `1000fa80`
+  gold).
+
+`clean=584` with `afault=1536 / samecrash=626` is what a row looks like when the fuzz still draws garbage
+pointers and the harness agrees with itself about where they die: the pinned states do the proving and the
+symmetric crashes cost nothing.
+
+The lesson is the same one `10321379` taught two sections ago and it is now worth 124 B together: **`no clean
+state` on a row whose first fault is a pointer the state was never asked to name is a missing sentence, not a
+missing capability** - and the harness has had the vocabulary (`teb`, `frame`, `deep`, import slots with their
+own pops) sitting there unused. `build/mk_103162e8.py` is the worked example.
+
+Board: **gold 21007 / 3,137,233 B / 99.888%** of 3,140,766 B, gap 3,533 B. Judge `1650084a7206` unmoved, no
+hashed file touched; the hand bucket drops 2 rows / 254 B to 1 row / 175 B.
