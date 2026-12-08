@@ -25082,3 +25082,71 @@ coverage and `clean=0`, and its flow ends in `tail-call 103218d9 RETURNS`, so th
 runtime evidence about the harness's inputs rather than on the code.
 
 Tree clean, `tools/cow/rise/rise.py` at HEAD, no unproven file in `src/lifted` or `cow/seeds`, nothing detached.
+## 364. `10128507` taken apart word by word: what actually bars it, in three named pieces
+
+Board unchanged: **gold 21003 / 3,136,625 B / 99.868%**, judge 1650084a7206, HEAD 52e918777. 0 B moved. The
+value of this leg is that `10128507` (285 B) is no longer a mystery - its state 0 is now accounted for word by
+word, and each of the three remaining differences has a different owner. Everything tested was reverted:
+`cow/rise_guest.json`, `cow/seeds/10128507.json` and `src/lifted` are back at HEAD.
+
+### 1. The anatomy of the entry state, from the per-address store diff
+
+`build/wd_store_diff.py 10128507 0` on the generated 239-state seed, with the machine lift at HEAD:
+
+    state 0: A logged 11 stores over 8 addresses, B 3 over 3
+    A only:  @00cc37d8 (10128508: push esi)   @00cc37d4 (10128509: push edi)
+             @00cc37e0 =00000000  @00cc37e4 =009b2000  @00cc37e8 =009b2040   [10128623: ret]
+    both, values agree, COUNT differs: @00cc37ec x2 vs x1  [10128517: mov [esp+0x18], edi]
+                                       @00cc37f0 x2 vs x1  [10128513: mov [esp+0x1c], ecx]
+
+Three separate differences, and they are not the same kind of thing:
+
+- **The prologue's real pushes.** `push ebx/esi/edi/ebp` are genuine guest writes; the C-locals lift kept them
+  in locals, so side B never wrote those words. The tree already has the sanctioned remedy and its docstring
+  names this exact shape - "the entry's own `push esi` / `pop esi` living under that address" - which is the
+  per-entry guest-frame opt-in in `cow/rise_guest.json`. Adding `10128507` and re-lifting **did fix this
+  piece**: side B went from 3 stores over 3 addresses to 6 over 5, and the `push esi`/`push edi` asymmetry
+  disappeared. It did not book the row.
+- **Three words neither side's code wrote.** `@00cc37e0 = 0` (the return-address slot the harness lays),
+  `@00cc37e4 = 009b2000` and `@00cc37e8 = 009b2040` - which are this state's own `"args"` (`@heap+0x2000`,
+  `@heap+0x2040` with the heap at `0x9b0000`). They are credited to `10128623: ret` because that is the last
+  site the tick advanced to. These are the harness's arising plant showing up on one side only, i.e. the
+  between-sides contract that ask d is about, and no unit change can make them go away.
+- **A store the original repeats and the lift performs once.** `10128517: mov dword [esp+0x18], edi` and
+  `10128513: mov dword [esp+0x1c], ecx` are written twice by the original on this path and once by our unit,
+  with the same value both times. The compare counts the value SEQUENCE per address, so a repeated identical
+  store is a difference. That is a fidelity gap in the model (a store the lift hoisted out of the loop that
+  the instruction does not hoist), and it is the piece of the three that is squarely the model lane's.
+
+So the row needs two owners to move: a repeated-store fix in rise, and the plant contract in the harness. The
+guest-frame opt-in alone - which was the obvious candidate and is now measured - is necessary but not
+sufficient, and it is reverted rather than left in the list carrying a row that still fails.
+
+### 2. A one-line-looking harness "fix" that is not one, and the number that says so
+
+Reading `cowdiff.c:3814-3825 / 3835-3840 / 3948-3953` gives a genuinely suspicious picture: `g_logging_b` is
+flipped **after** `entry_arm` on both sides, so each side's store log is credited with the OTHER side's
+planting. Moving the flag to before the arm is the obvious two-line correction, and `build/mk_cowdiff_logside.py`
+builds exactly that as a copy (`tools/cow/cowdiff.c` untouched).
+
+Measured on the copy: **`clean` stayed 0** - so it does not unbar the row - and **coverage moved from 95/98 to
+73/98**, which is the tell that the change is not a logging change at all. That flag also gates the
+out-of-region and last-access records (`store_log`, `g_last_acc[g_logging_b ? 1 : 0]`, the oor log) that
+REPAIR reads when the original faults (`g_bad_set`, the `g_last_acc` scan at 3880-3910), so re-timing it
+re-decides which states get repaired and therefore which sites the row ever sees. Recorded so nobody spends a
+judge-id change and a re-grade on what looks like a typo: **if this is ever taken seriously it has to be a
+full control run over the ledger, not a row-level demo.**
+
+### 3. A rule worth keeping about block-start states on functions with a saving epilogue
+
+The judge-15 gate is `g_ret_pop1 && oa.esp != g_sp0 + 4u + (g_ret_pop1 - 1u)`, and `g_ret_pop1` comes from
+`judge2.callee_purge(index, entry) + 1` (measured 1 for this row - its only exit is a plain `ret`, so that is
+right). Which means: a state that enters at a BLOCK of a function whose epilogue pops callee-saved registers
+the block never pushed ends at `sp0 + 20`, never `sp0 + 4`, so it is filed `aframe` - and that verdict is
+`Decided from side A alone`, so it is not comparable and not fixable from side B, not by the unit, and not by
+`--self`.
+
+The consequence for authoring on this family: **coverage has to come from ENTRY states**; block-start states
+can only ever contribute sites through same-crash credit. A seed that looks successful because its block
+states "run clean" on side A (as `PINSTATE` reported 63 of them here, side A only) is reporting states that
+the judge will never compare.
