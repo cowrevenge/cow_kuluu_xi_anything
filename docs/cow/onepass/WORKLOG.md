@@ -25593,3 +25593,61 @@ class, and it wants a traced accumulator comparison, not another route table.
 
 Board unchanged: **gold 21005 functions / 3,137,093 B / 99.883%**. Nothing installed unproven (both hand
 units and both seeds were removed after grading), no hashed file touched, nothing launched detached.
+## 372. The 1,054 B x87 row got a deterministic one-state objective - and three hypotheses died against it, including the tempting "gold" I refused to book
+
+**The trap I nearly fell into.** `build/mk_102cea40_many.py` gives the row 124 states whose arg0 is a real
+4 KB block in the repair heap. Graded the way the ledger is graded, that is **gold: `blocks=130/130,
+clean=100, afault=0`, `LIFT PROOF 1/1 pass`**. It is also worthless, and I did not book it: `--deep` - every
+state of the row, no early stop - says `fail, memory, 10 mismatch(es), first at state 132, x152`. The row
+was passing because the hand states were being counted and the fuzz tail never ran. That is the
+"booking gold by hiding the bug" failure in a new costume: a seed can hide a tail the same way dropping a
+blamed state does. The rule it generalises to: **a seeded gold is a claim only after `--deep`.**
+
+**Why the heap states pass and the fuzz states do not** - and it is not a region-policy artefact, which was
+my first guess and is wrong. `build/wd_cea40_where.py` grades ONE pinned state per memory class:
+
+    arg0 = 0x101701af (.text)     x152   first at state 0
+    arg0 = 0x101701b0 (.text)     x125   first at state 0
+    arg0 = 0x102537b0 (.text)     x83    first at state 0
+    arg0 = 0x103d0040 (.data)     x51    first at state 0
+    arg0 = 0x990040   (arena)     x87    first at state 0
+    arg0 = @heap+0x4000           passes - and so does every one of the 124 heap states
+
+A pinned heap block is untouched before the function runs, so it reads as a constant field: zero makes every
+product zero and every accumulator zero, and the row cannot tell a right model from a wrong one. The image
+and the arena hold real numbers, and there the row disagrees. So "give the row sane states" is not a fix -
+it is a way of not asking the question. (The out-of-region undo machinery was a plausible explanation -
+side B's final word is the image's own `ffffffff` where side A has `0000dfa6` - but the store log shows
+side B writing `0xdfa6`, then `0xffffffff`, then `0xffffffff` to that same word: our side wrote the wrong
+value late, it was not rolled back.)
+
+**The objective, and the three things it killed.** `arg0 = 0x103d0040`, one state, 51 differing words,
+`first at state 0`, fully reproducible. `build/wd_cea40_nansweep.py` grades candidate rewrites of the unit
+against the metric that moves (the FAIL line's `x<n>` word count):
+
+    baseline (rise as lifted)                        x51
+    faddp -> plain (a + b)                           x51   - the two-NaN rule is not it
+    products with the operands swapped                x51   - which operand the compiler kept is not it
+    no fr() on a product                              x61   - WORSE: the rounding count is right
+
+and my own structural hypothesis, written up as a fix before being tested, died too: simulating the two
+butterfly loops' `faddp st(k)` targets against the guest says loop 2 hands `x2` the `[edx+4]*[esi]` sum
+where the guest's stack walk gives it `[edx-4]*[esi]`, so `build/patch_unit_102cea40_loop2_map.py` swapped
+them - **x51 became x150**. Reverted. Loop 1 simulates clean under the same convention, so either the
+convention is right and loop 2 is not cross-wired (my walk missed something - the loops alias each other's
+memory across passes: `[eax_k+0x228]` is `[eax_{k+34}+8]`), or the convention is wrong somewhere I have
+not checked. It is stated as unresolved rather than argued further, because the last three sentences I
+wrote about this row were confident and measured wrong.
+
+**What the row is now known to be.** Not a NaN-payload rule, not a rounding count, not (so far) an operand
+selection: the two sides disagree about the VALUES in the accumulators once the block contains real
+numbers. The next instrument is the one that answers that directly - a per-store comparison aligned on
+program order with the site named on BOTH sides. `build/wd_storefirst.py` does the comparison
+(`build/cowdiff_storesite` must be linked, and the stale harness object has to go first:
+`Remove-Item build/lift/syn/cowdiff*.obj`, or you silently re-grade the previous copy - that cost me two
+runs of "0 stores"); what it still lacks is the site name on side B, which needs the storesite copy to
+record the unit's current `COW_AT` - the one remaining piece before this row is a reading job rather than
+a guessing job.
+
+No unit or seed left in the tree, no hashed file touched, nothing detached.
+Board unchanged: **gold 21005 functions / 3,137,093 B / 99.883%**, bytes moved this run: **0**.
