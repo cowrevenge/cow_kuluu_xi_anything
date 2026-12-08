@@ -1,7 +1,8 @@
-# What is left between 99.476% and 100% - a decision sheet
+# What is left between 99.884% and 100% - a decision sheet
 
-> (title updated worklog 345; the board is now **20,987 / 3,124,306 B / 99.476%** and the gap **16,460 B** - the
-> headline block below and `build/proven_c.py` are authoritative over any figure elsewhere in this file)
+> (title updated worklog 345; **refreshed 2026-12-08: the board is now 21,005 / 3,137,109 B / 99.884% under judge
+> `1650084a7206` and the gap is 3,657 B** - `build/proven_c.py` is authoritative over any figure elsewhere in this
+> file, and every number below it that predates judge `1650084a7206` is history, not a price)
 
 > Headline corrected in worklog 199: the board is **20,963 gold functions / 3,121,633 B / 99.391%** of
 > 3,140,766 B under judge `bc154ee97832`, gap **19,133 B**. Every percentage this sheet quoted before that
@@ -9,12 +10,14 @@
 > `conveyor.scoreboard()` counts as judge-verified gold. The figures below are against the corrected board,
 > and ask L - the largest "free" item on it - turned out to be a phantom created by that same bug.
 
-`gold 20987 functions / 3,124,306 B / 99.476% of 3,140,766 B` (judge `bc154ee97832`, counted by
-`build/proven_c.py`, re-verified in both directions this session: `build/gold_sample_audit.py` re-grades booked
-gold and it reproduces; `build/recency_sweep.py` re-graded 24 non-gold records and none of them was a stale win;
-`build/gold_stress.py` re-runs booked gold over the full corpus - 19 rows / 175,813 B, 19/19 hold).
+`gold 21005 functions / 3,137,109 B / 99.884% of 3,140,766 B` (judge `1650084a7206`, counted by
+`build/proven_c.py`, and verified row-by-row today rather than sampled: `build/wd_verify_board.py` walks every gold
+row for unit-on-disk, `file_sha == record src`, judge current, and a stored line that satisfies a gold door -
+**0 rows fail**; `conveyor.py recheck --n 200` returned **0 of 200 verdicts drifted**; `conveyor.py audit --n 40`
+returned **must-kill 40/40, 0 missed of 37 resolved**. One caveat now on the record: `102da1d8` (218 B) passes the
+standard judge and fails `--deep` 3/3 on a single NaN-sign word - worklog 390.)
 
-**The gap is 16,460 B and none of it is un-investigated.** Every row below has been lifted, seeded, graded or
+**The gap is 3,657 B and none of it is un-investigated.** Every row in it has been lifted, seeded, graded or
 read, and has a named reason. What separates the remaining bytes from gold is a small number of decisions, not
 effort. Each one lists the exact change, what it books, the evidence, and the risk.
 

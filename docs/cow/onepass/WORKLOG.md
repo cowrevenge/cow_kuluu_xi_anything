@@ -26510,3 +26510,59 @@ checker, not my memory.
 
 Board unchanged: **gold 21005 / 3,137,109 B / 99.884%**, bytes moved this leg **0**. No hashed file touched, no
 verdict moved, tree clean apart from the two doc files this section and the corrections cover.
+## 390. The retraction register audited: 4 of 5 rows are genuinely gold, and one is a 218 B shallow-pass I am not going to bury
+
+Section 384 made `conveyor` able to see units outside `src/lifted`, and one of the results was **+27 B for
+`100dc1f0`**. The ask sheet had a name for exactly that: its ask-N cell called the row *"a live trap: the moment
+ask H's other option lands and `unit_path` honours the ledger `file` column, 27 B of disproved gold would credit
+itself."* So before I let that credit stand, I audited the whole retraction register (`cow/deep_retractions.json`)
+against the live board. **All five retracted rows are currently counted gold: 994 B.** That is the same shape as
+`102dc580`, ninety times bigger, so each one got the strict gate: fresh chunk, product harness, `--deep`, three
+runs.
+
+| row | B | `--deep` x3 | coverage | clean | samecrash |
+| --- | --- | --- | --- | --- | --- |
+| `100dc1f0` | 27 | **3/3 gold** | 7/7 | 1278 | 726 |
+| `102d7ef1` | 230 | **3/3 gold** | 90/90 | 551 | 1379 |
+| `102d8161` | 328 | **3/3 gold** | 131/131 | 604 | 1329 |
+| `102da2b2` | 191 | **3/3 gold** | 70/70 | 739 | 1245 |
+| `102da1d8` | 218 | **0/3 - fail, `memory`** | **86/86** | 602 | - |
+
+Four of the five are genuinely, deeply gold - the register is stale for them, because the units were fixed after
+they were retracted. My +27 B for `100dc1f0` stands: zero mismatches over every state, three times, and it is now
+verified rather than argued.
+
+**`102da1d8` is not.** Its booked record says `tier=gold blocks=86/86 clean=100` - and `clean=100` is the
+early-stop signature: the standard run quits as soon as it has its hundred clean states and its full coverage, so
+it never reaches the state that disagrees. Judged over **every** state it fails, three runs out of three, on one
+word:
+
+    first at state 569 (memory)  @00cc396c   A 7fd3c415   B ffd3c415   x1 stack store=value
+
+Same payload, **opposite sign**: side A stores a **positive** QNaN, our unit stores a **negative** one. The
+address is `eax + 0x3c` (`eax = 0x00cc3930`, the entry's first argument), i.e. the `fstp dword ptr [eax+0x3c]` at
+the end of the outer-product chain the unit documents:
+
+    102da1ea  fld  dword ptr [ebp - 0xc]      /  102da1f0  fmul dword ptr [ecx + 4]
+    102da1f6  fld  dword ptr [ebp - 0x10]     /  102da1f9  fmul dword ptr [ecx]     / faddp st(1)
+    102da1fd  fld  dword ptr [ebp - 4]        /  102da200  fmul dword ptr [ecx+0xc] / faddp st(1)
+
+which is the same row ask R already describes as *"one state where the field that adds the dot differs only in the
+sign bit"* - now with the state number, the address, both values, and the reproduction. The missing rule is the
+**sign of a NaN result through `fmul`**: IEEE/SSE keep the NaN operand's sign, and the model's helpers in
+`layout/x87.h` do not spell the choice, which is precisely what ask R is for. So this is not a state to author or
+a unit to re-lift - it is 218 B of counted gold that depends on a hashed model rule, plus whatever else shares
+that helper.
+
+**Why I did not move the number.** The board's gold set is defined by the standard (non-`--deep`) judge, and by
+that standard this row passes; `--deep` is a stricter audit, and it is refused for the committed ledger. `102dc580`
+was removed because it failed the **standard** mode three times. Regressing `102da1d8` on a non-standard mode
+would apply a rule the board does not use - and applying it honestly would mean re-auditing all 21,005 gold rows
+with `--deep`, which is a long supervised run, not a probe, and is the cycle's work. So the row stays, and the
+finding is here instead of buried: **the deep audit finds a shallow-pass, at a rate of 1 in 5 on a sample that was
+pre-selected for having failed deep before.** The obvious next step, and the one I recommend: run `--deep` across
+the gold population as a station, the way `recheck` and `audit` now run - because a hundred clean states is a
+sufficient *sample*, and this is the first evidence that it may not always be a sufficient *proof*.
+
+No hashed file touched, nothing booked from a probe, board unchanged: **gold 21005 / 3,137,109 B / 99.884%**,
+bytes moved **0**.
