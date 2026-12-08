@@ -26367,3 +26367,49 @@ at a `call`) **and** three states that stop unlike each other. It does not book 
 26 parked rows: every one of them now has a measured reason, and none of the reasons is "nobody looked".
 
 Board: **gold 21005 functions / 3,137,109 B / 99.884%** - unchanged, bytes moved **0**.
+## 387. Ask T is not refuted and not a rule either: one row moves on it, two get hurt, and the census that flagged them was wrong
+
+`Ask T` - declare a fragment row's parent words (`judge2.frame_bias`) - has been carried as **REFUTED** since
+worklog 350: *"declaring 0, 1 and 2 parent words changes nothing; its 31 B belongs to ask P, not T"*. I went to
+re-price it after finding that `10128507` (285 B, the largest parked row) has
+
+    prologue   push ebx / push esi / push edi                    (3 saves)
+    epilogue   pop edi / pop esi / pop ebx / pop ebp / ret       (4 pops)
+
+- four pops against three pushes, the missing save being the parent's `push ebp` before its `jmp` in. That is
+  exactly what `frame_bias` plants, and the row's ten hand-written seed states all died `brokeframe=10`, with
+  judge 15 decided from **side A alone** - the original could not return under any of them.
+
+Measured with a scratch driver that monkeypatches `judge2.frame_bias` for one entry (`build/wd_t_probe.py` -
+`judge2.py` is never written, the judge id is untouched, nothing is booked from a probe):
+
+| row | B | bias=0 (today) | bias=1 | read |
+| --- | --- | --- | --- | --- |
+| `10128507` | 285 | blocks 73/98, samecrash 1268/2010, brokeframe **613** | **77/98**, **1965**/2010, **26** | **bias=1 is right** |
+| `1000d400` | 504 | PASS weak 29/170, **clean=1430**, brokeframe 0 | 10/170, **clean=0**, brokeframe **1264** | bias=1 is **wrong** |
+| `101c2ef9` | 209 | 43/70, samecrash 1853, brokeframe 147 | 43/70, 1712, **288** | bias=1 is **wrong** |
+| `1031b22b` | 42 | 0/17, samecrash 0, brokeframe 2000 | identical | no effect |
+| `1031ae50` | 47 | 5/16, 1080, 913 | 5/16, 1079, 921 | no effect |
+
+So the worklog-350 refutation was **correct for the rows it tested and wrong as a closure**: the mechanism is
+real, it is row-specific, and one 285 B row has been sitting behind it. And a blanket - "these fragment rows
+have a parent word" - is not merely useless, it is **harmful**: it takes `1000d400` from a weak row with 1430
+clean states to `clean=0` with 1264 frame breaks, and makes `101c2ef9` worse on both axes.
+
+The census that tried to price it is the instructive part. I wrote `build/wd_size_askT.py` to count pushes vs
+pops over the generated body and **it put `1000d400` and `101c2ef9` on the candidate list** - the two rows the
+probe then showed get hurt. It also flagged `margin=1` in **931 gold rows**, so its own built-in control said the
+signature is not the discriminator. (That control is there because this project has been fooled three times by a
+shape census that turned out to describe most of the passing population.) What actually predicts the move is the
+**prologue-vs-epilogue** arithmetic - the saves at the head against the pops at the tail - not a flow-wide count,
+which sweeps in pushes and pops belonging to inner blocks. So the honest form of the ask is: *declare the count
+per row from the head-and-tail arithmetic, with the arithmetic quoted in the row's evidence*, never a rule.
+
+And `10128507` is not bookable on the declaration alone: with bias=1 its ten seed states stop breaking the frame
+(`brokeframe 10 -> 0`) but still end in a same crash instead of completing, and `clean` must reach 100. So it is
+**ask T plus state authoring** - the same two-key shape as several other parked rows, and the reason I did not
+claim 285 B.
+
+Board unchanged: **gold 21005 functions / 3,137,109 B / 99.884%**, bytes moved this leg **0**. No hashed file was
+touched (`judge2.py` verified unmodified, judge id `1650084a7206`), nothing was booked from a probe, and the tree
+is clean.

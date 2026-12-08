@@ -415,7 +415,7 @@ So ask S is no longer "proven mechanism, likely payout". It is **190 B demonstra
 file is touched**, at 2 gold rows / 234 B of exposure (both re-run under the fix with identical verdicts) - and
 the re-grade it forces is also what releases the 1,756 parks, including the 13,050 B no-unit bucket.
 
-### Ask T - declare the fragment rows' parent words (`frame_bias`): **REFUTED by measurement (worklog 350) - declaring 0, 1 and 2 parent words changes nothing; its 31 B belongs to ask P, not T**
+### Ask T - declare a fragment's parent words (`frame_bias`) per row: **NOT refuted after all, and NOT a rule - worklog 387 measures one row that moves (285 B) and two that are HURT by it**
 
 This is the one the last ten sections dug up, and it is a different kind of ask from the others: the game's code
 is not wrong, the fuzz is not wrong, and the unit is not wrong. A **declaration** is.
@@ -461,6 +461,28 @@ reaches all of their sites once the frame rule stops erasing them. The pins them
 this session, `--pin-args` by the function's return value and `--pin-mem` by laying a leading `00` that makes the
 scan stop - but coverage from a judge-15-sentenced state is rolled back, so the proof cannot be produced without
 the change. That is what makes it a decision rather than a task.
+
+**Measured 2026-12-08 (worklog 387), and it reverses the REFUTED label this heading carried since worklog 350.**
+Driving `lift_proof` with `judge2.frame_bias` monkeypatched for one entry (`build/wd_t_probe.py`; hashed file
+untouched, nothing booked from it):
+
+| row | B | bias=0 | bias=1 | verdict on the declaration |
+| --- | --- | --- | --- | --- |
+| `10128507` | 285 | 73/98, samecrash 1268, brokeframe **613** | 77/98, **1965**, **26** | **right** |
+| `1000d400` | 504 | 29/170, **clean 1430**, brokeframe 0 | 10/170, **clean 0**, **1264** | **harmful** |
+| `101c2ef9` | 209 | 43/70, 1853, 147 | 43/70, 1712, **288** | **harmful** |
+| `1031b22b` | 42 | 0/17, 0, 2000 | identical | inert |
+| `1031ae50` | 47 | 5/16, 1080, 913 | 5/16, 1079, 921 | inert |
+
+Three consequences, all of which the sheet should carry so nobody re-litigates them: the mechanism is real (one
+row moves decisively, and its ten seed states go `brokeframe 10 -> 0`); a **blanket** declaration is not inert but
+*damaging* - it would take a weak row with 1430 clean states to `clean=0`; and the flow-wide push/pop census that
+tries to price it is **wrong** - it named both harmed rows as candidates and flags `margin=1` in 931 gold units,
+so its own control disqualifies it. The criterion has to be the prologue-vs-epilogue arithmetic with the
+instruction addresses quoted in the row's evidence, one row at a time. `10128507` still needs states that let the
+original *complete* (`clean=0` at bias=1, so this is ask T **and** authoring), which is why the number is "285 B
+behind it" rather than "285 B ready".
+
 
 ### Ask U - exempt a provably-dead instruction site from the coverage denominator (**175 B: `100dbf20` - DECLINE AS PRICED: it is not a tweak, it is a new analysis; worklog 326 opened it, 329 withdrew the "derived rule" framing, 348 priced the real cost**)
 
