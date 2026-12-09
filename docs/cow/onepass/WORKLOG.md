@@ -27297,3 +27297,94 @@ goal is the user's call, so it is written as an ask (ask AA) rather than done.
 
 Nothing was installed, booked, or un-booked this section. The two relifted units live in `build/rise_405`, and the
 tree is clean.
+## 407. The last 25 unit-less rows, attributed by reading - and three theories I killed before they cost CPU
+
+The gap is 3,533 B and 2,739 B of it sits in 25 rows with no unit. Rather than grind them one at a time, this
+section attributes all 25, and records the negative results so nobody re-opens a closed lane.
+
+### the door is not available to any of them (measured, not assumed)
+
+The obvious unhashed route for a `no clean state` row is the never-returns door: `judge2.tier` accepts
+`noret and clean == 0 and cov[0]==cov[1] and samecrash >= 100 and samecrash == states`, and `noret` is not
+drawn by the state generator - `lift_proof` sets it from `judge2.noreturn(index, entry)`, a **static** walk. So
+if the walk says a row never returns, seed authoring alone can book it gold. Called exactly the way
+`lift_proof` does (`trivial_audit.body_index()` handed to `J.noreturn`), the answer for **all 25 rows is False -
+0 rows, 0 B**. No door route exists here without a hashed change, which is ask X's population.
+
+(My first print labelled False as `walk-saw-ret`, which is wrong twice over: `noreturn()` returns False both when
+the walk saw a `ret` and when it **abandoned**, and only the abandon case is ask X. A boolean with three sources
+has to be split before a number is quoted off it - the same mistake as the `addr`/`noaddr` counter in 404.)
+
+### the 10321xxx family is one callee, and it is the VC6 runtime-error reporter
+
+Five rows in the gap are the MSVC `_except_handler3` neighbourhood, and they funnel through a single body:
+
+    10317251  push 0xa / call 0x10321d5c    push 0x16 / call 0x103185ec
+            pop ecx / pop ecx           push 3 / call 0x103158ff
+
+`0x10321d5c` searches an eight-byte-stride table at `0x103d2ea8..0x103d2f38` whose entries are (code, string)
+pairs - codes 2, 8, 9, 0xa, 0x10, 0x11, 0x12, 0x13, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x78, 0x79, 0x7a, 0xfc, 0xff
+with strings at `0x1034a6xx-0x1034a8xx`. That is the **Microsoft C Runtime Library R60nn error set**, so
+`0x10317251` is the CRT runtime-error reporter, and the two 21-byte bodies that jump to it
+(`0x10321868`, `0x103218d6`) are `_except_handler3` **epilog stubs**: `mov esp,[ebp-0x18]` (the saved-esp slot the
+scoped prologue writes at `0x1032183e`), `and [ebp-4],0 / or [ebp-4],-1` (the handler's DiscardValue = abnormal),
+then a tail call. `0x1032181c` and `0x10321895` are scoped bodies with the full preamble (`push -1 / push <scope
+table in .rdata> / push 0x1031d0ac / mov eax,fs:[0] / push eax / mov fs:[0],esp` - handler `0x1031d0ac` is
+`_except_handler3`) around a call through one hook pointer: `[eax+0x60]` after two calls to `0x1031a04d` (the
+per-thread-data getter - it calls `[0x10329168]` and `[0x10329278]` and allocates `0x74` bytes, the VC6 `_ptd`
+size) and `[0x103d2ea0]` respectively. `0x1031b22b` and `0x1031ae50` are the FPU pair: `cmp ax,0x27f` (the CRT
+default control word) then `fnstsw / and 0x20` (the **PE** bit), and `ftst / fnstsw / test byte,1` (the **IE**
+bit) - the same never-set-status-word gate as `0x1031b269`, i.e. **ask J**, not this family.
+
+### what I tried, what the harness said, and three theories that died
+
+The two 21-byte stubs were relifted from `rise.py` at HEAD and given 120 hand-authored states each (`ebp =
+frame+0xffc`, `[ebp-0x18]` pinned to a frame word holding the run-end sentinel). Result, both rows:
+
+    10321868  fail / no clean state   blocks=6/6   clean=0   afault=2120   brokeframe=0
+    103218d6  fail / no clean state   blocks=6/6   clean=0   afault=2120   brokeframe=0
+
+**Coverage is complete.** The blocker is exclusively that side A never finishes, and `COWDIFF_PINS=1` on the
+linked chunk says why: `afault ... code=c0000005 last=0e0bb499` - side A reaches a **random** PC and access-
+violates. So control leaves the row through a pointer no state named, and it is deeper than the slot I pinned.
+
+Killed by that measurement, before any further CPU:
+1. *the R60nn table is unpopulated in a state* - **false**, it is statically in `.data` (read the ten 16-byte
+   words above), so the reporter's search succeeds;
+2. *naming `[ebp-0x18]` fixes the epilog stubs* - **false**, afault stayed 2120/2120 and the fault moved to a
+   random PC, i.e. the walk-off is inside the reporter's sink, not at the stub;
+3. *a seed can answer the chain's imports* - **false**: `judge2.pin_import_list` and `pin_stub_list` are **empty**
+   for all seven rows of the family, so every `stubs` entry a seed carries for them is inert. This is the same
+   dead half of the seed grammar that made the committed `10128507` seed's stubs useless.
+
+So 214 B of the gap (the reporter, the two stubs, the two scoped hook callers, `0x1032179f`/`0x10321738`) is the
+**same root as ask S** - the CRT world is not initialized inside a state, so a state cannot give the reporter a
+live sink - and the 89 B FPU pair is ask J. Neither is state authoring.
+
+### housekeeping, and the name rule I hit
+
+I registered the seven identifications in `cow/names.csv` through the sanctioned `addnames.py`, then **removed
+them again**: `checknames.py` treats `NAME-NOT-IN-SHIPPED-TEXT` as a **hard** category (it is in the `hard` list
+that decides the exit code), so registering a name for a function that ships no unit is by design an
+unverifiable claim - the baseline is 22 such rows and I did not add seven more. The identifications live here
+instead, with the evidence. `names.csv` is back byte-identical (`git status --porcelain` empty), the two probes'
+seeds were removed, and nothing was installed or booked.
+
+### attribution of all 25, so the next leg starts here
+
+    hashed ask / class                                   rows                                                          B
+    ask S family (CRT world not initialized in a state)  10317251 10321868 103218d6 1032181c 10321895 1032179f 10321738 404
+                                                         + 1031b616 10319fc8 10320a3b
+    ask J (fnstsw never sets PE/IE)                      1031b22b 1031ae50                                             89
+    x87 float fidelity (hashed layout/x87.h)             102cc6d0 102cea40                                             1054
+    recomp RT_BADJUMP / range class                      102bcb20 102dbb3e 102ef234 10326e60 1032708c                  358
+    ask AA (entry is not a function)                     10128507 101c2ef9                                             494
+    harness --self disagreement (cowdiff.c contract)     10321bf1                                                      306
+    ask X (_walk abandon should mean never-returns)      10316dae 10315da2 10315136                                    34
+
+    (25 rows, 2,739 B - the columns add up to the bucket, which is the check that caught 621 and 259 in my
+     first draft of this table)
+    no attribution yet, and no verdict ever recorded     -                                                             0
+
+Every row in the gap now has a named mechanism and a reason it is not state authoring. Two hours with no new
+gold, per the stop rule: the unhashed lane is empty, and what remains is a decision, not a technique.
