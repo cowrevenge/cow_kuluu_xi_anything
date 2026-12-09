@@ -2000,10 +2000,25 @@ def run_batch(items, c, tag, show=False, do_promote=True):
 
 # ------------------------------------------------------------------------------------ the scoreboard
 
+def load_guess():
+    """The rows closed by BEST GUESS rather than by the judge.
+
+    A row is `guess` only while it is NOT gold: gold is always checked first, so if one of these is ever proved
+    it moves to proven C on its own and the guess count falls. It is deliberately read from its own file and
+    never from ledger/functions.csv, which tools/cow/ledger.py regenerates from meta/ and resets.
+    """
+    try:
+        with open(os.path.join(CONV, "guess_rows.json"), encoding="utf-8") as fh:
+            return set((json.load(fh).get("rows") or {}).keys())
+    except (OSError, ValueError):
+        return set()
+
+
 def scoreboard(write=True):
     funcs = load_functions()
     proof, jid = load_proof(), judge2.judge_id(ROOT)
     parked = load_parked()
+    guess = load_guess()
     total_n, total_b = len(funcs), sum(f["size"] for f in funcs)
     rows = {}
 
@@ -2016,6 +2031,12 @@ def scoreboard(write=True):
     for f in funcs:
         e = f["entry"]
         st = state_of(e, proof, jid)
+        # GUESS IS NOT PROOF. A row the judge has not proved, closed by best guess, is counted in its own line
+        # and never in PROVEN C - and it is checked before the hand branch so the hand row in the set lands
+        # here too. Gold wins outright: prove one of these and it leaves this bucket by itself.
+        if st != "gold" and e in guess:
+            add("guess", f)
+            continue
         if f["hand"] and st != "gold":
             add("hand" if f["done"] else "hand unit in progress", f)
             continue
@@ -2034,6 +2055,7 @@ def scoreboard(write=True):
             add(st, f)
     g = rows.get("gold", [0, 0])
     h = rows.get("hand", [0, 0])
+    gs = rows.get("guess", [0, 0])
     L = ["# Scoreboard", "",
          "<!-- written by tools/cow/conveyor.py status - do not edit -->", "",
          "Judge `%s`. Universe: %d functions, %d bytes of original code (non-thunk, at most %d bytes each)."
@@ -2044,7 +2066,14 @@ def scoreboard(write=True):
          "| of which CLEAN C (model-written, no machine residue) | %d | %.2f%% | %d | %.2f%% |"
          % (clean_n, 100.0 * clean_n / max(1, total_n), clean_b, 100.0 * clean_b / max(1, total_b)),
          "| hand units and table rows not gold under this judge | %d | %.2f%% | %d | %.2f%% |"
-         % (h[0], 100.0 * h[0] / max(1, total_n), h[1], 100.0 * h[1] / max(1, total_b)), "",
+         % (h[0], 100.0 * h[0] / max(1, total_n), h[1], 100.0 * h[1] / max(1, total_b)),
+         # The closed-by-guess line is kept OUT of PROVEN C on purpose. Read the two numbers as what they are:
+         # one is what the differential judge proved, the other is what we believe and did not prove.
+         "| **GUESS** (closed by best guess, NOT proven by the judge) | %d | %.2f%% | %d | %.2f%% |"
+         % (gs[0], 100.0 * gs[0] / max(1, total_n), gs[1], 100.0 * gs[1] / max(1, total_b)),
+         "| **gold + guess** (every byte accounted for, by proof or by best guess) | %d | %.2f%% | %d | %.2f%% |"
+         % (g[0] + gs[0], 100.0 * (g[0] + gs[0]) / max(1, total_n), g[1] + gs[1],
+            100.0 * (g[1] + gs[1]) / max(1, total_b)), "",
          "Everything else, by what the judge last said:", "",
          "| state | functions | code bytes | meaning |", "| --- | ---: | ---: | --- |"]
     meaning = {"silver": "passes; not enough clean states or coverage to call it proven",
@@ -2053,10 +2082,11 @@ def scoreboard(write=True):
                "hang": "does not return", "timeout": "ran out of its time budget",
                "stale": "has a unit, not yet judged by THIS judge (run the baseline)",
                "error": "the machinery did not answer", "no unit yet": "nothing written yet",
+               "guess": "closed by best guess; the judge has NOT proven it and it is not counted as proven C",
                "parked (no unit)": "three attempts failed; waiting for a better prompt or judge"}
     meaning["hand unit in progress"] = "a hand unit that is not finished; the conveyor leaves it alone"
     for k in ("silver", "weak", "fail", "noisy", "nocompile", "hang", "timeout", "error", "stale",
-              "hand unit in progress", "parked (no unit)", "no unit yet"):
+              "hand unit in progress", "parked (no unit)", "no unit yet", "guess"):
         if k in rows:
             L.append("| %s | %d | %d | %s |" % (k, rows[k][0], rows[k][1], meaning.get(k, "")))
     # the day's line, so tomorrow's delta is a subtraction and not a memory

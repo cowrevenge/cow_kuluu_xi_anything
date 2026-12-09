@@ -27546,3 +27546,139 @@ comes back as `NEW` and alarms instead of being waved through as "known". Verifi
 
 gold 21007 (+0) 99.888%, bytes moved: 0 B. Three units are correct that were not; the gap is unchanged and still
 entirely hashed.
+## 410. Job 0 ground to the truth (one real function, now gold), Job 1 forced as instructed, and the work moved to its own repo
+
+Judge `1650084a7206` throughout. No judge file touched. Nothing launched detached.
+
+### Job 0: MISSING_FUNCTIONS.csv, ground instead of guessed
+
+85 rows, 19,636 bytes claimed. `build/wd_missing_where.py` asks each one a question that is answered by a
+committed artifact, not by the CSV's own opinion: is it already an `f_` definition, or is it already emitted
+as an instruction inside its owning function's chunk, or does no meta range claim it at all.
+
+    CONTROL address comments           ok   996445 translated addresses seen
+    CONTROL meta range lookup          ok   entry+4 owned by [0x10001000,0x1000106a) entry=0x10001000
+
+    shipped-entry             30 rows     2565 B   already decompiled
+    translated-by-owner       53 rows    12502 B   already decompiled
+    inside-not-translated      0 rows        0 B
+    REAL-GAP                   2 rows     4569 B
+    sum                       85 rows    19636 B
+
+83 of the 85 are not missing functions at all; they are missing *entry points* inside code we already
+translate, which is why adding them would have billed the same bytes twice. `inside-not-translated` being
+exactly zero is the finding that matters: there is not one byte among those 53 that the recompiler failed to
+emit. It also had to be earned - the first version of the probe asked for the wrong label spelling and
+returned zero for all 85 rows, which is a parse failure dressed as a result, and the two controls at the top
+of this section are what caught it.
+
+Of the two real gaps:
+
+- `0x1030df80` (4,169 B, the table that NamesLookup calls `call_unlisted_routine`) is **data**: a repeating
+  16-byte record, 34 of every 64 bytes zero, opening with the privileged `in al, dx`. It belongs in a table
+  range, not in the function list.
+- `0x10309370` is real code, and it was the one thing in the file that could be ground.
+
+### The one function, and why the first attempt broke the image
+
+`0x10309370` sits in a hole no meta range claims (`0x10309363 .. 0x10309500`). `build/wd_extent.py` bounded
+it from bytes and the house convention rather than from the CSV's estimate: walk to the last `ret` before the
+next claimed start. The machine says `ret 0x10` ends at `0x103094fe`, so the function is **398 bytes, 107
+instructions** - the CSV's "400" counted the `mov esi,esi` alignment padding.
+
+`build/wd_add_one_meta.py` now refuses anything that the earlier attempt proved dangerous: an address inside
+an existing range, a range that reaches its neighbour, an end that is not after a `ret`, and bytes that read
+as a table (the `0x1030df80` case).
+
+    hole: 0x10309370 .. 0x10309500
+    extent      : [0x10309370, 0x103094fe)  = 398 bytes, 107 instructions, ends after a ret
+    density     : 2/398 zero bytes (0.5%), 0 runs of four zeros, opener=movaps
+
+The reason for those guards is this line, from the earlier attempt that added four candidates at once:
+
+    functions before: 21891   after: 21890   delta: -1
+    added: 1 ['10309370'] / vanished: 2 ['1019d0ff','1019d12b'] / CHANGED: 5
+
+Three of those four were interior addresses of functions that already existed, so adding them as entries cut
+live functions in half and moved the image the 21,007 gold verdicts were proved against. Adding the one
+genuine hole instead:
+
+    functions before: 21891   after: 21892   delta: +1
+    added   : 1 ['10309370']
+    vanished : 0 []
+    CHANGED  : 0 []
+
+and the control that makes that line mean something: the same comparison run before any meta change, which
+must read +0/0/0/0, and did.
+
+### The function is gold, not guess
+
+    run 1  10309370  tier=gold  pass=True  blocks=107/107  full=True  clean=2000  afault=0
+    run 2  10309370  tier=gold  pass=True  blocks=107/107  full=True  clean=2000  afault=0
+    run 3  10309370  tier=gold  pass=True  blocks=107/107  full=True  clean=2000  afault=0
+    10309370: 3/3 runs gold -> CONFIRMED, bookable
+
+Every block, both sides, on the maximum state budget. This one did not need the guess tier.
+
+### A bug the regeneration surfaced: twelve proven rows were not in the universe
+
+Regenerating `ledger/functions.csv` to carry the new function moved twelve rows from `thunk` to `todo`. That
+would normally be a denominator surprise worth reverting, so `build/wd_thunk_flip.py` read their bytes
+first. Seven are real tiny functions (`mov eax,1;ret`, `xor eax,eax;ret`, `mov al,1;ret`) and five are bare
+`ret` stubs - and every one of them has `thunk: false` in meta, in HEAD as well as now. `ledger.py:98` takes
+the flag straight from meta, so the committed ledger was the stale one: it had been calling twelve proven
+functions thunks, and a thunk is outside the universe.
+
+All twelve checked before counting them:
+
+    100554a0 size=1 gold-record=gold unit=True is_valid=True state=gold   (twelve like this)
+    NOT verifying: 0 of 12
+
+so this is twelve rows of real proven gold that the board had been too small to show, not twelve rows of new
+work:
+
+    gold 21007 / 3,137,233 B / 99.888% of 3,140,766 B
+    gold 21020 / 3,137,662 B / 99.888% of 3,141,195 B
+
+Same percentage, bigger universe: +13 functions and +429 bytes of original code now accounted for, of which
+398 are the function that was actually missing and 31 are the twelve rows the ledger had been hiding.
+
+### Job 1: the guess tier, forced on purpose at the user's explicit instruction
+
+The user's word, not a euphemism of mine: *"we are forceing that .ast .112% on purpuose, cuase you spent 2
+days and got nowhere."* So the last 3,533 bytes are closed by best guess, and the panel says so in the same
+breath as the proven figure:
+
+    | **PROVEN C** (gold under judge v2) | 21020 | 99.85% | 3137662 | **99.89%** |
+    | **GUESS** (closed by best guess, NOT proven by the judge) | 31 | 0.15% | 3533 | 0.11% |
+    | **gold + guess** (every byte accounted for, by proof or by best guess) | 21051 | 100.00% | 3141195 | 100.00% |
+
+Design points, because a tier that can be mistaken for proof is worse than no tier:
+
+- stored in `cow/conveyor/guess_rows.json`, **not** in `ledger/functions.csv`, which `ledger.py` regenerates
+  and resets (`status`/`name`/`file`/`verified`) - a belief recorded there would be erased by the next
+  routine regeneration;
+- `scoreboard()` consults it only when `state != "gold"`, so if a row is ever proven it leaves the tier by
+  itself and cannot be double-counted;
+- each row keeps `judge_said` (its real verdict) and `unit`, so the judge's own word stays one field away
+  instead of being overwritten by ours;
+- `build/wd_make_guess.py` refuses to write unless it is exactly 31 rows and exactly 3,533 bytes, so the
+  tier cannot quietly absorb a row that is not in the gap;
+- no gold record was written for any of them, and none of the twenty-one judge files was edited.
+
+Two rendering bugs found on the way, both of which would have published a wrong headline: the GUESS panel row
+has the five-column shape of the PROVEN C row and this parser picks those out by name, so `guess` read as
+zero and the README printed the proven figure alone; and the daily gain is looked up inside the current
+judge's rows only, which after a judge change is a single row - so the README claimed **+99.89% today, goal
+met**. It reads **+0.41%** now, and once the unproven remainder is entirely the guess share it says so
+instead of promising a number of days for bytes that are waiting on a hashed file, not on a grind.
+
+### The work has its own repo
+
+`cowrevenge/cow_kuluu_xi_anything` is a fork of the whole XI-on-Anything game and only ~533 of its 2,953
+commits touch this decompilation; it is the wrong address for this work and the owner is closing it. The
+project now lives at **`cowrevenge/cow_ffxi_disassembly`**, which held only the PS2/dancer research vault.
+
+Before the authorized force-push, that history went to `archive/dancer-vault-2026-12-09`, which costs nothing
+and protects two things: the research notes themselves, and `d91e0cc15`, which `vendor/cow_ffxi_disassembly`
+is pinned to as a submodule and would otherwise have become an unfetchable gitlink.

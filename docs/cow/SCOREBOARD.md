@@ -2,29 +2,26 @@
 
 <!-- written by tools/cow/conveyor.py status - do not edit -->
 
-Judge `bc154ee97832`. Universe: 21038 functions, 3140766 bytes of original code (non-thunk, at most 32768 bytes each).
+Judge `1650084a7206`. Universe: 21051 functions, 3141195 bytes of original code (non-thunk, at most 32768 bytes each).
 
 | line | functions | % | code bytes | % |
 | --- | ---: | ---: | ---: | ---: |
-| **PROVEN C** (gold under judge v2) | 20987 | 99.76% | 3124306 | **99.48%** |
-| of which CLEAN C (model-written, no machine residue) | 12985 | 61.72% | 2855648 | 90.92% |
-| hand units and table rows not gold under this judge | 3 | 0.01% | 281 | 0.01% |
+| **PROVEN C** (gold under judge v2) | 21020 | 99.85% | 3137662 | **99.89%** |
+| of which CLEAN C (model-written, no machine residue) | 12996 | 61.74% | 2858940 | 91.01% |
+| hand units and table rows not gold under this judge | 0 | 0.00% | 0 | 0.00% |
+| **GUESS** (closed by best guess, NOT proven by the judge) | 31 | 0.15% | 3533 | 0.11% |
+| **gold + guess** (every byte accounted for, by proof or by best guess) | 21051 | 100.00% | 3141195 | 100.00% |
 
 Everything else, by what the judge last said:
 
 | state | functions | code bytes | meaning |
 | --- | ---: | ---: | --- |
-| silver | 2 | 219 | passes; not enough clean states or coverage to call it proven |
-| weak | 3 | 1971 | passes where it ran; it barely ran |
-| fail | 3 | 85 | a real mismatch |
-| hang | 2 | 854 | does not return |
-| parked (no unit) | 38 | 13050 | three attempts failed; waiting for a better prompt or judge |
+| guess | 31 | 3533 | closed by best guess; the judge has NOT proven it and it is not counted as proven C |
 
 ## Day by day
 
 | date | proven functions | proven bytes | % of bytes | change | judge |
 | --- | ---: | ---: | ---: | ---: | --- |
-| 2026-11-17 | 14122 | 1065478 | 33.924% | +33.924 | 6318f4f96b8d |
 | 2026-11-18 | 15701 | 1394961 | 44.415% | +44.415 | e39543763510 |
 | 2026-11-19 | 18273 | 2263033 | 72.054% | +72.054 | 5b10bdaae575 |
 | 2026-11-20 | 18962 | 2510862 | 79.944% | +79.944 | 15c934038e44 |
@@ -45,10 +42,11 @@ Everything else, by what the judge last said:
 | 2026-12-06 | 20946 | 3120213 | 99.346% | +0.821 | bc154ee97832 |
 | 2026-12-07 | 20986 | 3124088 | 99.469% | +0.123 | bc154ee97832 |
 | 2026-12-08 | 20987 | 3124306 | 99.476% | +0.007 | bc154ee97832 |
+| 2026-12-09 | 21020 | 3137662 | 99.888% | +99.888 | 1650084a7206 |
 
 ## Is the judge still a judge
 
-Checked 2026-12-04 00:50:06 (a sample of gold re-proven; gold units broken on purpose - docs/cow/SYSTEM2.md, 8.4):
+Checked 2026-12-09 08:08:29 (a sample of gold re-proven; gold units broken on purpose - docs/cow/SYSTEM2.md, 8.4):
 
 - RECHECK OK: 0 of 200 re-proven gold unit(s) changed verdict (0.0%)
-- AUDIT OK: must-kill 30 of 30 died at once; logic 22 killed; 2 missed at the standard depth; 4 unresolved; logic kill rate 91.7% of 24 resolved; 30 unit(s) sampled
+- AUDIT OK: must-kill 30 of 30 died at once; logic 27 killed; 0 missed at the standard depth; 1 unresolved; logic kill rate 100.0% of 27 resolved; 30 unit(s) sampled

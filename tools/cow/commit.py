@@ -42,7 +42,7 @@ PY = sys.executable
 UNIT_DIRS = ['src', 'layout', 'cow', 'ledger', 'runtime/cow', 'docs/cow']
 UNIT_FILES = ['README.md', 'loop.log']
 # Extra, only for --machinery (and only between clusters, per LOOP.md)
-TOOL_DIRS = ['tools/cow', 'runtime/portable', 'tests']
+TOOL_DIRS = ['tools/cow', 'runtime/portable', 'tests', 'meta']
 # tools/build.py is upstream's, with one exception LOOP.md documents: the `# COW:` hook lines (search
 # `# COW:`) that put our sources, our wraps, and the two response-file re-spellings into the build. Those
 # lines are ours to commit, so machinery mode owns the file - otherwise a legitimate hook edit is reported

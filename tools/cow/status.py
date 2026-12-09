@@ -257,9 +257,11 @@ GOAL_PER_DAY = 1.0      # percent of the code bytes a day (docs/cow/SYSTEM2.md)
 NOW_MARK = " <!-- now -->"
 PALETTES = {
     "light": {"text": "#57606a", "strong": "#24292f", "grid": "#d0d7de", "proven": "#2da44e", "hand": "#8250df",
-              "unproven": "#d4a72c", "waiting": "#54aeff", "none": "#d8dee4", "goal": "#cf222e", "area": "#2da44e"},
+              "unproven": "#d4a72c", "waiting": "#54aeff", "guess": "#e16f24", "none": "#d8dee4",
+              "goal": "#cf222e", "area": "#2da44e"},
     "dark": {"text": "#8b949e", "strong": "#e6edf3", "grid": "#30363d", "proven": "#3fb950", "hand": "#a371f7",
-             "unproven": "#d29922", "waiting": "#58a6ff", "none": "#30363d", "goal": "#f85149", "area": "#3fb950"},
+             "unproven": "#d29922", "waiting": "#58a6ff", "guess": "#db6d28", "none": "#30363d",
+             "goal": "#f85149", "area": "#3fb950"},
 }
 UNPROVEN_STATES = ("silver", "weak", "fail", "noisy", "nocompile", "hang", "timeout", "error", "hand unit in progress")
 
@@ -302,8 +304,14 @@ def scoreboard_data(repo):
         return (sum(states.get(k, (0, 0))[0] for k in keys), sum(states.get(k, (0, 0))[1] for k in keys))
 
     hand = top.get("hand", (0, 0))
+    # GUESS is its own group. Left out of `known` it would be swept into `none` ("Not written yet"), which is
+    # doubly wrong: these rows have units, and they are closed by belief rather than left open by absence.
+    # Read it from the STATE table, not the headline: the GUESS headline row has the five-column shape of the
+    # PROVEN C row, which this parser only picks out by name, and reading the four-column row instead means
+    # one number is the source of truth for both the panel and the README.
+    guess = states.get("guess", top.get("guess", (0, 0)))
     unproven, waiting = total(UNPROVEN_STATES), total(("stale",))
-    known = set(UNPROVEN_STATES) | {"stale"}
+    known = set(UNPROVEN_STATES) | {"stale", "guess"}
     none = total([k for k in states if k not in known])          # `no unit yet`, `parked (no unit)`, anything new
     judge = j.group(1) if j else ""
     return {"functions": int(m.group(1)), "bytes": int(m.group(2)), "judge": judge,
@@ -312,8 +320,13 @@ def scoreboard_data(repo):
                        ("hand", "Hand-written units and table rows, proven earlier", ) + hand,
                        ("unproven", "Written, not proven: the judge found a difference or could not finish", ) + unproven,
                        ("waiting", "Written, waiting for the judge", ) + waiting,
+                       ("guess", "Closed by best guess: we believe it, the judge has NOT proven it", ) + guess,
                        ("none", "Not written yet", ) + none],
-            "days": [d for d in days if len(d) >= 6 and d[5] == judge]}
+            "days": [d for d in days if len(d) >= 6 and d[5] == judge],
+            # The day-over-day figure must be allowed to look across a judge change. When the judge id moves
+            # (a hashed file landed and every row was re-proved), the new judge has exactly one row and there
+            # is no "yesterday" inside it; without this the README reads "+99.89% today, goal met".
+            "all": [d for d in days if len(d) >= 6]}
 
 
 def progress_series(repo, data):
@@ -369,7 +382,8 @@ def render_progress_svg(data, series, theme):
             o.append('<rect x="%.1f" y="%d" width="%.1f" height="%d" fill="%s"/>' % (x, by, max(w, 1.5), bh, P[key]))
         x += w
     short = {"proven": "proven C", "hand": "hand-written, proven earlier", "unproven": "written, not proven",
-             "waiting": "written, waiting for the judge", "none": "not written yet"}
+             "waiting": "written, waiting for the judge", "guess": "closed by best guess, NOT proven",
+             "none": "not written yet"}
     for k, (key, _label, _n, b) in enumerate(data["groups"]):
         lx, ly = x0 + (k % 3) * 290, 66 + (k // 3) * 20
         o.append('<rect x="%d" y="%d" width="10" height="10" rx="2" fill="%s"/>' % (lx, ly, P[key]))
@@ -503,11 +517,12 @@ def readout(repo, data, extra, stamp_local, head, describe, halt):
     n, b = by["proven"][2], by["proven"][3]
     pct = 100.0 * b / total_b
     days = data["days"]
+    alld = data.get("all") or days          # every judge's rows: the baseline may sit under the old judge
     today = datetime.now().strftime("%Y-%m-%d")
     try:
-        is_today = bool(days) and days[-1][0] == today
-        before = float(days[-2][3]) if len(days) >= 2 else 0.0
-        gain = (float(days[-1][3]) - before) if is_today else 0.0      # no figure for today yet: nothing gained yet
+        is_today = bool(days) and days[-1][0] == today and alld[-1] == days[-1]
+        before = float(alld[-2][3]) if len(alld) >= 2 else 0.0
+        gain = (float(alld[-1][3]) - before) if is_today else 0.0      # no figure for today yet: nothing gained yet
     except (ValueError, IndexError):
         is_today, gain = False, 0.0
     left = 100.0 - 100.0 * (b + by["hand"][3]) / total_b
@@ -515,12 +530,27 @@ def readout(repo, data, extra, stamp_local, head, describe, halt):
     now_bits = (["**Line: %s.**" % line] if line else []) + (["Judge check: %s." % checks] if checks else [])
     now_bits.append("Updated %s; this block is rewritten with every push, about every 30 minutes while the line runs."
                     % stamp_local)
+    gn, gb = (by["guess"][2], by["guess"][3]) if "guess" in by else (0, 0)
+    gpct = 100.0 * gb / total_b
+    # Once the unproven remainder is entirely the best-guess share, a "the rest takes N days" promise is
+    # meaningless: those bytes are not a grind, they are a hashed-file decision. Say which it is.
+    pace = (" The bytes the judge has not proven are the best-guess share below." if gb and left <= gpct + 0.005
+            else " At the goal pace the rest takes %d days." % int(-(-left // GOAL_PER_DAY)))
     R = [BEGIN,
-         "## %.2f%% of FFXiMain is proven C" % pct, "",
+         "## %.2f%% of FFXiMain is proven C%s" % (
+             pct, (", plus %.2f%% closed by best guess = %.2f%%" % (gpct, pct + gpct)) if gb else ""), "",
          "**%s of %s code bytes** (%s of %s functions) are C that the judge has shown to be equal to the "
-         "original. Today: **%+.2f%%**, goal %+.2f%% a day%s. At the goal pace the rest takes %d days."
+         "original. Today: **%+.2f%%**, goal %+.2f%% a day%s.%s"
          % ("{:,}".format(b), "{:,}".format(total_b), "{:,}".format(n), "{:,}".format(total_n), gain, GOAL_PER_DAY,
-            " (met)" if gain >= GOAL_PER_DAY else " (not yet)", int(-(-left // GOAL_PER_DAY))), "",
+            " (met)" if gain >= GOAL_PER_DAY else " (not yet)", pace),
+         # Say plainly what the second number is. It is not proven, and printing it next to the proven figure
+         # without this sentence would let a reader take 100% to mean 100% proved.
+         ("" if not gb else
+          "\nThe last **%.2f%%** (%d functions, %s bytes) is **not** proven by the judge. It is our best reading "
+          "of code whose proof is blocked on changes to the hashed judge files (the x87 status-word and CPUID "
+          "models, the CRT world inside a state) or, in two cases, on code that is not a function at all. "
+          "It is listed row by row in `cow/conveyor/guess_rows.json` and is never counted as proven C."
+          % (gpct, gn, "{:,}".format(gb))), "",
          " ".join(now_bits) + NOW_MARK, "",
          "<picture>",
          '  <source media="(prefers-color-scheme: dark)" srcset="docs/cow/progress-dark.svg">',
