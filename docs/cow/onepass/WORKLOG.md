@@ -27473,3 +27473,76 @@ Selftest 125 passed; `W4 OK: 21438 of 21438 ... 20 known, 0 NEW`.
 
 For context on how quiet /W3 has been: the same run shows C4702 unreachable code in 793 units, C4244 lossy
 conversions in 738, C4189 unreferenced locals in 936. Gold moved 0 B this leg.
+## 409. Three undefined reads in shipped units fixed - one of them a real mistranslation
+
+Continuing the /W4 work from 408. The units are unhashed, so repairing them is in this lane; gold could not move
+(all three rows were already gold), but the product code got correct. Every change was gated on the judge: if a
+fix had broken gold, that would have meant the gold was fake, and I would have reverted and said so.
+
+### two of them were dead code that happened to read garbage
+
+`cow_100e6c00.c` (50 B) and `cow_1032433b.c` (35 B) both ended with Ghidra's `mov ax, X` artifact rendered as
+
+    g->eax = (g->eax & 0xffff0000u) | ((CowU32)((((uint32_t)(extraout_var) & 0xffffu) << 16
+                                               | ((uint32_t)(uVar1) & 0xffffu))) & 0xffffu);
+
+The outer `& 0xffffu` discards the `<< 16` term entirely - `((A << 16) | B) & 0xffff == B` - so the undefined
+`extraout_var` could never affect the result. That is why the rows are gold: the read is inert. Removed the dead
+term and the never-assigned declaration. The high half is still correct because `g->eax & 0xffff0000u` already
+preserves it, which is exactly what `mov ax, ...` does.
+
+### the third was not dead, and it was wrong
+
+`cow_1014e3e0.c` (39 B) built an **argument** the same way, with nothing masking the undefined half:
+
+    (const CowU32[]){ 5, ((extraout_var & 0xffff) << 16 | (rd16([ecx+0x4c]) & 0xffff)) }
+
+The machine at `0x1014e3e0` says otherwise:
+
+    1014e3e3  call 0x1014e300
+    1014e3f7  mov  dx, word ptr [ecx + 0x4c]     <- the loaded word goes in the HIGH half of edx
+    1014e3fd  push edx                            <- the LOW half is whatever edx already held
+    1014e400  push 5 / call dword ptr [eax + 0x18]
+
+So the lift had the two halves **swapped** - it put the loaded word in the low half and pushed an undefined value
+in the high half. Corrected to
+
+    ((((uint32_t)rd16([ecx+0x4c]) & 0xffffu) << 16) | ((uint32_t)(g->edx) & 0xffffu))
+
+keeping `g->edx` for the low half deliberately: the `call` at `1014e3e3` can change it, and `push edx` pushes what
+is there at `1014e3fd`. The rest of that unit's addressing was already faithful (`rd32(param_1 + 8)` is
+`mov ecx,[esi+8]`, and the bridge target `rd32(rd32(param_1) + 0x18)` is `mov eax,[esi]` +
+`call dword ptr [eax+0x18]`), so only the composition changed.
+
+### the proof
+
+All three rows through the standing deep gate - product harness, fresh chunk, `--deep`, `--solo --chunk 1`:
+
+    100e6c00   gold 3/3   blocks=17/17   clean=645   afault=1355  samecrash=1355   (identical every run)
+    1032433b   gold 3/3   blocks=16/16   clean=759   afault=1241  samecrash=1241   (identical every run)
+    1014e3e0   gold 3/3   blocks=15/15   clean=578   afault=1422  samecrash=1389   (identical every run)
+
+All three re-booked through `lift_proof` so each record's `src` hash matches the file again - **this step is not
+optional**: editing an installed unit without re-booking silently invalidates its gold record (`is_valid` False),
+which is how a row can look gold in the ledger and not count on the panel. Verified `valid=True` on all three.
+
+`conveyor.py w4` now reports **17** instead of 20, and `cow/conveyor/w4_baseline.json` was deliberately tightened
+to those 17 - the three repaired units are *absent* from the baseline on purpose, so if any of them regresses it
+comes back as `NEW` and alarms instead of being waved through as "known". Verified with the alarm control from 408
+(the scanner also re-proves itself every run against `cow_10056160.c`'s known C4701).
+
+### what I ruled out rather than grind
+
+* **The `C4178`/`C4309` on `1032181c`/`10321895` is not the bug it looks like.** `case 0x1001032186fu:` decodes as
+  `TAIL_KEY + 0x1032186f`, and `TAIL_KEY = 1 << 40` (rise.py:1227) is a deliberate synthetic tail-block key. The
+  compiler truncates it to `0x1032186f`, which is what the harness passes as `cow_entry_at`, so the case matches
+  **by accident**. Fragile - if that switch variable ever widens to 64 bits the entry silently stops matching -
+  but it is not costing gold today, so I recorded it instead of destabilising the lifter for it.
+* **No not-gold row carries a /W4 diagnostic that could explain its mismatch.** I re-scanned all 31 not-gold
+  units for *every* interesting class, not just the uninitialized one (my first scan had filtered to C470x and
+  could have missed a lossy conversion or a wrong return type). The only findings were `C4702` unreachable code
+  and the `TAIL_KEY` truncation above - consistent with the RT_BADJUMP / CRT attributions from 407. The control
+  is compiled into the same invocation, so a "nothing" from it can no longer mean "cl never ran".
+
+gold 21007 (+0) 99.888%, bytes moved: 0 B. Three units are correct that were not; the gap is unchanged and still
+entirely hashed.

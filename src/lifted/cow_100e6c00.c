@@ -23,7 +23,9 @@ void cow_lift_100e6c00(Guest* g)
    flow. Readability rules do not apply here by design; the file's own header says it is not a
    reading, and cowdiff against the generated original is what decides whether it is real. */
     CowU16 uVar1;
-    CowU16 extraout_var;
+    /* the high half of the `mov ax, ...` this models is the pre-existing g->eax, which the mask below
+       already preserves; the Ghidra `extraout_var` term this line used to carry was multiplied into bits
+       the outer & 0xffffu discards, so it was dead AND it was never assigned (cl /W4 C4701). */
     if ((int8_t)rd8((uint32_t)(rd32(COW_IMG(COW_ADDR_LIFT_104DF770)) + 0x1c4)) == '\0') {
         uVar1 = cow_bridge_100e6b20(g, COW_IMG(COW_ADDR_LIFT_100E6C1C), 0u, (const CowU32[]){ 0u }, g->ecx, g->edx, rd32(COW_IMG(COW_ADDR_LIFT_104DF770)), 0u);
       }
@@ -31,7 +33,7 @@ void cow_lift_100e6c00(Guest* g)
         uVar1 = cow_bridge_100e7380(g, COW_IMG(COW_ADDR_LIFT_100E6C15), 0u, (const CowU32[]){ 0u }, g->ecx, g->edx, rd32(COW_IMG(COW_ADDR_LIFT_104DF770)), 0u);
       }
       cow_bridge_100e6da0(g, COW_IMG(COW_ADDR_LIFT_100E6C2A), 2u, (const CowU32[]){ COW_IMG(COW_ADDR_LIFT_100E6CE0), 0xffffffff }, g->ecx, g->edx, rd32(COW_IMG(COW_ADDR_LIFT_104DF770)), 8u);
-      g->eax = (CowU32)((g->eax & 0xffff0000u) | ((CowU32)((((uint32_t)(extraout_var) & 0xffffu) << 16 | ((uint32_t)(uVar1) & 0xffffu))) & 0xffffu)); return;
+      g->eax = (CowU32)((g->eax & 0xffff0000u) | ((CowU32)((uint32_t)(uVar1) & 0xffffu))); return;
 /* COW_LIFTED END */
 }
 

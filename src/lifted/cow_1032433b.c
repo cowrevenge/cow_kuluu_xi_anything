@@ -23,11 +23,13 @@ void cow_lift_1032433b(Guest* g)
    flow. Readability rules do not apply here by design; the file's own header says it is not a
    reading, and cowdiff against the generated original is what decides whether it is real. */
     CowU16 uVar1;
-    CowU16 extraout_var;
+    /* as in cow_100e6c00: the `mov ax, ...` keeps the pre-existing high half (the mask below), and the
+       Ghidra extraout_var term was multiplied into bits the outer & 0xffffu discards - dead, and never
+       assigned (cl /W4 C4701). */
     cow_bridge_103171ad(g, COW_IMG(COW_ADDR_LIFT_10324347), 1u, (const CowU32[]){ g->esi }, g->ecx, g->edx, g->eax, 0u);
       uVar1 = cow_bridge_1032435e(g, COW_IMG(COW_ADDR_LIFT_1032434D), 1u, (const CowU32[]){ g->esi }, g->ecx, g->edx, g->eax, 0u);
       cow_bridge_103171ff(g, COW_IMG(COW_ADDR_LIFT_10324355), 1u, (const CowU32[]){ g->esi }, g->ecx, g->edx, g->eax, 12u);
-      g->eax = (CowU32)((g->eax & 0xffff0000u) | ((CowU32)((((uint32_t)(extraout_var) & 0xffffu) << 16 | ((uint32_t)(uVar1) & 0xffffu))) & 0xffffu)); return;
+      g->eax = (CowU32)((g->eax & 0xffff0000u) | ((CowU32)((uint32_t)(uVar1) & 0xffffu))); return;
 /* COW_LIFTED END */
 }
 

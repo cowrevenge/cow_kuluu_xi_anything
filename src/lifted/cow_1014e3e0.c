@@ -22,10 +22,13 @@ void cow_lift_1014e3e0(Guest* g, CowU32 param_1, CowU32 param_2)
 /* COW_LIFTED BEGIN - machine translation of the decompiler's output, including its control
    flow. Readability rules do not apply here by design; the file's own header says it is not a
    reading, and cowdiff against the generated original is what decides whether it is real. */
-    CowU16 extraout_var;
+    /* 1014e3f7 is `mov dx, word ptr [ecx + 0x4c]` and 1014e3fd is `push edx`: the loaded word is the HIGH
+       half of what gets pushed, and the low half is whatever edx already held (the call at 1014e3e3 may have
+       changed it). The lift had those halves swapped and the high half read from a Ghidra `extraout_var` that
+       was never assigned - cl /W4 C4701. */
     cow_bridge_1014e300(g, COW_IMG(COW_ADDR_LIFT_1014E3E8), 0u, (const CowU32[]){ 0u }, param_1, param_2, g->eax, 0u);
       if ((int16_t)rd16((uint32_t)((int)param_1 + 0x54a)) != 0) {
-        cow_bridge_indirect(g, rd32((uint32_t)((rd32((uint32_t)(param_1)) + 0x18u))), COW_IMG(COW_ADDR_LIFT_1014E403), 2u, (const CowU32[]){ 5, (((uint32_t)(extraout_var) & 0xffffu) << 16 | ((uint32_t)(rd16((uint32_t)(rd32((uint32_t)(param_1 + 4u * (uint32_t)(2))) + 0x4c))) & 0xffffu)) }, g->esi, g->edx, g->eax, 0u);
+        cow_bridge_indirect(g, rd32((uint32_t)((rd32((uint32_t)(param_1)) + 0x18u))), COW_IMG(COW_ADDR_LIFT_1014E403), 2u, (const CowU32[]){ 5, ((((uint32_t)(rd16((uint32_t)(rd32((uint32_t)(param_1 + 4u * (uint32_t)(2))) + 0x4c))) & 0xffffu) << 16) | ((uint32_t)(g->edx) & 0xffffu)) }, g->esi, g->edx, g->eax, 0u);
       }
       return;
 /* COW_LIFTED END */
