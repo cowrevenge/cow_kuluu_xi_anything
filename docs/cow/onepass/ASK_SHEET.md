@@ -1032,3 +1032,45 @@ certified on fewer runs than it had sites. Cheapest alternative if that is refus
 `deepcheck` station's word, i.e. treat its `LOST` list as the rows a reviewer must look at by hand. Price if the
 floor lands: `102eb2c8` comes off gold and any row in the 442-strong thin frame that cannot survive its own full
 corpus - so this ask **costs** gold before it protects it, which is why it is yours and not mine.
+
+### Ask AA - two entries in the metadata are not functions; they are the tail of the function before them, cut off mid-prologue (**494 B, the two biggest rows left in the gap; worklog 406**)
+
+`10128507` (285 B) and `101c2ef9` (209 B) have `tier=none` - never a verdict - and they are ungradeable as
+specified, not hard:
+
+    row        size  parent entry  parent range ends at the child's start   the parent jumps INTO the child   popped, never pushed in range
+    10128507   285   101284f0      yes                                      10128503: jne 0x10128507          ebp
+    101c2ef9   209   101c2e70      yes                                      101c2ee5: jne 0x101c2ef9          ebp
+
+Each child's range begins exactly where its parent's ends, the parent holds a direct conditional jump into the
+child's middle, and the child pops a callee-saved register that no instruction inside it ever pushes - the
+`push ebp` is in the parent. So the child returns one word shallower than it descended and `ret` reads `sp0+4`
+instead of the harness's entry return slot at `sp0`. Measured this leg on freshly relifted units, product
+harness: `10128507` `clean=0 afault=2010 brokeframe=613`, `101c2ef9` `clean=0 afault=2000 brokeframe=147`, and
+the trace on `10128507` shows side A running the entire body and dying at
+`pop edi / pop esi / pop ebx / pop ebp / ret`. 2,010 fuzz states and 10 hand-authored ones agree. A pin cannot
+repair a pop the machine must execute.
+
+**HONEST SCOPE, because the obvious generalisation is false.** Four other rows carry the same orphan-pop shape
+and are **gold today** (`10204683`, `10204793`, `102d0dc4`, `103249c0` at 441 B). An orphan pop is not fatal by
+itself; what these two lack is any *other* exit. Do not fund a sweep of the whole tree on this rule.
+
+**What the fix is.** The analyzer (the metadata pass that produces the entry list) must not start a function at an
+address that a preceding entry jumps into. Not a judge file - `JUDGE_FILES` does not cover metadata - so the
+judge id does not move and no verdict is invalidated.
+
+**What it costs, which is why it is your call and not mine.** Both parents are gold right now: `101284f0`
+(13/13, clean=100, 23 B) and `101c2e70` (40/40, clean=100, 137 B). Folding puts 494 B of unproven body inside two
+proven rows, so 160 B of booked gold becomes a re-proof obligation over 3.4x its code, and the merged rows may
+well fail the same way their children do (they inherit the body, and the body's other exits still have to be
+covered). It also changes the entry universe, which moves the denominator the panel scores 100% against
+(3,140,766 B today) - **redefining the goal while chasing it**, which is the one thing I will not do silently.
+
+**Options, cheapest first.** (1) Decline, and drop these two rows from the ledger as *not entries* with the
+reason recorded, so 494 B leaves the denominator and the goal is honestly 3,051 B short of nothing. (2) Fold them
+into their parents and re-prove the two merged rows - upside is the same 494 B, downside is 160 B of existing gold
+in re-proof. (3) Leave it exactly as it is and keep the 494 B in the gap, where it has sat for the whole project.
+
+Evidence and the four probe bugs that had to be fixed before the count could be trusted: worklog 406
+(`build/wd_folded_entries.py`, which carries `10128507` as a required control, and refuses to run at all if
+`.text` is unreadable - three of its four wrong answers were a silent `0 rows / 0 B`).

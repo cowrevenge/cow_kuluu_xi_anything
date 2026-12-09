@@ -27237,3 +27237,63 @@ skip forever.
 
 Cost is bounded: default `--n 12`. The twelve thinnest take minutes; forty took over an hour, and the thinnest
 rows are thin precisely because they are expensive.
+## 406. The two biggest rows left in the gap are not functions
+
+`10128507` (285 B) and `101c2ef9` (209 B) are **494 B of the 3,533 B gap**, the two largest rows in it, and both
+have `tier=none`: they have never produced a verdict at all. They are not a state problem or a model problem.
+**They are not functions.** Each is the body of the function before it, cut off mid-prologue:
+
+    row        size  parent entry  parent range ends  the parent jumps in at        pops but never pushes
+    10128507   285   101284f0      exactly at it      10128503: jne 0x10128507      ebp
+    101c2ef9   209   101c2e70      exactly at it      101c2ee5: jne 0x101c2ef9      ebp
+
+The parent's range ends exactly where the child's begins, the parent contains a direct conditional jump **into**
+the child, and the child pops a callee-saved register that is never pushed anywhere inside it - because the
+`push ebp` sits in the parent's range, before the jump. So the child's epilogue returns one word shallower than
+its prologue descended, and `ret` reads `sp0+4` where the harness planted the run's end at `sp0`
+(`cowdiff.c:2870 wr32(sp, 0u)`; the trace earlier this session showed `0x00cc37cc`, the entry return-address
+slot, being loaded and called).
+
+Measured on this leg, both rows, freshly relifted from `rise.py` at HEAD and graded with the product harness:
+
+    10128507  fail / no clean state   blocks=73/98   clean=0   afault=2010  brokeframe=613
+    101c2ef9  fail / no clean state   blocks=43/70   clean=0   afault=2000  brokeframe=147
+
+For `10128507` the trace is the proof: side A walks the whole body - loop, escape table, terminator - reaches
+`10128619 pop edi / 1012861a pop esi / 10128621 pop ebx / 10128622 pop ebp / 10128623 ret`, and the entry it came
+in through pushed only ebx, esi and edi. That is 2,010 fuzz states plus 10 hand-authored ones agreeing on it. No
+pin can repair a pop the machine has to execute; this is why the row has been `no clean state` its entire life
+and why the 10 committed seed states have never moved it.
+
+### the control that stopped me over-claiming
+
+Six rows carry the shape. **Four of them are gold today** - `10204683`, `10204793`, `102d0dc4`, `103249c0` (441 B,
+booked this session). So "pops a register it never pushed" is NOT by itself fatal, and I am not claiming it is.
+What these two have that the gold four do not is that their only exit *is* the unbalanced epilogue, which is what
+the 2,000-state fault count says and nothing else.
+
+The classifier that got there took four tries, and each failure was mine, not the class's - worth recording
+because each one silently produced the answer `0 rows / 0 B`, which reads exactly like "no such class exists":
+
+1. disassembling the parent as `prev_end - 40` decodes mid-instruction and finds no jumper;
+2. a push/pop counter that breaks at the first branch measures 3 pushes 0 pops on a row whose pops are all in the
+   epilogue;
+3. `pefile(..., fast_load=True).sections[0].get_data()` returns **ZERO bytes** for `.text`, so every disassembly
+   was empty; and reading `generated\FFXiMain.retail.dll` straight from the file gives **garbage**, because it is
+   the packed image - the harness only has code in it because it unpacks in memory. Code bytes come from
+   `build/rawread.py` (`generated\FFXiMain.unpacked.dll`), which is what `gdis.py` uses;
+4. a head-run push counter (stop at the first non-push) flagged `10295cc7`, which opens `push ebx / push ebp /
+   push esi / call / push edi` and is **gold** - four pushes with a call in the middle. The correct question is
+   register identity: which popped register is never pushed anywhere in the range.
+
+### why I did not fold them
+
+Folding is a metadata change (the analyzer must not start a function where the previous one jumps in), and it is
+not free in either direction. Both parents are **gold right now**: `101284f0` at 13/13 clean=100 (23 B) and
+`101c2e70` at 40/40 clean=100 (137 B). Merging 494 B of body into a row that is already gold turns two proven
+rows into one row that has to be re-proved over 3.4x its code - and it changes the entry universe, so the
+denominator the panel measures 100% against (3,140,766 B) moves with it. Redefining the goal while chasing the
+goal is the user's call, so it is written as an ask (ask AA) rather than done.
+
+Nothing was installed, booked, or un-booked this section. The two relifted units live in `build/rise_405`, and the
+tree is clean.
