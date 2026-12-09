@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 344" width="880" height="344" role="img" aria-label="conversion progress">
 <style>text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:12px;fill:#57606a}.s{fill:#24292f;font-weight:600}.b{font-size:13px}</style>
-<text x="10" y="16" class="s b">Where the 3,140,766 code bytes of FFXiMain stand</text>
+<text x="10" y="16" class="s b">Where the 3,141,195 code bytes of FFXiMain stand</text>
 <rect x="10.0" y="26" width="859.0" height="26" fill="#2da44e"/>
 <rect x="869.0" y="26" width="1.5" height="26" fill="#e16f24"/>
 <rect x="10" y="66" width="10" height="10" rx="2" fill="#2da44e"/>
@@ -29,9 +29,9 @@
 <line x1="52" y1="155.2" x2="810" y2="155.2" stroke="#d0d7de" stroke-width="1"/>
 <text x="44" y="159.2" text-anchor="end">100%</text>
 <line x1="52.0" y1="138" x2="52.0" y2="300" stroke="#d0d7de" stroke-width="1" stroke-dasharray="2 3"/>
-<text x="783.8" y="318" text-anchor="middle">Dec 9</text>
-<line x1="52.0" y1="300.0" x2="810.0" y2="299.3" stroke="#cf222e" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="816.0" y="303.3" style="fill:#cf222e">goal</text>
+<text x="761.4" y="318" text-anchor="middle">Dec 9</text>
+<line x1="52.0" y1="300.0" x2="810.0" y2="299.2" stroke="#cf222e" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="816.0" y="303.2" style="fill:#cf222e">goal</text>
 <path d="M52.0 300.0 H810.0 V155.4 V300.0 H52.0 Z" fill="#2da44e" fill-opacity="0.16"/>
 <path d="M52.0 300.0 H810.0 V155.4" fill="none" stroke="#2da44e" stroke-width="2.2" stroke-linejoin="round"/>
 <circle cx="810.0" cy="155.4" r="4" fill="#2da44e"/>

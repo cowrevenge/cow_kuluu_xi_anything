@@ -94,7 +94,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x10003660,0x10003677,23,false,todo,,,,false,0,0,false,
 0x10003680,0x1000369e,30,false,todo,,,,false,2,7,false,
 0x100036a0,0x100036fb,91,false,todo,,,,false,1,6,false,
-0x10003700,0x10003709,9,false,todo,,,,false,0,0,false,"REACHABLE - do not re-file as no-owner: the tail of the live function 10003640 (add ecx,4; jmp 0x10003700 at 10003643) is the only edge, and callers_of.py counts calls only, so it reports 0 while owner_index.py reports owned (call/jmp from 0x10003643). 10003640 itself has a call site at 10003603 and a data reference at POL1 10A642AB. Unit grades gold 5/5 clean=100 under judge bc154ee97832."
+0x10003700,0x10003709,9,false,todo,,,,false,0,0,false,
 0x10003710,0x100037c8,184,false,todo,,,,false,4,22,false,
 0x100037d0,0x1000388e,190,false,todo,,,,false,2,1,false,
 0x10003890,0x10003b56,710,false,todo,,,,false,10,4,false,
@@ -533,7 +533,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x10016560,0x10016578,24,false,todo,,,,false,0,0,false,
 0x10016580,0x1001658b,11,false,todo,,,,false,1,30,false,
 0x10016590,0x1001659a,10,false,todo,,,,false,1,25,false,
-0x100165a0,0x100165aa,10,false,todo,,,,false,1,15,false,
+0x100165a0,0x100165aa,10,false,todo,,,,false,1,22,false,
 0x100165b0,0x1001681e,622,false,todo,,,,false,0,0,false,
 0x10016820,0x10016861,65,false,todo,,,,false,0,0,false,
 0x10016870,0x10016d82,1298,false,todo,,,,false,3,40,false,
@@ -564,7 +564,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x10017660,0x1001766d,13,false,todo,,,,false,0,0,false,
 0x10017670,0x10017684,20,false,todo,,,,false,3,26,false,
 0x10017690,0x100176f5,101,false,todo,,,,false,6,24,false,
-0x10017700,0x1001773b,59,false,todo,,,,false,5,14,false,
+0x10017700,0x1001773b,59,false,todo,,,,false,5,21,false,
 0x10017740,0x10017746,6,false,dead,,,,false,0,0,false,"dead: no vtable slot, no call site, no data word. Checked by a full scan of generated/FFXiMain.unpacked.dll: every rel32 call/jmp target, every data word at any offset in .rdata/.data/.data1, every vtable slot, and every address an instruction carries as an immediate (mov [slot], imm32 / push / cmp). Nothing reaches it."
 0x10017750,0x10017756,6,false,todo,,,,false,0,0,false,
 0x10017760,0x10017777,23,false,todo,,,,false,0,0,false,
@@ -606,7 +606,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x10018280,0x1001829a,26,false,todo,,,,false,1,18,false,
 0x100182a0,0x100182a8,8,false,todo,,,,false,0,0,false,
 0x100182b0,0x100182b8,8,false,todo,,,,false,0,0,false,
-0x100182c0,0x100182d2,18,false,todo,,,,false,1,8,false,
+0x100182c0,0x100182d2,18,false,todo,,,,false,1,15,false,
 0x100182e0,0x100182f2,18,false,todo,,,,false,1,20,false,
 0x10018300,0x10018305,5,true,thunk,,,,false,0,0,false,
 0x10018310,0x1001834a,58,false,todo,,,,false,3,19,false,
@@ -2199,7 +2199,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x10055300,0x1005539b,155,false,todo,,,,false,2,23,false,
 0x100553a0,0x100553bc,28,false,todo,,,,false,1,3,false,
 0x100553c0,0x10055499,217,false,todo,,,,false,1,3,false,
-0x100554a0,0x100554a1,1,false,thunk,,,,false,0,0,false,"unproven: no vtable slot, no call site, no data word - not reached by anything"
+0x100554a0,0x100554a1,1,false,todo,,,,false,0,0,false,
 0x100554b0,0x10055517,103,false,todo,,,,false,0,0,false,
 0x10055520,0x10055550,48,false,todo,,,,false,0,0,false,
 0x10055550,0x10055556,6,false,dead,,,,false,0,0,false,"dead: no vtable slot, no call site, no data word. Checked by a full scan of generated/FFXiMain.unpacked.dll: every rel32 call/jmp target, every data word at any offset in .rdata/.data/.data1, every vtable slot, and every address an instruction carries as an immediate (mov [slot], imm32 / push / cmp). Nothing reaches it."
@@ -3347,7 +3347,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x10079d40,0x10079f08,456,false,todo,,,,false,3,17,false,
 0x10079f10,0x10079fd4,196,false,todo,,,,false,5,26,false,
 0x10079fe0,0x1007a014,52,false,todo,,,,false,1,1,false,
-0x1007a020,0x1007a0ad,141,false,todo,,,,false,6,5,false,
+0x1007a020,0x1007a0ad,141,false,todo,,,,false,6,17,false,
 0x1007a0b0,0x1007a14a,154,false,todo,,,,false,2,6,false,
 0x1007a150,0x1007a1b9,105,false,todo,,,,false,4,20,false,
 0x1007a1c0,0x1007a436,630,false,todo,,,,false,16,10,false,
@@ -3394,7 +3394,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x1007c4f0,0x1007c563,115,false,todo,,,,false,2,6,false,
 0x1007c570,0x1007c6bd,333,false,todo,,,,false,7,18,false,
 0x1007c6c0,0x1007c73d,125,false,todo,,,,false,2,18,false,
-0x1007c740,0x1007c7b4,116,false,todo,,,,false,6,5,false,
+0x1007c740,0x1007c7b4,116,false,todo,,,,false,6,17,false,
 0x1007c7c0,0x1007c8da,282,false,todo,,,,false,2,5,false,
 0x1007c8e0,0x1007c91d,61,false,todo,,,,false,1,5,false,
 0x1007c920,0x1007ca37,279,false,todo,,,,false,2,5,false,
@@ -4345,7 +4345,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x1009ceb0,0x1009ced2,34,false,todo,,,,false,0,0,false,
 0x1009cee0,0x1009d0cb,491,false,todo,,,,false,7,3,false,
 0x1009d0d0,0x1009d0ed,29,false,todo,,,,false,1,4,false,
-0x1009d0f0,0x1009d9bf,2255,false,todo,,,,false,9,4,false,
+0x1009d0f0,0x1009d9bf,2255,false,todo,,,,false,9,3,false,
 0x1009d9c0,0x1009d9c3,3,false,done,cow_1009d9c0,src/tables/cow_trivial.c,COW_TRIV_TRUE value=0x00000000 pop=0; called from 1 code site(s): 0x100944cf,true,0,0,false,trivial table row (tools/cow/mktable.py)
 0x1009d9d0,0x1009dcdf,783,false,todo,,,,false,1,1,false,
 0x1009dd20,0x1009ded8,440,false,todo,,,,false,1,1,false,
@@ -4459,8 +4459,8 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x100a31d0,0x100a3240,112,false,todo,,,,false,4,17,false,
 0x100a3240,0x100a330b,203,false,todo,,,,false,1,1,false,
 0x100a3310,0x100a33c8,184,false,todo,,,,false,5,22,false,
-0x100a33d0,0x100a33d1,1,false,thunk,,,,false,0,0,false,"unproven: no vtable slot, no call site, no data word - not reached by anything"
-0x100a33e0,0x100a33e1,1,false,thunk,,,,false,0,0,false,"unproven: no vtable slot, no call site, no data word - not reached by anything"
+0x100a33d0,0x100a33d1,1,false,todo,,,,false,0,0,false,
+0x100a33e0,0x100a33e1,1,false,todo,,,,false,0,0,false,
 0x100a33f0,0x100a33f7,7,false,todo,,,,false,0,0,false,
 0x100a3400,0x100a3409,9,false,todo,,,,false,0,0,false,
 0x100a3410,0x100a3438,40,false,todo,,,,false,0,0,false,
@@ -5098,7 +5098,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x100b8f30,0x100b8faf,127,false,todo,,,,false,2,6,false,
 0x100b8fb0,0x100b9040,144,false,todo,,,,false,2,6,false,
 0x100b9040,0x100b90e0,160,false,todo,,,,false,4,3,false,
-0x100b90e0,0x100b90fc,28,false,todo,,,,false,2,4,false,
+0x100b90e0,0x100b90fc,28,false,todo,,,,false,2,3,false,
 0x100b9100,0x100b9120,32,false,todo,,,,false,0,0,false,
 0x100b9120,0x100b9136,22,false,todo,,,,false,1,18,false,
 0x100b9140,0x100b9211,209,false,todo,,,,false,2,2,false,
@@ -5258,7 +5258,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x100c3cf0,0x100c3d4d,93,false,todo,,,,false,3,24,false,
 0x100c3d50,0x100c3dbd,109,false,todo,,,,false,4,24,false,
 0x100c3dc0,0x100c3dc6,6,false,dead,,,,false,0,0,false,"dead: no vtable slot, no call site, no data word. Checked by a full scan of generated/FFXiMain.unpacked.dll: every rel32 call/jmp target, every data word at any offset in .rdata/.data/.data1, every vtable slot, and every address an instruction carries as an immediate (mov [slot], imm32 / push / cmp). Nothing reaches it."
-0x100c3dd0,0x100c3dd6,6,false,todo,,,,false,0,0,false,"REACHABLE via a table slot, the same criterion the no-owner refusals use (they were refused for NOT being a slot in any table): refs_to.py finds the dword 100c3dd0 stored at .rdata 0x10330aa0 inside a run of code pointers (10082ae0, 10082ad0, 100aaf30, 0, 100c3dd0, 10001370, 1002c930, 1002c920, 10001380, 10001390, 100c4190, 10011920) and owner_index.py reports owned. Body: mov eax, 0x10330684 / ret - a getter handing out that .rdata block. Grades gold 3/3 clean=100 under judge bc154ee97832. Its old failed note claimed no vtable slot and a GATE FAIL on cow_addr_unk_10330684, since renamed to COW_ADDR_LIFT_10330684. WEAKER evidence than 10003700 (which has a disassembled jmp edge): if a reader shows this table is never dispatched, the row goes back to failed."
+0x100c3dd0,0x100c3dd6,6,false,todo,,,,false,0,0,false,
 0x100c3de0,0x100c3de6,6,false,dead,,,,false,0,0,false,"dead: no vtable slot, no call site, no data word. Checked by a full scan of generated/FFXiMain.unpacked.dll: every rel32 call/jmp target, every data word at any offset in .rdata/.data/.data1, every vtable slot, and every address an instruction carries as an immediate (mov [slot], imm32 / push / cmp). Nothing reaches it."
 0x100c3df0,0x100c3df6,6,false,done,cow_100c3df0,src/tables/cow_trivial.c,"COW_TRIV_GPTR value=0x10330690 pop=0; data reference(s) in .rdata at 0x103306a0 - entered through a table or struct slot, not a call",true,0,0,false,trivial table row (tools/cow/mktable.py)
 0x100c3e00,0x100c3e38,56,false,todo,,,,false,3,28,false,
@@ -5588,7 +5588,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x100da570,0x100da580,16,false,todo,,,,false,0,0,false,
 0x100da580,0x100da5a7,39,false,todo,,,,false,1,17,false,
 0x100da5b0,0x100da5be,14,false,todo,,,,false,0,0,false,
-0x100da5c0,0x100da5da,26,false,todo,,,,false,1,6,false,
+0x100da5c0,0x100da5da,26,false,todo,,,,false,1,5,false,
 0x100da5e0,0x100da675,149,false,todo,,,,false,4,31,false,
 0x100da680,0x100da68c,12,false,todo,,,,false,1,1,false,
 0x100da6a0,0x100da749,169,false,todo,,,,false,4,28,false,
@@ -5656,12 +5656,12 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x100dbde0,0x100dbde3,3,false,done,cow_100dbde0,src/tables/cow_trivial.c,COW_TRIV_TRUE value=0x00000000 pop=0; called from 1 code site(s): 0x100dbe65,true,0,0,false,trivial table row (tools/cow/mktable.py)
 0x100dbdf0,0x100dbdf3,3,false,done,cow_100dbdf0,src/tables/cow_trivial.c,COW_TRIV_TRUE value=0x00000000 pop=0; called from 1 code site(s): 0x100dbfd0,true,0,0,false,trivial table row (tools/cow/mktable.py)
 0x100dbe00,0x100dbe06,6,true,thunk,,,,false,0,0,false,
-0x100dbe10,0x100dbe23,19,false,todo,,,,false,1,1,false,
-0x100dbe30,0x100dbe4d,29,false,done,cow_net_clock_reset_accum,src/lifted/cow_100dbe30.c,"net clock cluster around COW_ADDR_FRAME_NET_CLOCK_PTR (0x10492e10): read once, one commit; see cow/names.csv for the caller evidence and the unit header for the instruction citations",true,1,13,false,net clock cluster: gating
-0x100dbe50,0x100dbea1,81,false,done,cow_net_clock_stand_up,src/lifted/cow_100dbe50.c,"net clock cluster around COW_ADDR_FRAME_NET_CLOCK_PTR (0x10492e10): read once, one commit; see cow/names.csv for the caller evidence and the unit header for the instruction citations",true,4,14,false,net clock cluster: gating
-0x100dbeb0,0x100dbef7,71,false,done,cow_net_clock_pump_frame,src/net/cow_100dbeb0_net_clock_pump_frame.c,"net clock cluster around COW_ADDR_FRAME_NET_CLOCK_PTR (0x10492e10): read once, one commit; see cow/names.csv for the caller evidence and the unit header for the instruction citations",true,3,2,false,net clock cluster: gating
-0x100dbf00,0x100dbf1a,26,false,done,cow_clock_window_delta,src/lifted/cow_100dbf00.c,"called from 2 code site(s): 0x100dbec7 (f_100dbeb0) and 0x100dbf35 (f_100dbf20), both of which clean the 3 cdecl args with add esp,0xc",true,0,0,false,
-0x100dbf20,0x100dbfcf,175,false,done,cow_net_clock_advance_ms,src/net/cow_100dbf20_net_clock_advance_ms.c,"net clock cluster around COW_ADDR_FRAME_NET_CLOCK_PTR (0x10492e10): read once, one commit; see cow/names.csv for the caller evidence and the unit header for the instruction citations",true,2,1,false,net clock cluster: gating
+0x100dbe10,0x100dbe23,19,false,todo,,,,false,2,13,false,
+0x100dbe30,0x100dbe4d,29,false,done,cow_net_clock_reset_accum,src/lifted/cow_100dbe30.c,"net clock cluster around COW_ADDR_FRAME_NET_CLOCK_PTR (0x10492e10): read once, one commit; see cow/names.csv for the caller evidence and the unit header for the instruction citations",true,3,1,true,net clock cluster: gating
+0x100dbe50,0x100dbea1,81,false,done,cow_net_clock_stand_up,src/lifted/cow_100dbe50.c,"net clock cluster around COW_ADDR_FRAME_NET_CLOCK_PTR (0x10492e10): read once, one commit; see cow/names.csv for the caller evidence and the unit header for the instruction citations",true,3,2,false,net clock cluster: gating
+0x100dbeb0,0x100dbef7,71,false,done,cow_net_clock_pump_frame,src/net/cow_100dbeb0_net_clock_pump_frame.c,"net clock cluster around COW_ADDR_FRAME_NET_CLOCK_PTR (0x10492e10): read once, one commit; see cow/names.csv for the caller evidence and the unit header for the instruction citations",true,0,0,false,net clock cluster: gating
+0x100dbf00,0x100dbf1a,26,false,done,cow_clock_window_delta,src/lifted/cow_100dbf00.c,"called from 2 code site(s): 0x100dbec7 (f_100dbeb0) and 0x100dbf35 (f_100dbf20), both of which clean the 3 cdecl args with add esp,0xc",true,1,1,true,
+0x100dbf20,0x100dbfcf,175,false,done,cow_net_clock_advance_ms,src/net/cow_100dbf20_net_clock_advance_ms.c,"net clock cluster around COW_ADDR_FRAME_NET_CLOCK_PTR (0x10492e10): read once, one commit; see cow/names.csv for the caller evidence and the unit header for the instruction citations",true,0,0,false,net clock cluster: gating
 0x100dbfd0,0x100dbfd8,8,false,todo,,,,false,1,1,false,
 0x100dbfe0,0x100dc034,84,false,done,cow_net_clock_record_sample,src/net/cow_100dbfe0_net_clock_record_sample.c,"called from 5 code site(s): 0x100fa289, 0x100fa30f, 0x100fa4c1, 0x100fa55e, 0x100fcae7 (tools/cow/callers_of.py); index bound from cmp eax,0xa/jb at 0x100dbfe4; flag byte +0x40 and accumulator +0x18 from the writes at 0x100dc01e/0x100dc029/0x100dc004",true,0,0,false,
 0x100dc040,0x100dc049,9,false,done,cow_net_clock_ms_since_frame,src/lifted/cow_100dc040.c,"called from 2 code site(s): 0x10085c03, 0x10085c53 (tools/cow/callers_of.py); field +0x08 proved by the store at 0x100dbed5 and host/frame.c:293",true,0,0,false,"net clock cluster (0x100dbeb0): read once, one commit"
@@ -5671,13 +5671,13 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x100dc090,0x100dc099,9,false,done,cow_net_clock_ms_accum,src/lifted/cow_100dc090.c,"called from 3 code site(s): 0x100dc145, 0x1018c32c, 0x1018c3b3 (tools/cow/owner_index.py); field +0x10 proved by the bank at 0x100dbf9a",true,0,0,false,net clock setter cluster
 0x100dc0a0,0x100dc0df,63,false,failed,,,,false,1,1,false,"no owner: callers_of.py 0, refs_to.py 0 at every alignment, and it is not a slot of any table (tools/cow/owner_index.py too). READ AND PROVEN anyway - cowdiff PASS with every instruction site reached, cow/seeds/<hex>.json laid down for it - so the conversion is kept in src/net for the day something reaches it, and the ledger says failed because the loop may not book a body nobody enters."
 0x100dc0e0,0x100dc11a,58,false,failed,,,,false,1,1,false,"no owner: callers_of.py 0, refs_to.py 0 at every alignment, and it is not a slot of any table (tools/cow/owner_index.py too). READ AND PROVEN anyway - cowdiff PASS with every instruction site reached, cow/seeds/<hex>.json laid down for it - so the conversion is kept in src/net for the day something reaches it, and the ledger says failed because the loop may not book a body nobody enters."
-0x100dc120,0x100dc12a,10,false,todo,,,,false,2,2,false,
-0x100dc130,0x100dc13a,10,false,todo,,,,false,2,2,false,
-0x100dc140,0x100dc14a,10,false,todo,,,,false,2,2,false,
-0x100dc150,0x100dc1af,95,false,done,cow_net_clock_reset_to,src/lifted/cow_100dc150.c,"called from 2 code site(s): 0x100faeaa, 0x101031c6 (tools/cow/owner_index.py); writes +0x0c/+0x10 from its two arguments and clears +0x14 and +0x18..+0x49",true,1,0,false,net clock setter cluster
-0x100dc1b0,0x100dc1e5,53,false,done,cow_net_clock_set_drift,src/net/cow_100dc1b0_net_clock_set_drift.c,called from 1 code site: 0x100fbd28 (tools/cow/owner_index.py); the field it writes is the one f_100dbf20 spends at 0x100dbf4d,true,0,0,false,net clock setter cluster
+0x100dc120,0x100dc12a,10,false,todo,,,,false,2,1,false,
+0x100dc130,0x100dc13a,10,false,todo,,,,false,2,1,false,
+0x100dc140,0x100dc14a,10,false,todo,,,,false,3,1,false,
+0x100dc150,0x100dc1af,95,false,done,cow_net_clock_reset_to,src/lifted/cow_100dc150.c,"called from 2 code site(s): 0x100faeaa, 0x101031c6 (tools/cow/owner_index.py); writes +0x0c/+0x10 from its two arguments and clears +0x14 and +0x18..+0x49",true,0,0,false,net clock setter cluster
+0x100dc1b0,0x100dc1e5,53,false,done,cow_net_clock_set_drift,src/net/cow_100dc1b0_net_clock_set_drift.c,called from 1 code site: 0x100fbd28 (tools/cow/owner_index.py); the field it writes is the one f_100dbf20 spends at 0x100dbf4d,true,1,0,false,net clock setter cluster
 0x100dc1f0,0x100dc20b,27,false,done,cow_stamp_net_clock_tick,src/net/cow_100dc1f0_stamp_net_clock_tick.c,"generated/all/funcs_014.c:19789; called from 0x100dbe98 (vtable_model); the global is upstream's frame_net_clock (meta/builds.json, host/frame.c:293); callee 0x100dbe00 = jmp [0x10329400] = winmm!timeGetTime (tools/cow/iat_slot.py); 5/5 mutations caught",true,1,0,false,reverify 2026-11-11: re-gated. The old source died on C2039 because layout/structs.h renamed +0x4c to tick_wrap_count; the source now names that field and compiles clean. It had passed before only on a stale build/ object - restoring this wrap is what the 394 re-verify failures were downstream of.
-0x100dc210,0x100dc241,49,false,done,cow_advance_net_clock_tick,src/lifted/cow_100dc210.c,"generated/all/funcs_014.c (f_100dbeb0's call at 0x100dbeef, tools/cow/callers_of.py); winmm!timeGetTime thunk proven by tools/cow/iat_slot.py 0x10329400; cowdiff 406 states 17/17 blocks 0 mismatches with cow/seeds/100dc210.json pinning the tick; 7/8 mutants caught, 1 recorded equivalent (cow/mutations/100dc210.json)",true,1,0,false,"submitted, gating"
+0x100dc210,0x100dc241,49,false,done,cow_advance_net_clock_tick,src/lifted/cow_100dc210.c,"generated/all/funcs_014.c (f_100dbeb0's call at 0x100dbeef, tools/cow/callers_of.py); winmm!timeGetTime thunk proven by tools/cow/iat_slot.py 0x10329400; cowdiff 406 states 17/17 blocks 0 mismatches with cow/seeds/100dc210.json pinning the tick; 7/8 mutants caught, 1 recorded equivalent (cow/mutations/100dc210.json)",true,0,0,false,"submitted, gating"
 0x100dc250,0x100dc259,9,false,todo,,,,false,0,0,false,
 0x100dc260,0x100dc269,9,false,todo,,,,false,0,0,false,
 0x100dc270,0x100dc2b6,70,false,todo,,,,false,2,1,false,
@@ -5812,7 +5812,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x100e0c30,0x100e0c6e,62,false,todo,,,,false,2,2,false,
 0x100e0c70,0x100e0cee,126,false,todo,,,,false,1,3,false,
 0x100e0cf0,0x100e0d4f,95,false,todo,,,,false,0,0,false,
-0x100e0d50,0x100e13a5,1621,false,todo,,,,false,2,2,false,
+0x100e0d50,0x100e13a5,1621,false,todo,,,,false,2,14,false,
 0x100e13c0,0x100e1406,70,false,todo,,,,false,0,0,false,
 0x100e1410,0x100e1415,5,true,thunk,,,,false,0,0,false,
 0x100e1420,0x100e146d,77,false,todo,,,,false,0,0,false,
@@ -5832,9 +5832,9 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x100e1b10,0x100e1b2a,26,false,todo,,,,false,1,1,false,
 0x100e1b30,0x100e1b4a,26,false,todo,,,,false,1,1,false,
 0x100e1b50,0x100e1b81,49,false,todo,,,,false,0,0,false,
-0x100e1b90,0x100e1bf6,102,false,todo,,,,false,2,3,false,
+0x100e1b90,0x100e1bf6,102,false,todo,,,,false,2,15,false,
 0x100e1c00,0x100e1c30,48,false,todo,,,,false,0,0,false,
-0x100e1c30,0x100e1edf,687,false,todo,,,,false,1,2,false,
+0x100e1c30,0x100e1edf,687,false,todo,,,,false,1,14,false,
 0x100e1ee0,0x100e1f1b,59,false,todo,,,,false,1,4,false,
 0x100e1f20,0x100e1f5b,59,false,todo,,,,false,1,1,false,
 0x100e1f60,0x100e1f9b,59,false,todo,,,,false,1,1,false,
@@ -5843,25 +5843,25 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x100e2020,0x100e2060,64,false,todo,,,,false,1,1,false,
 0x100e2060,0x100e2812,1970,false,todo,,,,false,12,18,false,
 0x100e2860,0x100e2984,292,false,todo,,,,false,6,3,false,
-0x100e2990,0x100e29b4,36,false,todo,,,,false,1,4,false,
-0x100e29c0,0x100e2a89,201,false,todo,,,,false,4,8,false,
-0x100e2a90,0x100e2ab4,36,false,todo,,,,false,1,9,false,
-0x100e2ac0,0x100e2b26,102,false,todo,,,,false,2,3,false,
-0x100e2b30,0x100e2b54,36,false,todo,,,,false,1,4,false,
-0x100e2b60,0x100e2bfe,158,false,todo,,,,false,4,3,false,
-0x100e2c00,0x100e2c24,36,false,todo,,,,false,1,4,false,
-0x100e2c30,0x100e2cce,158,false,todo,,,,false,4,3,false,
-0x100e2cd0,0x100e2cf4,36,false,todo,,,,false,1,4,false,
-0x100e2d00,0x100e2e3f,319,false,todo,,,,false,5,11,false,
-0x100e2e40,0x100e2e64,36,false,todo,,,,false,1,12,false,
-0x100e2e70,0x100e2ed3,99,false,todo,,,,false,2,3,false,
-0x100e2ee0,0x100e2f04,36,false,todo,,,,false,1,4,false,
-0x100e2f10,0x100e2f70,96,false,todo,,,,false,2,3,false,
-0x100e2f70,0x100e2fd0,96,false,todo,,,,false,2,3,false,
-0x100e2fd0,0x100e3038,104,false,todo,,,,false,1,3,false,
-0x100e3040,0x100e3064,36,false,todo,,,,false,1,4,false,
+0x100e2990,0x100e29b4,36,false,todo,,,,false,1,16,false,
+0x100e29c0,0x100e2a89,201,false,todo,,,,false,4,15,false,
+0x100e2a90,0x100e2ab4,36,false,todo,,,,false,1,16,false,
+0x100e2ac0,0x100e2b26,102,false,todo,,,,false,2,15,false,
+0x100e2b30,0x100e2b54,36,false,todo,,,,false,1,16,false,
+0x100e2b60,0x100e2bfe,158,false,todo,,,,false,4,15,false,
+0x100e2c00,0x100e2c24,36,false,todo,,,,false,1,16,false,
+0x100e2c30,0x100e2cce,158,false,todo,,,,false,4,15,false,
+0x100e2cd0,0x100e2cf4,36,false,todo,,,,false,1,16,false,
+0x100e2d00,0x100e2e3f,319,false,todo,,,,false,5,15,false,
+0x100e2e40,0x100e2e64,36,false,todo,,,,false,1,16,false,
+0x100e2e70,0x100e2ed3,99,false,todo,,,,false,2,15,false,
+0x100e2ee0,0x100e2f04,36,false,todo,,,,false,1,16,false,
+0x100e2f10,0x100e2f70,96,false,todo,,,,false,2,15,false,
+0x100e2f70,0x100e2fd0,96,false,todo,,,,false,2,15,false,
+0x100e2fd0,0x100e3038,104,false,todo,,,,false,1,15,false,
+0x100e3040,0x100e3064,36,false,todo,,,,false,1,16,false,
 0x100e3070,0x100e3130,192,false,todo,,,,false,8,2,false,
-0x100e3130,0x100e317a,74,false,todo,,,,false,2,7,false,
+0x100e3130,0x100e317a,74,false,todo,,,,false,2,6,false,
 0x100e3180,0x100e31b7,55,false,todo,,,,false,1,11,false,
 0x100e31c0,0x100e31fc,60,false,todo,,,,false,1,11,false,
 0x100e3200,0x100e3215,21,false,todo,,,,false,0,0,false,
@@ -5996,7 +5996,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x100e63c0,0x100e63cc,12,false,todo,,,,false,0,0,false,
 0x100e63d0,0x100e63de,14,false,todo,,,,false,0,0,false,
 0x100e63e0,0x100e664d,621,false,todo,,,,false,8,22,false,
-0x100e6650,0x100e668c,60,false,todo,,,,false,1,5,false,
+0x100e6650,0x100e668c,60,false,todo,,,,false,1,17,false,
 0x100e6690,0x100e675f,207,false,todo,,,,false,4,2,false,
 0x100e6760,0x100e6785,37,false,todo,,,,false,0,0,false,
 0x100e6790,0x100e67bb,43,false,todo,,,,false,1,1,false,
@@ -6266,7 +6266,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x100ed730,0x100ed754,36,false,todo,,,,false,0,0,false,
 0x100ed760,0x100ed79e,62,false,todo,,,,false,0,0,false,
 0x100ed7a0,0x100ed7d7,55,false,todo,,,,false,1,1,false,
-0x100ed7e0,0x100ede40,1632,false,todo,,,,false,32,20,false,
+0x100ed7e0,0x100ede40,1632,false,todo,,,,false,32,21,false,
 0x100edea0,0x100edeab,11,false,todo,,,,false,0,0,false,
 0x100edeb0,0x100edec8,24,false,todo,,,,false,0,0,false,
 0x100eded0,0x100edee5,21,false,todo,,,,false,1,1,false,
@@ -6297,7 +6297,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x100ef6f0,0x100ef728,56,false,todo,,,,false,3,23,false,
 0x100ef730,0x100ef74b,27,false,todo,,,,false,2,23,false,
 0x100ef750,0x100ef761,17,false,todo,,,,false,1,9,false,
-0x100ef770,0x100ef776,6,false,thunk,,,,false,0,0,false,"unproven: no vtable slot, no call site, no data word - not reached by anything"
+0x100ef770,0x100ef776,6,false,todo,,,,false,0,0,false,
 0x100ef780,0x100ef78b,11,false,todo,,,,false,1,9,false,
 0x100ef790,0x100ef79c,12,false,todo,,,,false,0,0,false,
 0x100ef7a0,0x100ef7be,30,false,todo,,,,false,0,0,false,
@@ -6462,11 +6462,11 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x100f1a60,0x100f1ab3,83,false,todo,,,,false,3,1,false,
 0x100f1ac0,0x100f1b1a,90,false,todo,,,,false,3,1,false,
 0x100f1b20,0x100f1b97,119,false,todo,,,,false,2,6,false,
-0x100f1ba0,0x100f1c36,150,false,todo,,,,false,3,11,false,
+0x100f1ba0,0x100f1c36,150,false,todo,,,,false,3,18,false,
 0x100f1c40,0x100f1cf7,183,false,todo,,,,false,4,22,false,
 0x100f1d00,0x100f1d13,19,false,todo,,,,false,1,1,false,
 0x100f1d20,0x100f1e65,325,false,todo,,,,false,3,22,false,
-0x100f1e70,0x100f1efc,140,false,todo,,,,false,4,10,false,
+0x100f1e70,0x100f1efc,140,false,todo,,,,false,4,17,false,
 0x100f1f00,0x100f2019,281,false,todo,,,,false,9,8,false,
 0x100f2020,0x100f2181,353,false,todo,,,,false,6,6,false,
 0x100f2190,0x100f223e,174,false,todo,,,,false,3,6,false,
@@ -6494,7 +6494,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x100f29e0,0x100f2a3e,94,false,todo,,,,false,0,0,false,
 0x100f2a40,0x100f2a61,33,false,todo,,,,false,2,6,true,
 0x100f2a70,0x100f2b73,259,false,todo,,,,false,1,5,false,
-0x100f2b80,0x100f2c3a,186,false,todo,,,,false,2,9,false,
+0x100f2b80,0x100f2c3a,186,false,todo,,,,false,2,16,false,
 0x100f2c40,0x100f2c75,53,false,todo,,,,false,0,0,false,
 0x100f2c80,0x100f300e,910,false,todo,,,,false,7,21,false,
 0x100f3010,0x100f3047,55,false,todo,,,,false,0,0,false,
@@ -6613,12 +6613,12 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x100f7620,0x100f7645,37,false,todo,,,,false,1,3,false,
 0x100f7650,0x100f767c,44,false,todo,,,,false,1,3,false,
 0x100f7680,0x100f76af,47,false,todo,,,,false,1,3,false,
-0x100f76b0,0x100f76cc,28,false,todo,,,,false,1,12,false,
+0x100f76b0,0x100f76cc,28,false,todo,,,,false,1,19,false,
 0x100f76d0,0x100f76fc,44,false,todo,,,,false,1,23,false,
 0x100f7700,0x100f7715,21,false,todo,,,,false,1,23,false,
-0x100f7720,0x100f7732,18,false,todo,,,,false,1,11,false,
-0x100f7740,0x100f7759,25,false,todo,,,,false,2,13,false,
-0x100f7760,0x100f7779,25,false,todo,,,,false,2,13,false,
+0x100f7720,0x100f7732,18,false,todo,,,,false,1,18,false,
+0x100f7740,0x100f7759,25,false,todo,,,,false,2,20,false,
+0x100f7760,0x100f7779,25,false,todo,,,,false,2,20,false,
 0x100f7780,0x100f7781,1,false,dead,,,,false,0,0,false,"dead: no vtable slot, no call site, no data word. Checked by a full scan of generated/FFXiMain.unpacked.dll: every rel32 call/jmp target, every data word at any offset in .rdata/.data/.data1, every vtable slot, and every address an instruction carries as an immediate (mov [slot], imm32 / push / cmp). Nothing reaches it."
 0x100f7790,0x100f78bf,303,false,todo,,,,false,8,2,false,
 0x100f78c0,0x100f7958,152,false,todo,,,,false,6,2,false,
@@ -6797,7 +6797,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x100fc6d0,0x100fc6e0,16,false,todo,,,,false,0,0,false,
 0x100fc6e0,0x100fc72e,78,false,todo,,,,false,0,0,false,
 0x100fc730,0x100fc768,56,false,todo,,,,false,2,2,false,
-0x100fc770,0x100fc7a3,51,false,todo,,,,false,1,4,false,
+0x100fc770,0x100fc7a3,51,false,todo,,,,false,1,3,false,
 0x100fc7b0,0x100fc7e8,56,false,todo,,,,false,2,2,false,
 0x100fc7f0,0x100fc82e,62,false,todo,,,,false,3,2,false,
 0x100fc830,0x100fc87e,78,false,todo,,,,false,2,2,false,
@@ -6874,7 +6874,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x100fdba0,0x100fdba3,3,false,dead,,,,false,0,0,false,"dead: no vtable slot, no call site, no data word. Checked by a full scan of generated/FFXiMain.unpacked.dll: every rel32 call/jmp target, every data word at any offset in .rdata/.data/.data1, every vtable slot, and every address an instruction carries as an immediate (mov [slot], imm32 / push / cmp). Nothing reaches it."
 0x100fdbb0,0x100fdbb3,3,false,dead,,,,false,0,0,false,"dead: no vtable slot, no call site, no data word. Checked by a full scan of generated/FFXiMain.unpacked.dll: every rel32 call/jmp target, every data word at any offset in .rdata/.data/.data1, every vtable slot, and every address an instruction carries as an immediate (mov [slot], imm32 / push / cmp). Nothing reaches it."
 0x100fdbc0,0x100fdbe6,38,false,todo,,,,false,1,5,false,
-0x100fdbf0,0x100fdde8,504,false,todo,,,,false,3,3,false,
+0x100fdbf0,0x100fdde8,504,false,todo,,,,false,3,2,false,
 0x100fddf0,0x100fde10,32,false,todo,,,,false,0,0,false,
 0x100fde10,0x100fde43,51,false,todo,,,,false,0,0,false,
 0x100fde50,0x100fde76,38,false,todo,,,,false,0,0,false,
@@ -7127,11 +7127,11 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x10103920,0x1010396b,75,false,todo,,,,false,6,24,false,
 0x10103970,0x10103998,40,false,todo,,,,false,0,0,false,
 0x101039a0,0x101039b2,18,false,todo,,,,false,0,0,false,
-0x101039c0,0x101039d4,20,false,todo,,,,false,1,3,false,
-0x101039e0,0x101039ec,12,false,todo,,,,false,1,3,false,
-0x101039f0,0x10103a23,51,false,todo,,,,false,2,3,false,
-0x10103a30,0x10103a44,20,false,todo,,,,false,1,4,false,
-0x10103a50,0x10103a75,37,false,todo,,,,false,1,4,false,
+0x101039c0,0x101039d4,20,false,todo,,,,false,1,2,false,
+0x101039e0,0x101039ec,12,false,todo,,,,false,1,2,false,
+0x101039f0,0x10103a23,51,false,todo,,,,false,2,2,false,
+0x10103a30,0x10103a44,20,false,todo,,,,false,1,3,false,
+0x10103a50,0x10103a75,37,false,todo,,,,false,1,3,false,
 0x10103a80,0x10103a8f,15,false,todo,,,,false,0,0,false,
 0x10103a90,0x10103aaa,26,false,todo,,,,false,0,0,false,
 0x10103ab0,0x10103ad2,34,false,todo,,,,false,0,0,false,
@@ -7422,7 +7422,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x1010c990,0x1010cb26,406,false,todo,,,,false,3,7,false,
 0x1010cb40,0x1010cc3c,252,false,todo,,,,false,4,12,false,
 0x1010cc40,0x1010cf14,724,false,todo,,,,false,12,11,false,
-0x1010cf20,0x1010cf23,3,false,thunk,,,,false,0,0,false,"unproven: no vtable slot, no call site, no data word - not reached by anything"
+0x1010cf20,0x1010cf23,3,false,todo,,,,false,0,0,false,
 0x1010cf30,0x1010d081,337,false,todo,,,,false,9,9,false,
 0x1010d090,0x1010d110,128,false,todo,,,,false,1,10,false,
 0x1010d110,0x1010d190,128,false,todo,,,,false,1,10,false,
@@ -7650,10 +7650,10 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x10114d00,0x10114dad,173,false,todo,,,,false,4,17,false,
 0x10114db0,0x10114dbf,15,false,todo,,,,false,1,10,false,
 0x10114dc0,0x10114de4,36,false,todo,,,,false,2,10,false,
-0x10114df0,0x10114e30,64,false,todo,,,,false,3,13,false,
+0x10114df0,0x10114e30,64,false,todo,,,,false,3,14,false,
 0x10114e30,0x10114e9a,106,false,todo,,,,false,4,18,false,
-0x10114ea0,0x10114f08,104,false,todo,,,,false,3,7,false,
-0x10114f10,0x10115018,264,false,todo,,,,false,7,7,false,
+0x10114ea0,0x10114f08,104,false,todo,,,,false,3,14,false,
+0x10114f10,0x10115018,264,false,todo,,,,false,7,14,false,
 0x10115020,0x101151d1,433,false,todo,,,,false,6,22,false,
 0x101151e0,0x101151f2,18,false,todo,,,,false,1,1,false,
 0x10115200,0x10115217,23,false,todo,,,,false,2,1,false,
@@ -8142,7 +8142,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x101252c0,0x101252dd,29,false,todo,,,,false,1,1,false,
 0x101252e0,0x101252e1,1,false,dead,,,,false,0,0,false,"dead: no vtable slot, no call site, no data word. Checked by a full scan of generated/FFXiMain.unpacked.dll: every rel32 call/jmp target, every data word at any offset in .rdata/.data/.data1, every vtable slot, and every address an instruction carries as an immediate (mov [slot], imm32 / push / cmp). Nothing reaches it."
 0x101252f0,0x1012535e,110,false,todo,,,,false,2,2,false,
-0x10125360,0x10125f2a,3018,false,todo,,,,false,33,19,false,
+0x10125360,0x10125f2a,3018,false,todo,,,,false,33,18,false,
 0x10125f70,0x10125fc1,81,false,todo,,,,false,2,3,false,
 0x10125fe0,0x101260c0,224,false,todo,,,,false,2,1,false,
 0x101260c0,0x101260c7,7,false,todo,,,,false,0,0,false,
@@ -8198,7 +8198,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x10127250,0x10127273,35,false,todo,,,,false,0,0,false,
 0x10127280,0x1012731a,154,false,todo,,,,false,0,0,false,
 0x10127320,0x101273bb,155,false,todo,,,,false,0,0,false,
-0x101273c0,0x10127746,902,false,todo,,,,false,4,5,false,
+0x101273c0,0x10127746,902,false,todo,,,,false,4,14,false,
 0x10127870,0x101278ae,62,false,todo,,,,false,0,0,false,
 0x101278b0,0x101278cd,29,false,todo,,,,false,0,0,false,
 0x101278d0,0x10127929,89,false,todo,,,,false,0,0,false,
@@ -8384,7 +8384,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x1012dee0,0x1012deed,13,false,todo,,,,false,1,2,false,
 0x1012def0,0x1012df9c,172,false,todo,,,,false,3,23,false,
 0x1012dfa0,0x1012dff2,82,false,todo,,,,false,3,6,false,
-0x1012e000,0x1012e025,37,false,todo,,,,false,2,4,false,
+0x1012e000,0x1012e025,37,false,todo,,,,false,2,3,false,
 0x1012e030,0x1012e094,100,false,todo,,,,false,3,20,false,
 0x1012e0a0,0x1012e0b2,18,false,todo,,,,false,0,0,false,
 0x1012e0c0,0x1012e126,102,false,todo,,,,false,3,22,false,
@@ -8625,7 +8625,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x10135de0,0x10135e48,104,false,todo,,,,false,3,17,false,
 0x10135e50,0x10135e78,40,false,todo,,,,false,1,1,false,
 0x10135e80,0x10135ed4,84,false,todo,,,,false,0,0,false,
-0x10135ee0,0x10135efa,26,false,todo,,,,false,1,3,false,
+0x10135ee0,0x10135efa,26,false,todo,,,,false,1,2,false,
 0x10135f00,0x10136027,295,false,todo,,,,false,8,28,false,
 0x10136030,0x10136044,20,false,todo,,,,false,0,0,false,
 0x10136050,0x10136065,21,false,todo,,,,false,0,0,false,
@@ -8985,8 +8985,8 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x101416e0,0x101416fb,27,false,todo,,,,false,2,18,false,
 0x10141700,0x1014172f,47,false,todo,,,,false,0,0,false,
 0x10141730,0x101417ac,124,false,todo,,,,false,4,8,false,
-0x101417b0,0x101417bd,13,false,todo,,,,false,1,18,false,
-0x101417c0,0x1014182d,109,false,todo,,,,false,7,19,false,
+0x101417b0,0x101417bd,13,false,todo,,,,false,1,1,false,
+0x101417c0,0x1014182d,109,false,todo,,,,false,7,18,false,
 0x10141860,0x10141872,18,false,todo,,,,false,1,2,false,
 0x10141880,0x101418f1,113,false,todo,,,,false,4,15,false,
 0x10141900,0x10141901,1,false,done,cow_10141900,src/tables/cow_trivial.c,"COW_TRIV_RET value=0x00000000 pop=0; data reference(s) in .rdata at 0x10336108 - entered through a table or struct slot, not a call",true,0,0,false,trivial table row (tools/cow/mktable.py)
@@ -10101,15 +10101,15 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x1015dc10,0x1015dc69,89,false,todo,,,,false,3,1,false,
 0x1015dc70,0x1015dcdd,109,false,todo,,,,false,1,1,false,
 0x1015dce0,0x1015dcfa,26,false,todo,,,,false,1,1,false,
-0x1015dd00,0x1015dd4c,76,false,todo,,,,false,5,18,false,
+0x1015dd00,0x1015dd4c,76,false,todo,,,,false,5,16,false,
 0x1015dd50,0x1015dd67,23,false,todo,,,,false,1,1,false,
 0x1015dd70,0x1015dd87,23,false,todo,,,,false,1,1,false,
-0x1015dd90,0x1015de50,192,false,todo,,,,false,7,19,false,
-0x1015de50,0x1015ded4,132,false,todo,,,,false,3,19,false,
+0x1015dd90,0x1015de50,192,false,todo,,,,false,7,17,false,
+0x1015de50,0x1015ded4,132,false,todo,,,,false,3,17,false,
 0x1015dee0,0x1015dee5,5,true,thunk,,,,false,0,0,false,
-0x1015def0,0x1015df0a,26,false,todo,,,,false,1,19,false,
+0x1015def0,0x1015df0a,26,false,todo,,,,false,1,17,false,
 0x1015df10,0x1015df11,1,false,dead,,,,false,0,0,false,"dead: no vtable slot, no call site, no data word. Checked by a full scan of generated/FFXiMain.unpacked.dll: every rel32 call/jmp target, every data word at any offset in .rdata/.data/.data1, every vtable slot, and every address an instruction carries as an immediate (mov [slot], imm32 / push / cmp). Nothing reaches it."
-0x1015df20,0x1015df45,37,false,todo,,,,false,3,19,false,
+0x1015df20,0x1015df45,37,false,todo,,,,false,3,17,false,
 0x1015df50,0x1015df53,3,false,dead,,,,false,0,0,false,"dead: no vtable slot, no call site, no data word. Checked by a full scan of generated/FFXiMain.unpacked.dll: every rel32 call/jmp target, every data word at any offset in .rdata/.data/.data1, every vtable slot, and every address an instruction carries as an immediate (mov [slot], imm32 / push / cmp). Nothing reaches it."
 0x1015df60,0x1015df7b,27,false,todo,,,,false,0,0,false,
 0x1015df80,0x1015dfb9,57,false,todo,,,,false,4,8,false,
@@ -10147,8 +10147,8 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x1015edb0,0x1015edca,26,false,todo,,,,false,0,0,false,
 0x1015edd0,0x1015edfd,45,false,todo,,,,false,0,0,false,
 0x1015ee00,0x1015ee1f,31,false,todo,,,,false,1,1,false,
-0x1015ee20,0x1015ee3f,31,false,todo,,,,false,1,1,false,
-0x1015ee40,0x1015ee95,85,false,done,cow_ui_open_main_menu,src/ui/cow_1015ee40_open_main_menu.c,"called from 0x1012be2f (mov ecx,0x10621838 / call 0x1015ee40); gates on [0x1057876c]+0x68/+0x59/+0xc4; the mode query at 0x101b5c90 reads [this+0xf108] and answers true only for 4 and 5; the window call names the DAT record at 0x10371b4c (""menu    menuwind"") - xi-on-anything tools/xi_mcp.py:260 says menuwind is the open menu's name, host/datui.h:10 gives the category+name layout",true,2,17,false,"reference conversion (docs/cow/REFERENCE.md): cowdiff PASS 2006 states, 26/28 blocks, the 2 unreached are the post-call tail (cow/unreached/1015ee40.txt); 3 mutations caught"
+0x1015ee20,0x1015ee3f,31,false,todo,,,,false,3,17,false,
+0x1015ee40,0x1015ee95,85,false,done,cow_ui_open_main_menu,src/ui/cow_1015ee40_open_main_menu.c,"called from 0x1012be2f (mov ecx,0x10621838 / call 0x1015ee40); gates on [0x1057876c]+0x68/+0x59/+0xc4; the mode query at 0x101b5c90 reads [this+0xf108] and answers true only for 4 and 5; the window call names the DAT record at 0x10371b4c (""menu    menuwind"") - xi-on-anything tools/xi_mcp.py:260 says menuwind is the open menu's name, host/datui.h:10 gives the category+name layout",true,0,0,false,"reference conversion (docs/cow/REFERENCE.md): cowdiff PASS 2006 states, 26/28 blocks, the 2 unreached are the post-call tail (cow/unreached/1015ee40.txt); 3 mutations caught"
 0x1015eea0,0x1015eeea,74,false,todo,,,,false,0,0,false,
 0x1015eef0,0x1015ef1e,46,false,todo,,,,false,0,0,false,
 0x1015ef20,0x1015ef53,51,false,todo,,,,false,3,1,false,
@@ -10482,7 +10482,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x10167f50,0x10168456,1286,false,todo,,,,false,1,1,false,
 0x10168460,0x10168463,3,false,dead,,,,false,0,0,false,"dead: no vtable slot, no call site, no data word. Checked by a full scan of generated/FFXiMain.unpacked.dll: every rel32 call/jmp target, every data word at any offset in .rdata/.data/.data1, every vtable slot, and every address an instruction carries as an immediate (mov [slot], imm32 / push / cmp). Nothing reaches it."
 0x10168470,0x10168d17,2215,false,todo,,,,false,6,2,false,
-0x10168d20,0x10168f37,535,false,todo,,,,false,1,0,false,parked 2026-11-07: x87 push_beyond_one (parked pattern); owner proven = call rel32 from 0x10177cef; needs FP-stack model
+0x10168d20,0x10168f37,535,false,todo,,,,false,1,0,false,
 0x10168f40,0x10168fbe,126,false,todo,,,,false,0,0,false,
 0x10168fc0,0x10168fc7,7,false,todo,,,,false,0,0,false,
 0x10168fd0,0x10168fd7,7,false,todo,,,,false,0,0,false,
@@ -10611,8 +10611,8 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x10177400,0x10177419,25,false,todo,,,,false,0,0,false,
 0x10177420,0x101774da,186,false,todo,,,,false,1,1,false,
 0x101774e0,0x10177650,368,false,todo,,,,false,1,2,false,
-0x10177650,0x101776b5,101,false,todo,,,,false,1,4,false,
-0x101776c0,0x10177725,101,false,todo,,,,false,1,4,false,
+0x10177650,0x101776b5,101,false,todo,,,,false,1,3,false,
+0x101776c0,0x10177725,101,false,todo,,,,false,1,3,false,
 0x10177730,0x10177742,18,false,todo,,,,false,1,7,false,
 0x10177750,0x10177762,18,false,todo,,,,false,1,4,false,
 0x10177770,0x10177797,39,false,todo,,,,false,1,4,false,
@@ -10923,8 +10923,8 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x1018bd30,0x1018bd46,22,false,todo,,,,false,0,0,false,
 0x1018bd50,0x1018bd66,22,false,todo,,,,false,0,0,false,
 0x1018bd70,0x1018bd86,22,false,todo,,,,false,0,0,false,
-0x1018bd90,0x1018bdd8,72,false,todo,,,,false,4,4,false,
-0x1018bde0,0x1018be67,135,false,todo,,,,false,6,4,false,
+0x1018bd90,0x1018bdd8,72,false,todo,,,,false,4,3,false,
+0x1018bde0,0x1018be67,135,false,todo,,,,false,6,3,false,
 0x1018be70,0x1018be7e,14,false,todo,,,,false,0,0,false,
 0x1018be80,0x1018bead,45,false,todo,,,,false,1,1,false,
 0x1018beb0,0x1018bef2,66,false,todo,,,,false,1,1,false,
@@ -10947,7 +10947,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x1018c210,0x1018c261,81,false,todo,,,,false,8,2,false,
 0x1018c270,0x1018c28b,27,false,todo,,,,false,2,1,false,
 0x1018c290,0x1018c2ae,30,false,todo,,,,false,2,1,false,
-0x1018c2b0,0x1018c4c2,530,false,todo,,,,false,19,4,false,
+0x1018c2b0,0x1018c4c2,530,false,todo,,,,false,19,3,false,
 0x1018c4d0,0x1018c4ec,28,false,todo,,,,false,2,7,false,
 0x1018c4f0,0x1018c4f8,8,false,todo,,,,false,0,0,false,
 0x1018c500,0x1018c54d,77,false,todo,,,,false,1,1,false,
@@ -11016,10 +11016,10 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x1018dcb0,0x1018dccc,28,false,todo,,,,false,0,0,false,
 0x1018dcd0,0x1018dd19,73,false,todo,,,,false,1,8,false,
 0x1018dd20,0x1018dd40,32,false,todo,,,,false,1,6,false,
-0x1018dd40,0x1018de54,276,false,todo,,,,false,2,5,false,
+0x1018dd40,0x1018de54,276,false,todo,,,,false,2,4,false,
 0x1018de60,0x1018df3f,223,false,todo,,,,false,0,0,false,
 0x1018df40,0x1018df65,37,false,todo,,,,false,0,0,false,
-0x1018df70,0x1018dfc1,81,false,todo,,,,false,1,5,false,
+0x1018df70,0x1018dfc1,81,false,todo,,,,false,1,4,false,
 0x1018dfd0,0x1018e09e,206,false,todo,,,,false,1,4,false,
 0x1018e0a0,0x1018e0d6,54,false,todo,,,,false,0,0,false,
 0x1018e0e0,0x1018e16e,142,false,todo,,,,false,4,20,false,
@@ -11381,9 +11381,9 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x1019b830,0x1019b85a,42,false,todo,,,,false,2,2,false,
 0x1019b860,0x1019b88e,46,false,todo,,,,false,1,9,false,
 0x1019b890,0x1019b8b4,36,false,todo,,,,false,2,6,false,
-0x1019b8c0,0x1019b8e9,41,false,todo,,,,false,3,4,false,
+0x1019b8c0,0x1019b8e9,41,false,todo,,,,false,3,3,false,
 0x1019b8f0,0x1019b8f1,1,false,done,cow_1019b8f0,src/tables/cow_trivial.c,"COW_TRIV_RET value=0x00000000 pop=0; data reference(s) in .rdata at 0x10336ea8 - entered through a table or struct slot, not a call",true,0,0,false,trivial table row (tools/cow/mktable.py)
-0x1019b900,0x1019b941,65,false,todo,,,,false,4,4,false,
+0x1019b900,0x1019b941,65,false,todo,,,,false,4,3,false,
 0x1019b950,0x1019b9bc,108,false,todo,,,,false,1,21,false,
 0x1019b9c0,0x1019bb01,321,false,todo,,,,false,5,6,false,
 0x1019bb30,0x1019bb33,3,false,done,cow_1019bb30,src/tables/cow_trivial.c,"COW_TRIV_RET value=0x00000000 pop=4; data reference(s) in .rdata at 0x10336ee0 - entered through a table or struct slot, not a call",true,0,0,false,trivial table row (tools/cow/mktable.py)
@@ -11785,7 +11785,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x101a72b0,0x101a72ce,30,false,todo,,,,false,2,6,false,
 0x101a72d0,0x101a72de,14,false,todo,,,,false,1,1,false,
 0x101a72e0,0x101a73ae,206,false,todo,,,,false,6,4,false,
-0x101a73b0,0x101a73e5,53,false,todo,,,,false,3,4,false,
+0x101a73b0,0x101a73e5,53,false,todo,,,,false,3,3,false,
 0x101a73f0,0x101a7431,65,false,todo,,,,false,0,0,false,
 0x101a7440,0x101a7496,86,false,todo,,,,false,3,6,false,
 0x101a74a0,0x101a74e2,66,false,todo,,,,false,2,1,false,
@@ -11804,10 +11804,10 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x101a78a0,0x101a792e,142,false,todo,,,,false,1,2,false,
 0x101a7930,0x101a7a9d,365,false,todo,,,,false,6,11,false,
 0x101a7aa0,0x101a7aa3,3,false,done,cow_101a7aa0,src/tables/cow_trivial.c,COW_TRIV_TRUE value=0x00000000 pop=0; called from 1 code site(s): 0x101a7c26,true,0,0,false,trivial table row (tools/cow/mktable.py)
-0x101a7ab0,0x101a7ac4,20,false,todo,,,,false,1,3,false,
+0x101a7ab0,0x101a7ac4,20,false,todo,,,,false,1,2,false,
 0x101a7ad0,0x101a7ae5,21,false,todo,,,,false,11,26,false,
 0x101a7af0,0x101a7cf8,520,false,todo,,,,false,0,0,false,
-0x101a7d00,0x101a7d14,20,false,todo,,,,false,1,3,false,
+0x101a7d00,0x101a7d14,20,false,todo,,,,false,1,2,false,
 0x101a7d20,0x101a7d6c,76,false,todo,,,,false,1,2,false,
 0x101a7d70,0x101a7d99,41,false,todo,,,,false,1,1,false,
 0x101a7da0,0x101a7ded,77,false,todo,,,,false,0,0,false,
@@ -11888,7 +11888,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x101ab770,0x101ab7cc,92,false,todo,,,,false,3,5,false,
 0x101ab7d0,0x101aff41,18289,false,todo,,,,false,3,24,false,
 0x101ab810,0x101ab813,3,false,done,cow_101ab810,src/tables/cow_trivial.c,COW_TRIV_SELF value=0x00000000 pop=0; called from 1 code site(s): 0x101ab090,true,0,0,false,trivial table row (tools/cow/mktable.py)
-0x101ab820,0x101abb38,792,false,todo,,,,false,4,19,false,
+0x101ab820,0x101abb38,792,false,todo,,,,false,4,17,false,
 0x101abb40,0x101abbb9,121,false,todo,,,,false,0,0,false,
 0x101abbc0,0x101abbc1,1,false,dead,,,,false,0,0,false,"dead: no vtable slot, no call site, no data word. Checked by a full scan of generated/FFXiMain.unpacked.dll: every rel32 call/jmp target, every data word at any offset in .rdata/.data/.data1, every vtable slot, and every address an instruction carries as an immediate (mov [slot], imm32 / push / cmp). Nothing reaches it."
 0x101abbd0,0x101abbe2,18,false,todo,,,,false,1,2,false,
@@ -12044,14 +12044,14 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x101b3e20,0x101b3edd,189,false,todo,,,,false,6,2,false,
 0x101b3ee0,0x101b3ef4,20,false,todo,,,,false,0,0,false,
 0x101b3f00,0x101b3f68,104,false,todo,,,,false,4,2,false,
-0x101b3f70,0x101b3fbb,75,false,done,cow_ime_query_composition,src/lifted/cow_101b3f70.c,called from 1 code site: 0x101b3056 (tools/cow/callers_of.py); callees named by tools/cow/iat_slot.py on slots 0x10329070/0x10329098/0x10329074 = ImmGetContext/ImmGetCompositionStringA/ImmReleaseContext; signed test from setg at 0x101b3fb1,true,3,0,false,loopy handed out 2026-11-05T10:00:05Z
+0x101b3f70,0x101b3fbb,75,false,done,cow_ime_query_composition,src/lifted/cow_101b3f70.c,called from 1 code site: 0x101b3056 (tools/cow/callers_of.py); callees named by tools/cow/iat_slot.py on slots 0x10329070/0x10329098/0x10329074 = ImmGetContext/ImmGetCompositionStringA/ImmReleaseContext; signed test from setg at 0x101b3fb1,true,0,0,false,loopy handed out 2026-11-05T10:00:05Z
 0x101b3fc0,0x101b4029,105,false,todo,,,,false,5,17,false,
 0x101b4030,0x101b40c0,144,false,todo,,,,false,6,7,false,
-0x101b40c0,0x101b40cf,15,false,todo,,,,false,1,7,false,
+0x101b40c0,0x101b40cf,15,false,todo,,,,false,5,7,false,
 0x101b40d0,0x101b4132,98,false,done,cow_ime_sentence_pending,src/lifted/cow_101b40d0.c,"cow/seeds/101b40d0.json: 5 states + 300 fuzz, 38/38 blocks",true,4,0,false,loopy handed out 2026-11-05T11:05:26Z
-0x101b4140,0x101b4192,82,false,done,cow_ime_conversion_bit1,src/lifted/cow_101b4140.c,"cow/seeds/101b4140.json: 5 states + 300 fuzz, 33/33 blocks",true,4,0,false,
-0x101b41a0,0x101b41e2,66,false,done,cow_ime_is_open,src/lifted/cow_101b41a0.c,"called from 2 code site(s): 0x101b3d2b, 0x101b3e2b (tools/cow/callers_of.py); callees named by tools/cow/iat_slot.py on slots 0x10329070/0x10329090/0x10329074 = ImmGetContext/ImmGetOpenStatus/ImmReleaseContext; per-branch edx from 0x101b41bc and 0x101b41d5",true,3,0,false,loopy handed out 2026-11-05T09:30:24Z
-0x101b41f0,0x101b4258,104,false,done,cow_ime_conversion_bit0_not_bit8,src/lifted/cow_101b41f0.c,"cow/seeds/101b41f0.json: 5 states + 300 fuzz, 41/41 blocks",true,4,0,false,
+0x101b4140,0x101b4192,82,false,done,cow_ime_conversion_bit1,src/lifted/cow_101b4140.c,"cow/seeds/101b4140.json: 5 states + 300 fuzz, 33/33 blocks",true,3,0,false,
+0x101b41a0,0x101b41e2,66,false,done,cow_ime_is_open,src/lifted/cow_101b41a0.c,"called from 2 code site(s): 0x101b3d2b, 0x101b3e2b (tools/cow/callers_of.py); callees named by tools/cow/iat_slot.py on slots 0x10329070/0x10329090/0x10329074 = ImmGetContext/ImmGetOpenStatus/ImmReleaseContext; per-branch edx from 0x101b41bc and 0x101b41d5",true,4,0,false,loopy handed out 2026-11-05T09:30:24Z
+0x101b41f0,0x101b4258,104,false,done,cow_ime_conversion_bit0_not_bit8,src/lifted/cow_101b41f0.c,"cow/seeds/101b41f0.json: 5 states + 300 fuzz, 41/41 blocks",true,0,0,false,
 0x101b4260,0x101b426e,14,false,todo,,,,false,0,0,false,
 0x101b4270,0x101b42b3,67,false,todo,,,,false,1,1,false,
 0x101b42f0,0x101b4338,72,false,todo,,,,false,0,0,false,
@@ -12691,7 +12691,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x101c8c50,0x101c8c84,52,false,todo,,,,false,0,0,false,
 0x101c8c90,0x101c8d0c,124,false,todo,,,,false,1,13,false,
 0x101c8d10,0x101c8d64,84,false,todo,,,,false,1,12,false,
-0x101c8d70,0x101c8d91,33,false,todo,,,,false,2,13,false,
+0x101c8d70,0x101c8d91,33,false,todo,,,,false,2,14,false,
 0x101c8da0,0x101c8ee2,322,false,todo,,,,false,11,4,false,
 0x101c8ef0,0x101c8f31,65,false,todo,,,,false,0,0,false,
 0x101c8f40,0x101c8f5a,26,false,todo,,,,false,0,0,false,
@@ -13413,8 +13413,8 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x101e1230,0x101e12d6,166,false,todo,,,,false,5,13,false,
 0x101e12e0,0x101e152d,589,false,todo,,,,false,10,26,false,
 0x101e1530,0x101e15b5,133,false,todo,,,,false,5,17,false,
-0x101e15c0,0x101e15d5,21,false,todo,,,,false,1,3,false,
-0x101e15e0,0x101e15ed,13,false,todo,,,,false,1,3,false,
+0x101e15c0,0x101e15d5,21,false,todo,,,,false,1,2,false,
+0x101e15e0,0x101e15ed,13,false,todo,,,,false,1,2,false,
 0x101e15f0,0x101e15f8,8,false,todo,,,,false,0,0,false,
 0x101e1600,0x101e16a9,169,false,todo,,,,false,2,2,false,
 0x101e16b0,0x101e1767,183,false,todo,,,,false,3,22,false,
@@ -13460,11 +13460,11 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x101e27d0,0x101e287f,175,false,todo,,,,false,3,29,false,
 0x101e2880,0x101e28a4,36,false,todo,,,,false,1,17,false,
 0x101e28b0,0x101e28cc,28,false,todo,,,,false,0,0,false,
-0x101e28d0,0x101e2900,48,false,todo,,,,false,2,4,false,
+0x101e28d0,0x101e2900,48,false,todo,,,,false,2,3,false,
 0x101e2900,0x101e2901,1,false,done,cow_101e2900,src/tables/cow_trivial.c,"COW_TRIV_RET value=0x00000000 pop=0; data reference(s) in .rdata at 0x10337f2c - entered through a table or struct slot, not a call",true,0,0,false,trivial table row (tools/cow/mktable.py)
 0x101e2910,0x101e2911,1,false,done,cow_101e2910,src/tables/cow_trivial.c,"COW_TRIV_RET value=0x00000000 pop=0; data reference(s) in .rdata at 0x10337f28 - entered through a table or struct slot, not a call",true,0,0,false,trivial table row (tools/cow/mktable.py)
 0x101e2920,0x101e294f,47,false,todo,,,,false,1,15,false,
-0x101e2950,0x101e299e,78,false,todo,,,,false,2,4,false,
+0x101e2950,0x101e299e,78,false,todo,,,,false,2,3,false,
 0x101e29a0,0x101e29f7,87,false,todo,,,,false,4,29,false,
 0x101e2a00,0x101e2a1e,30,false,todo,,,,false,1,4,false,
 0x101e2a20,0x101e2a36,22,false,todo,,,,false,1,15,false,
@@ -13817,14 +13817,14 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x101ee410,0x101ee437,39,false,todo,,,,false,2,6,false,
 0x101ee440,0x101ee51d,221,false,todo,,,,false,4,2,false,
 0x101ee520,0x101ee577,87,false,todo,,,,false,6,15,false,
-0x101ee580,0x101ee5ee,110,false,todo,,,,false,4,13,false,
+0x101ee580,0x101ee5ee,110,false,todo,,,,false,4,14,false,
 0x101ee5f0,0x101ee611,33,false,todo,,,,false,0,0,false,
 0x101ee620,0x101ee641,33,false,todo,,,,false,0,0,false,
 0x101ee650,0x101ee7ab,347,false,todo,,,,false,5,21,false,
 0x101ee7b0,0x101eebac,1020,false,todo,,,,false,3,22,false,
 0x101eebd0,0x101eef84,948,false,todo,,,,false,7,23,false,
 0x101eef90,0x101ef093,259,false,todo,,,,false,2,1,false,
-0x101ef0a0,0x101ef989,2281,false,todo,,,,false,16,5,false,
+0x101ef0a0,0x101ef989,2281,false,todo,,,,false,16,14,false,
 0x101ef990,0x101efabb,299,false,todo,,,,false,1,1,false,
 0x101efac0,0x101eface,14,false,todo,,,,false,0,0,false,
 0x101efad0,0x101efafb,43,false,todo,,,,false,0,0,false,
@@ -14606,7 +14606,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x1020ac30,0x1020b330,1792,false,todo,,,,false,10,25,false,
 0x1020b330,0x1020b398,104,false,todo,,,,false,1,17,false,
 0x1020b3a0,0x1020b3d5,53,false,todo,,,,false,2,16,false,
-0x1020b3e0,0x1020b435,85,false,todo,,,,false,2,5,false,
+0x1020b3e0,0x1020b435,85,false,todo,,,,false,2,17,false,
 0x1020b440,0x1020b49f,95,false,todo,,,,false,1,32,false,
 0x1020b4a0,0x1020b4ad,13,false,todo,,,,false,0,0,false,
 0x1020b4b0,0x1020b4d0,32,false,todo,,,,false,1,1,false,
@@ -15798,7 +15798,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x10234630,0x10234672,66,false,todo,,,,false,0,0,false,
 0x10234680,0x102347eb,363,false,todo,,,,false,3,20,false,
 0x102347f0,0x10234923,307,false,todo,,,,false,1,1,false,
-0x10234930,0x10234a0a,218,false,todo,,,,false,2,19,false,
+0x10234930,0x10234a0a,218,false,todo,,,,false,2,17,false,
 0x10234a20,0x10234a81,97,false,todo,,,,false,1,1,false,
 0x10234a90,0x10234aa4,20,false,todo,,,,false,0,0,false,
 0x10234ab0,0x10234d00,592,false,todo,,,,false,3,20,false,
@@ -18158,7 +18158,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x102895d0,0x10289617,71,false,todo,,,,false,3,19,false,
 0x10289620,0x10289640,32,false,todo,,,,false,2,20,false,
 0x10289640,0x10289679,57,false,todo,,,,false,0,0,false,
-0x10289680,0x10289683,3,false,thunk,,,,false,0,0,false,"unproven: no vtable slot, no call site, no data word - not reached by anything"
+0x10289680,0x10289683,3,false,todo,,,,false,0,0,false,
 0x10289690,0x102896ba,42,false,todo,,,,false,2,22,false,
 0x102896c0,0x10289715,85,false,todo,,,,false,3,21,false,
 0x10289720,0x102897da,186,false,todo,,,,false,3,21,false,
@@ -18191,7 +18191,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x1028a010,0x1028a035,37,false,todo,,,,false,2,20,false,
 0x1028a040,0x1028a05b,27,false,todo,,,,false,1,1,false,
 0x1028a060,0x1028a0b9,89,false,todo,,,,false,3,20,false,
-0x1028a0c0,0x1028a0c1,1,false,thunk,,,,false,0,0,false,"unproven: no vtable slot, no call site, no data word - not reached by anything"
+0x1028a0c0,0x1028a0c1,1,false,todo,,,,false,0,0,false,
 0x1028a0d0,0x1028a0eb,27,false,todo,,,,false,1,18,false,
 0x1028a0f0,0x1028a0f6,6,false,todo,,,,false,0,0,false,
 0x1028a100,0x1028a103,3,false,done,cow_1028a100,src/tables/cow_trivial.c,"COW_TRIV_ZERO value=0x00000000 pop=0; called from 8 code site(s): 0x10285a2c, 0x10285c12, 0x10285fbb, 0x1028727c",true,0,0,false,trivial table row (tools/cow/mktable.py)
@@ -18463,7 +18463,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x10294890,0x10294985,245,false,todo,,,,false,4,22,false,
 0x10294990,0x102949b0,32,false,todo,,,,false,2,24,false,
 0x102949b0,0x10294a12,98,false,todo,,,,false,1,23,false,
-0x10294a20,0x10294a23,3,false,thunk,,,,false,0,0,false,"unproven: no vtable slot, no call site, no data word - not reached by anything"
+0x10294a20,0x10294a23,3,false,todo,,,,false,0,0,false,
 0x10294a30,0x10294a57,39,false,todo,,,,false,2,23,false,
 0x10294a60,0x10294a91,49,false,todo,,,,false,2,22,false,
 0x10294aa0,0x10294b7e,222,false,todo,,,,false,3,19,false,
@@ -18491,7 +18491,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x10295da0,0x10295e81,225,false,todo,,,,false,3,22,false,
 0x10295e90,0x10295eb0,32,false,todo,,,,false,2,21,false,
 0x10295eb0,0x10295ef4,68,false,todo,,,,false,0,0,false,
-0x10295f00,0x10295f03,3,false,thunk,,,,false,0,0,false,"unproven: no vtable slot, no call site, no data word - not reached by anything"
+0x10295f00,0x10295f03,3,false,todo,,,,false,0,0,false,
 0x10295f10,0x10295f37,39,false,todo,,,,false,2,20,false,
 0x10295f40,0x10295f41,1,false,done,cow_10295f40,src/tables/cow_trivial.c,COW_TRIV_RET value=0x00000000 pop=0; called from 1 code site(s): 0x10295f18,true,0,0,false,trivial table row (tools/cow/mktable.py)
 0x10295f50,0x1029600c,188,false,todo,,,,false,3,19,false,
@@ -19641,18 +19641,18 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x102d7b83,0x102d7b9f,28,false,todo,,,,false,1,4,false,
 0x102d7b9f,0x102d7ba5,6,true,thunk,,,,false,0,0,false,
 0x102d7ba5,0x102d7c21,124,false,todo,,,,false,0,0,false,
-0x102d7c21,0x102d7c41,32,false,todo,,,,false,1,4,false,
-0x102d7c47,0x102d7d49,258,false,done,cow_rotation_matrix_from_axis_angle,src/lifted/cow_102d7c47.c,cowdiff: sixteen float stores forming the row-vector axis-angle rotation matrix; fsincos at 0x102d7c64; the axis copied in and out of the table thunk 0x102d64b1; the angle and axis parameter slots reused as scratch,true,1,0,false,"submitted, gating"
+0x102d7c21,0x102d7c41,32,false,todo,,,,false,2,4,false,
+0x102d7c47,0x102d7d49,258,false,done,cow_rotation_matrix_from_axis_angle,src/lifted/cow_102d7c47.c,cowdiff: sixteen float stores forming the row-vector axis-angle rotation matrix; fsincos at 0x102d7c64; the axis copied in and out of the table thunk 0x102d64b1; the angle and axis parameter slots reused as scratch,true,0,0,false,"submitted, gating"
 0x102d7d49,0x102d7d56,13,false,todo,,,,false,1,4,false,
 0x102d7d56,0x102d7d5c,6,true,thunk,,,,false,0,0,false,
 0x102d7d5c,0x102d7e3e,226,false,todo,,,,false,0,0,false,
 0x102d7e3e,0x102d7e6c,46,false,todo,,,,false,1,4,false,
 0x102d7e72,0x102d7e83,17,false,todo,,,,false,1,4,false,
 0x102d7e83,0x102d7e89,6,true,thunk,,,,false,0,0,false,
-0x102d7ea1,0x102d7ec8,39,false,todo,,,,false,1,4,false,
-0x102d7ef1,0x102d7fd7,230,false,done,cow_transform_from_scale_and_orientation,src/lifted/cow_102d7ef1.c,"references to 102D7EF1: 1 (tools/cow/refs_to.py); two callees, both table thunks jmp [0x103cc4a8] and jmp [0x103cc41c]",false,2,0,false,"retracted: gold existed only under the --clean 100 early stop, fails --deep (memory). See docs/cow/onepass/WORKLOG.md and cow/deep_retractions.json"
+0x102d7ea1,0x102d7ec8,39,false,todo,,,,false,3,4,false,
+0x102d7ef1,0x102d7fd7,230,false,done,cow_transform_from_scale_and_orientation,src/lifted/cow_102d7ef1.c,"references to 102D7EF1: 1 (tools/cow/refs_to.py); two callees, both table thunks jmp [0x103cc4a8] and jmp [0x103cc41c]",false,1,0,false,"retracted: gold existed only under the --clean 100 early stop, fails --deep (memory). See docs/cow/onepass/WORKLOG.md and cow/deep_retractions.json"
 0x102d8019,0x102d8161,328,false,done,cow_view_matrix_from_eye_at_up,src/lifted/cow_102d8019.c,"cowdiff: sixteen float stores = [n | u | d] with +0.0f down the fourth column, -dot(axis, eye) along the fourth row and 1.0f in the corner; d = eye - at and n = up x d each through the table thunk 0x102d64b1 (in=and out= one buffer); five of the nine axis floats are raw dword moves and the y axis never reaches memory",true,1,0,false,"submitted, gating"
-0x102d8161,0x102d82a9,328,false,done,face_matrix_from_position_and_target,src/lifted/cow_102d8161.c,,false,1,0,false,"retracted: gold existed only under the --clean 100 early stop, fails --deep (memory). See docs/cow/onepass/WORKLOG.md and cow/deep_retractions.json"
+0x102d8161,0x102d82a9,328,false,done,face_matrix_from_position_and_target,src/lifted/cow_102d8161.c,,false,0,0,false,"retracted: gold existed only under the --clean 100 early stop, fails --deep (memory). See docs/cow/onepass/WORKLOG.md and cow/deep_retractions.json"
 0x102d82a9,0x102d82e0,55,false,todo,,,,false,0,0,false,
 0x102d82e0,0x102d830e,46,false,todo,,,,false,0,0,false,
 0x102d830e,0x102d837a,108,false,todo,,,,false,0,0,false,
@@ -19672,8 +19672,8 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x102d89df,0x102d8a7c,157,false,todo,,,,false,1,14,false,
 0x102d8a7c,0x102d8a89,13,false,todo,,,,false,1,4,false,
 0x102d8a8f,0x102d8bc3,308,false,todo,,,,false,0,0,false,
-0x102d8bc3,0x102d8be3,32,false,todo,,,,false,1,4,false,
-0x102d8be9,0x102d8c45,92,false,done,cow_quaternion_from_axis_angle,src/lifted/cow_102d8be9.c,"stored at 0x103cc56c, a slot of the function table at 0x103cc410 (tools/cow/owner_index.py); the axis thunk jumps through slot 7 of that same table",true,1,0,false,quaternion from axis+angle; table thunk slot pinned
+0x102d8bc3,0x102d8be3,32,false,todo,,,,false,2,4,false,
+0x102d8be9,0x102d8c45,92,false,done,cow_quaternion_from_axis_angle,src/lifted/cow_102d8be9.c,"stored at 0x103cc56c, a slot of the function table at 0x103cc410 (tools/cow/owner_index.py); the axis thunk jumps through slot 7 of that same table",true,0,0,false,quaternion from axis+angle; table thunk slot pinned
 0x102d8c45,0x102d8c73,46,false,todo,,,,false,1,4,false,
 0x102d8c73,0x102d8c79,6,true,thunk,,,,false,0,0,false,
 0x102d8c79,0x102d8d52,217,false,todo,,,,false,0,0,false,
@@ -19693,7 +19693,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x102d90f1,0x102d90f7,6,true,thunk,,,,false,0,0,false,
 0x102d90f7,0x102d91da,227,false,todo,,,,false,0,0,false,
 0x102d91da,0x102d9204,42,false,todo,,,,false,1,4,false,
-0x102d920a,0x102d9261,87,false,todo,,,,false,1,0,false,"released 2026-11-05: chain reaches 1000+ lines of unconverted todo code (evaluator 102d90f7 family, state machine 102e7670); both sides fault inside it - false-green risk. Convert that cluster first."
+0x102d920a,0x102d9261,87,false,todo,,,,false,1,0,false,
 0x102d9261,0x102d9272,17,false,todo,,,,false,1,4,false,
 0x102d9278,0x102d92a7,47,false,todo,,,,false,1,4,false,
 0x102d92ad,0x102d9338,139,false,todo,,,,false,2,1,false,
@@ -19704,8 +19704,8 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x102d9402,0x102d94a4,162,false,todo,,,,false,1,1,false,
 0x102d94a4,0x102d94b1,13,false,todo,,,,false,1,4,false,
 0x102d94b7,0x102d94ef,56,false,todo,,,,false,0,0,false,
-0x102d94ef,0x102d94fc,13,false,todo,,,,false,1,4,false,
-0x102d9502,0x102d95a4,162,false,done,cow_plane_from_three_points,src/geom/cow_102d9502_plane_from_three_points.c,"data reference at 0x103cc52c - refs_to.py 0x102d9502 finds exactly one and owner_index.py agrees; it is a slot in the geometry routine table beside 0x103cc56c, which reaches the quaternion at 0x102d8be9. Its one callee, 0x102d64b1, is a thunk (jmp [0x103cc42c]) whose slot the seed pins",true,1,0,false,loopy handed out 2026-11-05T13:59:44Z
+0x102d94ef,0x102d94fc,13,false,todo,,,,false,2,4,false,
+0x102d9502,0x102d95a4,162,false,done,cow_plane_from_three_points,src/geom/cow_102d9502_plane_from_three_points.c,"data reference at 0x103cc52c - refs_to.py 0x102d9502 finds exactly one and owner_index.py agrees; it is a slot in the geometry routine table beside 0x103cc56c, which reaches the quaternion at 0x102d8be9. Its one callee, 0x102d64b1, is a thunk (jmp [0x103cc42c]) whose slot the seed pins",true,0,0,false,loopy handed out 2026-11-05T13:59:44Z
 0x102d95a4,0x102d95b1,13,false,todo,,,,false,1,4,false,
 0x102d95b7,0x102d9656,159,false,todo,,,,false,0,0,false,
 0x102d9656,0x102d96ae,88,false,todo,,,,false,0,0,false,
@@ -19717,14 +19717,14 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x102d993d,0x102d9979,60,false,todo,,,,false,0,0,false,
 0x102d9979,0x102d9a19,160,false,todo,,,,false,1,1,false,
 0x102d9a19,0x102d9ad8,191,false,todo,,,,false,1,1,false,
-0x102d9ad8,0x102d9c45,365,false,todo,,,,false,2,0,false,"Parked 2026-11-07 as a LIFT PATTERN (cow/skip.txt), not hand work. Re-measured 2026-11-08: the current lifter refuses it x87_not_modelled_op_not_in_slice:fild, so its real blocker is the PARKED x87 family, not switch/goto as docs/cow/LOOP.md example says. Kept as todo deliberately: lift.py skips done|failed|wip|in_progress, so any other status hides this unit from the lifter forever. Recon: cow/wip/102d9ad8/NOTE.md."
-0x102d9c65,0x102d9deb,390,false,todo,,,,false,3,0,false,"Parked 2026-11-07 (cow/skip.txt): claimed only to test the COW_LOOPY_HAND_FIRST fallback, never worked. Re-measured 2026-11-08: refuses x87_not_modelled_op_not_in_slice:fild. Kept as todo so the lift takes it automatically when the x87 model lands; skip.txt keeps it out of the hand queue."
+0x102d9ad8,0x102d9c45,365,false,todo,,,,false,2,0,false,
+0x102d9c65,0x102d9deb,390,false,todo,,,,false,3,0,false,
 0x102d9e0b,0x102d9ec4,185,false,todo,,,,false,1,1,false,
 0x102d9ec4,0x102d9eeb,39,false,failed,,,,false,1,0,false,"no owner: callers_of.py=0, refs_to.py=0, no vtable slot (vtable_model) - read but not booked. What it is: push ebp/mov ebp,esp/sub esp,0x10; push [ebp+0xc], push ecx, push &scratch(ebp-0x10); call 0x102d8d5f (one instruction, jmp [0x103cc45c], slot 19 of the 0x39-dword function table at 0x103cc410, whose live entry 0x102d8d52 restores the table from its pristine copy at 0x103cc4f8 via f_102e7670 before re-dispatching); then 4x movsd copies the 16-byte answer to [ebp+8]; ret 8. The routine behind the slot is an x87 4x4 matrix multiply (fld/fmul/faddp over [eax+0,4,8,c] and [edx+0,4,8,c]) - so this is the out-parameter wrapper around it, and it is reached from nowhere in our image"
 0x102d9eeb,0x102d9f24,57,false,todo,,,,false,2,0,false,
-0x102d9f24,0x102da1d8,692,false,todo,,,,false,3,0,false,"parked 2026-11-07: x87 pops_caller_state (parked pattern, 143 units); never worked; needs the FP-stack model"
+0x102d9f24,0x102da1d8,692,false,todo,,,,false,4,0,false,
 0x102da1d8,0x102da2b2,218,false,done,cow_matrix_from_plane_and_vector,src/lifted/cow_102da1d8.c,data reference at 0x103cc544 - refs_to.py 0x102da1d8 finds exactly one; same table run as 0x103cc52c and 0x103cc550,false,1,0,false,"retracted: gold existed only under the --clean 100 early stop, fails --deep (memory). See docs/cow/onepass/WORKLOG.md and cow/deep_retractions.json"
-0x102da2b2,0x102da371,191,false,done,cow_reflection_matrix_from_plane,src/lifted/cow_102da2b2.c,data reference at 0x103cc550 - refs_to.py 0x102da2b2 finds exactly one; the geometry routine table slot beside 0x103cc52c (the plane builder) and 0x103cc544 (this cluster's sibling),false,1,0,false,"retracted: gold existed only under the --clean 100 early stop, fails --deep (memory). See docs/cow/onepass/WORKLOG.md and cow/deep_retractions.json"
+0x102da2b2,0x102da371,191,false,done,cow_reflection_matrix_from_plane,src/lifted/cow_102da2b2.c,data reference at 0x103cc550 - refs_to.py 0x102da2b2 finds exactly one; the geometry routine table slot beside 0x103cc52c (the plane builder) and 0x103cc544 (this cluster's sibling),false,0,0,false,"retracted: gold existed only under the --clean 100 early stop, fails --deep (memory). See docs/cow/onepass/WORKLOG.md and cow/deep_retractions.json"
 0x102da371,0x102da74b,986,false,todo,,,,false,4,1,false,
 0x102da74b,0x102da767,28,false,todo,,,,false,2,9,false,
 0x102da767,0x102da783,28,false,todo,,,,false,2,6,false,
@@ -20049,8 +20049,8 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x102e7ab7,0x102e7abc,5,false,done,cow_102e7ab7,src/tables/cow_trivial.c,"COW_TRIV_ZERO value=0x00000000 pop=4; data reference(s) in .rdata at 0x103464b8 - entered through a table or struct slot, not a call",true,0,0,false,trivial table row (tools/cow/mktable.py)
 0x102e7ac2,0x102e7b06,68,false,todo,,,,false,0,0,false,
 0x102e7b06,0x102e7b1e,24,false,todo,,,,false,1,7,false,
-0x102e7b1e,0x102e7f5a,1084,false,todo,,,,false,0,0,false,
-0x102e7f5a,0x102e8031,215,false,done,cow_orient_from_axes,src/lifted/cow_102e7f5a.c,"references to 102E7F5A: 1 (tools/cow/refs_to.py); single callee 0x102d7e83, a table thunk jmp [0x103cc4ac]",true,1,0,false,loopy handed out 2026-11-05T14:53:19Z
+0x102e7b1e,0x102e7f5a,1084,false,todo,,,,false,1,0,false,
+0x102e7f5a,0x102e8031,215,false,done,cow_orient_from_axes,src/lifted/cow_102e7f5a.c,"references to 102E7F5A: 1 (tools/cow/refs_to.py); single callee 0x102d7e83, a table thunk jmp [0x103cc4ac]",true,0,0,false,loopy handed out 2026-11-05T14:53:19Z
 0x102e8031,0x102e8404,979,false,todo,,,,false,1,0,false,
 0x102e8404,0x102e8422,30,false,todo,,,,false,0,0,false,
 0x102e8422,0x102e8471,79,false,todo,,,,false,0,0,false,
@@ -20488,7 +20488,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x10302f25,0x10302f64,63,false,todo,,,,false,0,0,false,
 0x10302f64,0x10302f74,16,false,todo,,,,false,1,1,false,
 0x10302f74,0x1030314e,474,false,todo,,,,false,2,1,false,
-0x1030314e,0x10303151,3,false,thunk,,,,false,0,0,false,"unproven: no vtable slot, no call site, no data word - not reached by anything"
+0x1030314e,0x10303151,3,false,todo,,,,false,0,0,false,
 0x10303151,0x103032f0,415,false,todo,,,,false,1,1,false,
 0x103032f0,0x10303456,358,false,todo,,,,false,0,0,false,
 0x10303456,0x10303539,227,false,todo,,,,false,0,0,false,
@@ -20554,7 +20554,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x10307500,0x1030776e,622,false,todo,,,,false,1,2,false,
 0x1030776e,0x103077fe,144,false,todo,,,,false,0,0,false,
 0x103077fe,0x10307820,34,false,todo,,,,false,1,3,false,
-0x10307820,0x10307821,1,false,thunk,,,,false,0,0,false,"unproven: no vtable slot, no call site, no data word - not reached by anything"
+0x10307820,0x10307821,1,false,todo,,,,false,0,0,false,
 0x10307821,0x10307923,258,false,todo,,,,false,2,1,false,
 0x10307923,0x10307932,15,false,todo,,,,false,0,0,false,
 0x10307932,0x10307a45,275,false,todo,,,,false,1,1,false,
@@ -20583,6 +20583,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x10308f1f,0x10308f2a,11,false,todo,,,,false,1,5,false,
 0x10308f30,0x103090db,427,false,todo,,,,false,0,0,false,
 0x103091f0,0x10309363,371,false,todo,,,,false,0,0,false,
+0x10309370,0x103094fe,398,false,todo,,,,false,0,0,false,
 0x10309500,0x103096ec,492,false,todo,,,,false,0,0,false,
 0x103096f0,0x10309bd6,1254,false,todo,,,,false,0,0,false,
 0x10309be0,0x10309cc8,232,false,todo,,,,false,0,0,false,
@@ -20916,15 +20917,15 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x1031629f,0x103162cc,45,false,todo,,,,false,0,0,false,
 0x103162d3,0x103162da,7,false,todo,,,,false,0,0,false,
 0x103162da,0x103162e1,7,false,todo,,,,false,0,0,false,
-0x103162e1,0x103162e8,7,false,todo,,,,false,0,0,false,
-0x103162e8,0x10316337,79,false,done,cow_seh_unwind_and_clear_record,src/util/cow_103162e8_seh_unwind_and_clear_record.c,"cow/seeds/103162e8.json: 4 states + 300 fuzz, 30/30 blocks",true,1,0,false,loopy handed out 2026-11-05T12:44:39Z
+0x103162e1,0x103162e8,7,false,todo,,,,false,1,0,false,
+0x103162e8,0x10316337,79,false,done,cow_seh_unwind_and_clear_record,src/util/cow_103162e8_seh_unwind_and_clear_record.c,"cow/seeds/103162e8.json: 4 states + 300 fuzz, 30/30 blocks",true,0,0,false,loopy handed out 2026-11-05T12:44:39Z
 0x10316337,0x1031636d,54,false,todo,,,,false,1,13,false,
 0x10316387,0x103163db,84,false,todo,,,,false,1,2,false,
 0x103163db,0x10316400,37,false,todo,,,,false,1,13,false,
 0x10316400,0x103164b6,182,false,todo,,,,false,1,7,false,
 0x103164b6,0x1031652b,117,false,todo,,,,false,2,13,false,
-0x1031652b,0x103165a6,123,false,todo,,,,false,1,1,false,
-0x103165a8,0x103165c8,32,false,done,cow_seh_unwind_to_frame,src/lifted/cow_103165a8.c,"generated/all/funcs_052.c:43246; called from 2 code site(s): 0x103161bb, 0x1031d106 (tools/cow/callers_of.py) - the first compares [obj+0x18] against fs:[0], the live SEH chain, before handing the frame in; callee 0x1032731c = jmp [0x103290e4] = kernel32!RtlUnwind (tools/cow/iat_slot.py); cowdiff 2000 states 19/19 blocks; 6/6 mutations caught (cow/mutations/103165a8.json)",true,1,0,false,"submitted, gating"
+0x1031652b,0x103165a6,123,false,todo,,,,false,2,1,false,
+0x103165a8,0x103165c8,32,false,done,cow_seh_unwind_to_frame,src/lifted/cow_103165a8.c,"generated/all/funcs_052.c:43246; called from 2 code site(s): 0x103161bb, 0x1031d106 (tools/cow/callers_of.py) - the first compares [obj+0x18] against fs:[0], the live SEH chain, before handing the frame in; callee 0x1032731c = jmp [0x103290e4] = kernel32!RtlUnwind (tools/cow/iat_slot.py); cowdiff 2000 states 19/19 blocks; 6/6 mutations caught (cow/mutations/103165a8.json)",true,0,0,false,"submitted, gating"
 0x103165c8,0x103165ea,34,false,todo,,,,false,0,0,false,
 0x103165ea,0x10316652,104,false,todo,,,,false,1,1,false,
 0x10316652,0x10316675,35,false,todo,,,,false,0,0,false,
@@ -21054,7 +21055,7 @@ entry,end,size,thunk,status,name,file,oracle_refs,verified,callees,leaf_rank,cyc
 0x1031af50,0x1031afb7,103,false,todo,,,,false,0,0,false,
 0x1031afb7,0x1031b043,140,false,todo,,,,false,0,0,false,
 0x1031b054,0x1031b05b,7,false,todo,,,,false,0,0,false,
-0x1031b05d,0x1031b062,5,false,thunk,,,,false,0,0,false,"unproven: no vtable slot, no call site, no data word - not reached by anything"
+0x1031b05d,0x1031b062,5,false,todo,,,,false,0,0,false,
 0x1031b062,0x1031b08d,43,false,todo,,,,false,0,0,false,
 0x1031b08d,0x1031b08f,2,false,todo,,,,false,1,1,false,
 0x1031b08f,0x1031b0b7,40,false,todo,,,,false,0,0,false,
