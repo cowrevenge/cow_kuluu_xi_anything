@@ -19,6 +19,8 @@
                                                         # stop rule prevents them from answering (--deep)
     python tools/cow/conveyor.py deepcheck --n 12       # re-prove the gold rows certified on fewer states than
                                                         # they had sites; find thin proof before a user does
+    python tools/cow/conveyor.py w4 --n 600             # compile units at /W4 (the production gate is /W3) and
+                                                        # flag a NEW read of an unassigned local
     python tools/cow/conveyor.py --selftest             # the parts that need no build and no model
 
 WHY THIS EXISTS (docs/cow/SYSTEM2.md has the whole argument)
@@ -2669,6 +2671,99 @@ def no_answer():
         return frozenset()
 
 
+W4_UNINIT = ("4700", "4701", "4703")
+_W4_WARN_RE = re.compile(r"^(.+?\.(?:c|h))\((\d+)\)\s*:\s*warning C(\d{4})\s*:\s*(.*)$", re.M)
+W4_CONTROL = os.path.join("src", "lifted", "cow_10056160.c")     # its `d5` C4701 is the known answer
+
+
+def _cl_w4(srcs, listfile, runfile):
+    """Compile a batch of units at /W4 with the production defines. Returns (output, rc); rc -1 = no compiler.
+
+    The command goes into a .cmd FILE and cmd is pointed at that file. Passing `call "C:\\Program Files\\..." &&
+    cl ...` as one string to `cmd /c` does not work: cmd's quote-stripping rule eats the quoting around the
+    vcvars path, cl is never found, and the invocation returns rc=1 with NO output at all - which a scanner that
+    counts warning lines reports as a spotless tree that never compiled anything. Two earlier versions of this
+    check answered "clean" that way, which is why `w4check` refuses to trust anything without its control.
+    """
+    vcvars = r"C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"
+    if not os.path.isfile(vcvars):
+        return "", -1
+    os.makedirs(WORK, exist_ok=True)
+    with open(os.path.join(WORK, listfile), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(srcs) + "\n")
+    bat = ("@echo off\r\ncall \"%s\" >nul 2>&1\r\ncl /c /nologo /O2 /MT /W4 /std:c11 /bigobj /MP "
+           "/DRT_GUEST_WINDOW /DCOW_TICK_MEMORY /DCOW_BLOCK_ENTRY "
+           "/I runtime /I runtime\\portable /I layout @build\\conveyor\\%s /Fobuild\\conveyor\\\r\n"
+           % (vcvars, listfile))
+    with open(os.path.join(WORK, runfile), "w", encoding="utf-8") as fh:
+        fh.write(bat)
+    p = subprocess.run(["cmd", "/c", os.path.join(WORK, runfile)], cwd=ROOT,
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", **NO_WINDOW)
+    return ((p.stdout or "") + "\n" + (p.stderr or "")), p.returncode
+
+
+def w4_scan(srcs, listfile="w4list.txt", runfile="w4run.cmd"):
+    """{unit basename: [(line, class, text)]} for the uninitialized-use classes, from one cl invocation."""
+    out, _rc = _cl_w4(srcs, listfile, runfile)
+    got = {}
+    for m in _W4_WARN_RE.finditer(out):
+        if m.group(3) in W4_UNINIT:
+            got.setdefault(os.path.basename(m.group(1)), []).append((m.group(2), m.group(3), m.group(4)[:110]))
+    return got
+
+
+def w4_baseline():
+    """The units already known to read a possibly-uninitialized local, so the station flags NEW ones only."""
+    try:
+        with open(os.path.join(CONV, "w4_baseline.json"), encoding="utf-8") as fh:
+            return set(json.load(fh).get("units") or [])
+    except (OSError, ValueError):
+        return set()
+
+
+def w4check(n=600):
+    """Compile installed units at /W4 and fail if a NEW one reads a local the compiler cannot prove assigned.
+
+    Why this belongs on the line: `lift_proof._cl` compiles units at **/W3**, and C4700/C4701 are /W4
+    diagnostics. A unit that reads an unset `double` or `CowU32` compiles, links, runs, and the judge sees only
+    whatever the C stack happened to hold - undefined behaviour inside a row the board calls GOLD, invisible to
+    the only gate that exists. The first full-tree run (worklog 408) found **20 such units, 13,703 B of booked
+    gold**, all already gold, and none among the not-gold rows: so this is not a route to more gold, it is what
+    stops the gold that is there from rotting quietly. A NEW one is a fresh defect in shipped product code.
+
+    `n` is a sample because a full scan is every unit through the compiler; pass 0 for the whole tree.
+    """
+    if not os.path.isfile(os.path.join(ROOT, W4_CONTROL)):
+        return 2, "W4 NOT ANSWERED: the control unit is missing, so a clean result could not be trusted"
+    ctrl = w4_scan([W4_CONTROL.replace("\\", "/")], "w4ctl_list.txt", "w4ctl_run.cmd")
+    if not ctrl:
+        out, rc = _cl_w4([W4_CONTROL.replace("\\", "/")], "w4ctl_list.txt", "w4ctl_run.cmd")
+        why = "cl did not run (no MSVC environment)" if rc == -1 else "the known C4701 on d5 was not reported"
+        return 2, "W4 NOT ANSWERED: control failed - %s; output began %r" % (why, out[:90])
+    rows = sorted(f for f in os.listdir(LIFTED) if f.startswith("cow_") and f.endswith(".c"))
+    if not rows:
+        return 0, "W4: no installed units to scan"
+    sample = rows if (not n or n >= len(rows)) else random.Random(today()).sample(rows, n)
+    got = w4_scan(["src/lifted/%s" % f for f in sample])
+    found, known = set(got), w4_baseline()
+    fresh = sorted(found - known)
+    code = 1 if fresh else 0
+    os.makedirs(os.path.join(WORK, "w4"), exist_ok=True)
+    judge2.write_json(os.path.join(WORK, "w4", "result.json"),
+                      {"date": today(), "when": now(), "judge": judge2.judge_id(ROOT), "code": code,
+                       "scanned": len(sample), "of": len(rows), "found": sorted(found), "fresh": fresh,
+                       "detail": {k: got[k] for k in sorted(found)}})
+    line = ("W4 %s: %d of %d installed unit(s) at /W4; %d read a local the compiler cannot prove assigned "
+            "(%d known, %d NEW)%s"
+            % ("OK" if code == 0 else "NEW", len(sample), len(rows), len(found), len(found & known),
+               len(fresh), (": " + ", ".join(fresh)) if fresh else ""))
+    print(line)
+    if fresh:
+        print("     (an undefined read in shipped code is a latent defect: the judge only saw the value the C "
+              "stack happened to hold. Find where the machine gets it - do NOT zero-init to silence cl.)")
+    return code, line
+
+
 def deepcheck(n=12):
     """Re-prove the thinnest-looking gold rows with every state, and report any that no longer hold.
 
@@ -2752,16 +2847,17 @@ def deepcheck(n=12):
 
 
 def daily_check(n_recheck=200, n_audit=30):
-    """recheck + audit + door + deepcheck, recorded in cow/conveyor/checks.json."""
+    """recheck + audit + door + deepcheck + w4check, recorded in cow/conveyor/checks.json."""
     c1, l1 = recheck(n_recheck)
     c2, l2 = audit(n_audit)
     c3, l3 = door_check()
     c4, l4 = deepcheck()
-    code = max(c1, c2, c3, c4)
+    c5, l5 = w4check()
+    code = max(c1, c2, c3, c4, c5)
     judge2.write_json(os.path.join(CONV, "checks.json"),
                       {"date": today(), "when": now(), "judge": judge2.judge_id(ROOT), "code": code,
-                       "recheck": l1, "audit": l2, "door": l3, "deepcheck": l4})
-    return code, [l1, l2, l3, l4]
+                       "recheck": l1, "audit": l2, "door": l3, "deepcheck": l4, "w4": l5})
+    return code, [l1, l2, l3, l4, l5]
 
 
 def checks_done_today():
@@ -3972,7 +4068,7 @@ def _selftest_21(check):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", nargs="?", choices=("llm-check", "status", "pick", "one", "run", "stop", "audit",
-                                               "recheck", "door", "deepcheck", "check", "watch", "start",
+                                               "recheck", "door", "deepcheck", "w4", "check", "watch", "start",
                                                "baseline", "publish", "report", "unpark"))
     ap.add_argument("entry", nargs="?")
     ap.add_argument("--selftest", action="store_true")
@@ -4060,7 +4156,7 @@ def main():
         return 0 if ok else 1
     if a.cmd == "report":
         return write_report()
-    if a.cmd in ("audit", "recheck", "door", "deepcheck", "check"):
+    if a.cmd in ("audit", "recheck", "door", "deepcheck", "w4", "check"):
         if line_is_busy():
             # one build directory (build/lift_conveyor) for everything the conveyor proves: two provers in
             # it corrupt each other. The loop runs this check itself once a day.
@@ -4076,6 +4172,9 @@ def main():
             # no literal default here: `--n` is shared by the subcommands and means 20 elsewhere, so only pass
             # it through when the caller really gave one and let deepcheck() own its own default
             return deepcheck(**({} if not a.n or a.n == 20 else {"n": a.n}))[0]
+        if a.cmd == "w4":
+            # 0 means the whole tree, and --n defaults to 20 for the other subcommands, so treat 20 as "not given"
+            return w4check(0 if a.n == 0 else (None if not a.n or a.n == 20 else a.n))[0]
         return (audit(a.n) if a.cmd == "audit" else recheck(a.n))[0]
     ap.print_help()
     return 2

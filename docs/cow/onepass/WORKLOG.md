@@ -27388,3 +27388,88 @@ seeds were removed, and nothing was installed or booked.
 
 Every row in the gap now has a named mechanism and a reason it is not state authoring. Two hours with no new
 gold, per the stop rule: the unhashed lane is empty, and what remains is a decision, not a technique.
+## 408. Twenty gold units read a local the compiler cannot prove is assigned - and the gate that hides it
+
+### first, a correction to my own attribution of the two biggest gap rows
+
+Last leg I attributed `102cc6d0` (604 B) and `102cea40` (450 B) to the hashed x87 model. Reading the records
+before repeating that: both were **stale** - judge `bc154ee9`, not the current `1650084a7206`, `states=0`,
+`blocks=0/0`, and **no installed unit**. I had been quoting a verdict that predates the current judge and the
+current lifter.
+
+So I relifted both from `rise.py` at HEAD and graded them for the first time honestly:
+
+    102cc6d0  fail / memory   blocks=181/181   clean=21   afault=48   asym=0   samecrash=41
+    102cea40  fail / memory   blocks=130/130   clean=18   afault=22   asym=0   samecrash=19
+
+**Coverage is COMPLETE on both.** That is new and it matters for the ask: these two are not waiting on state
+authoring as well as the model - the units already reach every site, so if `layout/x87.h`/`guest.h` ever land,
+1,054 B is ready to book with no further authoring. (The low `clean` is an artifact, not a shortage: the state
+loop breaks at `MAX_MISMATCH = 10`, so a row that mismatches never gets to accumulate 100 clean states.)
+
+My working theory was that the divergence was our side reading an uninitialized C local - side A stored a
+stable `0xffc00000` while side B produced a different value each leg (`fffffffd`, then `fffffff8`). **The
+compiler refuted it**: both units are clean at /W4. The `0xffc00000`/NaN shape stands, and it points at float
+payload, i.e. hashed, as originally said - now by elimination rather than by assumption.
+
+### the /W3 gate
+
+Chasing that theory turned up something bigger. `lift_proof._cl` compiles units at **`/W3`**, and
+`C4700`/`C4701` - use of a possibly-uninitialized local - are **`/W4`** diagnostics. A unit that reads an unset
+`double` or `CowU32` therefore compiles, links, runs, and the judge sees only whatever the C stack happened to
+hold on the states that ran. Nothing in this repo reports it.
+
+Compiling all **21,438** installed units at `/W4`: **20 units read a local the compiler cannot prove is
+assigned**, and they are **all gold - 13,703 B of the board.** None of the not-gold rows carries one (I ran the
+same check over every unit the remaining 31 not-gold rows have, in `src/` and in every `build/` scratch tree:
+zero findings), so this is not a route to more gold. It is latent undefined behaviour in shipped product code
+that the panel currently rewards.
+
+    unit                B     variable        unit                B     variable
+    cow_10011a00.c   5355     t410            cow_10179430.c   4000     x1
+    cow_1025cf10.c    754     loc_28/2c/30    cow_103046f3.c    553     loc_54, loc_58
+    cow_10124700.c    406     loc_20          cow_102b4f50.c    392     loc_1c_f
+    cow_1018abf0.c    341     t1              cow_101d0b00.c    312     loc_8
+    cow_102b4d60.c    287     loc_18_f        cow_100c3ec0.c    225     local_4
+    cow_101a6670.c    212     loc_10          cow_10056160.c    189     d5
+    cow_100d65b0.c    184     loc_c           cow_100d94a0.c    180     loc_8
+    cow_10152150.c    110     ecx             cow_101181d0.c     66     loc_8, loc_c
+    cow_100e6c00.c     50     extraout_var    cow_1014e3e0.c     39     extraout_var
+    cow_1032433b.c     35     extraout_var    cow_101b5c40.c     13     al
+
+The mechanism is visible in `10056160` (189 B, gold). Its block-entry case - the switch the harness uses to
+start a state directly at a block - is:
+
+    case 0x100561e5u: eax = g->eax; ... x0 = ST(0); g->top = (g->top + 1u) & 7u; goto E_100561e5;
+
+which recovers `x0` from the FPU stack but not `d5`, and `d5` is assigned only on the fall-through path
+(`d5 = (double)rdf32(sp0 - 0x14u);` at line 90) before line 92 uses it in `cow_fsw(g, d5, x0, 1u)`. So a state
+that *enters that block* compares against an undefined double. The judge agreed on the states it ran; that is
+luck about a stack slot, not proof. Three of the twenty name `extraout_var`, which is a Ghidra artifact rather
+than a register, and is where I would start if these are ever fixed. **They must not be fixed by zero-init** -
+that silences cl and hides the defect; each needs the value's real source (a guest slot or an FPU register) the
+way `x0` has one.
+
+### two silent zeros in my own probe, both caught by a control
+
+The first version of the scanner reported **`0 files with ANY /W4 warning` for all 21,438 units**, which is
+impossible. Two independent bugs, each of which produces a clean-looking zero:
+
+1. with `/MP` over many sources, cl prints no per-file banner, so a parser tracking "which file am I in"
+   attributes nothing;
+2. `cmd /c "call \"C:\Program Files\...\" && cl ..."` lets cmd's quote-stripping eat the vcvars path, so **cl
+   never runs** - rc=1, output empty, and a warning-counting scanner reports a flawless tree.
+
+Both were found only because the tool was given a positive control (it compiles `cow_10056160.c`, whose `d5`
+C4701 is known, and refuses to continue if it cannot see it) and, this time, an **alarm** control too: with the
+baseline emptied the station must return code 1 listing all 20, and it does.
+
+### the station
+
+`conveyor.py w4` (`w4check`, `w4_scan`, `_cl_w4`, `w4_baseline`; in `daily_check` and the CLI) reports units
+reading an unassigned local against `cow/conveyor/w4_baseline.json`, so it flags NEW ones. If the compiler
+cannot run it prints `W4 NOT ANSWERED` rather than OK - a missing toolchain must not look like a clean board.
+Selftest 125 passed; `W4 OK: 21438 of 21438 ... 20 known, 0 NEW`.
+
+For context on how quiet /W3 has been: the same run shows C4702 unreachable code in 793 units, C4244 lossy
+conversions in 738, C4189 unreferenced locals in 936. Gold moved 0 B this leg.
