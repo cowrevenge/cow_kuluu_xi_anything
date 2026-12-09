@@ -989,3 +989,46 @@ and states that ended by exiting. On every state that said anything comparable, 
 thirty door rows. Nothing on the board is contradicted by the deep run; five rows are merely certified on
 less of the run than they should be.
 
+
+### Ask Z - the same stop rule under-samples the CLEAN door, and one row there IS contradicted by the deeper run (**929 B disproved + 5,799 B unverifiable; worklog 405**)
+
+Ask Y's closing sentence - *"nothing on the board is contradicted by the deep run"* - is true **of the
+never-returns population it measured**. The clean door has the same stop rule and had no station over it, so
+`conveyor.py deepcheck` was written to look. It found a row the deeper run actively disproves.
+
+`cowdiff.c:4373` ends the state loop at `row_progress() >= g_clean_target && cov_complete()`. For the plain door
+`row_progress()` is `clean`, so a row is certified the moment its hundredth clean state lands and its coverage
+closes - however many states that took. `102eb2c8` (929 B) was booked on **exactly 100 states for 321 sites**.
+Run the same unit past the stop rule and it fails: **`memory`, `clean=892` over `2,818` states, `afault=150`**
+- reproduced twice, direct against the installed file, under a 600 s / 900 s budget so it is not starvation.
+The two hundred and first state disagrees on memory. Coverage was complete at state 100; that is precisely what
+lets the gate stop.
+
+The other four are the thin tail where removing the early stop costs the whole state loop:
+
+    row        bytes  booked (states/sites)        --deep, twice
+    102eb2c8     929  clean=100  states=100/321    FAIL memory (clean=892 / 2,818 states)   <-- disproved
+    100d8520   1,256  clean=0    states=100/360    FAIL no clean state (223 of 224 same-crash)  (ask Y row)
+    10159ff0   1,589  clean=120  states=174/503    the harness process dies, no verdict
+    101c4d80   2,689  clean=100  states=101/820    the harness process dies, no verdict
+    102480e0   2,110  clean=105  states=105/662    timeout at 2,115 states, coverage complete
+
+Three of those are not model complaints: once the early stop is gone the row runs its full corpus and hits the
+row budget, which is the cycle's domain (ask B), and `no_row_output` is a `NO_ANSWER` reason, not a verdict. They
+are listed because a gold row that **cannot be re-proven at all** is a fact about the board, and because they are
+the rows whose 100-state certification is the thinnest in the tree.
+
+**Control, so this is not drifted file linkage:** `judge2.is_valid` says **0 of 21,429** gold records fail to
+verify against the unit on disk. (My first probe said all of them: the signature is
+`is_valid(rec, src_sha, judge_id)` and it passed the repo path where a hash belongs.)
+
+**What I am NOT doing.** Not un-booking `102eb2c8`. Its record is a judge verdict under the gate the judge
+defines, and re-grading it with a stricter gate than the one that booked it would be me overriding the judge -
+the same line ask Y drew. `deepcheck` reports it on the line instead.
+
+**The ask.** One knob, in a hashed file: a floor on the *evidence*, not the verdict - require the state loop to
+have drawn at least `cov[1]` states (or `K x cov[1]`) before the early stop may fire, so a row is never
+certified on fewer runs than it had sites. Cheapest alternative if that is refused: keep the gate and accept the
+`deepcheck` station's word, i.e. treat its `LOST` list as the rows a reviewer must look at by hand. Price if the
+floor lands: `102eb2c8` comes off gold and any row in the 442-strong thin frame that cannot survive its own full
+corpus - so this ask **costs** gold before it protects it, which is why it is yours and not mine.

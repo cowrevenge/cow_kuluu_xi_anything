@@ -17,6 +17,8 @@
     python tools/cow/conveyor.py recheck --n 200        # prove a sample of gold again; the verdict must repeat
     python tools/cow/conveyor.py door                   # ask the never-returns rows the question their own
                                                         # stop rule prevents them from answering (--deep)
+    python tools/cow/conveyor.py deepcheck --n 12       # re-prove the gold rows certified on fewer states than
+                                                        # they had sites; find thin proof before a user does
     python tools/cow/conveyor.py --selftest             # the parts that need no build and no model
 
 WHY THIS EXISTS (docs/cow/SYSTEM2.md has the whole argument)
@@ -1689,7 +1691,7 @@ def explain_failure(res):
 
 # ------------------------------------------------------------------------------------ proving
 
-def prove(entries, src_dir, out_json, logfile, extra=None):
+def prove(entries, src_dir, out_json, logfile, extra=None, reask=True):
     """Prove a scratch tree; returns {entry: record}. `extra`: more arguments for the prover (the audit's
     second look passes --deep and another --seed).
 
@@ -1705,7 +1707,7 @@ def prove(entries, src_dir, out_json, logfile, extra=None):
         half = len(entries) // 2
         res = {}
         for k, part in enumerate((entries[:half], entries[half:])):
-            res.update(prove(part, src_dir, "%s.h%d" % (out_json, k), logfile, extra))
+            res.update(prove(part, src_dir, "%s.h%d" % (out_json, k), logfile, extra, reask=reask))
         return res
     if len(entries) == 1 and (res.get(entries[0]) or {}).get("why") == "link_error":
         e, lines = entries[0], []
@@ -1716,6 +1718,12 @@ def prove(entries, src_dir, out_json, logfile, extra=None):
             pass
         res[e] = dict(res[e], tier="nocompile", verdict="none", why="compile:link",
                       detail="it compiles but does not LINK: " + (" | ".join(lines) or "an unresolved or duplicate symbol"))
+        return res
+    if not reask:
+        # A station asking "does this still hold when you keep going?" must not turn a row that stopped printing
+        # into a CRASH verdict, and must not re-run it eight times: under --deep every re-ask is another full
+        # pass over the state loop, and an hour of the daily line went that way on rows that never answer.
+        # Silence here is the honest answer - the machinery did not answer - and `deepcheck` reports it as such.
         return res
     for i in range(8):
         silent = [e for e in entries if (res.get(e) or {}).get("why") == "no_row_output"]
@@ -2610,16 +2618,150 @@ def door_check(n=None):
     return code, line
 
 
+def thin_frame(proof=None, jid=None, cap=1.0):
+    """Gold rows certified on FEWER STATES THAN THEY HAD SITES TO COVER - where a thin proof can hide.
+
+    The first version of this frame ranked by the raw state count and selected 16,915 rows, which is the whole
+    board: `clean == GOLD_CLEAN` is the shape of 19,361 of the 21,429 gold records (the state loop stops at the
+    target, so landing on it exactly is normal, not suspicious), and only 2 of the 40 rows that frame sent to
+    the deep run were rows a per-site measure would have picked. Coverage is the denominator that matters. A
+    hundred states over three sites is thick proof; a hundred over 1,712 sites means most of those sites were
+    credited by fall-through from a neighbour that did execute, and a PASS line with the two numbers equal is
+    not evidence that each one ran. Same shape `door_check` found on the never-returns rows, where the
+    certification held for 100 states and the 101st disagreed.
+    """
+    proof = load_proof() if proof is None else proof
+    if isinstance(proof, tuple):
+        proof = proof[0]
+    jid = judge2.judge_id(ROOT) if jid is None else jid
+    out = []
+    for e, rec in sorted(proof.items()):
+        if not isinstance(rec, dict) or rec.get("tier") != "gold" or rec.get("judge") != jid:
+            continue
+        if rec.get("depth"):
+            continue                                      # deliberately graded deeper elsewhere; not comparable
+        blocks = (rec.get("blocks") or "").split("/")
+        if not (len(blocks) == 2 and all(x.isdigit() for x in blocks)
+                and blocks[0] == blocks[1] and blocks[1] != "0"):
+            continue
+        sites, states = int(blocks[1]), rec.get("states") or 0
+        if states <= 0 or states > cap * sites:
+            continue                                      # enough drawn to have visited every site
+        if os.path.isfile(unit_src(e) or ""):
+            out.append((states / float(sites), e))
+    out.sort()                                            # thinnest evidence first: the best value per minute
+    return [e for _r, e in out]
+
+
+def no_answer():
+    """The reasons that mean the MACHINERY DID NOT ANSWER, read from the one file that defines them.
+
+    This is deliberately imported, not copied. lift_proof's `--retry-why` used to hand-copy that list, drifted
+    to five of the eight, and rows whose verdict was `no_adapter` - what the prover books when it cannot see
+    the unit - were treated as final and skipped forever. A station that re-implements a list is a station that
+    silently disagrees with it.
+    """
+    try:
+        sys.path.insert(0, os.path.join(HERE, "ghidra"))
+        import lift_proof as _lp                        # noqa: E402
+        return frozenset(_lp.NO_ANSWER)
+    except Exception:                                   # noqa: BLE001
+        return frozenset()
+
+
+def deepcheck(n=12):
+    """Re-prove the thinnest-looking gold rows with every state, and report any that no longer hold.
+
+    Companion to `door_check`, and the reason it exists: the never-returns audit found rows that were gold on a
+    hundred states and failed on the next thousand, so a thin proof is a signal, not a curiosity. This takes the
+    frame `thin_frame` selects (gold, coverage complete, fewer states than sites) and asks each row the question
+    the booking run did not: does it still hold when the state loop is not allowed to stop early?
+
+    `n` is small on purpose. A deep run has no early stop, so a thin row costs its whole state loop, and the
+    twelve thinnest are the twelve most likely to be slow: 40 of them took over an hour. Raise it by hand for a
+    sweep, not from the daily line.
+
+    Code 0 = every row that ANSWERED holds; 1 = some do not (a complaint about the GATE - `--deep` draws states
+    the booking run never tried - and not by itself a verdict on the unit). A row that never printed a verdict is
+    reported separately as `did not answer` and does not move the code: under --deep the state loop runs to its
+    ceiling, and a row whose corpus needs 2,800 states to settle is slow, not guilty. Proves into a scratch tree
+    only: no verdict and no record is written here.
+    """
+    rows = thin_frame()
+    if not rows:
+        return 0, "DEEPCHECK: no gold row was certified on fewer states than it had sites to cover"
+    sample = rows[:n]
+    bdir = os.path.join(WORK, "deepcheck")
+    src = os.path.join(bdir, "src")
+    shutil.rmtree(bdir, ignore_errors=True)
+    os.makedirs(src, exist_ok=True)
+    for e in sample:
+        shutil.copyfile(unit_src(e), os.path.join(src, "cow_%s.c" % e))
+    # A row that is merely SLOW must not be reported as a complaint. With the default budget the harness is cut
+    # off mid-row, lift_proof reads the truncated output as a crash, and the station calls a gold row LOST:
+    # 101c4d80 and 10159ff0 came back `fail/crash` one run and `no_row_output` the next on identical inputs.
+    # Give the loop the same room a booking run gets, and a row that still never prints a verdict is honestly
+    # `did not answer` rather than falsely `did not hold`.
+    saved = {k: os.environ.get(k) for k in ("COWDIFF_ROW_CPU_SECS", "COWDIFF_ROW_WALL_SECS")}
+    os.environ["COWDIFF_ROW_CPU_SECS"] = "600"
+    os.environ["COWDIFF_ROW_WALL_SECS"] = "900"
+    try:
+        res = prove(sample, src, os.path.join(bdir, "proof_deep.json"), os.path.join(bdir, "prove.log"),
+                    extra=["--solo", "--deep"], reask=False)
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+    unanswered = no_answer()
+    held, lost, silent = [], [], []
+    for e in sample:
+        r = res.get(e) or {}
+        tier, why = r.get("tier"), (r.get("why") or "").strip()
+        if tier in (None, "", "error", "none", "timeout") or why in unanswered:
+            silent.append((e, tier or "none", why))        # the machinery did not answer: NOT a verdict
+        elif tier == "gold":
+            held.append(e)
+        else:
+            lost.append((e, tier, why, r.get("clean"), r.get("states")))
+    code = 1 if lost else 0
+    proof = load_proof()
+    if isinstance(proof, tuple):
+        proof = proof[0]
+    evidence = {e: (proof[e].get("states"), (proof[e].get("blocks") or "").split("/")[1])
+                for e in sample if isinstance(proof.get(e), dict)}
+    judge2.write_json(os.path.join(bdir, "result.json"),
+                      {"date": today(), "when": now(), "judge": judge2.judge_id(ROOT), "code": code,
+                       "frame": len(rows), "cap": 1.0, "sampled": sample, "evidence": evidence,
+                       "held": held, "lost": lost, "unanswered": silent})
+    line = ("DEEPCHECK %s: %d of %d thin gold row(s) sampled, %d answered; %d hold under --deep, %d do not%s"
+            % ("OK" if code == 0 else "LOST", len(sample), len(rows), len(held) + len(lost),
+               len(held), len(lost),
+               (": " + ", ".join("%s(%s%s)" % (e, t, ("/" + w) if w else "")
+                                 for e, t, w, _c, _s in lost)) if lost else ""))
+    print(line)
+    if silent:
+        print("     %d did NOT ANSWER and are not counted either way: %s"
+              % (len(silent), ", ".join("%s(%s%s)" % (e, t, ("/" + w) if w else "")
+                                        for e, t, w in silent)))
+    if lost:
+        print("     (a LOST row was certified on the run that stopped at the clean target; --deep draws more "
+              "states. Read the reason per state with build/patch_sc_why.py before calling it a unit defect.)")
+    return code, line
+
+
 def daily_check(n_recheck=200, n_audit=30):
-    """recheck + audit + door, recorded in cow/conveyor/checks.json. Returns (code, [the result lines])."""
+    """recheck + audit + door + deepcheck, recorded in cow/conveyor/checks.json."""
     c1, l1 = recheck(n_recheck)
     c2, l2 = audit(n_audit)
     c3, l3 = door_check()
-    code = max(c1, c2, c3)
+    c4, l4 = deepcheck()
+    code = max(c1, c2, c3, c4)
     judge2.write_json(os.path.join(CONV, "checks.json"),
                       {"date": today(), "when": now(), "judge": judge2.judge_id(ROOT), "code": code,
-                       "recheck": l1, "audit": l2, "door": l3})
-    return code, [l1, l2, l3]
+                       "recheck": l1, "audit": l2, "door": l3, "deepcheck": l4})
+    return code, [l1, l2, l3, l4]
 
 
 def checks_done_today():
@@ -3830,8 +3972,8 @@ def _selftest_21(check):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", nargs="?", choices=("llm-check", "status", "pick", "one", "run", "stop", "audit",
-                                               "recheck", "door", "check", "watch", "start", "baseline",
-                                               "publish", "report", "unpark"))
+                                               "recheck", "door", "deepcheck", "check", "watch", "start",
+                                               "baseline", "publish", "report", "unpark"))
     ap.add_argument("entry", nargs="?")
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--cut-offs", action="store_true",
@@ -3918,7 +4060,7 @@ def main():
         return 0 if ok else 1
     if a.cmd == "report":
         return write_report()
-    if a.cmd in ("audit", "recheck", "door", "check"):
+    if a.cmd in ("audit", "recheck", "door", "deepcheck", "check"):
         if line_is_busy():
             # one build directory (build/lift_conveyor) for everything the conveyor proves: two provers in
             # it corrupt each other. The loop runs this check itself once a day.
@@ -3930,6 +4072,10 @@ def main():
             return code
         if a.cmd == "door":
             return door_check(a.n if a.n and a.n != 20 else None)[0]
+        if a.cmd == "deepcheck":
+            # no literal default here: `--n` is shared by the subcommands and means 20 elsewhere, so only pass
+            # it through when the caller really gave one and let deepcheck() own its own default
+            return deepcheck(**({} if not a.n or a.n == 20 else {"n": a.n}))[0]
         return (audit(a.n) if a.cmd == "audit" else recheck(a.n))[0]
     ap.print_help()
     return 2

@@ -27181,3 +27181,59 @@ probe, and split every counter whose condition has an `||` in it before quoting 
 `build/patch_sc_why.py` now carries the separated counters (and `tools/cow/cowdiff.c` remains untouched -
 `build/cowdiff_scwhy/cowdiff.c` is a scratch copy, and nothing graded through it can book a verdict).
 The ask sheet's Ask Y is corrected in the same commit.
+## 405. A station that asks gold rows the question their own stop rule prevents them from answering
+
+Added to `tools/cow/conveyor.py` (machinery, outside `JUDGE_FILES`): `thin_frame()`, `deepcheck()`, both wired
+into `daily_check()` and the CLI, plus `no_answer()`.
+
+### the frame had to be measured before it could be named
+
+The first frame ranked gold rows by their raw state count and selected **16,915 of them** - the whole board, not
+an anomaly. The reason: `clean == GOLD_CLEAN` is the shape of **19,361 of 21,429** gold records, because the
+state loop stops the moment it reaches the target, so landing on it exactly is normal. A small state count on its
+own means nothing; what matters is the count against the work it was supposed to do.
+
+Ranking by **states per site** selects **442** rows - those certified on fewer states than they had sites to
+cover - and only **2 of 40** rows are common to the two rankings. A hundred states over three sites is thick
+proof; a hundred over 1,712 sites (`1009b550`) means most sites were credited by fall-through from a neighbour
+that did execute, and a PASS line with the two numbers equal is not evidence that each one ran. The metric also
+independently surfaces `100d8520`, the row the never-returns audit had already proved thin, which is the control
+that says the ranking is measuring something.
+
+### what the first sweep found
+
+Five booked-gold rows do not survive the run that is not allowed to stop early. Each was re-run directly against
+the INSTALLED unit and gave the same answer twice:
+
+    row        bytes  booked (states/sites)        --deep
+    102eb2c8     929  clean=100  states=100/321    FAIL memory, clean=892 over 2,818 states
+    100d8520   1,256  clean=0    states=100/360    FAIL no clean state (223 of 224 same-crash)
+    10159ff0   1,589  clean=120  states=174/503    the harness process dies, no verdict
+    101c4d80   2,689  clean=100  states=101/820    the harness process dies, no verdict
+    102480e0   2,110  clean=105  states=105/662    timeout at 2,115 states (coverage was complete)
+
+`102eb2c8` is the sharp one and it is NOT a never-returns row: plain door, coverage complete, a hundred clean
+states, and the two hundred and first state disagrees on memory. That is the same root as ask Y - `cowdiff.c:4373`
+ends the loop at `row_progress() >= g_clean_target && cov_complete()`, so the verdict is certified on the minimum
+evidence the gate will accept. Three of the five are the state loop running into the row's CPU budget once the
+early stop is removed, which is the cycle's domain, not a unit verdict.
+
+### control, because two probes lied this session before one did not
+
+`is_valid()` reported **all 21,429** gold records invalid. My probe's bug: the signature is
+`is_valid(rec, src_sha, judge_id)` and I passed the repo path where the hash belongs. Called as judge2 defines
+it, **0 of 21,429** gold records fail to verify against the file on disk. The board's file linkage is sound; the
+deep-check finding is not a symptom of drifted hashes.
+
+### two machinery traps fixed on the way, both in `prove()`
+
+`prove()` re-asks silent rows up to **eight** times and books the first silent one `fail/crash`. Under `--deep`
+each re-ask is another full pass over the state loop, so an hour of the daily line went that way, and the station
+printed `fail/crash` for rows whose own JSON said `no_row_output` - a station contradicting its own output.
+`deepcheck` now passes `reask=False`: a row that never prints a verdict is reported as `did not answer` and does
+not move the station's code, which is what my own standing rule says a `NO_ANSWER` reason is. `no_answer()` reads
+the set from `lift_proof` rather than copying it - the hand-copied list there is what made rows with `no_adapter`
+skip forever.
+
+Cost is bounded: default `--n 12`. The twelve thinnest take minutes; forty took over an hour, and the thinnest
+rows are thin precisely because they are expensive.
